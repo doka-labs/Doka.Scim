@@ -1,0 +1,102 @@
+namespace Doka.EntityFrameworkCore.Scim.PostgreSql.Tests;
+
+public sealed class PostgreSqlEfScimStoreTests : EfScimStoreSpecification<PostgreSqlServer>
+{
+    public PostgreSqlEfScimStoreTests(
+        PostgreSqlServer server
+    ) : base(server) { }
+}
+
+public sealed class PostgreSqlScimGrantedResourceTests : ScimGrantedResourceSpecification<PostgreSqlServer>
+{
+    public PostgreSqlScimGrantedResourceTests(
+        PostgreSqlServer server
+    ) : base(server) { }
+}
+
+public sealed class PostgreSqlScimPrivateGeneratedChildTests : ScimPrivateGeneratedChildSpecification<PostgreSqlServer>
+{
+    public PostgreSqlScimPrivateGeneratedChildTests(
+        PostgreSqlServer server
+    ) : base(server) { }
+}
+
+public sealed class PostgreSqlScimResourceServiceTests : ScimResourceServiceSpecification<PostgreSqlServer>
+{
+    public PostgreSqlScimResourceServiceTests(
+        PostgreSqlServer server
+    ) : base(server) { }
+}
+
+public sealed class
+    PostgreSqlScimServerGeneratedReplacementTests : ScimServerGeneratedReplacementSpecification<PostgreSqlServer>
+{
+    public PostgreSqlScimServerGeneratedReplacementTests(
+        PostgreSqlServer server
+    ) : base(server) { }
+}
+
+public sealed class PostgreSqlScimStoreIntegrationTests : ScimStoreIntegrationSpecification<PostgreSqlServer>
+{
+    public PostgreSqlScimStoreIntegrationTests(
+        PostgreSqlServer server
+    ) : base(server) { }
+}
+
+public sealed class PostgreSqlScimUniquePolicyTests : ScimUniquePolicySpecification<PostgreSqlServer>
+{
+    public PostgreSqlScimUniquePolicyTests(
+        PostgreSqlServer server
+    ) : base(server) { }
+}
+
+public sealed class PostgreSqlScimHostTests : ScimHostSpecification<PostgreSqlServer>
+{
+    public PostgreSqlScimHostTests(
+        PostgreSqlServer server,
+        ITestOutputHelper output
+    ) : base(server, output) { }
+}
+
+public sealed class PostgreSqlScimSubjectRegistrationTests : ScimSubjectRegistrationSpecification<PostgreSqlServer>
+{
+    public PostgreSqlScimSubjectRegistrationTests(
+        PostgreSqlServer server
+    ) : base(server) { }
+}
+
+public sealed class PostgreSqlScimCollectionBindingTests : ScimCollectionBindingSpecification<PostgreSqlServer>
+{
+    public PostgreSqlScimCollectionBindingTests(
+        PostgreSqlServer server
+    ) : base(server) { }
+}
+
+public sealed class
+    PostgreSqlScimCaseDistinctResourceTypesTests : ScimCaseDistinctResourceTypesSpecification<PostgreSqlServer>
+{
+    public PostgreSqlScimCaseDistinctResourceTypesTests(
+        PostgreSqlServer server
+    ) : base(server) { }
+}
+
+public sealed class PostgreSqlScimRestOperationTests : ScimRestOperationSpecification<PostgreSqlServer>
+{
+    public PostgreSqlScimRestOperationTests(
+        PostgreSqlServer server
+    ) : base(server) { }
+}
+
+public sealed class PostgreSqlScimChannelRankTests : ScimChannelRankSpecification<PostgreSqlServer>
+{
+    public PostgreSqlScimChannelRankTests(
+        PostgreSqlServer server
+    ) : base(server) { }
+}
+
+public sealed class PostgreSqlScimChannelVersionTests : ScimChannelVersionSpecification<PostgreSqlServer>
+{
+    public PostgreSqlScimChannelVersionTests(
+        PostgreSqlServer server
+    ) : base(server) { }
+}

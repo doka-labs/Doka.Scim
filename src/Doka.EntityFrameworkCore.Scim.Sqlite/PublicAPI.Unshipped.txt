@@ -1,0 +1,17 @@
+#nullable enable
+Doka.EntityFrameworkCore.Scim.Sqlite.ScimSqliteExtensions
+Doka.EntityFrameworkCore.Scim.Sqlite.ScimSqliteExtensions.extension(Microsoft.EntityFrameworkCore.DbContextOptionsBuilder!)
+Doka.EntityFrameworkCore.Scim.Sqlite.ScimSqliteExtensions.extension(Microsoft.EntityFrameworkCore.DbContextOptionsBuilder!).UseScimSqlite(string! connectionString, string! tablePrefix = "") -> Microsoft.EntityFrameworkCore.DbContextOptionsBuilder!
+Doka.EntityFrameworkCore.Scim.Sqlite.ScimSqliteExtensions.extension(Microsoft.EntityFrameworkCore.DbContextOptionsBuilder!).UseScimSqliteConnection(System.Data.Common.DbConnection! connection, string! tablePrefix = "") -> Microsoft.EntityFrameworkCore.DbContextOptionsBuilder!
+Doka.EntityFrameworkCore.Scim.Sqlite.ScimSqliteOptionsBuilderExtensions
+Doka.EntityFrameworkCore.Scim.Sqlite.ScimSqliteOptionsBuilderExtensions.extension(Microsoft.EntityFrameworkCore.Infrastructure.SqliteDbContextOptionsBuilder!)
+Doka.EntityFrameworkCore.Scim.Sqlite.ScimSqliteOptionsBuilderExtensions.extension(Microsoft.EntityFrameworkCore.Infrastructure.SqliteDbContextOptionsBuilder!).UseScim() -> Microsoft.EntityFrameworkCore.Infrastructure.SqliteDbContextOptionsBuilder!
+Doka.EntityFrameworkCore.Scim.Sqlite.ScimSqliteTypedExtensions
+Doka.EntityFrameworkCore.Scim.Sqlite.ScimSqliteTypedExtensions.extension<TContext>(Microsoft.EntityFrameworkCore.DbContextOptionsBuilder<TContext!>!)
+Doka.EntityFrameworkCore.Scim.Sqlite.ScimSqliteTypedExtensions.extension<TContext>(Microsoft.EntityFrameworkCore.DbContextOptionsBuilder<TContext!>!).UseScimSqlite(string! connectionString, string! tablePrefix = "") -> Microsoft.EntityFrameworkCore.DbContextOptionsBuilder<TContext!>!
+Doka.EntityFrameworkCore.Scim.Sqlite.ScimSqliteTypedExtensions.extension<TContext>(Microsoft.EntityFrameworkCore.DbContextOptionsBuilder<TContext!>!).UseScimSqliteConnection(System.Data.Common.DbConnection! connection, string! tablePrefix = "") -> Microsoft.EntityFrameworkCore.DbContextOptionsBuilder<TContext!>!
+static Doka.EntityFrameworkCore.Scim.Sqlite.ScimSqliteExtensions.UseScimSqlite(this Microsoft.EntityFrameworkCore.DbContextOptionsBuilder! builder, string! connectionString, string! tablePrefix = "") -> Microsoft.EntityFrameworkCore.DbContextOptionsBuilder!
+static Doka.EntityFrameworkCore.Scim.Sqlite.ScimSqliteExtensions.UseScimSqliteConnection(this Microsoft.EntityFrameworkCore.DbContextOptionsBuilder! builder, System.Data.Common.DbConnection! connection, string! tablePrefix = "") -> Microsoft.EntityFrameworkCore.DbContextOptionsBuilder!
+static Doka.EntityFrameworkCore.Scim.Sqlite.ScimSqliteOptionsBuilderExtensions.UseScim(this Microsoft.EntityFrameworkCore.Infrastructure.SqliteDbContextOptionsBuilder! optionsBuilder) -> Microsoft.EntityFrameworkCore.Infrastructure.SqliteDbContextOptionsBuilder!
+static Doka.EntityFrameworkCore.Scim.Sqlite.ScimSqliteTypedExtensions.UseScimSqlite<TContext>(this Microsoft.EntityFrameworkCore.DbContextOptionsBuilder<TContext!>! builder, string! connectionString, string! tablePrefix = "") -> Microsoft.EntityFrameworkCore.DbContextOptionsBuilder<TContext!>!
+static Doka.EntityFrameworkCore.Scim.Sqlite.ScimSqliteTypedExtensions.UseScimSqliteConnection<TContext>(this Microsoft.EntityFrameworkCore.DbContextOptionsBuilder<TContext!>! builder, System.Data.Common.DbConnection! connection, string! tablePrefix = "") -> Microsoft.EntityFrameworkCore.DbContextOptionsBuilder<TContext!>!

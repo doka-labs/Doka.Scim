@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup Label="Project references">
+    <ProjectReference Include="../Doka.EntityFrameworkCore.Scim.Specification/Doka.EntityFrameworkCore.Scim.Specification.csproj" />
+    <ProjectReference Include="../../samples/Doka.Scim.Accounts/Doka.Scim.Accounts.csproj" />
+    <ProjectReference Include="../../samples/Doka.Scim.ReferenceHost/Doka.Scim.ReferenceHost.csproj" />
+    <ProjectReference Include="../../src/Doka.EntityFrameworkCore.Scim/Doka.EntityFrameworkCore.Scim.csproj" />
+  </ItemGroup>
+
+  <ItemGroup Label="Package references">
+    <PackageReference Include="Doka.EntityFrameworkCore.MySql" />
+    <PackageReference Include="Testcontainers.MariaDb" />
+    <PackageReference Include="Testcontainers.MySql" />
+  </ItemGroup>
+
+  <ItemGroup Label="Linked sources">
+    <Compile Include="../Shared/Database/DatabaseContainer.cs" Link="Infrastructure/DatabaseContainer.cs" />
+    <Compile Include="../Shared/Database/DatabaseImages.cs" Link="Infrastructure/DatabaseImages.cs" />
+  </ItemGroup>
+
+  <ItemGroup Label="Pinned database images">
+    <EmbeddedResource Include="../../docker/compose.yml" LogicalName="Scim.TestImages" />
+  </ItemGroup>
+
+</Project>

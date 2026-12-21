@@ -1,0 +1,16 @@
+global using System;
+global using System.Collections.Generic;
+global using System.Data.Common;
+global using System.Globalization;
+global using System.Linq;
+global using System.Net;
+global using System.Threading;
+global using System.Threading.Tasks;
+global using Doka.EntityFrameworkCore.Scim.Specification;
+global using Doka.Scim;
+global using Doka.Scim.Protocol.Provisioning;
+global using Doka.Scim.TestInfrastructure;
+global using Microsoft.EntityFrameworkCore;
+global using Npgsql;
+global using Testcontainers.PostgreSql;
+global using Xunit;

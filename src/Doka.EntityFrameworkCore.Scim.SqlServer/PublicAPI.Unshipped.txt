@@ -1,0 +1,45 @@
+#nullable enable
+Doka.EntityFrameworkCore.Scim.SqlServer.ScimSqlServerCompatibility
+Doka.EntityFrameworkCore.Scim.SqlServer.ScimSqlServerCompatibility.<Clone>$() -> Doka.EntityFrameworkCore.Scim.SqlServer.ScimSqlServerCompatibility!
+Doka.EntityFrameworkCore.Scim.SqlServer.ScimSqlServerCompatibility.DatabaseLevel.get -> int?
+Doka.EntityFrameworkCore.Scim.SqlServer.ScimSqlServerCompatibility.DatabaseLevel.init -> void
+Doka.EntityFrameworkCore.Scim.SqlServer.ScimSqlServerCompatibility.Deconstruct(out System.Version? ServerVersion, out int? EngineEdition, out int? DatabaseLevel, out int? EfLevel) -> void
+Doka.EntityFrameworkCore.Scim.SqlServer.ScimSqlServerCompatibility.EfLevel.get -> int?
+Doka.EntityFrameworkCore.Scim.SqlServer.ScimSqlServerCompatibility.EfLevel.init -> void
+Doka.EntityFrameworkCore.Scim.SqlServer.ScimSqlServerCompatibility.EngineEdition.get -> int?
+Doka.EntityFrameworkCore.Scim.SqlServer.ScimSqlServerCompatibility.EngineEdition.init -> void
+Doka.EntityFrameworkCore.Scim.SqlServer.ScimSqlServerCompatibility.Equals(Doka.EntityFrameworkCore.Scim.SqlServer.ScimSqlServerCompatibility? other) -> bool
+Doka.EntityFrameworkCore.Scim.SqlServer.ScimSqlServerCompatibility.IsWithinMatrix.get -> bool?
+Doka.EntityFrameworkCore.Scim.SqlServer.ScimSqlServerCompatibility.ScimSqlServerCompatibility(System.Version? ServerVersion, int? EngineEdition, int? DatabaseLevel, int? EfLevel) -> void
+Doka.EntityFrameworkCore.Scim.SqlServer.ScimSqlServerCompatibility.ServerVersion.get -> System.Version?
+Doka.EntityFrameworkCore.Scim.SqlServer.ScimSqlServerCompatibility.ServerVersion.init -> void
+Doka.EntityFrameworkCore.Scim.SqlServer.ScimSqlServerExtensions
+Doka.EntityFrameworkCore.Scim.SqlServer.ScimSqlServerExtensions.extension(Microsoft.EntityFrameworkCore.DbContextOptionsBuilder!)
+Doka.EntityFrameworkCore.Scim.SqlServer.ScimSqlServerExtensions.extension(Microsoft.EntityFrameworkCore.DbContextOptionsBuilder!).UseScimSqlServer(string! connectionString) -> Microsoft.EntityFrameworkCore.DbContextOptionsBuilder!
+Doka.EntityFrameworkCore.Scim.SqlServer.ScimSqlServerExtensions.extension(Microsoft.EntityFrameworkCore.DbContextOptionsBuilder!).UseScimSqlServer(string! connectionString, string! tablePrefix = "", int compatibilityLevel = 150) -> Microsoft.EntityFrameworkCore.DbContextOptionsBuilder!
+Doka.EntityFrameworkCore.Scim.SqlServer.ScimSqlServerExtensions.extension(Microsoft.EntityFrameworkCore.DbContextOptionsBuilder!).UseScimSqlServer(string! connectionString, string! tablePrefix) -> Microsoft.EntityFrameworkCore.DbContextOptionsBuilder!
+Doka.EntityFrameworkCore.Scim.SqlServer.ScimSqlServerExtensions.extension(Microsoft.EntityFrameworkCore.DbContextOptionsBuilder!).UseScimSqlServerConnection(System.Data.Common.DbConnection! connection, string! tablePrefix = "", int? compatibilityLevel = null) -> Microsoft.EntityFrameworkCore.DbContextOptionsBuilder!
+Doka.EntityFrameworkCore.Scim.SqlServer.ScimSqlServerOptionsBuilderExtensions
+Doka.EntityFrameworkCore.Scim.SqlServer.ScimSqlServerOptionsBuilderExtensions.extension(Microsoft.EntityFrameworkCore.Infrastructure.SqlServerDbContextOptionsBuilder!)
+Doka.EntityFrameworkCore.Scim.SqlServer.ScimSqlServerOptionsBuilderExtensions.extension(Microsoft.EntityFrameworkCore.Infrastructure.SqlServerDbContextOptionsBuilder!).UseScim() -> Microsoft.EntityFrameworkCore.Infrastructure.SqlServerDbContextOptionsBuilder!
+Doka.EntityFrameworkCore.Scim.SqlServer.ScimSqlServerTypedExtensions
+Doka.EntityFrameworkCore.Scim.SqlServer.ScimSqlServerTypedExtensions.extension<TContext>(Microsoft.EntityFrameworkCore.DbContextOptionsBuilder<TContext!>!)
+Doka.EntityFrameworkCore.Scim.SqlServer.ScimSqlServerTypedExtensions.extension<TContext>(Microsoft.EntityFrameworkCore.DbContextOptionsBuilder<TContext!>!).UseScimSqlServer(string! connectionString) -> Microsoft.EntityFrameworkCore.DbContextOptionsBuilder<TContext!>!
+Doka.EntityFrameworkCore.Scim.SqlServer.ScimSqlServerTypedExtensions.extension<TContext>(Microsoft.EntityFrameworkCore.DbContextOptionsBuilder<TContext!>!).UseScimSqlServer(string! connectionString, string! tablePrefix = "", int compatibilityLevel = 150) -> Microsoft.EntityFrameworkCore.DbContextOptionsBuilder<TContext!>!
+Doka.EntityFrameworkCore.Scim.SqlServer.ScimSqlServerTypedExtensions.extension<TContext>(Microsoft.EntityFrameworkCore.DbContextOptionsBuilder<TContext!>!).UseScimSqlServer(string! connectionString, string! tablePrefix) -> Microsoft.EntityFrameworkCore.DbContextOptionsBuilder<TContext!>!
+Doka.EntityFrameworkCore.Scim.SqlServer.ScimSqlServerTypedExtensions.extension<TContext>(Microsoft.EntityFrameworkCore.DbContextOptionsBuilder<TContext!>!).UseScimSqlServerConnection(System.Data.Common.DbConnection! connection, string! tablePrefix = "", int? compatibilityLevel = null) -> Microsoft.EntityFrameworkCore.DbContextOptionsBuilder<TContext!>!
+override Doka.EntityFrameworkCore.Scim.SqlServer.ScimSqlServerCompatibility.Equals(object? obj) -> bool
+override Doka.EntityFrameworkCore.Scim.SqlServer.ScimSqlServerCompatibility.GetHashCode() -> int
+override Doka.EntityFrameworkCore.Scim.SqlServer.ScimSqlServerCompatibility.ToString() -> string!
+static Doka.EntityFrameworkCore.Scim.SqlServer.ScimSqlServerCompatibility.operator !=(Doka.EntityFrameworkCore.Scim.SqlServer.ScimSqlServerCompatibility? left, Doka.EntityFrameworkCore.Scim.SqlServer.ScimSqlServerCompatibility? right) -> bool
+static Doka.EntityFrameworkCore.Scim.SqlServer.ScimSqlServerCompatibility.operator ==(Doka.EntityFrameworkCore.Scim.SqlServer.ScimSqlServerCompatibility? left, Doka.EntityFrameworkCore.Scim.SqlServer.ScimSqlServerCompatibility? right) -> bool
+static Doka.EntityFrameworkCore.Scim.SqlServer.ScimSqlServerExtensions.ReadScimSqlServerCompatibilityAsync(this Microsoft.EntityFrameworkCore.DbContext! context, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Doka.EntityFrameworkCore.Scim.SqlServer.ScimSqlServerCompatibility!>!
+static Doka.EntityFrameworkCore.Scim.SqlServer.ScimSqlServerExtensions.UseScimSqlServer(this Microsoft.EntityFrameworkCore.DbContextOptionsBuilder! builder, string! connectionString) -> Microsoft.EntityFrameworkCore.DbContextOptionsBuilder!
+static Doka.EntityFrameworkCore.Scim.SqlServer.ScimSqlServerExtensions.UseScimSqlServer(this Microsoft.EntityFrameworkCore.DbContextOptionsBuilder! builder, string! connectionString, string! tablePrefix = "", int compatibilityLevel = 150) -> Microsoft.EntityFrameworkCore.DbContextOptionsBuilder!
+static Doka.EntityFrameworkCore.Scim.SqlServer.ScimSqlServerExtensions.UseScimSqlServer(this Microsoft.EntityFrameworkCore.DbContextOptionsBuilder! builder, string! connectionString, string! tablePrefix) -> Microsoft.EntityFrameworkCore.DbContextOptionsBuilder!
+static Doka.EntityFrameworkCore.Scim.SqlServer.ScimSqlServerExtensions.UseScimSqlServerConnection(this Microsoft.EntityFrameworkCore.DbContextOptionsBuilder! builder, System.Data.Common.DbConnection! connection, string! tablePrefix = "", int? compatibilityLevel = null) -> Microsoft.EntityFrameworkCore.DbContextOptionsBuilder!
+static Doka.EntityFrameworkCore.Scim.SqlServer.ScimSqlServerOptionsBuilderExtensions.UseScim(this Microsoft.EntityFrameworkCore.Infrastructure.SqlServerDbContextOptionsBuilder! optionsBuilder) -> Microsoft.EntityFrameworkCore.Infrastructure.SqlServerDbContextOptionsBuilder!
+static Doka.EntityFrameworkCore.Scim.SqlServer.ScimSqlServerTypedExtensions.UseScimSqlServer<TContext>(this Microsoft.EntityFrameworkCore.DbContextOptionsBuilder<TContext!>! builder, string! connectionString) -> Microsoft.EntityFrameworkCore.DbContextOptionsBuilder<TContext!>!
+static Doka.EntityFrameworkCore.Scim.SqlServer.ScimSqlServerTypedExtensions.UseScimSqlServer<TContext>(this Microsoft.EntityFrameworkCore.DbContextOptionsBuilder<TContext!>! builder, string! connectionString, string! tablePrefix = "", int compatibilityLevel = 150) -> Microsoft.EntityFrameworkCore.DbContextOptionsBuilder<TContext!>!
+static Doka.EntityFrameworkCore.Scim.SqlServer.ScimSqlServerTypedExtensions.UseScimSqlServer<TContext>(this Microsoft.EntityFrameworkCore.DbContextOptionsBuilder<TContext!>! builder, string! connectionString, string! tablePrefix) -> Microsoft.EntityFrameworkCore.DbContextOptionsBuilder<TContext!>!
+static Doka.EntityFrameworkCore.Scim.SqlServer.ScimSqlServerTypedExtensions.UseScimSqlServerConnection<TContext>(this Microsoft.EntityFrameworkCore.DbContextOptionsBuilder<TContext!>! builder, System.Data.Common.DbConnection! connection, string! tablePrefix = "", int? compatibilityLevel = null) -> Microsoft.EntityFrameworkCore.DbContextOptionsBuilder<TContext!>!

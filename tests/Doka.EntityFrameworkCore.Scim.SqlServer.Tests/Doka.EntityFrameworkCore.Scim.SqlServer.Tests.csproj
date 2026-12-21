@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup Label="Project references">
+    <ProjectReference Include="../Doka.EntityFrameworkCore.Scim.Specification/Doka.EntityFrameworkCore.Scim.Specification.csproj" />
+    <ProjectReference Include="../../samples/Doka.Scim.Accounts/Doka.Scim.Accounts.csproj" />
+    <ProjectReference Include="../../src/Doka.EntityFrameworkCore.Scim.SqlServer/Doka.EntityFrameworkCore.Scim.SqlServer.csproj" />
+  </ItemGroup>
+
+  <ItemGroup Label="Package references">
+    <PackageReference Include="Testcontainers.MsSql" />
+  </ItemGroup>
+
+  <ItemGroup Label="Linked sources">
+    <Compile Include="../Shared/Database/DatabaseContainer.cs" Link="Infrastructure/DatabaseContainer.cs" />
+    <Compile Include="../Shared/Database/DatabaseImages.cs" Link="Infrastructure/DatabaseImages.cs" />
+  </ItemGroup>
+
+  <ItemGroup Label="Pinned database images">
+    <EmbeddedResource Include="../../docker/compose.yml" LogicalName="Scim.TestImages" />
+  </ItemGroup>
+
+</Project>

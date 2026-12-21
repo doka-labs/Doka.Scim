@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <ItemGroup Label="Project references">
+    <ProjectReference Include="../Doka.Scim.Accounts/Doka.Scim.Accounts.csproj" />
+    <ProjectReference Include="../../src/Doka.AspNetCore.Scim/Doka.AspNetCore.Scim.csproj" />
+    <ProjectReference Include="../../src/Doka.EntityFrameworkCore.Scim.MySql/Doka.EntityFrameworkCore.Scim.MySql.csproj" />
+  </ItemGroup>
+
+  <ItemGroup Label="Package references">
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup Label="Partial file nesting">
+    <Compile Update="ReferenceAccess.*.cs">
+      <DependentUpon>ReferenceAccess.cs</DependentUpon>
+    </Compile>
+  </ItemGroup>
+
+</Project>

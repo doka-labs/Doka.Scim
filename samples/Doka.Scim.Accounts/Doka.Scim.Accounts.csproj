@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+
+  <ItemGroup Label="Project references">
+    <ProjectReference Include="../../src/Doka.EntityFrameworkCore.Scim.MySql/Doka.EntityFrameworkCore.Scim.MySql.csproj" />
+  </ItemGroup>
+
+</Project>

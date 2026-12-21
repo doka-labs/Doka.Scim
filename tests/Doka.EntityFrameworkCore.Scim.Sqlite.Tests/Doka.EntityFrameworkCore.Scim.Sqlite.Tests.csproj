@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup Label="Project references">
+    <ProjectReference Include="../Doka.EntityFrameworkCore.Scim.Specification/Doka.EntityFrameworkCore.Scim.Specification.csproj" />
+    <ProjectReference Include="../../samples/Doka.Scim.Accounts/Doka.Scim.Accounts.csproj" />
+    <ProjectReference Include="../../src/Doka.EntityFrameworkCore.Scim.Sqlite/Doka.EntityFrameworkCore.Scim.Sqlite.csproj" />
+  </ItemGroup>
+
+  <ItemGroup Label="Linked sources">
+  </ItemGroup>
+
+</Project>
