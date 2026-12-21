@@ -1,0 +1,70 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup Label="Framework references">
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup Label="Project references">
+    <ProjectReference Include="../Doka.EntityFrameworkCore.Scim.Specification/Doka.EntityFrameworkCore.Scim.Specification.csproj" />
+    <ProjectReference Include="../../src/Doka.EntityFrameworkCore.Scim/Doka.EntityFrameworkCore.Scim.csproj" />
+    <ProjectReference Include="../../src/Doka.EntityFrameworkCore.Scim.Sqlite/Doka.EntityFrameworkCore.Scim.Sqlite.csproj" />
+    <ProjectReference Include="../../src/Doka.Scim.Testing/Doka.Scim.Testing.csproj" />
+    <ProjectReference Include="../../src/Doka.AspNetCore.Scim/Doka.AspNetCore.Scim.csproj" />
+  </ItemGroup>
+
+  <ItemGroup Label="Package references">
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" />
+  </ItemGroup>
+
+  <ItemGroup Label="Partial file nesting">
+    <Compile Update="Provisioning/ScimUserAttributeHttpTests.*.cs">
+      <DependentUpon>ScimUserAttributeHttpTests.cs</DependentUpon>
+    </Compile>
+    <Compile Update="SchemaDiscoveryTests.*.cs">
+      <DependentUpon>SchemaDiscoveryTests.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Async/ScimAsyncJourneyTests.*.cs">
+      <DependentUpon>ScimAsyncJourneyTests.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Bulk/ScimBulkJourneyTests.*.cs">
+      <DependentUpon>ScimBulkJourneyTests.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Credentials/ScimCustomCredentialTests.*.cs">
+      <DependentUpon>ScimCustomCredentialTests.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Credentials/ScimDeviceCredentialTests.*.cs">
+      <DependentUpon>ScimDeviceCredentialTests.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Credentials/ScimIndexKeyProtectionTests.*.cs">
+      <DependentUpon>ScimIndexKeyProtectionTests.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Search/ScimSearchCursorTests.*.cs">
+      <DependentUpon>ScimSearchCursorTests.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Events/ScimSetDeliveryTests.*.cs">
+      <DependentUpon>ScimSetDeliveryTests.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Hosting/ScimProxyTransportTests.*.cs">
+      <DependentUpon>ScimProxyTransportTests.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Provisioning/ScimIdentityJourneyTests.*.cs">
+      <DependentUpon>ScimIdentityJourneyTests.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Scenarios/ScimCrossDomainJourneyTests.*.cs">
+      <DependentUpon>ScimCrossDomainJourneyTests.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Scenarios/ScimTwoSourceAccountTests.*.cs">
+      <DependentUpon>ScimTwoSourceAccountTests.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Provisioning/ScimMemberAgreementTests.*.cs">
+      <DependentUpon>ScimMemberAgreementTests.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Search/ScimSearchHttpTests.*.cs">
+      <DependentUpon>ScimSearchHttpTests.cs</DependentUpon>
+    </Compile>
+    <Compile Update="SearchRate/ScimSearchRateTests.*.cs">
+      <DependentUpon>ScimSearchRateTests.cs</DependentUpon>
+    </Compile>
+  </ItemGroup>
+
+</Project>
