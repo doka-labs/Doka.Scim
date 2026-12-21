@@ -1,0 +1,205 @@
+using Doka.EntityFrameworkCore.Scim;
+using System.Text.Json;
+using Doka.EntityFrameworkCore.Graph;
+#if MARIADB || MYSQL
+using Doka.EntityFrameworkCore.MySql;
+using Doka.EntityFrameworkCore.Scim.MySql;
+#elif POSTGRES
+using Doka.EntityFrameworkCore.Scim.PostgreSql;
+#elif SQLSERVER
+using Doka.EntityFrameworkCore.Scim.SqlServer;
+#else
+using Doka.EntityFrameworkCore.Scim.Sqlite;
+#endif
+using Doka.Scim;
+using Doka.Scim.Protocol.Provisioning;
+using Doka.Scim.Protocol.Resources;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Design;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Metadata;
+using Microsoft.EntityFrameworkCore.Migrations;
+
+await using var context = new Factory().CreateDbContext([]);
+var migrations = context.GetService<IMigrationsAssembly>();
+var initial = migrations.CreateMigration(migrations.Migrations.Last().Value, context.Database.ProviderName!);
+var snapshot = migrations.ModelSnapshot!.Model;
+var compiled = context.Model;
+var generated = typeof(Factory).Assembly.GetType("Consumer.Generated.HostModel", throwOnError: true)!;
+if (!ReferenceEquals(generated.GetProperty("Instance")!.GetValue(null), compiled))
+{
+    throw new InvalidOperationException("The generated EF model was not selected.");
+}
+
+const string AccessToken = "Doka.EntityFrameworkCore.Scim:Doka.EntityFrameworkCore.Scim.ScimMembershipGraph";
+var valid = true;
+foreach (var (name, model) in new (string, IModel)[]
+         { ("snapshot", snapshot), ("migration", initial.TargetModel), ("compiled", compiled) })
+{
+    var value = model.FindAnnotation("Doka:Graph:KnownAccessTypes:0")?.Value;
+    Console.WriteLine($"{name}: access type = {value}");
+    valid &= value switch
+    {
+        string token => token == AccessToken,
+        Type type => type == typeof(ScimMembershipGraph),
+        _ => false,
+    };
+}
+
+if (!valid)
+{
+    throw new InvalidOperationException("Generated Graph access type differs from the SCIM library type.");
+}
+if (compiled.FindEntityType(typeof(HostAccount))?.GetTableName() != "ApplicationAccounts")
+{
+    throw new InvalidOperationException("The generated model changed the host account table name.");
+}
+if (args is ["--check-model"])
+{
+    Console.WriteLine("Generated Graph access types verified.");
+    return;
+}
+
+var store = new EfScimStore<Host>(context, new ScimUserNamePreparation(), TimeProvider.System, []);
+var scope = new ScimProvisioningScope("tenant", "source", "directory");
+
+var definition = ScimIdentityResourceTypes.Group;
+async Task<string> CreateGroupAsync(string name, string memberId)
+{
+    var body = JsonSerializer.SerializeToUtf8Bytes(new
+    {
+        schemas = new[] { definition.BaseSchema.Id }, displayName = name, members = new[] { new { value = memberId } }
+    });
+    var group = await store.CreateAsync(
+        scope, definition, ScimResourceInputValidator.Parse(body, definition), CancellationToken.None);
+    return group.Resource.GetProperty("id").GetString()!;
+}
+
+string userId, groupId, parentId;
+long? originalRevision = null;
+const string inventoryFile = "membership-inventory.json";
+if (args is ["--verify-upgrade"])
+{
+    var inventory = JsonSerializer.Deserialize<MembershipInventory>(await File.ReadAllTextAsync(inventoryFile))
+        ?? throw new InvalidOperationException("Missing pre-migration membership identities.");
+    (userId, groupId, parentId) = (inventory.UserId, inventory.GroupId, inventory.ParentId);
+    if (!await context.Set<HostAccount>().AnyAsync(account => account.Id == 1 && account.ScimId == userId))
+    {
+        throw new InvalidOperationException("The prefix migration lost the host account or its SCIM association.");
+    }
+    originalRevision = inventory.UserRevision;
+    if (context.Model.FindEntityType(typeof(ScimUser))?.GetTableName() != "InstanceA_ScimUsers")
+    {
+        throw new InvalidOperationException("The selected compiled model still has the old table prefix.");
+    }
+}
+else
+{
+    var user = await store.CreateUserAsync(scope, new("member"), CancellationToken.None);
+    userId = user.Id;
+    groupId = await CreateGroupAsync("Group", userId);
+    parentId = await CreateGroupAsync("Parent", groupId);
+    context.Add(new HostAccount { Id = 1, ScimId = userId });
+    await context.SaveChangesAsync();
+}
+await using var transaction = await context.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
+var member = await context.Set<ScimResourceRecord>().SingleAsync(row => row.Id == userId);
+var expectedKeys = await context.Set<ScimResourceRecord>().Where(row => row.Id == groupId || row.Id == parentId)
+    .Select(row => row.StorageKey).ToListAsync();
+var groups = await context.Graph<ScimMembershipGraph>().InGraph(member.InventoryDigest).Structural()
+    .ReachableTo(member.StorageKey).Select(node => node.Key).ToListAsync(CancellationToken.None);
+if (expectedKeys.Count != 2 || groups.Count != 2 || !expectedKeys.ToHashSet().SetEquals(groups))
+{
+    throw new InvalidOperationException("Generated Graph membership model failed the external consumer check.");
+}
+
+await transaction.CommitAsync();
+var users = ScimIdentityResourceTypes.User;
+var beforeDelete = await store.GetAsync(scope, users, userId, CancellationToken.None)
+    ?? throw new InvalidOperationException("The SCIM user is missing.");
+var affiliations = beforeDelete.Resource.GetProperty("groups").EnumerateArray().ToDictionary(
+    entry => entry.GetProperty("value").GetString()!,
+    entry => entry.GetProperty("type").GetString(),
+    StringComparer.Ordinal);
+if (affiliations.Count != 2 || affiliations.GetValueOrDefault(groupId) != "direct"
+    || affiliations.GetValueOrDefault(parentId) != "indirect")
+{
+    throw new InvalidOperationException("The SCIM user has incorrect direct or indirect memberships.");
+}
+if (args is ["--seed-upgrade"])
+{
+    var inventory = new MembershipInventory(userId, groupId, parentId, beforeDelete.Revision);
+    await File.WriteAllTextAsync(inventoryFile, JsonSerializer.Serialize(inventory));
+    return;
+}
+if (originalRevision.HasValue && beforeDelete.Revision != originalRevision.Value)
+{
+    throw new InvalidOperationException("Renaming the inventory changed the user revision.");
+}
+await store.DeleteAsync(scope, definition, groupId, null, CancellationToken.None);
+var afterDelete = await store.GetAsync(scope, users, userId, CancellationToken.None)
+    ?? throw new InvalidOperationException("Deleting a group removed the SCIM user.");
+var remainingParent = await store.GetAsync(scope, definition, parentId, CancellationToken.None);
+if (afterDelete.Revision <= beforeDelete.Revision || remainingParent is null
+    || (afterDelete.Resource.TryGetProperty("groups", out var retained) && retained.GetArrayLength() != 0)
+    || (remainingParent.Resource.TryGetProperty("members", out var members) && members.GetArrayLength() != 0))
+{
+    throw new InvalidOperationException("Deleting the child group left stale SCIM membership state.");
+}
+Console.WriteLine("Compiled Graph traversal, SCIM membership reads and child group deletion passed.");
+
+internal sealed record MembershipInventory(string UserId, string GroupId, string ParentId, long UserRevision);
+
+public sealed class HostAccount
+{
+    public int Id { get; set; }
+    public required string ScimId { get; set; }
+}
+
+public sealed class Host(DbContextOptions<Host> options) : DbContext(options)
+{
+    protected override void OnModelCreating(ModelBuilder model)
+    {
+        base.OnModelCreating(model);
+        model.Entity<HostAccount>().ToTable("ApplicationAccounts")
+            .Property(account => account.Id).ValueGeneratedNever();
+    }
+}
+
+public sealed class Factory : IDesignTimeDbContextFactory<Host>
+{
+    public Host CreateDbContext(string[] args)
+    {
+        var builder = new DbContextOptionsBuilder<Host>();
+        var prefix = Environment.GetEnvironmentVariable("SCIM_TEST_PREFIX") ?? "App_";
+#if MARIADB || MYSQL || POSTGRES
+        var connection = Environment.GetEnvironmentVariable("SCIM_TEST_CONNECTION")
+            ?? throw new InvalidOperationException("The isolated server connection is required.");
+        var version = Version.Parse(Environment.GetEnvironmentVariable("SCIM_TEST_SERVER_VERSION")
+            ?? throw new InvalidOperationException("The database server version is required."));
+#endif
+#if MYSQL
+        builder.UseScimMySql(connection, prefix, MySqlServerVersion.MySql(version));
+#elif MARIADB
+        builder.UseScimMySql(connection, prefix, MySqlServerVersion.MariaDb(version));
+#elif POSTGRES
+        builder.UseScimPostgreSql(connection, prefix, version);
+#elif SQLSERVER
+        builder.UseScimSqlServer(Environment.GetEnvironmentVariable("SCIM_TEST_CONNECTION")
+            ?? throw new InvalidOperationException("The isolated server connection is required."), prefix);
+#else
+        builder.UseScimSqlite("Data Source=qualification.sqlite", prefix);
+#endif
+        return new Host(builder.Options);
+    }
+}
+
+namespace Consumer.Generated
+{
+    internal sealed class ScimMembershipGraph;
+}
+
+namespace Consumer.Generated.Doka.EntityFrameworkCore.Scim
+{
+    internal sealed class ScimMembershipGraph;
+}

@@ -1,0 +1,161 @@
+---
+id: D-010
+status: accepted
+date: 2026-12-21
+decision-makers: ["Dominic Kalkbrenner"]
+consulted: []
+informed: ["@doka-labs/core-maintainers"]
+scope: "How provider units that open their own transaction behave under a retrying execution strategy of the host"
+supersedes: []
+superseded-by: []
+amends: []
+amended-by: []
+madr-version: "4.0.0"
+doka-profile-version: "1.0"
+---
+
+# D-010 -- Run provider units through the host execution strategy
+
+## Context and Problem Statement
+
+The SCIM store persists in the host's own `DbContext` ([D-002](D-002-persist-resources-in-the-host-dbcontext.md)).
+Twelve provider units opened their own transaction without the execution
+strategy of that context. A host that enables a retrying strategy, as is
+common with `EnableRetryOnFailure` on SQL Server and PostgreSQL, could not
+create a single user: EF Core rejects a user-initiated transaction under such a
+strategy. The provider also repeated some serialization and deadlock conflicts
+itself, which a retrying strategy classifies as transient as well.
+
+How do provider units behave when the host context uses a retrying execution
+strategy?
+
+## Decision Drivers
+
+- A host must be able to use a retrying execution strategy without losing any
+  provider operation.
+- A unit started again must not apply an effect twice, and an unknown commit
+  outcome must not be repeated as if nothing had happened.
+- A provider unit that joins a host transaction must not retry work the host
+  owns.
+- Only one layer decides about retries, so attempts do not multiply.
+
+## Considered Options
+
+- Run every owned unit through the strategy and make it restartable
+- Reject retrying strategies at registration
+
+## Decision Outcome
+
+Chosen option: "Run every owned unit through the strategy and make it
+restartable", because hosts keep their resiliency settings and shared
+transactions with host data stay possible.
+
+### Consequences
+
+- Good, because a host with `EnableRetryOnFailure` provisions normally and a
+  transient failure before the commit starts the whole unit again.
+- Good, because the provider repeats nothing itself under such a strategy, so
+  attempts do not multiply.
+- Bad, because every owned unit has to reset its session and tracker state per
+  attempt, and host mappings run again on each attempt, so host effects outside
+  the database belong after the commit.
+- Bad, because a failure at or after the commit is never repeated and reaches
+  the caller as an unconfirmed outcome that the host reconciles, unless the
+  rollback of a creation on PostgreSQL is proven as described below.
+
+### Confirmation
+
+- Performed 2026-12-14 on MariaDB, with counter-probes: create under a retrying
+  strategy, restart before the commit, commit failure without a second attempt
+  and search (16 cases; without the strategy 16 of 16 fail); observation
+  retries; search rate exchange; fenced delivery before and after the commit;
+  asynchronous execution; shared transaction with a host context.
+- Performed 2026-12-15: a membership unit of two new inventories under the
+  MySQL provider's `EnableRetryOnFailure` saves both groups after a deadlock
+  (MariaDB 10.11 and 12.3, MySQL 8.4, three runs each; without the strategy 8
+  of 9 runs end with HTTP 503).
+- Pending: the full matrix including SQL Server on Linux x64.
+
+## Pros and Cons of the Options
+
+### Run every owned unit through the strategy and make it restartable
+
+- Good, because the host keeps its resiliency settings for SCIM and its own
+  data alike.
+- Good, because a unit that joins a host transaction leaves strategy and retry
+  with the host.
+- Bad, because each unit needs a restart contract and a commit outcome check.
+
+### Reject retrying strategies at registration
+
+- Good, because the provider keeps full control over its own repetition.
+- Bad, because it falls short of hosts that require connection resiliency.
+- Bad, because it excludes shared transactions with host data.
+
+## More Information
+
+An owned unit runs through `CreateExecutionStrategy().ExecuteAsync(...)`. Each
+attempt starts a fresh session. A failure before the commit that the strategy
+classifies as transient starts the unit again; host mappings run again. A unit
+whose outcome is unknown, such as a failure at or after the commit, a failed
+rollback or a host mapping that ran while the host had already tracked
+entities, quarantines the session; `verifySucceeded` then rethrows the original
+failure instead of starting again.
+
+When the strategy retries on failure, the provider's own conflict loops stay
+out of the way. Without such a strategy the provider repeats a replayable unit
+up to four more times with a randomized backoff window that starts at 20
+milliseconds and doubles per attempt.
+
+A unit that joins a transaction of the host never repeats work itself.
+
+On PostgreSQL a serialization failure (40001) or deadlock (40P01) that the
+COMMIT of a resource creation reports is a proven rollback once a fresh read
+finds none of the unit's own identity reservations. A reservation commits with
+its unit and outlives the removal of the resource, so its absence shows that
+nothing was stored. Such a unit is not quarantined: a retrying strategy starts
+it again, and without one the provider repeats the creation like a replayable
+unit, as it does on PostgreSQL for a creation rolled back by such a conflict
+before its commit. PostgreSQL's predicate locks cover whole index pages, so two creations
+without any common resource can end each other this way. Host mappings run
+again on each attempt. Any other commit failure, a failed fresh read or a
+reservation that is found keeps the outcome unknown and quarantines the session.
+
+The guideline follows Graph decision D-030: host execution strategies remain
+part of the complete host unit, without a Graph-owned retry.
+
+### Re-evaluation Triggers
+
+- EF Core changes how execution strategies treat user-initiated transactions.
+- A provider unit gains an effect outside the database that cannot run after
+  the commit.
+- A host needs the provider to repeat work inside a transaction the host owns.
+
+### Decision History
+
+- 2026-12-14: Decision recorded with status proposed.
+- 2026-12-14: The owner chose this option over rejecting retrying strategies
+  and asked for a restartability review of all twelve units before code.
+- 2026-12-14: Implemented in commit c98dd5fe033e; formal acceptance of this
+  record is pending.
+- 2026-12-15: Retry test for concurrent first memberships added.
+- 2026-12-17: Status changed from proposed to accepted.
+- 2026-12-17: Accepted by Dominic Kalkbrenner in the review of the decision records.
+- 2026-12-21: A PostgreSQL serialization failure or deadlock at the commit of a
+  creation counts as a rollback when the unit's own reservations are absent;
+  the creation is repeated instead of reported as unconfirmed.
+
+### Implementation References
+
+- [ScimStoreExecution](../../src/Doka.EntityFrameworkCore.Scim/Provisioning/ScimStoreExecution.cs)
+- [ScimConflictBackoff](../../src/Doka.EntityFrameworkCore.Scim/Provisioning/ScimConflictBackoff.cs)
+- [Unit transaction and replay loops](../../src/Doka.EntityFrameworkCore.Scim/Provisioning/EfScimStore.Transaction.cs)
+- [Hosting guide: retrying execution strategies](../hosting.md#retrying-execution-strategies)
+- [Concurrent first memberships under EnableRetryOnFailure](../../tests/Doka.EntityFrameworkCore.Scim.MySql.Tests/MySqlFirstMembershipRaceTests.cs)
+- [Commit failures of a creation on PostgreSQL](../../tests/Doka.EntityFrameworkCore.Scim.PostgreSql.Tests/PostgreSqlScimCommitFailureTests.cs)
+
+### Sources
+
+- [Connection resiliency](https://learn.microsoft.com/en-us/ef/core/miscellaneous/connection-resiliency) (primary source; retrieved 2026-12-15)
+- [PostgreSQL: Serialization Failure Handling](https://www.postgresql.org/docs/current/mvcc-serialization-failure-handling.html) (primary source; retrieved 2026-12-21)
+- [PostgreSQL: Transaction Isolation](https://www.postgresql.org/docs/current/transaction-iso.html) (primary source; retrieved 2026-12-21)

@@ -1,0 +1,147 @@
+# Bulk and asynchronous requests
+
+This page explains how the provider runs a Bulk request and how it accepts,
+executes and answers an asynchronous request under RFC 9967. The ordering rules
+of Bulk are recorded in
+[D-005](../decisions/D-005-run-bulk-operations-in-request-order-unless-proven-independent.md),
+admission per operation in
+[D-016](../decisions/D-016-admit-each-logical-operation-and-bound-the-optional-wait.md),
+success bodies in
+[D-017](../decisions/D-017-return-permitted-success-bodies-by-default.md) and the
+result directory of asynchronous Bulk requests in
+[D-018](../decisions/D-018-answer-asynchronous-bulk-requests-with-a-result-directory.md).
+
+## Bulk
+
+A Bulk request runs each operation through the same dispatcher, grants and
+store unit as a single request. Each operation commits on its own; a Bulk
+request is not one transaction.
+
+```mermaid
+flowchart TB
+    request(["POST /Bulk"]) --> access{"Authenticated and<br/>Bulk granted?"}
+    access -->|no| denied(["401, 404 or 501"])
+    access -->|yes| parse["Read body within the Bulk byte limit,<br/>parse operations, failOnErrors"]
+    parse --> tooLarge{"Over the<br/>operation limit?"}
+    tooLarge -->|yes| limit(["413"])
+    tooLarge -->|no| async{"Accepted for<br/>asynchronous execution?"}
+    async -->|yes| accepted(["202 with result directory"])
+    async -->|no| prepare["Prepare every operation:<br/>path, type, bulkId references"]
+    prepare --> cycles["Find cycles among bulkId references"]
+    cycles --> walk["Walk operations in request order"]
+    walk --> threshold{"Errors reached<br/>failOnErrors?"}
+    threshold -->|yes| skip["Remaining operations: 424"]
+    threshold -->|no| deps["Run the producers of its bulkId references first"]
+    deps --> kind{"Operation kind"}
+    kind -->|"part of a cycle"| cycle["Run the cycle atomically,<br/>409 when not supported"]
+    kind -->|"independent pair allowed"| pair["Run two operations in parallel scopes"]
+    kind -->|single| single["Dispatch one operation"]
+    cycle --> result["Record status at the original index"]
+    pair --> result
+    single --> result
+    result --> more{"More operations?"}
+    more -->|yes| walk
+    more -->|no| release["Reauthorize and write BulkResponse in request order"]
+    skip --> release
+    release --> ok(["200"])
+```
+
+- **Order.** Operations run in request order. A `bulkId` reference pulls its
+  producer forward; a reference to an unknown producer, or to one that already
+  failed, fails with `invalidValue`.
+- **Pairs.** Two neighboring operations run in parallel only when the host
+  proves them independent through `IScimBulkHostIsolation`, no `failOnErrors`
+  is set, a second admission permit is free and the request is not reserved
+  for serial execution. Otherwise every operation runs alone.
+- **Admission.** Every operation takes its own admission permit. When none is
+  free, that operation fails with its own error and the walk continues.
+- **State.** A synchronous Bulk request keeps no state in the database beyond
+  what each operation commits. Its results exist only in memory until the
+  response is written.
+
+## Asynchronous requests
+
+`AddScimProvider` registers asynchronous processing. It accepts requests once
+the host registers an `IScimAsyncAuthority`, unless `ScimAsyncOptions.Enabled`
+is false. The mode decides
+when a request is queued: `Request` queues only when the client sends
+`Prefer: respond-async`; `LongRunning` queues every suitable request, also
+without that preference; `None` keeps everything synchronous. A queued
+request is stored and executed by the worker, never also synchronously. The
+endpoint then waits for the result: up to the client's `Prefer: wait`,
+capped by `MaximumWait`, up to `WaitWithoutPreference` for a bare
+`respond-async`, or up to `LongThreshold` in `LongRunning` without a
+preference. A result that is ready within the wait is returned directly,
+otherwise the answer is HTTP 202 with the result address.
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant C as SCIM client
+    participant E as Provisioning endpoint
+    participant Au as Host async authority
+    participant St as Async store
+    participant W as Async worker
+    participant U as Store unit
+
+    C->>E: PATCH /Users/42 with Prefer respond-async
+    E->>Au: resolve the authority for this request
+    E->>St: store the accepted request (revision 0)
+    E->>E: wait within the wait budget
+    alt finished within the budget
+        E-->>C: original status and body
+    else still running
+        E-->>C: 202 Accepted, Set-Txn, Location /AsyncResults/{txn}
+    end
+    loop every WorkerInterval
+        W->>St: purge expired sensitive input
+        W->>St: claim the next pending item
+        W->>Au: restore and reauthorize the original scope
+        W->>U: execute the write
+        U->>St: commit the write and its completion in one transaction
+        W->>W: sign the completion SET, optionally encrypt and publish to a feed
+        W->>St: purge results after ResultLifetime, evidence after HistoryLifetime
+    end
+    C->>E: GET /AsyncResults/{txn}
+    E-->>C: 202 while pending, 200 application/secevent+jwt when done, 410 when removed
+```
+
+- **Wait budget.** An explicit `wait` preference is capped at `MaximumWait`.
+  Without it, `WaitWithoutPreference` applies to `respond-async`, and
+  `LongThreshold` to requests the provider queued itself.
+- **Reauthorization.** The worker restores the original scope and asks the
+  authority again. If access was revoked in the meantime, the stored result
+  is HTTP 403 and the write does not run.
+- **Sensitive input**, such as a password in the body, is stored in a separate
+  column and removed after `SensitiveInputLifetime` even when the item has not
+  run yet.
+- **Concealment.** `ConcealPending` and `ConcealRemoved` answer HTTP 404
+  instead of 202 or 410, for hosts that must not reveal that a transaction
+  exists.
+
+### Asynchronous Bulk
+
+An asynchronous Bulk request is accepted as a whole. Every operation becomes
+its own stored part with its own transaction id, its original index and an
+execution order that respects `bulkId` references. The `Location` names a
+result directory that lists the completion of each part as an
+`application/linkset+json` document. The worker runs a part only after the
+earlier parts it depends on have settled; a failed dependency gives the part
+`invalidValue`, and reaching `failOnErrors` gives the remaining parts HTTP 424.
+
+### States of an accepted request
+
+```mermaid
+stateDiagram-v2
+    [*] --> Accepted: stored with revision 0
+    Accepted --> Claimed: worker claims it
+    Claimed --> Accepted: claim released or stale
+    Claimed --> Completed: write and completion committed, or failure stored
+    Completed --> Removed: ResultLifetime elapsed, result dropped
+    Removed --> Redacted: HistoryLifetime elapsed, evidence dropped
+    Redacted --> [*]
+```
+
+A completed item answers its retrieval with the signed completion event. A
+removed item still proves that the transaction existed, until its evidence is
+redacted as well.

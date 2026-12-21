@@ -1,0 +1,2209 @@
+{
+  "rfc": 9651,
+  "title": "Structured Field Values for HTTP",
+  "source": "https://www.rfc-editor.org/rfc/rfc9651.txt",
+  "sha256": "fe27f2ec8819911afbe4bd11f6fcb947580da4c49e5423a1fff960e252ced26d",
+  "sections": [
+    {
+      "number": "Header",
+      "title": "Header",
+      "link": "https://www.rfc-editor.org/rfc/rfc9651.html",
+      "lines": [
+        1,
+        12
+      ],
+      "kind": "informative",
+      "obligations": [
+        {
+          "id": "rfc9651-header-01",
+          "lines": [
+            1,
+            12
+          ],
+          "strength": "context",
+          "role": "reader",
+          "statement": "Identifies the document, its authors, its category and its date.",
+          "applies": false,
+          "reason": "Publication context without an obligation to execute.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "Abstract",
+      "title": "Abstract",
+      "link": "https://www.rfc-editor.org/rfc/rfc9651.html#abstract",
+      "lines": [
+        14,
+        22
+      ],
+      "kind": "informative",
+      "obligations": [
+        {
+          "id": "rfc9651-abstract-01",
+          "lines": [
+            14,
+            22
+          ],
+          "strength": "context",
+          "role": "reader",
+          "statement": "Summarizes the document.",
+          "applies": false,
+          "reason": "Context without an obligation to execute.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "Status of This Memo",
+      "title": "Status of This Memo",
+      "link": "https://www.rfc-editor.org/rfc/rfc9651.html#status-of-memo",
+      "lines": [
+        24,
+        36
+      ],
+      "kind": "informative",
+      "obligations": [
+        {
+          "id": "rfc9651-status-of-this-memo-01",
+          "lines": [
+            24,
+            36
+          ],
+          "strength": "context",
+          "role": "reader",
+          "statement": "States the publication status of the document.",
+          "applies": false,
+          "reason": "Publication context without an obligation to execute.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "Copyright Notice",
+      "title": "Copyright Notice",
+      "link": "https://www.rfc-editor.org/rfc/rfc9651.html#copyright",
+      "lines": [
+        38,
+        51
+      ],
+      "kind": "legal",
+      "obligations": [
+        {
+          "id": "rfc9651-copyright-notice-01",
+          "lines": [
+            38,
+            51
+          ],
+          "strength": "context",
+          "role": "reader",
+          "statement": "States the IETF Trust copyright terms and the license for extracted code components.",
+          "applies": false,
+          "reason": "Legal notice without an obligation to execute.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "Table of Contents",
+      "title": "Table of Contents",
+      "link": "https://www.rfc-editor.org/rfc/rfc9651.html#toc",
+      "lines": [
+        53,
+        112
+      ],
+      "kind": "informative",
+      "obligations": [
+        {
+          "id": "rfc9651-table-of-contents-01",
+          "lines": [
+            53,
+            112
+          ],
+          "strength": "context",
+          "role": "reader",
+          "statement": "Lists the document structure.",
+          "applies": false,
+          "reason": "Document structure without an obligation to execute.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "1",
+      "title": "Introduction",
+      "link": "https://www.rfc-editor.org/rfc/rfc9651.html#section-1",
+      "lines": [
+        114,
+        152
+      ],
+      "kind": "informative",
+      "obligations": [
+        {
+          "id": "rfc9651-1-01",
+          "lines": [
+            116,
+            152
+          ],
+          "strength": "context",
+          "role": "reader",
+          "statement": "Introduces Structured Fields as common data types and algorithms for new HTTP fields.",
+          "applies": false,
+          "reason": "Introduction without an obligation to execute.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "1.1",
+      "title": "Intentionally Strict Processing",
+      "link": "https://www.rfc-editor.org/rfc/rfc9651.html#section-1.1",
+      "lines": [
+        154,
+        174
+      ],
+      "kind": "informative",
+      "obligations": [
+        {
+          "id": "rfc9651-1.1-01",
+          "lines": [
+            156,
+            174
+          ],
+          "strength": "descriptive",
+          "role": "reader",
+          "statement": "Parsing and serialization are intentionally strict; the only error handling is to fail the entire operation.",
+          "applies": false,
+          "reason": "Design rationale; the obligations follow in sections 1.2 and 4.2.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "1.2",
+      "title": "Notational Conventions",
+      "link": "https://www.rfc-editor.org/rfc/rfc9651.html#section-1.2",
+      "lines": [
+        176,
+        196
+      ],
+      "kind": "normative",
+      "obligations": [
+        {
+          "id": "rfc9651-1.2-01",
+          "lines": [
+            178,
+            187
+          ],
+          "strength": "context",
+          "role": "reader",
+          "statement": "Defines the requirements keywords and the ABNF rules used.",
+          "applies": false,
+          "reason": "Notational convention without an obligation to execute.",
+          "tests": []
+        },
+        {
+          "id": "rfc9651-1.2-02",
+          "lines": [
+            189,
+            191
+          ],
+          "strength": "MUST",
+          "role": "provider",
+          "statement": "When parsing HTTP fields, an implementation behaves indistinguishably from the parsing algorithms.",
+          "applies": true,
+          "tests": [
+            "Doka.Scim.Protocol.Tests.Rest.ScimRestConfigurationTests.Parse_StructuredFieldString_ReturnsTheUnescapedKey",
+            "Doka.Scim.Protocol.Tests.Rest.ScimRestConfigurationTests.Parse_ItemThatIsNoString_Throws400Malformed",
+            "Doka.Scim.Protocol.Tests.Rest.ScimRestConfigurationTests.Parse_FieldThatIsNoValidStructuredFieldItem_Throws400Malformed",
+            "Doka.Scim.Protocol.Tests.Rest.ScimStructuredItemTests.Parse_ParametersThatParseUnderTheAlgorithm_ReturnsTheKey",
+            "Doka.Scim.Protocol.Tests.Rest.ScimStructuredItemTests.Parse_ParameterThatFailsTheAlgorithm_Throws400Malformed",
+            "Doka.Scim.Protocol.Tests.Rest.ScimStructuredItemTests.Parse_ItemWithTheSizesParsersMustSupport_ReturnsTheKey"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc9651-1.2-03",
+          "lines": [
+            193,
+            196
+          ],
+          "strength": "MAY",
+          "role": "provider",
+          "statement": "Serializers may vary from the algorithms as long as the parsing algorithm handles the output.",
+          "applies": false,
+          "reason": "The channel serializes no Structured Field; it only parses the Idempotency-Key request field.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "2",
+      "title": "Defining New Structured Fields",
+      "link": "https://www.rfc-editor.org/rfc/rfc9651.html#section-2",
+      "lines": [
+        198,
+        246
+      ],
+      "kind": "informative",
+      "obligations": [
+        {
+          "id": "rfc9651-2-01",
+          "lines": [
+            200,
+            246
+          ],
+          "strength": "descriptive",
+          "role": "specification author",
+          "statement": "Lists what the definition of a Structured Field specifies.",
+          "applies": false,
+          "reason": "Duty of field definitions; the Idempotency-Key draft defines the field.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "2.1",
+      "title": "Example",
+      "link": "https://www.rfc-editor.org/rfc/rfc9651.html#section-2.1",
+      "lines": [
+        248,
+        278
+      ],
+      "kind": "example",
+      "obligations": [
+        {
+          "id": "rfc9651-2.1-01",
+          "lines": [
+            250,
+            278
+          ],
+          "strength": "context",
+          "role": "reader",
+          "statement": "Shows the definition of a fictitious Foo-Example field.",
+          "applies": false,
+          "reason": "Example without an obligation.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "2.2",
+      "title": "Error Handling",
+      "link": "https://www.rfc-editor.org/rfc/rfc9651.html#section-2.2",
+      "lines": [
+        280,
+        294
+      ],
+      "kind": "informative",
+      "obligations": [
+        {
+          "id": "rfc9651-2.2-01",
+          "lines": [
+            282,
+            294
+          ],
+          "strength": "descriptive",
+          "role": "provider",
+          "statement": "When parsing fails or a field-specific constraint is violated, the entire field is ignored unless the field definition defines other handling.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Post_IdempotencyKeyThatIsNoStructuredString_Returns400ProblemAndCreatesNothing",
+            "Doka.Scim.Protocol.Tests.Rest.ScimRestConfigurationTests.Parse_ItemThatIsNoString_Throws400Malformed"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          },
+          "note": "The channel treats such a message as malformed (section 4.2) and answers 400, the status a POST without the field receives."
+        }
+      ]
+    },
+    {
+      "number": "2.3",
+      "title": "Preserving Extensibility",
+      "link": "https://www.rfc-editor.org/rfc/rfc9651.html#section-2.3",
+      "lines": [
+        296,
+        331
+      ],
+      "kind": "informative",
+      "obligations": [
+        {
+          "id": "rfc9651-2.3-01",
+          "lines": [
+            298,
+            331
+          ],
+          "strength": "descriptive",
+          "role": "specification author",
+          "statement": "Describes extensibility through parameters, grease parameters and ignored keys.",
+          "applies": false,
+          "reason": "Duty of field definitions; the Idempotency-Key draft defines the field.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "2.4",
+      "title": "Using New Structured Types in Extensions",
+      "link": "https://www.rfc-editor.org/rfc/rfc9651.html#section-2.4",
+      "lines": [
+        333,
+        366
+      ],
+      "kind": "informative",
+      "obligations": [
+        {
+          "id": "rfc9651-2.4-01",
+          "lines": [
+            335,
+            366
+          ],
+          "strength": "descriptive",
+          "role": "specification author",
+          "statement": "Explains which RFC's types a field definition may use and the effect of parser upgrades.",
+          "applies": false,
+          "reason": "Duty of field definitions; the Idempotency-Key draft defines the field.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "3",
+      "title": "Structured Data Types",
+      "link": "https://www.rfc-editor.org/rfc/rfc9651.html#section-3",
+      "lines": [
+        368,
+        385
+      ],
+      "kind": "informative",
+      "obligations": [
+        {
+          "id": "rfc9651-3-01",
+          "lines": [
+            370,
+            385
+          ],
+          "strength": "context",
+          "role": "reader",
+          "statement": "Summarizes the top-level types and their members.",
+          "applies": false,
+          "reason": "Overview without an obligation.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "3.1",
+      "title": "Lists",
+      "link": "https://www.rfc-editor.org/rfc/rfc9651.html#section-3.1",
+      "lines": [
+        387,
+        418
+      ],
+      "kind": "normative",
+      "obligations": [
+        {
+          "id": "rfc9651-3.1-01",
+          "lines": [
+            389,
+            418
+          ],
+          "strength": "MUST",
+          "role": "provider",
+          "statement": "Lists are arrays of Items or Inner Lists; parsers support at least 1024 members.",
+          "applies": false,
+          "reason": "The Idempotency-Key field is an Item; the channel parses no List, Inner List or Dictionary.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "3.1.1",
+      "title": "Inner Lists",
+      "link": "https://www.rfc-editor.org/rfc/rfc9651.html#section-3.1.1",
+      "lines": [
+        420,
+        442
+      ],
+      "kind": "normative",
+      "obligations": [
+        {
+          "id": "rfc9651-3.1.1-01",
+          "lines": [
+            422,
+            442
+          ],
+          "strength": "MUST",
+          "role": "provider",
+          "statement": "Inner Lists are arrays of Items; parsers support at least 256 members.",
+          "applies": false,
+          "reason": "The Idempotency-Key field is an Item; the channel parses no List, Inner List or Dictionary.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "3.1.2",
+      "title": "Parameters",
+      "link": "https://www.rfc-editor.org/rfc/rfc9651.html#section-3.1.2",
+      "lines": [
+        444,
+        477
+      ],
+      "kind": "normative",
+      "obligations": [
+        {
+          "id": "rfc9651-3.1.2-01",
+          "lines": [
+            446,
+            456
+          ],
+          "strength": "descriptive",
+          "role": "provider",
+          "statement": "Parameters are an ordered map of unique keys without uppercase letters to bare items, associated with an Item.",
+          "applies": true,
+          "tests": [
+            "Doka.Scim.Protocol.Tests.Rest.ScimRestConfigurationTests.Parse_StructuredFieldString_ReturnsTheUnescapedKey",
+            "Doka.Scim.Protocol.Tests.Rest.ScimRestConfigurationTests.Parse_FieldThatIsNoValidStructuredFieldItem_Throws400Malformed",
+            "Doka.Scim.Protocol.Tests.Rest.ScimStructuredItemTests.Parse_ParametersThatParseUnderTheAlgorithm_ReturnsTheKey"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc9651-3.1.2-02",
+          "lines": [
+            452,
+            453
+          ],
+          "strength": "MUST",
+          "role": "provider",
+          "statement": "Implementations provide access to Parameters both by index and by key.",
+          "applies": false,
+          "reason": "The Idempotency-Key field defines no parameters; the channel parses them for their syntax and hands none to any consumer.",
+          "tests": []
+        },
+        {
+          "id": "rfc9651-3.1.2-03",
+          "lines": [
+            458,
+            468
+          ],
+          "strength": "MUST",
+          "role": "provider",
+          "statement": "Parameters with Boolean true omit the value when serialized.",
+          "applies": false,
+          "reason": "The channel serializes no Structured Field; it only parses the Idempotency-Key request field.",
+          "tests": []
+        },
+        {
+          "id": "rfc9651-3.1.2-04",
+          "lines": [
+            470,
+            472
+          ],
+          "strength": "MUST",
+          "role": "provider",
+          "statement": "Parsers handle a parameter whose Boolean true value is omitted.",
+          "applies": true,
+          "tests": [
+            "Doka.Scim.Protocol.Tests.Rest.ScimStructuredItemTests.Parse_ParametersThatParseUnderTheAlgorithm_ReturnsTheKey",
+            "Doka.Scim.Protocol.Tests.Rest.ScimRestConfigurationTests.Parse_StructuredFieldString_ReturnsTheUnescapedKey"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc9651-3.1.2-05",
+          "lines": [
+            474,
+            477
+          ],
+          "strength": "MUST",
+          "role": "provider",
+          "statement": "Parsers support at least 256 parameters on an Item and parameter keys of at least 64 characters.",
+          "applies": true,
+          "tests": [
+            "Doka.Scim.Protocol.Tests.Rest.ScimStructuredItemTests.Parse_ItemWithTheSizesParsersMustSupport_ReturnsTheKey"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        }
+      ]
+    },
+    {
+      "number": "3.2",
+      "title": "Dictionaries",
+      "link": "https://www.rfc-editor.org/rfc/rfc9651.html#section-3.2",
+      "lines": [
+        479,
+        548
+      ],
+      "kind": "normative",
+      "obligations": [
+        {
+          "id": "rfc9651-3.2-01",
+          "lines": [
+            481,
+            548
+          ],
+          "strength": "MUST",
+          "role": "provider",
+          "statement": "Dictionaries are ordered maps; parsers support at least 1024 members.",
+          "applies": false,
+          "reason": "The Idempotency-Key field is an Item; the channel parses no List, Inner List or Dictionary.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "3.3",
+      "title": "Items",
+      "link": "https://www.rfc-editor.org/rfc/rfc9651.html#section-3.3",
+      "lines": [
+        550,
+        564
+      ],
+      "kind": "informative",
+      "obligations": [
+        {
+          "id": "rfc9651-3.3-01",
+          "lines": [
+            552,
+            564
+          ],
+          "strength": "descriptive",
+          "role": "provider",
+          "statement": "An Item is an Integer, Decimal, String, Token, Byte Sequence, Boolean or Date with optional parameters.",
+          "applies": true,
+          "tests": [
+            "Doka.Scim.Protocol.Tests.Rest.ScimRestConfigurationTests.Parse_ItemThatIsNoString_Throws400Malformed",
+            "Doka.Scim.Protocol.Tests.Rest.ScimRestConfigurationTests.Parse_StructuredFieldString_ReturnsTheUnescapedKey"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        }
+      ]
+    },
+    {
+      "number": "3.3.1",
+      "title": "Integers",
+      "link": "https://www.rfc-editor.org/rfc/rfc9651.html#section-3.3.1",
+      "lines": [
+        566,
+        586
+      ],
+      "kind": "informative",
+      "obligations": [
+        {
+          "id": "rfc9651-3.3.1-01",
+          "lines": [
+            568,
+            586
+          ],
+          "strength": "descriptive",
+          "role": "provider",
+          "statement": "Integers have at most fifteen digits and an optional sign.",
+          "applies": true,
+          "tests": [
+            "Doka.Scim.Protocol.Tests.Rest.ScimStructuredItemTests.Parse_ItemWithTheSizesParsersMustSupport_ReturnsTheKey",
+            "Doka.Scim.Protocol.Tests.Rest.ScimStructuredItemTests.Parse_ParameterThatFailsTheAlgorithm_Throws400Malformed"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        }
+      ]
+    },
+    {
+      "number": "3.3.2",
+      "title": "Decimals",
+      "link": "https://www.rfc-editor.org/rfc/rfc9651.html#section-3.3.2",
+      "lines": [
+        588,
+        607
+      ],
+      "kind": "informative",
+      "obligations": [
+        {
+          "id": "rfc9651-3.3.2-01",
+          "lines": [
+            590,
+            607
+          ],
+          "strength": "descriptive",
+          "role": "provider",
+          "statement": "Decimals have an integer component of at most 12 digits and a fractional component of at most three digits.",
+          "applies": true,
+          "tests": [
+            "Doka.Scim.Protocol.Tests.Rest.ScimStructuredItemTests.Parse_ItemWithTheSizesParsersMustSupport_ReturnsTheKey",
+            "Doka.Scim.Protocol.Tests.Rest.ScimStructuredItemTests.Parse_ParameterThatFailsTheAlgorithm_Throws400Malformed",
+            "Doka.Scim.Protocol.Tests.Rest.ScimRestConfigurationTests.Parse_FieldThatIsNoValidStructuredFieldItem_Throws400Malformed"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        }
+      ]
+    },
+    {
+      "number": "3.3.3",
+      "title": "Strings",
+      "link": "https://www.rfc-editor.org/rfc/rfc9651.html#section-3.3.3",
+      "lines": [
+        609,
+        633
+      ],
+      "kind": "normative",
+      "obligations": [
+        {
+          "id": "rfc9651-3.3.3-01",
+          "lines": [
+            611,
+            630
+          ],
+          "strength": "MUST",
+          "role": "provider",
+          "statement": "Strings are printable ASCII characters delimited by double quotes; only DQUOTE and backslash are escaped, and any other character after a backslash makes parsing fail.",
+          "applies": true,
+          "tests": [
+            "Doka.Scim.Protocol.Tests.Rest.ScimRestConfigurationTests.Parse_StructuredFieldString_ReturnsTheUnescapedKey",
+            "Doka.Scim.Protocol.Tests.Rest.ScimRestConfigurationTests.Parse_FieldThatIsNoValidStructuredFieldItem_Throws400Malformed",
+            "Doka.Scim.Protocol.Tests.Rest.ScimStructuredItemTests.Parse_ParameterThatFailsTheAlgorithm_Throws400Malformed"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc9651-3.3.3-02",
+          "lines": [
+            632,
+            633
+          ],
+          "strength": "MUST",
+          "role": "provider",
+          "statement": "Parsers support Strings of at least 1024 characters after decoding.",
+          "applies": true,
+          "tests": [
+            "Doka.Scim.Protocol.Tests.Rest.ScimStructuredItemTests.Parse_StringOf1024Characters_Throws400UnacceptableNotMalformed"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          },
+          "note": "The channel parses longer keys and then refuses keys over 255 characters as unacceptable, a constraint of the field, not of the parser."
+        }
+      ]
+    },
+    {
+      "number": "3.3.4",
+      "title": "Tokens",
+      "link": "https://www.rfc-editor.org/rfc/rfc9651.html#section-3.3.4",
+      "lines": [
+        635,
+        651
+      ],
+      "kind": "normative",
+      "obligations": [
+        {
+          "id": "rfc9651-3.3.4-01",
+          "lines": [
+            637,
+            646
+          ],
+          "strength": "MUST",
+          "role": "provider",
+          "statement": "Tokens begin with a letter or an asterisk followed by token characters, colon or slash; parsers support Tokens of at least 512 characters.",
+          "applies": true,
+          "tests": [
+            "Doka.Scim.Protocol.Tests.Rest.ScimStructuredItemTests.Parse_ItemWithTheSizesParsersMustSupport_ReturnsTheKey",
+            "Doka.Scim.Protocol.Tests.Rest.ScimRestConfigurationTests.Parse_StructuredFieldString_ReturnsTheUnescapedKey",
+            "Doka.Scim.Protocol.Tests.Rest.ScimRestConfigurationTests.Parse_ItemThatIsNoString_Throws400Malformed"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc9651-3.3.4-02",
+          "lines": [
+            648,
+            651
+          ],
+          "strength": "descriptive",
+          "role": "specification author",
+          "statement": "New fields are encouraged to use Strings rather than Tokens.",
+          "applies": false,
+          "reason": "Guidance for field definitions; the Idempotency-Key field uses a String.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "3.3.5",
+      "title": "Byte Sequences",
+      "link": "https://www.rfc-editor.org/rfc/rfc9651.html#section-3.3.5",
+      "lines": [
+        653,
+        664
+      ],
+      "kind": "normative",
+      "obligations": [
+        {
+          "id": "rfc9651-3.3.5-01",
+          "lines": [
+            655,
+            664
+          ],
+          "strength": "MUST",
+          "role": "provider",
+          "statement": "Byte Sequences are base64 between colons; parsers support Byte Sequences of at least 16384 octets after decoding.",
+          "applies": true,
+          "tests": [
+            "Doka.Scim.Protocol.Tests.Rest.ScimStructuredItemTests.Parse_ItemWithTheSizesParsersMustSupport_ReturnsTheKey",
+            "Doka.Scim.Protocol.Tests.Rest.ScimStructuredItemTests.Parse_ParametersThatParseUnderTheAlgorithm_ReturnsTheKey",
+            "Doka.Scim.Protocol.Tests.Rest.ScimStructuredItemTests.Parse_ParameterThatFailsTheAlgorithm_Throws400Malformed"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        }
+      ]
+    },
+    {
+      "number": "3.3.6",
+      "title": "Booleans",
+      "link": "https://www.rfc-editor.org/rfc/rfc9651.html#section-3.3.6",
+      "lines": [
+        666,
+        677
+      ],
+      "kind": "informative",
+      "obligations": [
+        {
+          "id": "rfc9651-3.3.6-01",
+          "lines": [
+            668,
+            677
+          ],
+          "strength": "descriptive",
+          "role": "provider",
+          "statement": "A Boolean is a question mark followed by 1 or 0; in a parameter, true is indicated by omitting the value.",
+          "applies": true,
+          "tests": [
+            "Doka.Scim.Protocol.Tests.Rest.ScimStructuredItemTests.Parse_ParametersThatParseUnderTheAlgorithm_ReturnsTheKey",
+            "Doka.Scim.Protocol.Tests.Rest.ScimStructuredItemTests.Parse_ParameterThatFailsTheAlgorithm_Throws400Malformed"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        }
+      ]
+    },
+    {
+      "number": "3.3.7",
+      "title": "Dates",
+      "link": "https://www.rfc-editor.org/rfc/rfc9651.html#section-3.3.7",
+      "lines": [
+        679,
+        695
+      ],
+      "kind": "normative",
+      "obligations": [
+        {
+          "id": "rfc9651-3.3.7-01",
+          "lines": [
+            681,
+            695
+          ],
+          "strength": "MUST",
+          "role": "provider",
+          "statement": "A Date is an at sign followed by an Integer of seconds since 1970-01-01T00:00:00Z; parsers support all days in the years 1 to 9999.",
+          "applies": true,
+          "tests": [
+            "Doka.Scim.Protocol.Tests.Rest.ScimStructuredItemTests.Parse_ItemWithTheSizesParsersMustSupport_ReturnsTheKey",
+            "Doka.Scim.Protocol.Tests.Rest.ScimRestConfigurationTests.Parse_FieldThatIsNoValidStructuredFieldItem_Throws400Malformed"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        }
+      ]
+    },
+    {
+      "number": "3.3.8",
+      "title": "Display Strings",
+      "link": "https://www.rfc-editor.org/rfc/rfc9651.html#section-3.3.8",
+      "lines": [
+        697,
+        724
+      ],
+      "kind": "normative",
+      "obligations": [
+        {
+          "id": "rfc9651-3.3.8-01",
+          "lines": [
+            699,
+            701
+          ],
+          "strength": "descriptive",
+          "role": "provider",
+          "statement": "Display Strings consist of zero or more Unicode scalar values, unlike Strings.",
+          "applies": true,
+          "tests": [
+            "Doka.Scim.Protocol.Tests.Rest.ScimRestConfigurationTests.Parse_StructuredFieldString_ReturnsTheUnescapedKey"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc9651-3.3.8-02",
+          "lines": [
+            703,
+            713
+          ],
+          "strength": "SHOULD NOT",
+          "role": "specification author",
+          "statement": "Display Strings are not recommended where a String or Token is adequate.",
+          "applies": false,
+          "reason": "Guidance for field definitions; the Idempotency-Key field uses a String.",
+          "tests": []
+        },
+        {
+          "id": "rfc9651-3.3.8-03",
+          "lines": [
+            715,
+            724
+          ],
+          "strength": "descriptive",
+          "role": "provider",
+          "statement": "A Display String is a percent sign followed by a quoted string whose non-ASCII content is percent-encoded.",
+          "applies": true,
+          "tests": [
+            "Doka.Scim.Protocol.Tests.Rest.ScimRestConfigurationTests.Parse_StructuredFieldString_ReturnsTheUnescapedKey",
+            "Doka.Scim.Protocol.Tests.Rest.ScimRestConfigurationTests.Parse_FieldThatIsNoValidStructuredFieldItem_Throws400Malformed"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        }
+      ]
+    },
+    {
+      "number": "4",
+      "title": "Working with Structured Fields in HTTP",
+      "link": "https://www.rfc-editor.org/rfc/rfc9651.html#section-4",
+      "lines": [
+        726,
+        731
+      ],
+      "kind": "informative",
+      "obligations": [
+        {
+          "id": "rfc9651-4-01",
+          "lines": [
+            728,
+            731
+          ],
+          "strength": "context",
+          "role": "reader",
+          "statement": "Introduces the serialization and parsing algorithms.",
+          "applies": false,
+          "reason": "Introduction without an obligation.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "4.1",
+      "title": "Serializing Structured Fields",
+      "link": "https://www.rfc-editor.org/rfc/rfc9651.html#section-4.1",
+      "lines": [
+        733,
+        756
+      ],
+      "kind": "informative",
+      "obligations": [
+        {
+          "id": "rfc9651-4.1-01",
+          "lines": [
+            735,
+            756
+          ],
+          "strength": "descriptive",
+          "role": "provider",
+          "statement": "Serializes a List, Dictionary or Item into an ASCII field value.",
+          "applies": false,
+          "reason": "The channel serializes no Structured Field; it only parses the Idempotency-Key request field.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "4.1.1",
+      "title": "Serializing a List",
+      "link": "https://www.rfc-editor.org/rfc/rfc9651.html#section-4.1.1",
+      "lines": [
+        758,
+        780
+      ],
+      "kind": "informative",
+      "obligations": [
+        {
+          "id": "rfc9651-4.1.1-01",
+          "lines": [
+            758,
+            780
+          ],
+          "strength": "descriptive",
+          "role": "provider",
+          "statement": "Defines the serialization of a list.",
+          "applies": false,
+          "reason": "The channel serializes no Structured Field; it only parses the Idempotency-Key request field.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "4.1.1.1",
+      "title": "Serializing an Inner List",
+      "link": "https://www.rfc-editor.org/rfc/rfc9651.html#section-4.1.1.1",
+      "lines": [
+        782,
+        803
+      ],
+      "kind": "informative",
+      "obligations": [
+        {
+          "id": "rfc9651-4.1.1.1-01",
+          "lines": [
+            782,
+            803
+          ],
+          "strength": "descriptive",
+          "role": "provider",
+          "statement": "Defines the serialization of an inner list.",
+          "applies": false,
+          "reason": "The channel serializes no Structured Field; it only parses the Idempotency-Key request field.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "4.1.1.2",
+      "title": "Serializing Parameters",
+      "link": "https://www.rfc-editor.org/rfc/rfc9651.html#section-4.1.1.2",
+      "lines": [
+        805,
+        828
+      ],
+      "kind": "informative",
+      "obligations": [
+        {
+          "id": "rfc9651-4.1.1.2-01",
+          "lines": [
+            805,
+            828
+          ],
+          "strength": "descriptive",
+          "role": "provider",
+          "statement": "Defines the serialization of parameters.",
+          "applies": false,
+          "reason": "The channel serializes no Structured Field; it only parses the Idempotency-Key request field.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "4.1.1.3",
+      "title": "Serializing a Key",
+      "link": "https://www.rfc-editor.org/rfc/rfc9651.html#section-4.1.1.3",
+      "lines": [
+        830,
+        848
+      ],
+      "kind": "informative",
+      "obligations": [
+        {
+          "id": "rfc9651-4.1.1.3-01",
+          "lines": [
+            830,
+            848
+          ],
+          "strength": "descriptive",
+          "role": "provider",
+          "statement": "Defines the serialization of a key.",
+          "applies": false,
+          "reason": "The channel serializes no Structured Field; it only parses the Idempotency-Key request field.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "4.1.2",
+      "title": "Serializing a Dictionary",
+      "link": "https://www.rfc-editor.org/rfc/rfc9651.html#section-4.1.2",
+      "lines": [
+        850,
+        887
+      ],
+      "kind": "informative",
+      "obligations": [
+        {
+          "id": "rfc9651-4.1.2-01",
+          "lines": [
+            850,
+            887
+          ],
+          "strength": "descriptive",
+          "role": "provider",
+          "statement": "Defines the serialization of a dictionary.",
+          "applies": false,
+          "reason": "The channel serializes no Structured Field; it only parses the Idempotency-Key request field.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "4.1.3",
+      "title": "Serializing an Item",
+      "link": "https://www.rfc-editor.org/rfc/rfc9651.html#section-4.1.3",
+      "lines": [
+        889,
+        902
+      ],
+      "kind": "informative",
+      "obligations": [
+        {
+          "id": "rfc9651-4.1.3-01",
+          "lines": [
+            889,
+            902
+          ],
+          "strength": "descriptive",
+          "role": "provider",
+          "statement": "Defines the serialization of an item.",
+          "applies": false,
+          "reason": "The channel serializes no Structured Field; it only parses the Idempotency-Key request field.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "4.1.3.1",
+      "title": "Serializing a Bare Item",
+      "link": "https://www.rfc-editor.org/rfc/rfc9651.html#section-4.1.3.1",
+      "lines": [
+        904,
+        933
+      ],
+      "kind": "informative",
+      "obligations": [
+        {
+          "id": "rfc9651-4.1.3.1-01",
+          "lines": [
+            904,
+            933
+          ],
+          "strength": "descriptive",
+          "role": "provider",
+          "statement": "Defines the serialization of a bare item.",
+          "applies": false,
+          "reason": "The channel serializes no Structured Field; it only parses the Idempotency-Key request field.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "4.1.4",
+      "title": "Serializing an Integer",
+      "link": "https://www.rfc-editor.org/rfc/rfc9651.html#section-4.1.4",
+      "lines": [
+        935,
+        952
+      ],
+      "kind": "informative",
+      "obligations": [
+        {
+          "id": "rfc9651-4.1.4-01",
+          "lines": [
+            935,
+            952
+          ],
+          "strength": "descriptive",
+          "role": "provider",
+          "statement": "Defines the serialization of an integer.",
+          "applies": false,
+          "reason": "The channel serializes no Structured Field; it only parses the Idempotency-Key request field.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "4.1.5",
+      "title": "Serializing a Decimal",
+      "link": "https://www.rfc-editor.org/rfc/rfc9651.html#section-4.1.5",
+      "lines": [
+        954,
+        987
+      ],
+      "kind": "informative",
+      "obligations": [
+        {
+          "id": "rfc9651-4.1.5-01",
+          "lines": [
+            954,
+            987
+          ],
+          "strength": "descriptive",
+          "role": "provider",
+          "statement": "Defines the serialization of a decimal.",
+          "applies": false,
+          "reason": "The channel serializes no Structured Field; it only parses the Idempotency-Key request field.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "4.1.6",
+      "title": "Serializing a String",
+      "link": "https://www.rfc-editor.org/rfc/rfc9651.html#section-4.1.6",
+      "lines": [
+        989,
+        1012
+      ],
+      "kind": "informative",
+      "obligations": [
+        {
+          "id": "rfc9651-4.1.6-01",
+          "lines": [
+            989,
+            1012
+          ],
+          "strength": "descriptive",
+          "role": "provider",
+          "statement": "Defines the serialization of a string.",
+          "applies": false,
+          "reason": "The channel serializes no Structured Field; it only parses the Idempotency-Key request field.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "4.1.7",
+      "title": "Serializing a Token",
+      "link": "https://www.rfc-editor.org/rfc/rfc9651.html#section-4.1.7",
+      "lines": [
+        1014,
+        1030
+      ],
+      "kind": "informative",
+      "obligations": [
+        {
+          "id": "rfc9651-4.1.7-01",
+          "lines": [
+            1014,
+            1030
+          ],
+          "strength": "descriptive",
+          "role": "provider",
+          "statement": "Defines the serialization of a token.",
+          "applies": false,
+          "reason": "The channel serializes no Structured Field; it only parses the Idempotency-Key request field.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "4.1.8",
+      "title": "Serializing a Byte Sequence",
+      "link": "https://www.rfc-editor.org/rfc/rfc9651.html#section-4.1.8",
+      "lines": [
+        1032,
+        1055
+      ],
+      "kind": "normative",
+      "obligations": [
+        {
+          "id": "rfc9651-4.1.8-01",
+          "lines": [
+            1032,
+            1055
+          ],
+          "strength": "descriptive",
+          "role": "provider",
+          "statement": "Defines the serialization of a byte sequence.",
+          "applies": false,
+          "reason": "The channel serializes no Structured Field; it only parses the Idempotency-Key request field.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "4.1.9",
+      "title": "Serializing a Boolean",
+      "link": "https://www.rfc-editor.org/rfc/rfc9651.html#section-4.1.9",
+      "lines": [
+        1057,
+        1072
+      ],
+      "kind": "informative",
+      "obligations": [
+        {
+          "id": "rfc9651-4.1.9-01",
+          "lines": [
+            1057,
+            1072
+          ],
+          "strength": "descriptive",
+          "role": "provider",
+          "statement": "Defines the serialization of a boolean.",
+          "applies": false,
+          "reason": "The channel serializes no Structured Field; it only parses the Idempotency-Key request field.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "4.1.10",
+      "title": "Serializing a Date",
+      "link": "https://www.rfc-editor.org/rfc/rfc9651.html#section-4.1.10",
+      "lines": [
+        1074,
+        1084
+      ],
+      "kind": "informative",
+      "obligations": [
+        {
+          "id": "rfc9651-4.1.10-01",
+          "lines": [
+            1074,
+            1084
+          ],
+          "strength": "descriptive",
+          "role": "provider",
+          "statement": "Defines the serialization of a date.",
+          "applies": false,
+          "reason": "The channel serializes no Structured Field; it only parses the Idempotency-Key request field.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "4.1.11",
+      "title": "Serializing a Display String",
+      "link": "https://www.rfc-editor.org/rfc/rfc9651.html#section-4.1.11",
+      "lines": [
+        1086,
+        1122
+      ],
+      "kind": "informative",
+      "obligations": [
+        {
+          "id": "rfc9651-4.1.11-01",
+          "lines": [
+            1086,
+            1122
+          ],
+          "strength": "descriptive",
+          "role": "provider",
+          "statement": "Defines the serialization of a display string.",
+          "applies": false,
+          "reason": "The channel serializes no Structured Field; it only parses the Idempotency-Key request field.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "4.2",
+      "title": "Parsing Structured Fields",
+      "link": "https://www.rfc-editor.org/rfc/rfc9651.html#section-4.2",
+      "lines": [
+        1124,
+        1200
+      ],
+      "kind": "normative",
+      "obligations": [
+        {
+          "id": "rfc9651-4.2-01",
+          "lines": [
+            1132,
+            1155
+          ],
+          "strength": "MUST",
+          "role": "provider",
+          "statement": "Parsing a field converts its bytes to ASCII and fails if that fails, discards leading spaces, parses the field type (an Item for this field), discards spaces again, and fails if anything remains.",
+          "applies": true,
+          "tests": [
+            "Doka.Scim.Protocol.Tests.Rest.ScimRestConfigurationTests.Parse_FieldThatIsNoValidStructuredFieldItem_Throws400Malformed",
+            "Doka.Scim.Protocol.Tests.Rest.ScimRestConfigurationTests.Parse_StructuredFieldString_ReturnsTheUnescapedKey"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc9651-4.2-02",
+          "lines": [
+            1157,
+            1161
+          ],
+          "strength": "MUST",
+          "role": "provider",
+          "statement": "Parsers combine all field lines with the field name in the same section into one comma-separated field value before parsing.",
+          "applies": true,
+          "tests": [
+            "Doka.Scim.Protocol.Tests.Rest.ScimRestConfigurationTests.Parse_TwoFieldLines_Throws400"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc9651-4.2-03",
+          "lines": [
+            1163,
+            1188
+          ],
+          "strength": "descriptive",
+          "role": "reader",
+          "statement": "Explains how combining lines affects Lists, Strings and other types; parsers may fail on a value spread across lines when one line does not parse.",
+          "applies": false,
+          "reason": "Context; the channel combines the lines as recorded above.",
+          "tests": []
+        },
+        {
+          "id": "rfc9651-4.2-04",
+          "lines": [
+            1190,
+            1195
+          ],
+          "strength": "MUST",
+          "role": "provider",
+          "statement": "If parsing fails, either the entire field value is ignored as if the field were absent, or the complete HTTP message is treated as malformed; field specifications cannot loosen this.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Post_IdempotencyKeyThatIsNoStructuredString_Returns400ProblemAndCreatesNothing",
+            "Doka.Scim.Protocol.Tests.Rest.ScimRestConfigurationTests.Parse_FieldThatIsNoValidStructuredFieldItem_Throws400Malformed",
+            "Doka.Scim.Protocol.Tests.Rest.ScimStructuredItemTests.Parse_ParameterThatFailsTheAlgorithm_Throws400Malformed"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          },
+          "note": "The channel treats the message as malformed and answers 400 without processing the POST."
+        },
+        {
+          "id": "rfc9651-4.2-05",
+          "lines": [
+            1197,
+            1200
+          ],
+          "strength": "context",
+          "role": "reader",
+          "statement": "An intermediary that does not parse the field need not strip a failing field.",
+          "applies": false,
+          "reason": "Intermediary context without an obligation for the channel.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "4.2.1",
+      "title": "Parsing a List",
+      "link": "https://www.rfc-editor.org/rfc/rfc9651.html#section-4.2.1",
+      "lines": [
+        1202,
+        1228
+      ],
+      "kind": "informative",
+      "obligations": [
+        {
+          "id": "rfc9651-4.2.1-01",
+          "lines": [
+            1202,
+            1228
+          ],
+          "strength": "MUST",
+          "role": "provider",
+          "statement": "Defines parsing a List.",
+          "applies": false,
+          "reason": "The Idempotency-Key field is an Item; the channel parses no List, Inner List or Dictionary.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "4.2.1.1",
+      "title": "Parsing an Item or Inner List",
+      "link": "https://www.rfc-editor.org/rfc/rfc9651.html#section-4.2.1.1",
+      "lines": [
+        1230,
+        1242
+      ],
+      "kind": "informative",
+      "obligations": [
+        {
+          "id": "rfc9651-4.2.1.1-01",
+          "lines": [
+            1230,
+            1242
+          ],
+          "strength": "MUST",
+          "role": "provider",
+          "statement": "Defines parsing an Item or Inner List.",
+          "applies": false,
+          "reason": "The Idempotency-Key field is an Item; the channel parses no List, Inner List or Dictionary.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "4.2.1.2",
+      "title": "Parsing an Inner List",
+      "link": "https://www.rfc-editor.org/rfc/rfc9651.html#section-4.2.1.2",
+      "lines": [
+        1244,
+        1276
+      ],
+      "kind": "informative",
+      "obligations": [
+        {
+          "id": "rfc9651-4.2.1.2-01",
+          "lines": [
+            1244,
+            1276
+          ],
+          "strength": "MUST",
+          "role": "provider",
+          "statement": "Defines parsing an Inner List.",
+          "applies": false,
+          "reason": "The Idempotency-Key field is an Item; the channel parses no List, Inner List or Dictionary.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "4.2.2",
+      "title": "Parsing a Dictionary",
+      "link": "https://www.rfc-editor.org/rfc/rfc9651.html#section-4.2.2",
+      "lines": [
+        1278,
+        1329
+      ],
+      "kind": "informative",
+      "obligations": [
+        {
+          "id": "rfc9651-4.2.2-01",
+          "lines": [
+            1278,
+            1329
+          ],
+          "strength": "MUST",
+          "role": "provider",
+          "statement": "Defines parsing a Dictionary.",
+          "applies": false,
+          "reason": "The Idempotency-Key field is an Item; the channel parses no List, Inner List or Dictionary.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "4.2.3",
+      "title": "Parsing an Item",
+      "link": "https://www.rfc-editor.org/rfc/rfc9651.html#section-4.2.3",
+      "lines": [
+        1331,
+        1343
+      ],
+      "kind": "informative",
+      "obligations": [
+        {
+          "id": "rfc9651-4.2.3-01",
+          "lines": [
+            1333,
+            1343
+          ],
+          "strength": "MUST",
+          "role": "provider",
+          "statement": "Parsing an Item parses a bare item and then its parameters.",
+          "applies": true,
+          "tests": [
+            "Doka.Scim.Protocol.Tests.Rest.ScimRestConfigurationTests.Parse_StructuredFieldString_ReturnsTheUnescapedKey",
+            "Doka.Scim.Protocol.Tests.Rest.ScimStructuredItemTests.Parse_ParametersThatParseUnderTheAlgorithm_ReturnsTheKey"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        }
+      ]
+    },
+    {
+      "number": "4.2.3.1",
+      "title": "Parsing a Bare Item",
+      "link": "https://www.rfc-editor.org/rfc/rfc9651.html#section-4.2.3.1",
+      "lines": [
+        1345,
+        1376
+      ],
+      "kind": "informative",
+      "obligations": [
+        {
+          "id": "rfc9651-4.2.3.1-01",
+          "lines": [
+            1347,
+            1376
+          ],
+          "strength": "MUST",
+          "role": "provider",
+          "statement": "Parsing a bare item dispatches on its first character to Integer or Decimal, String, Token, Byte Sequence, Boolean, Date or Display String, and fails for any other first character.",
+          "applies": true,
+          "tests": [
+            "Doka.Scim.Protocol.Tests.Rest.ScimRestConfigurationTests.Parse_ItemThatIsNoString_Throws400Malformed",
+            "Doka.Scim.Protocol.Tests.Rest.ScimRestConfigurationTests.Parse_FieldThatIsNoValidStructuredFieldItem_Throws400Malformed",
+            "Doka.Scim.Protocol.Tests.Rest.ScimStructuredItemTests.Parse_ParameterThatFailsTheAlgorithm_Throws400Malformed"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        }
+      ]
+    },
+    {
+      "number": "4.2.3.2",
+      "title": "Parsing Parameters",
+      "link": "https://www.rfc-editor.org/rfc/rfc9651.html#section-4.2.3.2",
+      "lines": [
+        1378,
+        1418
+      ],
+      "kind": "informative",
+      "obligations": [
+        {
+          "id": "rfc9651-4.2.3.2-01",
+          "lines": [
+            1380,
+            1418
+          ],
+          "strength": "MUST",
+          "role": "provider",
+          "statement": "Parsing parameters repeats while the next character is a semicolon: it discards spaces, parses a key, takes Boolean true or the bare item after an equals sign, and overwrites the value of a key that is already present.",
+          "applies": true,
+          "tests": [
+            "Doka.Scim.Protocol.Tests.Rest.ScimStructuredItemTests.Parse_ParametersThatParseUnderTheAlgorithm_ReturnsTheKey",
+            "Doka.Scim.Protocol.Tests.Rest.ScimRestConfigurationTests.Parse_StructuredFieldString_ReturnsTheUnescapedKey",
+            "Doka.Scim.Protocol.Tests.Rest.ScimRestConfigurationTests.Parse_FieldThatIsNoValidStructuredFieldItem_Throws400Malformed"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        }
+      ]
+    },
+    {
+      "number": "4.2.3.3",
+      "title": "Parsing a Key",
+      "link": "https://www.rfc-editor.org/rfc/rfc9651.html#section-4.2.3.3",
+      "lines": [
+        1420,
+        1440
+      ],
+      "kind": "informative",
+      "obligations": [
+        {
+          "id": "rfc9651-4.2.3.3-01",
+          "lines": [
+            1422,
+            1440
+          ],
+          "strength": "MUST",
+          "role": "provider",
+          "statement": "A key starts with a lowercase letter or an asterisk and continues with lowercase letters, digits, underscore, hyphen, period or asterisk; any other first character makes parsing fail.",
+          "applies": true,
+          "tests": [
+            "Doka.Scim.Protocol.Tests.Rest.ScimRestConfigurationTests.Parse_FieldThatIsNoValidStructuredFieldItem_Throws400Malformed",
+            "Doka.Scim.Protocol.Tests.Rest.ScimStructuredItemTests.Parse_ParameterThatFailsTheAlgorithm_Throws400Malformed",
+            "Doka.Scim.Protocol.Tests.Rest.ScimRestConfigurationTests.Parse_StructuredFieldString_ReturnsTheUnescapedKey"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        }
+      ]
+    },
+    {
+      "number": "4.2.4",
+      "title": "Parsing an Integer or Decimal",
+      "link": "https://www.rfc-editor.org/rfc/rfc9651.html#section-4.2.4",
+      "lines": [
+        1442,
+        1505
+      ],
+      "kind": "informative",
+      "obligations": [
+        {
+          "id": "rfc9651-4.2.4-01",
+          "lines": [
+            1444,
+            1505
+          ],
+          "strength": "MUST",
+          "role": "provider",
+          "statement": "Parsing an Integer or Decimal takes an optional minus sign and digits with at most one decimal point, and fails for an empty number, a first character that is no digit, more than 15 integer digits, more than 12 digits before the point, more than three fraction digits or a trailing point.",
+          "applies": true,
+          "tests": [
+            "Doka.Scim.Protocol.Tests.Rest.ScimStructuredItemTests.Parse_ParameterThatFailsTheAlgorithm_Throws400Malformed",
+            "Doka.Scim.Protocol.Tests.Rest.ScimStructuredItemTests.Parse_ItemWithTheSizesParsersMustSupport_ReturnsTheKey",
+            "Doka.Scim.Protocol.Tests.Rest.ScimRestConfigurationTests.Parse_FieldThatIsNoValidStructuredFieldItem_Throws400Malformed"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        }
+      ]
+    },
+    {
+      "number": "4.2.5",
+      "title": "Parsing a String",
+      "link": "https://www.rfc-editor.org/rfc/rfc9651.html#section-4.2.5",
+      "lines": [
+        1507,
+        1543
+      ],
+      "kind": "informative",
+      "obligations": [
+        {
+          "id": "rfc9651-4.2.5-01",
+          "lines": [
+            1509,
+            1543
+          ],
+          "strength": "MUST",
+          "role": "provider",
+          "statement": "Parsing a String unescapes DQUOTE and backslash and fails for any other escaped character, for a character outside VCHAR and SP, and for a missing closing DQUOTE.",
+          "applies": true,
+          "tests": [
+            "Doka.Scim.Protocol.Tests.Rest.ScimRestConfigurationTests.Parse_StructuredFieldString_ReturnsTheUnescapedKey",
+            "Doka.Scim.Protocol.Tests.Rest.ScimRestConfigurationTests.Parse_FieldThatIsNoValidStructuredFieldItem_Throws400Malformed",
+            "Doka.Scim.Protocol.Tests.Rest.ScimStructuredItemTests.Parse_ParameterThatFailsTheAlgorithm_Throws400Malformed"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        }
+      ]
+    },
+    {
+      "number": "4.2.6",
+      "title": "Parsing a Token",
+      "link": "https://www.rfc-editor.org/rfc/rfc9651.html#section-4.2.6",
+      "lines": [
+        1545,
+        1565
+      ],
+      "kind": "informative",
+      "obligations": [
+        {
+          "id": "rfc9651-4.2.6-01",
+          "lines": [
+            1547,
+            1565
+          ],
+          "strength": "MUST",
+          "role": "provider",
+          "statement": "Parsing a Token requires a letter or an asterisk first and takes token characters, colon and slash.",
+          "applies": true,
+          "tests": [
+            "Doka.Scim.Protocol.Tests.Rest.ScimRestConfigurationTests.Parse_StructuredFieldString_ReturnsTheUnescapedKey",
+            "Doka.Scim.Protocol.Tests.Rest.ScimRestConfigurationTests.Parse_ItemThatIsNoString_Throws400Malformed"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        }
+      ]
+    },
+    {
+      "number": "4.2.7",
+      "title": "Parsing a Byte Sequence",
+      "link": "https://www.rfc-editor.org/rfc/rfc9651.html#section-4.2.7",
+      "lines": [
+        1567,
+        1607
+      ],
+      "kind": "normative",
+      "obligations": [
+        {
+          "id": "rfc9651-4.2.7-01",
+          "lines": [
+            1569,
+            1593
+          ],
+          "strength": "MUST",
+          "role": "provider",
+          "statement": "Parsing a Byte Sequence takes the content up to the next colon, fails without a closing colon or for a character outside the base64 alphabet, and fails when base64 decoding with synthesized padding fails.",
+          "applies": true,
+          "tests": [
+            "Doka.Scim.Protocol.Tests.Rest.ScimStructuredItemTests.Parse_ParameterThatFailsTheAlgorithm_Throws400Malformed",
+            "Doka.Scim.Protocol.Tests.Rest.ScimStructuredItemTests.Parse_ParametersThatParseUnderTheAlgorithm_ReturnsTheKey"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc9651-4.2.7-02",
+          "lines": [
+            1595,
+            1603
+          ],
+          "strength": "SHOULD NOT",
+          "role": "provider",
+          "statement": "Parsers do not fail when the padding is missing or when pad bits are non-zero.",
+          "applies": true,
+          "tests": [
+            "Doka.Scim.Protocol.Tests.Rest.ScimStructuredItemTests.Parse_ParametersThatParseUnderTheAlgorithm_ReturnsTheKey"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc9651-4.2.7-03",
+          "lines": [
+            1605,
+            1607
+          ],
+          "strength": "MUST",
+          "role": "provider",
+          "statement": "Parsers fail on characters outside the base64 alphabet and on line feeds in encoded data.",
+          "applies": true,
+          "tests": [
+            "Doka.Scim.Protocol.Tests.Rest.ScimStructuredItemTests.Parse_ParameterThatFailsTheAlgorithm_Throws400Malformed"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        }
+      ]
+    },
+    {
+      "number": "4.2.8",
+      "title": "Parsing a Boolean",
+      "link": "https://www.rfc-editor.org/rfc/rfc9651.html#section-4.2.8",
+      "lines": [
+        1609,
+        1624
+      ],
+      "kind": "informative",
+      "obligations": [
+        {
+          "id": "rfc9651-4.2.8-01",
+          "lines": [
+            1611,
+            1624
+          ],
+          "strength": "MUST",
+          "role": "provider",
+          "statement": "Parsing a Boolean takes a question mark followed by 1 or 0 and fails otherwise.",
+          "applies": true,
+          "tests": [
+            "Doka.Scim.Protocol.Tests.Rest.ScimStructuredItemTests.Parse_ParametersThatParseUnderTheAlgorithm_ReturnsTheKey",
+            "Doka.Scim.Protocol.Tests.Rest.ScimStructuredItemTests.Parse_ParameterThatFailsTheAlgorithm_Throws400Malformed",
+            "Doka.Scim.Protocol.Tests.Rest.ScimRestConfigurationTests.Parse_StructuredFieldString_ReturnsTheUnescapedKey"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        }
+      ]
+    },
+    {
+      "number": "4.2.9",
+      "title": "Parsing a Date",
+      "link": "https://www.rfc-editor.org/rfc/rfc9651.html#section-4.2.9",
+      "lines": [
+        1626,
+        1640
+      ],
+      "kind": "informative",
+      "obligations": [
+        {
+          "id": "rfc9651-4.2.9-01",
+          "lines": [
+            1628,
+            1640
+          ],
+          "strength": "MUST",
+          "role": "provider",
+          "statement": "Parsing a Date takes an at sign followed by an Integer and fails for a Decimal.",
+          "applies": true,
+          "tests": [
+            "Doka.Scim.Protocol.Tests.Rest.ScimRestConfigurationTests.Parse_FieldThatIsNoValidStructuredFieldItem_Throws400Malformed",
+            "Doka.Scim.Protocol.Tests.Rest.ScimStructuredItemTests.Parse_ItemWithTheSizesParsersMustSupport_ReturnsTheKey",
+            "Doka.Scim.Protocol.Tests.Rest.ScimStructuredItemTests.Parse_ParameterThatFailsTheAlgorithm_Throws400Malformed"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        }
+      ]
+    },
+    {
+      "number": "4.2.10",
+      "title": "Parsing a Display String",
+      "link": "https://www.rfc-editor.org/rfc/rfc9651.html#section-4.2.10",
+      "lines": [
+        1642,
+        1693
+      ],
+      "kind": "informative",
+      "obligations": [
+        {
+          "id": "rfc9651-4.2.10-01",
+          "lines": [
+            1644,
+            1693
+          ],
+          "strength": "MUST",
+          "role": "provider",
+          "statement": "Parsing a Display String requires a percent sign and a DQUOTE, decodes lowercase percent-encoded octets, and fails for a character outside VCHAR and SP, an invalid escape, bytes that are no UTF-8 or a missing closing DQUOTE.",
+          "applies": true,
+          "tests": [
+            "Doka.Scim.Protocol.Tests.Rest.ScimRestConfigurationTests.Parse_StructuredFieldString_ReturnsTheUnescapedKey",
+            "Doka.Scim.Protocol.Tests.Rest.ScimRestConfigurationTests.Parse_FieldThatIsNoValidStructuredFieldItem_Throws400Malformed",
+            "Doka.Scim.Protocol.Tests.Rest.ScimStructuredItemTests.Parse_ParameterThatFailsTheAlgorithm_Throws400Malformed"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        }
+      ]
+    },
+    {
+      "number": "5",
+      "title": "IANA Considerations",
+      "link": "https://www.rfc-editor.org/rfc/rfc9651.html#section-5",
+      "lines": [
+        1695,
+        1737
+      ],
+      "kind": "registry",
+      "obligations": [
+        {
+          "id": "rfc9651-5-01",
+          "lines": [
+            1697,
+            1737
+          ],
+          "strength": "context",
+          "role": "reader",
+          "statement": "Adds the Structured Type column to the HTTP Field Name Registry.",
+          "applies": false,
+          "reason": "Registration context without an obligation to execute.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "6",
+      "title": "Security Considerations",
+      "link": "https://www.rfc-editor.org/rfc/rfc9651.html#section-6",
+      "lines": [
+        1739,
+        1757
+      ],
+      "kind": "informative",
+      "obligations": [
+        {
+          "id": "rfc9651-6-01",
+          "lines": [
+            1741,
+            1757
+          ],
+          "strength": "descriptive",
+          "role": "reader",
+          "statement": "Large fields can consume resources, injected fields can change a field's meaning, and Display Strings need filtering before display.",
+          "applies": false,
+          "reason": "Threat description; the host's HTTP server limits header sizes, and the channel displays no Display String.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "7",
+      "title": "References",
+      "link": "https://www.rfc-editor.org/rfc/rfc9651.html#section-7",
+      "lines": [
+        1759,
+        1759
+      ],
+      "kind": "references",
+      "obligations": [
+        {
+          "id": "rfc9651-7-01",
+          "lines": [
+            1759,
+            1759
+          ],
+          "strength": "context",
+          "role": "reader",
+          "statement": "Lists the referenced documents.",
+          "applies": false,
+          "reason": "Bibliographic context without an obligation to execute.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "7.1",
+      "title": "Normative References",
+      "link": "https://www.rfc-editor.org/rfc/rfc9651.html#section-7.1",
+      "lines": [
+        1761,
+        1787
+      ],
+      "kind": "references",
+      "obligations": [
+        {
+          "id": "rfc9651-7.1-01",
+          "lines": [
+            1761,
+            1787
+          ],
+          "strength": "context",
+          "role": "reader",
+          "statement": "Lists the referenced documents.",
+          "applies": false,
+          "reason": "Bibliographic context without an obligation to execute.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "7.2",
+      "title": "Informative References",
+      "link": "https://www.rfc-editor.org/rfc/rfc9651.html#section-7.2",
+      "lines": [
+        1789,
+        1830
+      ],
+      "kind": "references",
+      "obligations": [
+        {
+          "id": "rfc9651-7.2-01",
+          "lines": [
+            1789,
+            1830
+          ],
+          "strength": "context",
+          "role": "reader",
+          "statement": "Lists the referenced documents.",
+          "applies": false,
+          "reason": "Bibliographic context without an obligation to execute.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "Appendix A",
+      "title": "Frequently Asked Questions",
+      "link": "https://www.rfc-editor.org/rfc/rfc9651.html#appendix-A",
+      "lines": [
+        1832,
+        1832
+      ],
+      "kind": "informative",
+      "obligations": []
+    },
+    {
+      "number": "A.1",
+      "title": "Why Not JSON?",
+      "link": "https://www.rfc-editor.org/rfc/rfc9651.html#appendix-A.1",
+      "lines": [
+        1834,
+        1869
+      ],
+      "kind": "informative",
+      "obligations": [
+        {
+          "id": "rfc9651-a.1-01",
+          "lines": [
+            1836,
+            1869
+          ],
+          "strength": "context",
+          "role": "reader",
+          "statement": "Explains why Structured Fields do not use JSON.",
+          "applies": false,
+          "reason": "Rationale without an obligation.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "Appendix B",
+      "title": "Implementation Notes",
+      "link": "https://www.rfc-editor.org/rfc/rfc9651.html#appendix-B",
+      "lines": [
+        1871,
+        1902
+      ],
+      "kind": "informative",
+      "obligations": [
+        {
+          "id": "rfc9651-appendix-b-01",
+          "lines": [
+            1873,
+            1902
+          ],
+          "strength": "descriptive",
+          "role": "reader",
+          "statement": "Gives notes for generic implementations: expose parse and serialize, follow the algorithms, preserve order and the Token and String distinction, and limit sizes above the minimums.",
+          "applies": false,
+          "reason": "Guidance for generic implementations; the channel's parser serves one Item field and meets the minimums recorded in section 3.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "Appendix C",
+      "title": "ABNF",
+      "link": "https://www.rfc-editor.org/rfc/rfc9651.html#appendix-C",
+      "lines": [
+        1904,
+        1954
+      ],
+      "kind": "informative",
+      "obligations": [
+        {
+          "id": "rfc9651-appendix-c-01",
+          "lines": [
+            1906,
+            1954
+          ],
+          "strength": "context",
+          "role": "reader",
+          "statement": "Gives a non-normative ABNF; the algorithms take precedence.",
+          "applies": false,
+          "reason": "Non-normative grammar without an obligation to execute.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "Appendix D",
+      "title": "Changes from RFC 8941",
+      "link": "https://www.rfc-editor.org/rfc/rfc9651.html#appendix-D",
+      "lines": [
+        1956,
+        1973
+      ],
+      "kind": "informative",
+      "obligations": [
+        {
+          "id": "rfc9651-appendix-d-01",
+          "lines": [
+            1958,
+            1973
+          ],
+          "strength": "context",
+          "role": "reader",
+          "statement": "Lists the changes from RFC 8941.",
+          "applies": false,
+          "reason": "Change log without an obligation to execute.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "Acknowledgements",
+      "title": "Acknowledgements",
+      "link": "https://www.rfc-editor.org/rfc/rfc9651.html#name-acknowledgements",
+      "lines": [
+        1975,
+        1982
+      ],
+      "kind": "informative",
+      "obligations": [
+        {
+          "id": "rfc9651-acknowledgements-01",
+          "lines": [
+            1975,
+            1982
+          ],
+          "strength": "context",
+          "role": "reader",
+          "statement": "Thanks the contributors.",
+          "applies": false,
+          "reason": "Editorial back matter without an obligation to execute.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "Authors' Addresses",
+      "title": "Authors' Addresses",
+      "link": "https://www.rfc-editor.org/rfc/rfc9651.html#authors-addresses",
+      "lines": [
+        1984,
+        1996
+      ],
+      "kind": "informative",
+      "obligations": [
+        {
+          "id": "rfc9651-authors-addresses-01",
+          "lines": [
+            1984,
+            1996
+          ],
+          "strength": "context",
+          "role": "reader",
+          "statement": "Lists the addresses of the authors.",
+          "applies": false,
+          "reason": "Editorial back matter without an obligation to execute.",
+          "tests": []
+        }
+      ]
+    }
+  ]
+}

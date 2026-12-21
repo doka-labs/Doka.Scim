@@ -1,0 +1,180 @@
+---
+id: D-018
+status: implemented
+date: 2026-12-21
+decision-makers: ["Dominic Kalkbrenner"]
+consulted: []
+informed: ["@doka-labs/core-maintainers"]
+scope: "What the Location of an accepted asynchronous Bulk request points to and how a client reaches each completion"
+supersedes: []
+superseded-by: []
+amends: []
+amended-by: []
+madr-version: "4.0.0"
+doka-profile-version: "1.0"
+---
+
+# D-018 -- Answer asynchronous Bulk requests with a result directory
+
+## Context and Problem Statement
+
+RFC 9967 lets a client ask for asynchronous processing. The provider answers
+HTTP 202 with an empty body, `Set-Txn` and a `Location` that is either a URI
+where the completion event can be retrieved or the normal SCIM location. For a
+Bulk request RFC 9967 requires one completion event per operation, with the
+transaction `txn:index` for the zero-based index of the operation. A Bulk
+request with ten operations therefore has ten completion events, but the
+response has only one `Location`. Section 2.5.1.1 requires that `Location`
+to be a URI where the completion event can be retrieved, or the normal SCIM
+location. It does not say which event or how a client finds the others.
+
+What does the `Location` of an accepted asynchronous Bulk request point to,
+and how does a client reach the completion of each operation?
+
+## Decision Drivers
+
+- The `Location` takes one of the two forms RFC 9967 section 2.5.1.1 allows
+  with MUST.
+- One stable entry point for the whole Bulk request, usable as soon as the
+  request is accepted and before any operation completed.
+- The entry point does not depend on the state, the deadline or the rights of
+  one particular operation.
+- Every completion stays retrievable on its own, with its own pending,
+  success, error, authorization and expiry behavior.
+- A caller sees only the operations it may navigate to.
+
+## Considered Options
+
+- Location names a protected result directory that links each completion
+- Location names the completion of one designated operation, with a separate
+  directory address
+
+## Decision Outcome
+
+Chosen option: "Location names the completion of one designated operation,
+with a separate directory address", because only this form meets RFC 9967
+section 2.5.1.1. The directory still gives one entry point for the whole
+request.
+
+The provisions of this decision are:
+
+- The `Location` of an accepted asynchronous Bulk request is the completion
+  of operation 0, `/AsyncResults/{txn}/0` below the service base.
+- The response also carries a `Link` header with `rel="linkset"` to the
+  result directory `/AsyncResults/{txn}`.
+- A GET of the directory returns an RFC 9264 linkset as
+  `application/linkset+json` with the Doka profile
+  `urn:uuid:c99bd400-4e88-4fb9-846f-5e322815655f`. It links the completion of
+  each operation the caller may navigate to by its original index, and copies
+  no completion content.
+- The directory is available right after acceptance. HTTP 200 on the directory
+  says that the navigation was delivered; each linked completion may still be
+  pending and answers HTTP 202 until its operation ran.
+- An operation the caller may not navigate to is left out of the directory and
+  answers HTTP 404 on its own address; another actor receives HTTP 404 for the
+  directory. Validators change with the visible set: a conditional GET or
+  HEAD with `If-None-Match` and the current validator returns HTTP 304 while
+  the visible set is unchanged; a HEAD without a condition returns HTTP 200
+  without a body. While an operation is pending its completion answers
+  HTTP 202, or HTTP 404 when `ScimAsyncOptions.ConcealPending` is set.
+- An asynchronously accepted single-resource request answers with a
+  `Location` of `/AsyncResults/{txn}` by default. It carries the normal SCIM
+  resource location, the other form RFC 9967 allows, when the request used
+  the `/Me` alias or `ScimAsyncOptions.UseResourceLocation` is set. Clients
+  follow the `Location` they receive (RFC 9967 section 2.5.1.1).
+
+### Consequences
+
+- Good, because the `Location` is a completion URI, the form RFC 9967 asks
+  for.
+- Good, because a client has one address for the whole Bulk request from the
+  moment of acceptance, through the `Link` header.
+- Good, because the result of one operation, its deletion or a lost right to
+  it never makes the other results unreachable.
+- Good, because `ScimCompletionDirectory.Read` lets a client or a host
+  component validate the linkset and obtain the visible original indices.
+- Bad, because the directory is a Doka profile on top of RFC 9967; a general
+  SCIM client does not know it and has to be told how to read the linkset.
+- Bad, because the `Location` depends on operation 0. When that operation is
+  hidden from the caller or expired, the `Location` answers like any hidden
+  or expired completion, and the client uses the directory.
+
+### Confirmation
+
+Checks already performed by the test suites:
+
+- `ScimAsyncJourneyTests.BulkDirectory` shows that the directory lists every
+  visible index, lists only the visible child under a new validator when one
+  child is hidden, returns an empty linkset when no child is visible, answers
+  HTTP 304 to a HEAD with unchanged visibility, answers HTTP 404 to another
+  actor and for a hidden child, lists every operation of a deferred Bulk
+  request, and that a child answers HTTP 202 before the worker runs and then
+    carries its original index, method, status and `bulkId`.
+
+- `ScimAsyncJourneyTests.BulkLocation` shows the `Location` of an accepted
+  asynchronous Bulk request naming the completion of operation 0. It also
+  shows a `Link` header with `rel="linkset"` naming the directory.
+
+
+## Pros and Cons of the Options
+
+### Location names a protected result directory that links each completion
+
+- Good, because there is no designated first operation and no special role
+  for any operation.
+- Good, because navigation and result lifecycles are separate contracts.
+- Bad, because a client needs one more request before the first completion.
+- Bad, because a directory as `Location` is neither form RFC 9967 section
+  2.5.1.1 allows.
+
+### Location names the completion of one designated operation, with a separate directory address
+
+- Good, because a GET on the `Location` returns a completion event directly,
+  which is the most literal reading of RFC 9967 for a single operation.
+- Bad, because the whole request still needs a directory, so there are two
+  entry roles instead of one.
+- Bad, because the directory address must stay reachable when the designated
+  operation is pending, expired, deleted or no longer visible to the caller,
+  which needs its own contract and qualification.
+
+## More Information
+
+Whether a completion carries the resource of a successful operation is
+recorded in [D-017](D-017-return-permitted-success-bodies-by-default.md).
+Reading the directory without the HTTP provider is described in
+[Read an asynchronous Bulk result directory](../guides/without-http-provider.md#read-an-asynchronous-bulk-result-directory).
+
+### Re-evaluation Triggers
+
+- A revision or erratum of RFC 9967 defines how a Bulk `Location` refers to
+  several completion events.
+- A supported client cannot follow the `Link` header to the directory.
+
+### Decision History
+
+- 2026-12-15: Decision recorded with status accepted.
+- 2026-12-15: Accepted by Dominic Kalkbrenner as a closed decision of
+  the project specification, which compared both options, before
+  implementation.
+- 2026-12-17: Status changed from accepted to implemented.
+- 2026-12-17: Implementation confirmed by the checks under Confirmation in the test suites run on 2026-12-17.
+- 2026-12-20: The Location of an accepted asynchronous Bulk request names the
+  completion of operation 0, as RFC 9967 section 2.5.1.1 requires. The
+  directory moves to a Link header with rel linkset. The code and its test are
+  pending.
+- 2026-12-21: The Location of operation 0 and the linkset of the directory are
+  implemented with their test.
+
+### Implementation References
+
+- [src/Doka.Scim.Protocol/Async/ScimCompletionDirectory.cs](../../src/Doka.Scim.Protocol/Async/ScimCompletionDirectory.cs)
+- [src/Doka.Scim.Protocol/Async/ScimAsyncResultOperation.cs](../../src/Doka.Scim.Protocol/Async/ScimAsyncResultOperation.cs)
+- [src/Doka.Scim.Protocol/Async/ScimAsyncBulkRequests.Acceptance.cs](../../src/Doka.Scim.Protocol/Async/ScimAsyncBulkRequests.Acceptance.cs)
+- [tests/Doka.AspNetCore.Scim.Tests/Async/ScimAsyncJourneyTests.BulkDirectory.cs](../../tests/Doka.AspNetCore.Scim.Tests/Async/ScimAsyncJourneyTests.BulkDirectory.cs)
+- [tests/Doka.AspNetCore.Scim.Tests/Async/ScimAsyncJourneyTests.BulkLocation.cs](../../tests/Doka.AspNetCore.Scim.Tests/Async/ScimAsyncJourneyTests.BulkLocation.cs)
+
+### Sources
+
+- [RFC 9967, section 2.5.1.1, Making an Asynchronous SCIM Request](https://www.rfc-editor.org/rfc/rfc9967.html#section-2.5.1.1) (primary source; retrieved 2026-10-24; HTTP 202 with `Set-Txn` and a `Location` that is a completion URI or the normal SCIM location)
+- [RFC 9967, section 2.5.1.2, Asynchronous Bulk Endpoint Requests](https://www.rfc-editor.org/rfc/rfc9967.html#section-2.5.1.2) (primary source; retrieved 2026-10-24; one completion event per operation with `txn:index`)
+- [RFC 9264, Linkset: Media Types and a Link Relation Type for Link Sets](https://www.rfc-editor.org/rfc/rfc9264.html) (primary source; retrieved 2026-12-15; `application/linkset+json` and its `profile` parameter)

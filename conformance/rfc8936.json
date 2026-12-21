@@ -1,0 +1,1523 @@
+{
+  "rfc": 8936,
+  "title": "Poll-Based Security Event Token (SET) Delivery Using HTTP",
+  "source": "https://www.rfc-editor.org/rfc/rfc8936.txt",
+  "sha256": "1e2583d959fc72dbab04299f56ead07e98115382708d0ca1c9adb479fda3264c",
+  "sections": [
+    {
+      "number": "Header",
+      "title": "Header",
+      "link": "https://www.rfc-editor.org/rfc/rfc8936.html",
+      "lines": [1, 18],
+      "kind": "informative",
+      "obligations": [
+        {
+          "id": "rfc8936-header-01",
+          "lines": [5, 17],
+          "strength": "context",
+          "role": "reader",
+          "statement": "Identifies RFC 8936 as a Standards Track specification of November 2020 for poll-based SET delivery using HTTP.",
+          "applies": false,
+          "reason": "Publication context without an obligation to execute.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "Abstract",
+      "title": "Abstract",
+      "link": "https://www.rfc-editor.org/rfc/rfc8936.html#abstract",
+      "lines": [19, 26],
+      "kind": "informative",
+      "obligations": [
+        {
+          "id": "rfc8936-abstract-01",
+          "lines": [21, 25],
+          "strength": "context",
+          "role": "reader",
+          "statement": "Summarizes the specification: a series of SETs is delivered over HTTP POST and TLS in polls that the recipient initiates, with assurance of delivery as the recipient needs it.",
+          "applies": false,
+          "reason": "Publication context without an obligation to execute.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "Status of This Memo",
+      "title": "Status of This Memo",
+      "link": "https://www.rfc-editor.org/rfc/rfc8936.html#status-of-memo",
+      "lines": [27, 40],
+      "kind": "informative",
+      "obligations": [
+        {
+          "id": "rfc8936-status-of-this-memo-01",
+          "lines": [29, 39],
+          "strength": "context",
+          "role": "reader",
+          "statement": "States the publication status and points to the RFC Editor page for current status and errata.",
+          "applies": false,
+          "reason": "Publication context without an obligation to execute.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "Copyright Notice",
+      "title": "Copyright Notice",
+      "link": "https://www.rfc-editor.org/rfc/rfc8936.html#copyright",
+      "lines": [41, 55],
+      "kind": "legal",
+      "obligations": [
+        {
+          "id": "rfc8936-copyright-notice-01",
+          "lines": [43, 54],
+          "strength": "context",
+          "role": "reader",
+          "statement": "States the IETF Trust and BCP 78 copyright terms, including the Simplified BSD License for extracted code components.",
+          "applies": false,
+          "reason": "Legal notice without an obligation to execute.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "Table of Contents",
+      "title": "Table of Contents",
+      "link": "https://www.rfc-editor.org/rfc/rfc8936.html#toc",
+      "lines": [56, 88],
+      "kind": "informative",
+      "obligations": [
+        {
+          "id": "rfc8936-table-of-contents-01",
+          "lines": [58, 87],
+          "strength": "context",
+          "role": "reader",
+          "statement": "Lists the document structure.",
+          "applies": false,
+          "reason": "Document structure without an obligation to execute.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "1",
+      "title": "Introduction and Overview",
+      "link": "https://www.rfc-editor.org/rfc/rfc8936.html#section-1",
+      "lines": [89, 118],
+      "kind": "informative",
+      "obligations": [
+        {
+          "id": "rfc8936-1-01",
+          "lines": [91, 110],
+          "strength": "context",
+          "role": "reader",
+          "statement": "Introduces poll delivery of SETs by HTTP POST over TLS as the alternative to the push delivery of RFC 8935, for recipients that make outbound requests to a TLS endpoint of a willing transmitter.",
+          "applies": false,
+          "reason": "Context without an obligation to execute.",
+          "tests": []
+        },
+        {
+          "id": "rfc8936-1-02",
+          "lines": [112, 117],
+          "strength": "context",
+          "role": "reader",
+          "statement": "Places the exchange of configuration metadata such as endpoint URLs, keys and buffer limits out of scope, and refers to RFC 8417 for the definition of SETs.",
+          "applies": false,
+          "reason": "Declares configuration exchange out of scope; no obligation to execute.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "1.1",
+      "title": "Notational Conventions",
+      "link": "https://www.rfc-editor.org/rfc/rfc8936.html#section-1.1",
+      "lines": [119, 129],
+      "kind": "mixed",
+      "obligations": [
+        {
+          "id": "rfc8936-1.1-01",
+          "lines": [121, 128],
+          "strength": "context",
+          "role": "reader",
+          "statement": "Defines that the BCP 14 key words carry normative meaning only when written in all capitals, and that figures may contain extra spaces and line wrapping.",
+          "applies": false,
+          "reason": "Defines the requirements language only; obligations are recorded where the key words are used.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "1.2",
+      "title": "Definitions",
+      "link": "https://www.rfc-editor.org/rfc/rfc8936.html#section-1.2",
+      "lines": [130, 134],
+      "kind": "informative",
+      "obligations": [
+        {
+          "id": "rfc8936-1.2-01",
+          "lines": [132, 133],
+          "strength": "context",
+          "role": "reader",
+          "statement": "Uses the terminology of RFC 8417 and RFC 8935.",
+          "applies": false,
+          "reason": "Defines terms without an obligation to execute.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "2",
+      "title": "SET Delivery",
+      "link": "https://www.rfc-editor.org/rfc/rfc8936.html#section-2",
+      "lines": [135, 163],
+      "kind": "normative",
+      "obligations": [
+        {
+          "id": "rfc8936-2-01",
+          "lines": [137, 146],
+          "strength": "descriptive",
+          "role": "transmitter/recipient",
+          "statement": "The transmitter queues an available SET in a buffer; in response to a POST of the recipient it delivers zero or more SETs in a JSON document, and the following request acknowledges the received SETs and can poll for more; all requests and responses are JSON documents with the Content-Type \"application/json\".",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetMethodTests.Post_PollWithImmediateReturn_Returns200WithSets",
+            "Doka.EntityFrameworkCore.Scim.Specification.ScimSetDeliveryOperationSpecification.ExecuteAsync_PollThenAcknowledge_TheNextPollNoLongerReturnsTheSet",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.Collect_FirstPoll_PostsAJsonPollWithoutAcknowledgments",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.PostSet_UnsupportedMediaType_Returns415WithTheAcceptedMediaType"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc8936-2-02",
+          "lines": [148, 151],
+          "strength": "MUST",
+          "role": "transmitter/recipient",
+          "statement": "After an acknowledged delivery the transmitter need not retain the SET for retransmission; once a SET is acknowledged, the recipient is responsible for its retention, if needed.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.Collect_PublishedEvent_DeliversItOnceToTheReceivingTenantOnly",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.Collect_FeedChangesBeforeTheReceiptIsStored_Throws409WithoutStoringTheEvent",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.Purge_AcknowledgedOriginalPastTheRecoveryWindow_RemovesOnlyThatOutgoingOriginal"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc8936-2-03",
+          "lines": [151, 154],
+          "strength": "descriptive",
+          "role": "transmitter",
+          "statement": "Transmitters may discard undelivered SETs under deployment-specific conditions, such as no poll for too long or excessive storage.",
+          "applies": false,
+          "reason": "A permission the provider does not use: an undelivered SET stays available to polls until it is acknowledged.",
+          "tests": []
+        },
+        {
+          "id": "rfc8936-2-04",
+          "lines": [156, 157],
+          "strength": "descriptive",
+          "role": "recipient",
+          "statement": "On receiving a SET the recipient reads it and validates it as Section 2 of RFC 8935 describes.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.Collect_MixedSignedBatch_AcknowledgesOnlyTheValidEventsAndReportsTheOthers"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc8936-2-05",
+          "lines": [157, 159],
+          "strength": "MUST",
+          "role": "recipient",
+          "statement": "The recipient acknowledges the receipt of a SET to the transmitter.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.Collect_PublishedEvent_DeliversItOnceToTheReceivingTenantOnly",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.Collect_MixedSignedBatch_AcknowledgesOnlyTheValidEventsAndReportsTheOthers"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc8936-2-06",
+          "lines": [159, 159],
+          "strength": "SHOULD",
+          "role": "recipient",
+          "statement": "The recipient acknowledges the receipt in a timely fashion, as Section 2.4 describes.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.Collect_MixedSignedBatch_AcknowledgesOnlyTheValidEventsAndReportsTheOthers",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.Process_ValidEventOfAMixedSignedBatch_HandsItsClaimsToTheHandler"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc8936-2-07",
+          "lines": [160, 162],
+          "strength": "MUST NOT",
+          "role": "recipient",
+          "statement": "The recipient does not use the acknowledgement mechanism to report event errors other than those of parsing and validating the SET.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.Collect_FeedChangesBeforeTheReceiptIsStored_Throws409WithoutStoringTheEvent",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.Collect_MixedSignedBatch_AcknowledgesOnlyTheValidEventsAndReportsTheOthers"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        }
+      ]
+    },
+    {
+      "number": "2.1",
+      "title": "Polling Delivery using HTTP",
+      "link": "https://www.rfc-editor.org/rfc/rfc8936.html#section-2.1",
+      "lines": [164, 193],
+      "kind": "mixed",
+      "obligations": [
+        {
+          "id": "rfc8936-2.1-01",
+          "lines": [166, 173],
+          "strength": "MAY",
+          "role": "transmitter/recipient",
+          "statement": "The recipient uses HTTP POST to acknowledge SETs and to receive zero or more SETs; requests may be made at a periodic interval (short polling) or may wait for new SETs (long polling).",
+          "applies": true,
+          "tests": [
+            "Doka.EntityFrameworkCore.Scim.Specification.ScimSetDeliveryOperationSpecification.ExecuteAsync_ImmediatePollWithoutPendingSets_ReturnsAnEmptySetsObjectAfterOneRound",
+            "Doka.EntityFrameworkCore.Scim.Specification.ScimSetDeliveryOperationSpecification.ExecuteAsync_LongPollWhileASetIsPublished_ReturnsThatSetInTheNextRound",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.Collect_FirstPoll_PostsAJsonPollWithoutAcknowledgments"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc8936-2.1-02",
+          "lines": [175, 185],
+          "strength": "descriptive",
+          "role": "transmitter/recipient",
+          "statement": "The recipient requests available SETs with a POST to a pre-arranged endpoint of the transmitter, or, after validating previously received SETs, with a POST that acknowledges them and requests the next batch.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.Collect_MixedSignedBatch_AcknowledgesOnlyTheValidEventsAndReportsTheOthers",
+            "Doka.EntityFrameworkCore.Scim.Specification.ScimSetDeliveryOperationSpecification.ExecuteAsync_LongPollWithAnAcknowledgment_PassesTheAcknowledgmentToTheStoreOnlyOnce"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc8936-2.1-03",
+          "lines": [187, 192],
+          "strength": "descriptive",
+          "role": "transmitter/recipient",
+          "statement": "An acknowledgement informs the transmitter that delivery succeeded and redelivery is no longer required; before acknowledging, the recipient validates and retains the received SETs.",
+          "applies": true,
+          "tests": [
+            "Doka.EntityFrameworkCore.Scim.Specification.ScimSetDeliveryOperationSpecification.ExecuteAsync_PollThenAcknowledge_TheNextPollNoLongerReturnsTheSet",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.PostPoll_RepeatedWithoutAcknowledgment_ReturnsTheEligibleOriginalAgain",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.Collect_FeedChangesBeforeTheReceiptIsStored_Throws409WithoutStoringTheEvent"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        }
+      ]
+    },
+    {
+      "number": "2.2",
+      "title": "Polling HTTP Request",
+      "link": "https://www.rfc-editor.org/rfc/rfc8936.html#section-2.2",
+      "lines": [194, 247],
+      "kind": "normative",
+      "obligations": [
+        {
+          "id": "rfc8936-2.2-01",
+          "lines": [196, 201],
+          "strength": "descriptive",
+          "role": "recipient",
+          "statement": "A poll request is a JSON document of polling and acknowledgement parameters sent with the Content-Type \"application/json\".",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.Collect_FirstPoll_PostsAJsonPollWithoutAcknowledgments",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.PostSet_UnsupportedMediaType_Returns415WithTheAcceptedMediaType"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc8936-2.2-02",
+          "lines": [206, 210],
+          "strength": "SHOULD NOT",
+          "role": "transmitter",
+          "statement": "\"maxEvents\" is an optional integer giving the maximum number of unacknowledged SETs to return, and the transmitter does not send more SETs than that maximum.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.PostPoll_MaxEventsBelowThePendingEvents_DeliversThatManyAndSignalsMore",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.PostPoll_MaxEventsAboveTheHostLimit_DeliversOnlyTheHostLimitAndSignalsMore",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.PostPoll_MaxEventsThatIsNoNonNegativeInteger_Returns400"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc8936-2.2-03",
+          "lines": [210, 214],
+          "strength": "MAY",
+          "role": "transmitter",
+          "statement": "When more SETs than the maximum are available, the transmitter determines which to return first, for example the oldest first or by another selection.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.PostPoll_MaxEventsBelowThePendingEvents_DeliversThatManyAndSignalsMore"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          },
+          "note": "The provider returns the oldest available SETs first."
+        },
+        {
+          "id": "rfc8936-2.2-04",
+          "lines": [214, 217],
+          "strength": "MAY",
+          "role": "transmitter/recipient",
+          "statement": "A recipient may send \"maxEvents\" with the value 0 to acknowledge without receiving SETs, using separate requests for acknowledgement and reception.",
+          "applies": true,
+          "tests": [
+            "Doka.EntityFrameworkCore.Scim.Specification.ScimSetDeliveryOperationSpecification.ExecuteAsync_AcknowledgeOnlyPollWithoutPendingSets_WaitsUnlessItReturnsImmediately",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.PostPoll_ZeroEventsWhileEligibleAndIneligibleOriginalsWait_ReturnsNoSetAndSignalsMoreAvailable",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.Collect_MixedSignedBatch_AcknowledgesOnlyTheValidEventsAndReportsTheOthers"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc8936-2.2-05",
+          "lines": [217, 219],
+          "strength": "descriptive",
+          "role": "transmitter",
+          "statement": "Without \"maxEvents\" no limit is placed on the number of SETs returned.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.PostPoll_WithoutMaxEvents_DeliversEveryPendingEventAboveTheHostItemLimit"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc8936-2.2-06",
+          "lines": [221, 228],
+          "strength": "SHOULD",
+          "role": "transmitter",
+          "statement": "\"returnImmediately\" is an optional boolean; when true the transmitter returns an immediate response even if no results are available; its default false asks for an HTTP long poll whose timeout is configured between the participants.",
+          "applies": true,
+          "tests": [
+            "Doka.EntityFrameworkCore.Scim.Specification.ScimSetDeliveryOperationSpecification.ExecuteAsync_ImmediatePollWithoutPendingSets_ReturnsAnEmptySetsObjectAfterOneRound",
+            "Doka.EntityFrameworkCore.Scim.Specification.ScimSetDeliveryOperationSpecification.ExecuteAsync_DefaultPollWithoutPendingSets_WaitsEveryRoundUntilThePollTimeout"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc8936-2.2-07",
+          "lines": [231, 237],
+          "strength": "descriptive",
+          "role": "transmitter/recipient",
+          "statement": "\"ack\" is an array of the \"jti\" values of successfully received SETs being acknowledged, omitted or empty when none is outstanding; once a SET is acknowledged, the transmitter is released from any obligation to retain it.",
+          "applies": true,
+          "tests": [
+            "Doka.EntityFrameworkCore.Scim.Specification.ScimSetDeliveryOperationSpecification.ExecuteAsync_PollThenAcknowledge_TheNextPollNoLongerReturnsTheSet",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.PostPoll_AcknowledgingDeliveredAndUndeliveredEvents_AcknowledgesOnlyTheDeliveredEvent",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.Collect_MixedSignedBatch_AcknowledgesOnlyTheValidEventsAndReportsTheOthers",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.Purge_AcknowledgedOriginalPastTheRecoveryWindow_RemovesOnlyThatOutgoingOriginal"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc8936-2.2-08",
+          "lines": [239, 246],
+          "strength": "descriptive",
+          "role": "transmitter/recipient",
+          "statement": "\"setErrs\" is an object whose members are keyed by the \"jti\" of invalid SETs received and whose values are objects with the \"err\" and \"description\" of Section 2.6, omitted or empty when no error is outstanding.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.Collect_MixedSignedBatch_AcknowledgesOnlyTheValidEventsAndReportsTheOthers",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.PostPoll_ErrorDescriptionsWithAValidContentLanguage_Returns200",
+            "Doka.Scim.Protocol.Tests.Events.ScimSetPollTests.Read_MixedOutcomes_ComparesExactIdentifiersAndPreservesFirstAcknowledgmentOrder",
+            "Doka.Scim.Protocol.Tests.Events.ScimSetPollTests.Read_ContradictoryOutcomes_RejectsTheEntirePoll"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        }
+      ]
+    },
+    {
+      "number": "2.3",
+      "title": "Polling HTTP Response",
+      "link": "https://www.rfc-editor.org/rfc/rfc8936.html#section-2.3",
+      "lines": [248, 271],
+      "kind": "normative",
+      "obligations": [
+        {
+          "id": "rfc8936-2.3-01",
+          "lines": [254, 261],
+          "strength": "MUST",
+          "role": "transmitter/recipient",
+          "statement": "\"sets\" is an object of zero or more SETs, each member named by the \"jti\" of the SET with the SET as a JSON string; it is empty when no SET is outstanding, and it carries both first transmissions and retransmissions of unacknowledged SETs.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.PostPoll_TwoPendingEvents_ReturnsBothUnderTheirJti",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.PostPoll_RepeatedWithoutAcknowledgment_ReturnsTheEligibleOriginalAgain",
+            "Doka.EntityFrameworkCore.Scim.Specification.ScimSetDeliveryOperationSpecification.ExecuteAsync_ImmediatePollWithoutPendingSets_ReturnsAnEmptySetsObjectAfterOneRound",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.Collect_MalformedPollEnvelopeFromThePeer_Throws502WithoutAcknowledgment"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc8936-2.3-02",
+          "lines": [263, 267],
+          "strength": "MAY",
+          "role": "transmitter/recipient",
+          "statement": "\"moreAvailable\" is a boolean telling whether more unacknowledged SETs are available; it may be omitted, which means false.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.PostPoll_MaxEventsBelowThePendingEvents_DeliversThatManyAndSignalsMore",
+            "Doka.EntityFrameworkCore.Scim.Specification.ScimSetDeliveryOperationSpecification.ExecuteAsync_ImmediatePollWithoutPendingSets_ReturnsAnEmptySetsObjectAfterOneRound",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.Collect_ValidZeroEventReplyToTheErrorAcknowledgment_ReturnsZero",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.Collect_MalformedPollEnvelopeFromThePeer_Throws502WithoutAcknowledgment"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc8936-2.3-03",
+          "lines": [269, 270],
+          "strength": "descriptive",
+          "role": "transmitter",
+          "statement": "The poll response carries the Content-Type \"application/json\".",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetMethodTests.Post_PollWithImmediateReturn_Returns200WithSets"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        }
+      ]
+    },
+    {
+      "number": "2.4",
+      "title": "Poll Request",
+      "link": "https://www.rfc-editor.org/rfc/rfc8936.html#section-2.4",
+      "lines": [272, 312],
+      "kind": "mixed",
+      "obligations": [
+        {
+          "id": "rfc8936-2.4-01",
+          "lines": [274, 277],
+          "strength": "descriptive",
+          "role": "recipient",
+          "statement": "The recipient POSTs to a pre-arranged polling endpoint; without prior SETs to acknowledge it omits \"ack\" and \"setErrs\".",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.Collect_FirstPoll_PostsAJsonPollWithoutAcknowledgments"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc8936-2.4-02",
+          "lines": [279, 281],
+          "strength": "MAY",
+          "role": "transmitter",
+          "statement": "After a period configured out of band, the transmitter may redeliver SETs it delivered before.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.PostPoll_RepeatedWithoutAcknowledgment_ReturnsTheEligibleOriginalAgain"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          },
+          "note": "The provider redelivers every unacknowledged SET on the next poll."
+        },
+        {
+          "id": "rfc8936-2.4-03",
+          "lines": [281, 283],
+          "strength": "SHOULD",
+          "role": "recipient",
+          "statement": "The recipient accepts repeated SETs and acknowledges them regardless of whether it believes it acknowledged them before.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.Collect_SetReceivedAgainAfterALostAcknowledgment_AcknowledgesItAgain"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc8936-2.4-04",
+          "lines": [284, 285],
+          "strength": "MAY",
+          "role": "transmitter",
+          "statement": "A transmitter may limit the number of times it attempts to deliver a SET.",
+          "applies": false,
+          "reason": "A permission the provider does not use for poll delivery: an unacknowledged SET is returned on every poll.",
+          "tests": []
+        },
+        {
+          "id": "rfc8936-2.4-05",
+          "lines": [287, 293],
+          "strength": "SHOULD",
+          "role": "recipient",
+          "statement": "The recipient parses and validates received SETs and acknowledges the receipt in a timely fashion, for example within seconds or minutes, and before taking local actions based on the SETs where possible.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.Collect_MixedSignedBatch_AcknowledgesOnlyTheValidEventsAndReportsTheOthers",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.Process_ValidEventOfAMixedSignedBatch_HandsItsClaimsToTheHandler"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc8936-2.4-06",
+          "lines": [295, 311],
+          "strength": "descriptive",
+          "role": "transmitter/recipient",
+          "statement": "Poll requests come in three variations: poll-only without acknowledgements, acknowledge-only with \"maxEvents\" 0 and \"ack\" and \"setErrs\", and combined acknowledgement and poll that waits for the next group of SETs.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.Collect_FirstPoll_PostsAJsonPollWithoutAcknowledgments",
+            "Doka.EntityFrameworkCore.Scim.Specification.ScimSetDeliveryOperationSpecification.ExecuteAsync_AcknowledgeOnlyPollWithoutPendingSets_WaitsUnlessItReturnsImmediately",
+            "Doka.EntityFrameworkCore.Scim.Specification.ScimSetDeliveryOperationSpecification.ExecuteAsync_LongPollWithAnAcknowledgment_PassesTheAcknowledgmentToTheStoreOnlyOnce"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        }
+      ]
+    },
+    {
+      "number": "2.4.1",
+      "title": "Poll-Only Request",
+      "link": "https://www.rfc-editor.org/rfc/rfc8936.html#section-2.4.1",
+      "lines": [313, 347],
+      "kind": "mixed",
+      "obligations": [
+        {
+          "id": "rfc8936-2.4.1-01",
+          "lines": [315, 317],
+          "strength": "descriptive",
+          "role": "recipient",
+          "statement": "When no SETs were received in a previous poll, the recipient polls without \"ack\" and \"setErrs\".",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.Collect_FirstPoll_PostsAJsonPollWithoutAcknowledgments"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc8936-2.4.1-02",
+          "lines": [319, 332],
+          "strength": "context",
+          "role": "reader",
+          "statement": "Shows a non-normative initial poll request with \"returnImmediately\" true.",
+          "applies": false,
+          "reason": "Example without an obligation to execute.",
+          "tests": []
+        },
+        {
+          "id": "rfc8936-2.4.1-03",
+          "lines": [334, 335],
+          "strength": "descriptive",
+          "role": "transmitter",
+          "statement": "A recipient can poll with the default parameter values by sending an empty JSON object.",
+          "applies": true,
+          "tests": [
+            "Doka.EntityFrameworkCore.Scim.Specification.ScimSetDeliveryOperationSpecification.ExecuteAsync_DefaultPollWithoutPendingSets_WaitsEveryRoundUntilThePollTimeout"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc8936-2.4.1-04",
+          "lines": [337, 346],
+          "strength": "context",
+          "role": "reader",
+          "statement": "Shows a non-normative default poll request.",
+          "applies": false,
+          "reason": "Example without an obligation to execute.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "2.4.2",
+      "title": "Acknowledge-Only Request",
+      "link": "https://www.rfc-editor.org/rfc/rfc8936.html#section-2.4.2",
+      "lines": [348, 379],
+      "kind": "mixed",
+      "obligations": [
+        {
+          "id": "rfc8936-2.4.2-01",
+          "lines": [350, 355],
+          "strength": "descriptive",
+          "role": "transmitter/recipient",
+          "statement": "In the acknowledge-only variation the recipient acknowledges previously received SETs and sets \"maxEvents\" to 0 to receive no SETs, for example to acknowledge on separate threads.",
+          "applies": true,
+          "tests": [
+            "Doka.EntityFrameworkCore.Scim.Specification.ScimSetDeliveryOperationSpecification.ExecuteAsync_AcknowledgeOnlyPollWithoutPendingSets_WaitsUnlessItReturnsImmediately",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.Collect_MixedSignedBatch_AcknowledgesOnlyTheValidEventsAndReportsTheOthers"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc8936-2.4.2-02",
+          "lines": [357, 360],
+          "strength": "MUST",
+          "role": "transmitter/recipient",
+          "statement": "An acknowledge-only poll that needs to return immediately also carries \"returnImmediately\" with the value true; with false a long poll still occurs until an event is ready to be returned, even though none is returned.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.Collect_MixedSignedBatch_AcknowledgesOnlyTheValidEventsAndReportsTheOthers",
+            "Doka.EntityFrameworkCore.Scim.Specification.ScimSetDeliveryOperationSpecification.ExecuteAsync_AcknowledgeOnlyPollWithoutPendingSets_WaitsUnlessItReturnsImmediately",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.PostPoll_ZeroEventsWhileEligibleAndIneligibleOriginalsWait_ReturnsNoSetAndSignalsMoreAvailable"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc8936-2.4.2-03",
+          "lines": [362, 378],
+          "strength": "context",
+          "role": "reader",
+          "statement": "Shows a non-normative acknowledge-only request.",
+          "applies": false,
+          "reason": "Example without an obligation to execute.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "2.4.3",
+      "title": "Poll with Acknowledgement",
+      "link": "https://www.rfc-editor.org/rfc/rfc8936.html#section-2.4.3",
+      "lines": [380, 406],
+      "kind": "mixed",
+      "obligations": [
+        {
+          "id": "rfc8936-2.4.3-01",
+          "lines": [382, 384],
+          "strength": "descriptive",
+          "role": "transmitter",
+          "statement": "A poll with acknowledgement acknowledges previously received SETs and waits for the next group of SETs in a single request.",
+          "applies": true,
+          "tests": [
+            "Doka.EntityFrameworkCore.Scim.Specification.ScimSetDeliveryOperationSpecification.ExecuteAsync_LongPollWithAnAcknowledgment_PassesTheAcknowledgmentToTheStoreOnlyOnce"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc8936-2.4.3-02",
+          "lines": [386, 405],
+          "strength": "context",
+          "role": "reader",
+          "statement": "Shows and explains a non-normative poll that acknowledges two SETs and waits for the next one.",
+          "applies": false,
+          "reason": "Example without an obligation to execute.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "2.4.4",
+      "title": "Poll with Acknowledgement and Errors",
+      "link": "https://www.rfc-editor.org/rfc/rfc8936.html#section-2.4.4",
+      "lines": [407, 434],
+      "kind": "mixed",
+      "obligations": [
+        {
+          "id": "rfc8936-2.4.4-01",
+          "lines": [409, 411],
+          "strength": "MAY",
+          "role": "recipient",
+          "statement": "When errors were detected in previously delivered SETs, the recipient may report them with \"setErrs\" in the following poll request.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.Collect_MixedSignedBatch_AcknowledgesOnlyTheValidEventsAndReportsTheOthers"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc8936-2.4.4-02",
+          "lines": [413, 433],
+          "strength": "context",
+          "role": "reader",
+          "statement": "Shows a non-normative poll that acknowledges one SET and reports an error for another.",
+          "applies": false,
+          "reason": "Example without an obligation to execute.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "2.5",
+      "title": "Poll Response",
+      "link": "https://www.rfc-editor.org/rfc/rfc8936.html#section-2.5",
+      "lines": [435, 506],
+      "kind": "mixed",
+      "obligations": [
+        {
+          "id": "rfc8936-2.5-01",
+          "lines": [437, 442],
+          "strength": "MUST",
+          "role": "transmitter",
+          "statement": "In response to a valid poll the transmitter may respond immediately when SETs are available; when none is available it delays the response until a SET is available or the timeout elapsed, unless \"returnImmediately\" is true.",
+          "applies": true,
+          "tests": [
+            "Doka.EntityFrameworkCore.Scim.Specification.ScimSetDeliveryOperationSpecification.ExecuteAsync_DefaultPollWithoutPendingSets_WaitsEveryRoundUntilThePollTimeout",
+            "Doka.EntityFrameworkCore.Scim.Specification.ScimSetDeliveryOperationSpecification.ExecuteAsync_LongPollWhileASetIsPublished_ReturnsThatSetInTheNextRound",
+            "Doka.EntityFrameworkCore.Scim.Specification.ScimSetDeliveryOperationSpecification.ExecuteAsync_ImmediatePollWithoutPendingSets_ReturnsAnEmptySetsObjectAfterOneRound"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc8936-2.5-02",
+          "lines": [444, 445],
+          "strength": "MUST",
+          "role": "transmitter",
+          "statement": "The returned JSON document contains \"sets\" with zero or more SETs.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.PostPoll_TwoPendingEvents_ReturnsBothUnderTheirJti",
+            "Doka.EntityFrameworkCore.Scim.Specification.ScimSetDeliveryOperationSpecification.ExecuteAsync_ImmediatePollWithoutPendingSets_ReturnsAnEmptySetsObjectAfterOneRound"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc8936-2.5-03",
+          "lines": [447, 499],
+          "strength": "context",
+          "role": "reader",
+          "statement": "Shows non-normative poll responses with two SETs and with no SET.",
+          "applies": false,
+          "reason": "Example without an obligation to execute.",
+          "tests": []
+        },
+        {
+          "id": "rfc8936-2.5-04",
+          "lines": [501, 505],
+          "strength": "descriptive",
+          "role": "recipient",
+          "statement": "The recipient parses and verifies the received SETs and reports the successfully received SETs and the SETs with errors in its next poll request.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.Collect_MixedSignedBatch_AcknowledgesOnlyTheValidEventsAndReportsTheOthers"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        }
+      ]
+    },
+    {
+      "number": "2.5.1",
+      "title": "Poll Error Response",
+      "link": "https://www.rfc-editor.org/rfc/rfc8936.html#section-2.5.1",
+      "lines": [507, 531],
+      "kind": "mixed",
+      "obligations": [
+        {
+          "id": "rfc8936-2.5.1-01",
+          "lines": [509, 512],
+          "strength": "descriptive",
+          "role": "transmitter",
+          "statement": "On a general HTTP error condition while processing a poll, the transmitter responds with the applicable HTTP status code.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetMethodTests.Send_AnyMethodOnUnavailableFeed_Returns404BeforeTheMethodIsJudged",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.PostPoll_DisclosureChangesBeforeTheReply_Returns403WithoutContent",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetMethodTests.Send_WrongMethodOnEventRoute_Returns405WithAllowAndScimError"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc8936-2.5.1-02",
+          "lines": [514, 518],
+          "strength": "MAY",
+          "role": "transmitter",
+          "statement": "The transmitter may answer any invalid poll request with status 400 even when a more specific code might apply, for example to avoid disclosing information; the transmitter answers every defect of the poll document with 400 without content and uses 415 only for a body of another media type.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.PostPoll_InvalidPollRequest_Returns400WithoutContent",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.PostPoll_ReceiptWithAnUnregisteredErrorCode_Returns400AndKeepsEveryDeliveredEventPending",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.PostPoll_PollDocumentWithAnyDefect_Returns400WithoutContent",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.PostPoll_OtherMediaTypeWithAnUndecodableBody_Returns415WithAccept"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          },
+          "note": "Every defect of the poll document, such as a body that is no JSON object, a member of the wrong type or an invalid acknowledgment, receives 400 without content and without naming the defect; only a body of another media type receives 415."
+        },
+        {
+          "id": "rfc8936-2.5.1-03",
+          "lines": [518, 520],
+          "strength": "MUST",
+          "role": "transmitter",
+          "statement": "When no more specific code applies, the transmitter responds to an invalid poll request with status 400.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.PostPoll_InvalidPollRequest_Returns400WithoutContent",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.PostPoll_MaxEventsThatIsNoNonNegativeInteger_Returns400",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.PostPoll_ErrorDescriptionsWithoutAValidContentLanguage_Returns400",
+            "Doka.Scim.Protocol.Tests.Events.ScimSetPollTests.Read_ContradictoryOutcomes_RejectsTheEntirePoll"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc8936-2.5.1-04",
+          "lines": [522, 523],
+          "strength": "SHOULD",
+          "role": "recipient",
+          "statement": "The body of a response to an invalid poll request is undefined, and its contents are ignored.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.Collect_PeerRefusesThePollWith400AndABody_ThrowsWithoutStoringOrAcknowledging",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.PostPoll_InvalidPollRequest_Returns400WithoutContent"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc8936-2.5.1-05",
+          "lines": [525, 530],
+          "strength": "context",
+          "role": "reader",
+          "statement": "Shows a non-normative poll error response.",
+          "applies": false,
+          "reason": "Example without an obligation to execute.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "2.6",
+      "title": "Error Response Handling",
+      "link": "https://www.rfc-editor.org/rfc/rfc8936.html#section-2.6",
+      "lines": [532, 557],
+      "kind": "mixed",
+      "obligations": [
+        {
+          "id": "rfc8936-2.6-01",
+          "lines": [534, 548],
+          "strength": "descriptive",
+          "role": "recipient",
+          "statement": "For an invalid SET the error codes of the RFC 8935 registry are used; an error is a JSON object with \"err\", a registered error code, and \"description\", a human-readable string, and in a batch it is included in \"setErrs\".",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.Collect_MixedSignedBatch_AcknowledgesOnlyTheValidEventsAndReportsTheOthers",
+            "Doka.Scim.Protocol.Tests.Events.ScimSetPollTests.Read_InvalidErrorCode_RejectsTheWholeAcknowledgment"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc8936-2.6-02",
+          "lines": [550, 556],
+          "strength": "descriptive",
+          "role": "recipient",
+          "statement": "A recipient that includes error responses in a request also includes a \"Content-Language\" header field naming the language of the error descriptions.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.Collect_MixedSignedBatch_AcknowledgesOnlyTheValidEventsAndReportsTheOthers",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.PostPoll_ErrorDescriptionsWithoutAValidContentLanguage_Returns400"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        }
+      ]
+    },
+    {
+      "number": "3",
+      "title": "Authentication and Authorization",
+      "link": "https://www.rfc-editor.org/rfc/rfc8936.html#section-3",
+      "lines": [558, 576],
+      "kind": "normative",
+      "obligations": [
+        {
+          "id": "rfc8936-3-01",
+          "lines": [560, 564],
+          "strength": "MUST",
+          "role": "recipient",
+          "statement": "Delivery uses HTTP over TLS with standard HTTP authentication and authorization, and the TLS server certificate is validated using DNS-ID and/or DANE.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.Deliver_PeerCertificateThePlatformCannotValidate_FailsTheHandshakeAndAcknowledgesNothing",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.AddScimProvider_SetClient_OffersOnlyTls12AndTls13"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          },
+          "note": "The provider leaves the certificate check, including the DNS-ID match, to the platform TLS stack and installs no validation callback of its own."
+        },
+        {
+          "id": "rfc8936-3-02",
+          "lines": [564, 567],
+          "strength": "MUST",
+          "role": "transmitter",
+          "statement": "A SET delivery endpoint that uses HTTP authentication indicates its supported authentication schemes with the \"WWW-Authenticate\" header field.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetMethodTests.Send_AnyMethodWithoutCredentials_Returns401BeforeTheMethodIsJudged",
+            "Doka.AspNetCore.Scim.Tests.Hosting.ScimHostAuthenticationTests.MapScimProvider_ChallengeWithoutStatus401AndWwwAuthenticate_ThrowsMissingPrerequisite"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc8936-3-03",
+          "lines": [569, 575],
+          "strength": "descriptive",
+          "role": "transmitter/recipient",
+          "statement": "Eligibility to provide actionable SETs can be authorized by the identity of the issuer, the validated identity of the transmitter or other authentication; the transmitter may validate the identity of the recipient, and recipients may ignore SETs that are not of interest after acknowledging their receipt.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetMethodTests.Send_AnyMethodOnUnavailableFeed_Returns404BeforeTheMethodIsJudged",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.PostPoll_DisclosureChangesBeforeTheReply_Returns403WithoutContent",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.Collect_MixedSignedBatch_AcknowledgesOnlyTheValidEventsAndReportsTheOthers"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        }
+      ]
+    },
+    {
+      "number": "4",
+      "title": "Security Considerations",
+      "link": "https://www.rfc-editor.org/rfc/rfc8936.html#section-4",
+      "lines": [577, 578],
+      "kind": "informative",
+      "obligations": [
+        {
+          "id": "rfc8936-4-01",
+          "lines": [577, 577],
+          "strength": "context",
+          "role": "reader",
+          "statement": "Groups the security considerations of poll delivery.",
+          "applies": false,
+          "reason": "Section heading without an obligation to execute.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "4.1",
+      "title": "Authentication Using Signed SETs",
+      "link": "https://www.rfc-editor.org/rfc/rfc8936.html#section-4.1",
+      "lines": [579, 584],
+      "kind": "mixed",
+      "obligations": [
+        {
+          "id": "rfc8936-4.1-01",
+          "lines": [581, 583],
+          "strength": "descriptive",
+          "role": "transmitter/recipient",
+          "statement": "JWS-signed SETs let the recipient validate that the issuer is authorized to provide actionable SETs.",
+          "applies": true,
+          "tests": [
+            "Doka.Scim.Protocol.Tests.Events.ScimSetNumericDateTests.VerifyAsync_ClaimsChangedAfterSigning_RejectsWithInvalidKey",
+            "Doka.Scim.Protocol.Tests.Events.ScimSetNumericDateTests.VerifyAsync_AnotherVerificationKey_RejectsWithInvalidKey",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.Collect_MixedSignedBatch_AcknowledgesOnlyTheValidEventsAndReportsTheOthers"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        }
+      ]
+    },
+    {
+      "number": "4.2",
+      "title": "HTTP Considerations",
+      "link": "https://www.rfc-editor.org/rfc/rfc8936.html#section-4.2",
+      "lines": [585, 590],
+      "kind": "mixed",
+      "obligations": [
+        {
+          "id": "rfc8936-4.2-01",
+          "lines": [587, 589],
+          "strength": "descriptive",
+          "role": "transmitter/recipient",
+          "statement": "SET delivery is subject to the security considerations of HTTP and its related specifications.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetMethodTests.Send_AnyMethodWithoutCredentials_Returns401BeforeTheMethodIsJudged",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetMethodTests.Send_AnyMethodOverUnqualifiedTransport_Returns404BeforeTheMethodIsJudged",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetMethodTests.Post_BrokenBodyWithoutCredentials_Returns401BeforeTheBodyIsRead"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        }
+      ]
+    },
+    {
+      "number": "4.3",
+      "title": "Confidentiality of SETs",
+      "link": "https://www.rfc-editor.org/rfc/rfc8936.html#section-4.3",
+      "lines": [591, 610],
+      "kind": "normative",
+      "obligations": [
+        {
+          "id": "rfc8936-4.3-01",
+          "lines": [593, 599],
+          "strength": "MUST",
+          "role": "transmitter/recipient",
+          "statement": "Transmitters and recipients protect the confidentiality of SET contents, which may include personally identifiable information; TLS may suffice, and some use cases also require JWE encryption.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.Deliver_PeerWithoutTls_ThrowsTrustedPeerRequiredAndLeavesTheEventUnacknowledged",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.PostPoll_HttpConnectionReportedAsHttps_Returns404",
+            "Doka.Scim.Protocol.Tests.Events.ScimSetEphemeralKeyTests.VerifyAsync_AgreedEphemeralKey_ReturnsTheEvents",
+            "Doka.Scim.Protocol.Tests.Events.ScimSetEphemeralKeyTests.Encrypt_SignedSet_CarriesTheSetOnlyAsCiphertext"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc8936-4.3-02",
+          "lines": [599, 601],
+          "strength": "MUST",
+          "role": "transmitter",
+          "statement": "The event delivery endpoint supports at least TLS 1.2.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.PostSet_TlsHandshakeOfASupportedVersion_IsServed"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc8936-4.3-03",
+          "lines": [601, 603],
+          "strength": "SHOULD",
+          "role": "transmitter",
+          "statement": "The event delivery endpoint supports the newest TLS version that meets its security requirements, TLS 1.3 at the time of publication.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.PostSet_TlsHandshakeOfASupportedVersion_IsServed"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc8936-4.3-04",
+          "lines": [603, 607],
+          "strength": "MUST",
+          "role": "recipient",
+          "statement": "The client performs a TLS server certificate check using DNS-ID and/or DANE; how the recipient determines the expected service identity is out of scope.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.Deliver_PeerCertificateThePlatformCannotValidate_FailsTheHandshakeAndAcknowledgesNothing",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.AddScimProvider_SetClient_OffersOnlyTls12AndTls13"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          },
+          "note": "The provider leaves the certificate check, including the DNS-ID match, to the platform TLS stack and installs no validation callback of its own."
+        },
+        {
+          "id": "rfc8936-4.3-05",
+          "lines": [607, 609],
+          "strength": "MUST",
+          "role": "transmitter/recipient",
+          "statement": "The implementation security considerations for TLS of RFC 7525 are followed.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.AddScimProvider_SetClient_OffersOnlyTls12AndTls13",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.PostSet_TlsHandshakeOfASupportedVersion_IsServed",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.PostPoll_HttpConnectionReportedAsHttps_Returns404",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.PostSet_ReportedHandshakeBelowVersion12_Returns404",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.PostSet_ReportedHandshakeOfASupportedVersion_PassesTheTransportCheck",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.Deliver_PeerCertificateThePlatformCannotValidate_FailsTheHandshakeAndAcknowledgesNothing"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          },
+          "note": "The endpoints and the outbound client accept only TLS 1.2 and 1.3; the cipher suites are those of the platform TLS stack."
+        }
+      ]
+    },
+    {
+      "number": "4.4",
+      "title": "Access Token Considerations",
+      "link": "https://www.rfc-editor.org/rfc/rfc8936.html#section-4.4",
+      "lines": [611, 616],
+      "kind": "normative",
+      "obligations": [
+        {
+          "id": "rfc8936-4.4-01",
+          "lines": [613, 615],
+          "strength": "MUST",
+          "role": "transmitter/recipient",
+          "statement": "When HTTP authentication uses OAuth access tokens, implementers take into account the threats and countermeasures of Section 8 of RFC 7521.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetMethodTests.Send_AnyMethodOverUnqualifiedTransport_Returns404BeforeTheMethodIsJudged",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetMethodTests.Send_AnyMethodWithoutCredentials_Returns401BeforeTheMethodIsJudged",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.PostPoll_DisclosureChangesBeforeTheReply_Returns403WithoutContent",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.PostPoll_BearerTokenExpiredOrWithoutIssuerAudienceAndExpiry_Returns401",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.PostPoll_BearerTokenWithIssuerAudienceAndALiveExpiry_Returns200"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          },
+          "note": "The SET routes accept a caller only over TLS and only with a principal that the host authentication established; a bearer token needs an issuer, an audience and an unexpired expiry, the countermeasures of RFC 7521 section 8 that rest on RFC 7521 section 5.2, and every request and long-poll round is authorized against the current feed grant. The signature of the token is validated by the authentication handler of the host (D-058, another role)."
+        }
+      ]
+    },
+    {
+      "number": "4.4.1",
+      "title": "Bearer Token Considerations",
+      "link": "https://www.rfc-editor.org/rfc/rfc8936.html#section-4.4.1",
+      "lines": [617, 639],
+      "kind": "mixed",
+      "obligations": [
+        {
+          "id": "rfc8936-4.4.1-01",
+          "lines": [619, 620],
+          "strength": "descriptive",
+          "role": "transmitter/recipient",
+          "statement": "Transmitting bearer tokens over TLS helps prevent their interception.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetMethodTests.Send_AnyMethodOverUnqualifiedTransport_Returns404BeforeTheMethodIsJudged",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.Deliver_PeerWithoutTls_ThrowsTrustedPeerRequiredAndLeavesTheEventUnacknowledged"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc8936-4.4.1-02",
+          "lines": [622, 629],
+          "strength": "SHOULD",
+          "role": "token_issuer",
+          "statement": "Bearer tokens have a limited lifetime that the service provider can determine directly or indirectly, so that clients obtain a new token, for example with an OAuth refresh token, for continued access.",
+          "applies": false,
+          "reason": "Applies to the issuer of the bearer tokens and to the authentication that validates them; the provider issues no bearer token and only consumes the principal the host has authenticated.",
+          "tests": []
+        },
+        {
+          "id": "rfc8936-4.4.1-03",
+          "lines": [631, 638],
+          "strength": "descriptive",
+          "role": "token_issuer",
+          "statement": "Implementations supporting OAuth bearer tokens factor in the security considerations of that method and of the authentication coupled with it, and are encouraged to prefer authentication stronger than HTTP Basic.",
+          "applies": false,
+          "reason": "Applies to the issuer of the bearer tokens and to the authentication that validates them; the provider issues no bearer token and only consumes the principal the host has authenticated.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "5",
+      "title": "Privacy Considerations",
+      "link": "https://www.rfc-editor.org/rfc/rfc8936.html#section-5",
+      "lines": [640, 660],
+      "kind": "mixed",
+      "obligations": [
+        {
+          "id": "rfc8936-5-01",
+          "lines": [642, 643],
+          "strength": "descriptive",
+          "role": "transmitter",
+          "statement": "Transmitters attempt to deliver SETs targeted to the specific business and protocol needs of subscribers.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.Patch_AttributeWithheldFromSubscribers_PublishesSafeFullCreateAndWholeNoticeOnTheCombinedFeed",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.Publish_SubjectIdentifierTheRecipientMayNotRead_PublishesOnlyTheUri"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc8936-5-02",
+          "lines": [645, 648],
+          "strength": "MUST",
+          "role": "transmitter/recipient",
+          "statement": "When personally identifiable or otherwise confidential information is shared, transmitters and recipients have the appropriate legal agreements and user consent or terms of service in place.",
+          "applies": false,
+          "reason": "An organizational duty of the operating parties: contracts and consent are not a behavior that software can execute.",
+          "tests": []
+        },
+        {
+          "id": "rfc8936-5-03",
+          "lines": [649, 651],
+          "strength": "MUST",
+          "role": "transmitter/recipient",
+          "statement": "Data that needs confidentiality protection is encrypted, at least with TLS and sometimes also with JWE.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.Deliver_PeerWithoutTls_ThrowsTrustedPeerRequiredAndLeavesTheEventUnacknowledged",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.PostPoll_HttpConnectionReportedAsHttps_Returns404",
+            "Doka.Scim.Protocol.Tests.Events.ScimSetEphemeralKeyTests.VerifyAsync_AgreedEphemeralKey_ReturnsTheEvents",
+            "Doka.Scim.Protocol.Tests.Events.ScimSetEphemeralKeyTests.Encrypt_SignedSet_CarriesTheSetOnlyAsCiphertext"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc8936-5-04",
+          "lines": [653, 659],
+          "strength": "descriptive",
+          "role": "transmitter",
+          "statement": "Subject identifiers may themselves be sensitive; issuers and transmitters consider the ramifications of sharing a subject identifier, such as correlation or de-anonymization, and choose appropriate identifiers.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.Publish_SubjectIdentifierTheRecipientMayNotRead_PublishesOnlyTheUri",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.Publish_SubjectIdentifierWithoutDeclaredUniqueness_ThrowsInvalidOperation"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        }
+      ]
+    },
+    {
+      "number": "6",
+      "title": "IANA Considerations",
+      "link": "https://www.rfc-editor.org/rfc/rfc8936.html#section-6",
+      "lines": [661, 664],
+      "kind": "registry",
+      "obligations": [
+        {
+          "id": "rfc8936-6-01",
+          "lines": [663, 663],
+          "strength": "context",
+          "role": "reader",
+          "statement": "States that the document has no IANA actions.",
+          "applies": false,
+          "reason": "No IANA action and no obligation to execute.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "7",
+      "title": "References",
+      "link": "https://www.rfc-editor.org/rfc/rfc8936.html#section-7",
+      "lines": [665, 666],
+      "kind": "references",
+      "obligations": [
+        {
+          "id": "rfc8936-7-01",
+          "lines": [665, 665],
+          "strength": "context",
+          "role": "reader",
+          "statement": "Separates the references into normative and informative references.",
+          "applies": false,
+          "reason": "Bibliographic context without an obligation to execute.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "7.1",
+      "title": "Normative References",
+      "link": "https://www.rfc-editor.org/rfc/rfc8936.html#section-7.1",
+      "lines": [667, 745],
+      "kind": "references",
+      "obligations": [
+        {
+          "id": "rfc8936-7.1-01",
+          "lines": [669, 744],
+          "strength": "context",
+          "role": "reader",
+          "statement": "Lists the normative references: BCP 14, HTTP over TLS, TLS 1.2 and 1.3, service identity, DANE, HTTP/1.1 semantics, JWS, JWE, JWT, RFC 7521, RFC 7525, JSON, SET and push delivery (RFC 8935).",
+          "applies": false,
+          "reason": "Bibliographic context without an obligation to execute.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "7.2",
+      "title": "Informative References",
+      "link": "https://www.rfc-editor.org/rfc/rfc8936.html#section-7.2",
+      "lines": [746, 776],
+      "kind": "references",
+      "obligations": [
+        {
+          "id": "rfc8936-7.2-01",
+          "lines": [748, 775],
+          "strength": "context",
+          "role": "reader",
+          "statement": "Lists the informative references: long polling (RFC 6202), OAuth 2.0 and bearer tokens, HTTP/1.1 message syntax, HTTP authentication and the Basic scheme.",
+          "applies": false,
+          "reason": "Bibliographic context without an obligation to execute.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "Appendix A",
+      "title": "Unencrypted Transport Considerations",
+      "link": "https://www.rfc-editor.org/rfc/rfc8936.html#section-appendix.a",
+      "lines": [777, 789],
+      "kind": "informative",
+      "obligations": [
+        {
+          "id": "rfc8936-appendix-a-01",
+          "lines": [779, 788],
+          "strength": "context",
+          "role": "reader",
+          "statement": "Keeps in a non-normative manner the earlier considerations for unencrypted HTTP, which are those of Appendix A of RFC 8935.",
+          "applies": false,
+          "reason": "Non-normative appendix without an obligation to execute.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "Acknowledgments",
+      "title": "Acknowledgments",
+      "link": "https://www.rfc-editor.org/rfc/rfc8936.html#name-acknowledgments",
+      "lines": [790, 805],
+      "kind": "informative",
+      "obligations": [
+        {
+          "id": "rfc8936-acknowledgments-01",
+          "lines": [792, 804],
+          "strength": "context",
+          "role": "reader",
+          "statement": "Acknowledges contributors to the specification.",
+          "applies": false,
+          "reason": "Editorial back matter without an obligation to execute.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "Authors' Addresses",
+      "title": "Authors' Addresses",
+      "link": "https://www.rfc-editor.org/rfc/rfc8936.html#authors-addresses",
+      "lines": [806, 836],
+      "kind": "informative",
+      "obligations": [
+        {
+          "id": "rfc8936-authors-addresses-01",
+          "lines": [808, 836],
+          "strength": "context",
+          "role": "reader",
+          "statement": "Lists the authors' contact information.",
+          "applies": false,
+          "reason": "Editorial back matter without an obligation to execute.",
+          "tests": []
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,72 @@
+<Solution>
+
+  <Folder Name="/config/">
+    <File Path=".editorconfig" />
+    <File Path=".gitattributes" />
+    <File Path=".gitignore" />
+    <File Path="Directory.Build.props" />
+    <File Path="Directory.Packages.props" />
+    <File Path="Doka.Scim.sln.DotSettings" />
+    <File Path="dotnet-tools.json" />
+    <File Path="global.json" />
+    <File Path="NuGet.config" />
+  </Folder>
+
+  <Folder Name="/config/docker/">
+    <File Path="docker/compose.yml" />
+  </Folder>
+
+  <Folder Name="/config/src/">
+    <File Path="src/Directory.Build.props" />
+  </Folder>
+
+  <Folder Name="/config/tests/">
+    <File Path="tests/.editorconfig" />
+    <File Path="tests/Directory.Build.props" />
+    <File Path="tests/Shared/testconfig.json" />
+    <File Path="tests/Shared/xunit.runner.json" />
+  </Folder>
+
+  <Folder Name="/config/samples/">
+    <File Path="samples/Directory.Build.props" />
+  </Folder>
+
+  <Folder Name="/config/benchmarks/">
+    <File Path="benchmarks/Directory.Build.props" />
+  </Folder>
+
+  <Folder Name="/src/">
+    <Project Path="src/Doka.AspNetCore.Scim/Doka.AspNetCore.Scim.csproj" />
+    <Project Path="src/Doka.EntityFrameworkCore.Scim.MySql/Doka.EntityFrameworkCore.Scim.MySql.csproj" />
+    <Project Path="src/Doka.EntityFrameworkCore.Scim.PostgreSql/Doka.EntityFrameworkCore.Scim.PostgreSql.csproj" />
+    <Project Path="src/Doka.EntityFrameworkCore.Scim.SqlServer/Doka.EntityFrameworkCore.Scim.SqlServer.csproj" />
+    <Project Path="src/Doka.EntityFrameworkCore.Scim.Sqlite/Doka.EntityFrameworkCore.Scim.Sqlite.csproj" />
+    <Project Path="src/Doka.EntityFrameworkCore.Scim/Doka.EntityFrameworkCore.Scim.csproj" />
+    <Project Path="src/Doka.Scim.Protocol/Doka.Scim.Protocol.csproj" />
+    <Project Path="src/Doka.Scim.Testing/Doka.Scim.Testing.csproj" />
+    <Project Path="src/Doka.Scim/Doka.Scim.csproj" />
+  </Folder>
+
+  <Folder Name="/tests/">
+    <Project Path="tests/Doka.AspNetCore.Scim.Tests/Doka.AspNetCore.Scim.Tests.csproj" />
+    <Project Path="tests/Doka.EntityFrameworkCore.Scim.MySql.Tests/Doka.EntityFrameworkCore.Scim.MySql.Tests.csproj" />
+    <Project Path="tests/Doka.EntityFrameworkCore.Scim.PostgreSql.Tests/Doka.EntityFrameworkCore.Scim.PostgreSql.Tests.csproj" />
+    <Project Path="tests/Doka.EntityFrameworkCore.Scim.Specification/Doka.EntityFrameworkCore.Scim.Specification.csproj" />
+    <Project Path="tests/Doka.EntityFrameworkCore.Scim.SqlServer.Tests/Doka.EntityFrameworkCore.Scim.SqlServer.Tests.csproj" />
+    <Project Path="tests/Doka.EntityFrameworkCore.Scim.Sqlite.Tests/Doka.EntityFrameworkCore.Scim.Sqlite.Tests.csproj" />
+    <Project Path="tests/Doka.EntityFrameworkCore.Scim.Tests/Doka.EntityFrameworkCore.Scim.Tests.csproj" />
+    <Project Path="tests/Doka.Scim.Conformance.Tests/Doka.Scim.Conformance.Tests.csproj" />
+    <Project Path="tests/Doka.Scim.Protocol.Tests/Doka.Scim.Protocol.Tests.csproj" />
+    <Project Path="tests/Doka.Scim.Tests/Doka.Scim.Tests.csproj" />
+  </Folder>
+
+  <Folder Name="/samples/">
+    <Project Path="samples/Doka.Scim.Accounts/Doka.Scim.Accounts.csproj" />
+    <Project Path="samples/Doka.Scim.ReferenceHost/Doka.Scim.ReferenceHost.csproj" />
+  </Folder>
+
+  <Folder Name="/benchmarks/">
+    <Project Path="benchmarks/Doka.Scim.Benchmarks/Doka.Scim.Benchmarks.csproj" />
+  </Folder>
+
+</Solution>

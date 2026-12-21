@@ -1,0 +1,195 @@
+---
+id: D-044
+status: implemented
+date: 2026-12-21
+decision-makers: ["Dominic Kalkbrenner"]
+consulted: []
+informed: ["@doka-labs/core-maintainers"]
+scope: "Readings of RFC 7644 where its grammar, prose, examples and errata disagree on filters, PATCH, preconditions, Bulk results and externalId"
+supersedes: []
+superseded-by: []
+amends: []
+amended-by: []
+madr-version: "4.0.0"
+doka-profile-version: "1.0"
+---
+
+# D-044 -- Read ambiguous RFC 7644 rules for filters, PATCH, preconditions and Bulk
+
+## Context and Problem Statement
+
+Several rules of RFC 7644 are stated differently in its ABNF, its prose, its
+tables and its examples, and some are the subject of errata that are reported
+or held but not verified:
+
+- The filter grammar prints `not` with and without a space before the
+  parenthesis and leaves precedence and recursion inside value paths partly
+  implicit (errata 7319 and 7322 reported, 4670 and 4690 held).
+- PATCH `remove` without a path, `remove` of an optional attribute that has no
+  value, filters that select nothing, and `add` through a value filter are
+  described by prose, a table and a short example that do not agree in every
+  case (erratum 8097 and 7122 held).
+- Section 3.14 describes weak entity tags for writes, while RFC 9110 requires
+  strong comparison for `If-Match`; Bulk `version` has no comparison rule.
+- Section 3.7.3 still requires `code` and `description` in a Bulk result,
+  while its examples and RFC 9967 use a string `status` and a separate SCIM
+  error `response`; verified erratum 7916 corrects part of the example.
+- `externalId` is assigned by the client, and RFC 7643 section 3.1 leaves its
+  uniqueness to the client.
+
+How does the provider read these rules?
+
+## Decision Drivers
+
+- Each reading follows the normative text and the direction of the errata,
+  and states where it goes beyond them.
+- A request that cannot do what it asks fails with a specific SCIM error
+  instead of a silent partial effect.
+- One canonical Bulk result form serves synchronous Bulk and asynchronous
+  completions.
+
+## Considered Options
+
+- Explicit Doka readings for each rule, documented as interpretations
+- Follow the printed ABNF and examples literally
+- Follow the behavior of the major provisioning clients
+
+## Decision Outcome
+
+Chosen option: "Explicit Doka readings for each rule, documented as
+interpretations", because the literal text contradicts itself in these places,
+and an explicit reading gives clients one behavior they can rely on.
+
+The provisions of this decision are:
+
+- Filters: both published `not` forms are accepted; `not` binds before `and`,
+  which binds before `or`; parentheses recurse inside one value path element;
+  syntax, schema and type are judged separately.
+- PATCH: `remove` without a path returns HTTP 400 `noTarget`, as RFC 7644
+  section 3.5.2.2 says for an unspecified path. An explicit `"path": null`
+  counts as unspecified and also returns `noTarget`. Removing a
+  valid, schema-resolved optional target that has no value, or a filter that
+  selects nothing, succeeds without change. A `replace` whose filter selects
+  nothing returns HTTP 400 `noTarget`. Operations apply in order and
+  atomically.
+- Filtered `add`: existing parent records that match the filter are selected
+  and missing valid children added; no parent is constructed from the filter,
+  and zero matching parents return HTTP 400 `noTarget`. Selecting single
+  values of primitive arrays works for every client, as
+  [D-027](D-027-limit-client-conventions-to-named-profiles-and-agreements.md)
+  decides.
+- Preconditions: `If-Match` compares strongly and `If-None-Match` weakly;
+  a Bulk `version` is compared like `If-Match` against the canonical version
+  of the operation's resource.
+- Bulk results: every operation reports a string `status`; a failure carries
+  a separate SCIM error under `response`. A completion event uses the same
+  single operation form.
+- `externalId`: the provider enforces no uniqueness; duplicates stay
+  searchable as several results, isolated per tenant and source.
+
+### Consequences
+
+- Good, because clients get one documented behavior for each contested rule.
+- Good, because no PATCH silently does less or more than requested.
+- Good, because synchronous and asynchronous Bulk results have the same shape.
+- Bad, because a client that relies on the `code`/`description` prose of
+  section 3.7.3 does not find those members.
+- Bad, because the readings are Doka interpretations; a later erratum may
+  choose differently and require a change.
+
+### Confirmation
+
+Checks already performed by the test suites:
+
+- `ScimFilterParserTests` binds `not` before `and` before `or`.
+- `ScimPatchParserTests` rejects `remove` without a path with `noTarget`;
+  `ScimPatchPrimitiveSelectorTests` removes nothing for absent values and
+  rejects a replacement whose selection is empty with `noTarget`;
+  `ScimIdentityJourneyTests.UnassignedListChild` returns HTTP 400 `noTarget`
+  for a filtered replacement without target.
+- `ScimPatchApplicatorTests.OperationOrder` adds a child to a record created
+  by an earlier operation and rejects a filtered add before that operation
+    with `noTarget`.
+
+- `ScimConditionTests` and `ScimRepresentationTests` reject a weak `If-Match`
+  under the host requirement and answer HTTP 304 to the weak form of the
+  current tag in `If-None-Match`.
+- `ScimCompletionShapeTests` returns the status of a completion as a string;
+  `ScimBulkPartResultTests` keeps the error response of a failed part.
+- `ScimIdentityJourneyTests.DeviceCore` creates a second resource with the
+  same `externalId`, and `ScimTwoSourceAccountTests` returns only the caller's
+  source for a shared `externalId`.
+- The RFC conformance view lists the statements of RFC 7644 with their tests.
+
+- `ScimPatchParserTests` rejects `remove` with `"path": null` with
+  `noTarget`. `ScimPrimitivePatchSelectorHttpTests` applies a primitive
+  selector without any agreement.
+
+## Pros and Cons of the Options
+
+### Explicit Doka readings for each rule, documented as interpretations
+
+- Good, because every reading is visible and can be revisited per erratum.
+- Bad, because the provider carries interpretations other providers may not
+  share.
+
+### Follow the printed ABNF and examples literally
+
+- Good, because no interpretation would be needed.
+- Bad, because the printed text contradicts itself, so a literal reading
+  cannot satisfy all of it at once.
+
+### Follow the behavior of the major provisioning clients
+
+Where the RFC is unclear, the provider accepts and produces what Entra and Okta
+send and expect.
+
+- Good, because the most common clients interoperate without configuration.
+- Bad, because the clients differ from each other and change their behavior
+  without a published specification, so the reading would have no stable
+  source.
+- Bad, because client-specific deviations already belong to the named
+  compatibility profiles of
+  [D-027](D-027-limit-client-conventions-to-named-profiles-and-agreements.md),
+  and applying them to every client would change the meaning of requests from
+  clients that follow the RFC.
+
+## More Information
+
+Confirmation of repeated conditional writes and validators after a
+transformed PUT are recorded in
+[D-037](D-037-confirm-proven-repeats-of-conditional-writes.md).
+
+### Re-evaluation Triggers
+
+- Any of the errata 4670, 4690, 7122, 7319, 7322 or 8097 is verified or
+  rejected.
+- A revision of RFC 7644 resolves the Bulk result form.
+
+### Decision History
+
+- 2026-12-15: Decision recorded with status accepted.
+- 2026-12-15: It records the technical readings of RFC 7644 that the project
+  specification settled with the owner's acceptance before implementation.
+- 2026-12-17: Status changed from accepted to implemented.
+- 2026-12-17: Implementation confirmed by the checks under Confirmation in the test suites run on 2026-12-17.
+- 2026-12-20: A remove with an explicit "path": null counts as an unspecified
+  path and returns noTarget. Primitive selectors work for every client, as
+  D-027 now decides. The code and its test are pending.
+- 2026-12-21: The noTarget answer for a null path and the primitive selector
+  without agreement are implemented with their tests.
+
+### Implementation References
+
+- [tests/Doka.Scim.Protocol.Tests/Filters/ScimFilterParserTests.cs](../../tests/Doka.Scim.Protocol.Tests/Filters/ScimFilterParserTests.cs)
+- [tests/Doka.Scim.Protocol.Tests/Patch/ScimPatchApplicatorTests.OperationOrder.cs](../../tests/Doka.Scim.Protocol.Tests/Patch/ScimPatchApplicatorTests.OperationOrder.cs)
+- [tests/Doka.AspNetCore.Scim.Tests/Conditions/ScimConditionTests.cs](../../tests/Doka.AspNetCore.Scim.Tests/Conditions/ScimConditionTests.cs)
+- [tests/Doka.Scim.Protocol.Tests/Events/ScimCompletionShapeTests.cs](../../tests/Doka.Scim.Protocol.Tests/Events/ScimCompletionShapeTests.cs)
+- [tests/Doka.AspNetCore.Scim.Tests/Provisioning/ScimPrimitivePatchSelectorHttpTests.cs](../../tests/Doka.AspNetCore.Scim.Tests/Provisioning/ScimPrimitivePatchSelectorHttpTests.cs)
+
+### Sources
+
+- [RFC 7644, System for Cross-domain Identity Management: Protocol](https://www.rfc-editor.org/rfc/rfc7644.html) (primary source; retrieved 2026-10-24; sections 3.4.2.2, 3.5.2, 3.7.3 and 3.14)
+- [RFC 7643, section 3.1, Common Attributes](https://www.rfc-editor.org/rfc/rfc7643.html#section-3.1) (primary source; retrieved 2026-10-24; `externalId` is issued by the provisioning client)
+- [RFC 9110, section 13.1.1, If-Match](https://www.rfc-editor.org/rfc/rfc9110.html#section-13.1.1) (primary source; retrieved 2026-12-15; strong comparison for `If-Match`)
+- [RFC Errata for RFC 7644](https://www.rfc-editor.org/errata/rfc7644) (primary source; retrieved 2026-10-25; errata 4670, 4690, 7122, 7319, 7322, 7916 and 8097 and their status)

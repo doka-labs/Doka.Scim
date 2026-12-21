@@ -1,0 +1,64 @@
+using System;
+using System.Data;
+using System.Linq;
+using System.Text.Json;
+using System.Threading;
+using System.Threading.Tasks;
+using Doka.EntityFrameworkCore.Graph;
+using Doka.EntityFrameworkCore.Scim;
+using Doka.Scim;
+using Doka.Scim.Protocol.Provisioning;
+using Doka.Scim.Protocol.Resources;
+using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
+
+internal static partial class ReadmeUsage
+{
+    static async Task Main()
+    {
+        await using var connection = new SqliteConnection("Data Source=:memory:");
+        await connection.OpenAsync();
+        var options = new DbContextOptionsBuilder();
+        ConfigureSqlite(options, connection);
+        string userId;
+        string groupId;
+        await using (var context = new DbContext(options.Options))
+        {
+            await context.Database.EnsureCreatedAsync();
+            if (context.Model.FindEntityType(typeof(ScimUser))?.GetTableName() != "MyApp_ScimUsers")
+            {
+                throw new InvalidOperationException("The documented SQLite registration lost the host prefix.");
+            }
+            var store = new EfScimStore<DbContext>(context, new ScimUserNamePreparation(), TimeProvider.System, []);
+            var scope = new ScimProvisioningScope("tenant", "source", "directory");
+            userId = (await store.CreateUserAsync(scope, new("member"), CancellationToken.None)).Id;
+            var type = ScimIdentityResourceTypes.Group;
+            var group = JsonSerializer.SerializeToUtf8Bytes(new
+            {
+                schemas = new[] { type.BaseSchema.Id },
+                displayName = "Owners",
+                members = new[] { new { value = userId } },
+            });
+            var created = await store.CreateAsync(
+                scope, type, ScimResourceInputValidator.Parse(group, type), CancellationToken.None);
+            groupId = created.Resource.GetProperty("id").GetString()!;
+        }
+        if (connection.State != ConnectionState.Open)
+        {
+            throw new InvalidOperationException("The SCIM context closed the host-owned connection.");
+        }
+        await using var reader = new DbContext(options.Options);
+        await using var transaction = await reader.Database.BeginTransactionAsync(IsolationLevel.Serializable);
+        var member = await reader.Set<ScimResourceRecord>().SingleAsync(row => row.Id == userId);
+        var expected = await reader.Set<ScimResourceRecord>().Where(row => row.Id == groupId)
+            .Select(row => row.StorageKey).SingleAsync();
+        var groups = await reader.Graph<ScimMembershipGraph>().InGraph(member.InventoryDigest).Structural()
+            .ReachableTo(member.StorageKey).Select(node => node.Key).ToListAsync(CancellationToken.None);
+        if (groups.Count != 1 || groups[0] != expected)
+        {
+            throw new InvalidOperationException("The fresh context could not traverse the persisted membership.");
+        }
+        await transaction.CommitAsync();
+        Console.WriteLine("Host-owned SQLite connection, prefixed model and committed Graph membership verified.");
+    }
+}

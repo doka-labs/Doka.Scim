@@ -1,0 +1,544 @@
+{
+  "rfc": 7396,
+  "title": "JSON Merge Patch",
+  "source": "https://www.rfc-editor.org/rfc/rfc7396.txt",
+  "sha256": "545e1d61667c243ea14d6b1a56212370a26d46e1acd441803805fcdecd9164c6",
+  "sections": [
+    {
+      "number": "Header",
+      "title": "Header",
+      "link": "https://www.rfc-editor.org/rfc/rfc7396.html",
+      "lines": [
+        1,
+        14
+      ],
+      "kind": "informative",
+      "obligations": [
+        {
+          "id": "rfc7396-header-01",
+          "lines": [
+            1,
+            14
+          ],
+          "strength": "context",
+          "role": "reader",
+          "statement": "Identifies the document, its authors, its category and its date.",
+          "applies": false,
+          "reason": "Publication context without an obligation to execute.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "Abstract",
+      "title": "Abstract",
+      "link": "https://www.rfc-editor.org/rfc/rfc7396.html#abstract",
+      "lines": [
+        16,
+        21
+      ],
+      "kind": "informative",
+      "obligations": [
+        {
+          "id": "rfc7396-abstract-01",
+          "lines": [
+            16,
+            21
+          ],
+          "strength": "context",
+          "role": "reader",
+          "statement": "Summarizes the document.",
+          "applies": false,
+          "reason": "Context without an obligation to execute.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "Status of This Memo",
+      "title": "Status of This Memo",
+      "link": "https://www.rfc-editor.org/rfc/rfc7396.html#status-of-memo",
+      "lines": [
+        23,
+        35
+      ],
+      "kind": "informative",
+      "obligations": [
+        {
+          "id": "rfc7396-status-of-this-memo-01",
+          "lines": [
+            23,
+            35
+          ],
+          "strength": "context",
+          "role": "reader",
+          "statement": "States the publication status of the document.",
+          "applies": false,
+          "reason": "Publication context without an obligation to execute.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "Copyright Notice",
+      "title": "Copyright Notice",
+      "link": "https://www.rfc-editor.org/rfc/rfc7396.html#copyright",
+      "lines": [
+        37,
+        60
+      ],
+      "kind": "legal",
+      "obligations": [
+        {
+          "id": "rfc7396-copyright-notice-01",
+          "lines": [
+            37,
+            60
+          ],
+          "strength": "context",
+          "role": "reader",
+          "statement": "States the IETF Trust copyright terms and the license for extracted code components.",
+          "applies": false,
+          "reason": "Legal notice without an obligation to execute.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "Table of Contents",
+      "title": "Table of Contents",
+      "link": "https://www.rfc-editor.org/rfc/rfc7396.html#toc",
+      "lines": [
+        63,
+        75
+      ],
+      "kind": "informative",
+      "obligations": [
+        {
+          "id": "rfc7396-table-of-contents-01",
+          "lines": [
+            63,
+            75
+          ],
+          "strength": "context",
+          "role": "reader",
+          "statement": "Lists the document structure.",
+          "applies": false,
+          "reason": "Document structure without an obligation to execute.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "1",
+      "title": "Introduction",
+      "link": "https://www.rfc-editor.org/rfc/rfc7396.html#section-1",
+      "lines": [
+        77,
+        140
+      ],
+      "kind": "informative",
+      "obligations": [
+        {
+          "id": "rfc7396-1-01",
+          "lines": [
+            79,
+            94
+          ],
+          "strength": "descriptive",
+          "role": "provider",
+          "statement": "A JSON merge patch describes the changes to a target JSON document in a syntax that mimics the document: a member the target lacks is added, a member the target has is replaced, and a null value removes the existing value.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Patch_FieldTheRecordLacks_AddsIt",
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Patch_MergePatch_ChangesOnlyTheNamedFieldsAndRemovesTheNullOnes",
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Patch_NullForANestedObject_RemovesEveryFieldBelowIt",
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Patch_ValueTheRecordHasNoFieldFor_Returns400ProblemAndChangesNothing",
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Put_ValueTheRecordHasNoFieldFor_Returns400ProblemAndKeepsTheUser",
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Put_KeyOfNoUserWithAValueTheRecordHasNoFieldFor_Returns400ProblemAndCreatesNothing",
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Create_ValueTheRecordCannotHold_Returns400ProblemAndCreatesNothing",
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Patch_MappedFieldTheChannelCannotSee_IgnoresItAndChangesTheOtherFields"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          },
+          "note": "A member or list position the record format does not map cannot be added to the record; the channel refuses it with 400 instead of dropping it, and null for it changes nothing. A mapped field the channel cannot see stays ignored (D-054), and a file record of the import channels ignores a value no mapped field holds."
+        },
+        {
+          "id": "rfc7396-1-02",
+          "lines": [
+            96,
+            140
+          ],
+          "strength": "context",
+          "role": "reader",
+          "statement": "Illustrates a merge patch that replaces one member and removes a nested one, and notes that the format suits documents built from objects without explicit null values.",
+          "applies": false,
+          "reason": "Example and design note without an obligation to execute.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "2",
+      "title": "Processing Merge Patch Documents",
+      "link": "https://www.rfc-editor.org/rfc/rfc7396.html#section-2",
+      "lines": [
+        142,
+        203
+      ],
+      "kind": "informative",
+      "obligations": [
+        {
+          "id": "rfc7396-2-01",
+          "lines": [
+            144,
+            148
+          ],
+          "strength": "descriptive",
+          "role": "provider",
+          "statement": "The recipient of a merge patch compares it with the current content of the target resource to determine the changes to apply.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Patch_MergePatch_ChangesOnlyTheNamedFieldsAndRemovesTheNullOnes",
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Patch_WholeComplexField_SetsTheGivenMembersAndRemovesTheNullOnes"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc7396-2-02",
+          "lines": [
+            150,
+            187
+          ],
+          "strength": "descriptive",
+          "role": "provider",
+          "statement": "Applying a merge patch realizes the effect of MergePatch: an object patch makes a target that is no object an empty object, removes each member whose patch value is null and merges every other member recursively; a patch that is no object replaces the target.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Patch_WholeComplexField_SetsTheGivenMembersAndRemovesTheNullOnes",
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Patch_FieldTheRecordLacks_AddsIt",
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Patch_NullForANestedObject_RemovesEveryFieldBelowIt",
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Patch_ValueThatIsNoObjectForANestedObject_Returns400AndKeepsEveryFieldBelowIt",
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Patch_ListPosition_SetsAndRendersTheFieldAtThatPosition",
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Patch_BodyThatIsNoObject_Returns422AndKeepsTheUser",
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Patch_ObjectForANestedFieldTheRecordLacks_AddsItsMembers",
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Patch_ValueTheMappedFieldCannotTake_Returns400ProblemAndChangesNothing",
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Patch_ValueTheRecordHasNoFieldFor_Returns400ProblemAndChangesNothing",
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Create_ValueTheRecordCannotHold_Returns400ProblemAndCreatesNothing"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          },
+          "note": "A patch that is no object would replace the whole record by a value that is no record; the channel refuses it with 422 (RFC 5789 section 2.2) instead of storing a value the record format cannot hold. Below the record, a value a field cannot take, an object in place of a list and a member no field maps are refused with 400."
+        },
+        {
+          "id": "rfc7396-2-03",
+          "lines": [
+            189,
+            193
+          ],
+          "strength": "descriptive",
+          "role": "provider",
+          "statement": "A patch value that is no object replaces its entire target, so a merge patch cannot change part of an array.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Patch_ValueThatIsNoObjectForANestedObject_Returns400AndKeepsEveryFieldBelowIt",
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Patch_ListWithoutThePosition_RemovesTheField",
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Patch_ListPosition_SetsAndRendersTheFieldAtThatPosition"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          },
+          "note": "A value that is no object replaces its target; where the record holds fields below that target and no field for the value itself, the channel refuses the patch with 400 invalidValue and changes nothing instead of dropping the value."
+        },
+        {
+          "id": "rfc7396-2-04",
+          "lines": [
+            195,
+            203
+          ],
+          "strength": "descriptive",
+          "role": "reader",
+          "statement": "MergePatch works on data items, not on their textual form; whitespace, member order and number precision need not be preserved, and the result for duplicate member names is undefined.",
+          "applies": false,
+          "reason": "States what the operation need not preserve; it sets no obligation to execute.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "3",
+      "title": "Example",
+      "link": "https://www.rfc-editor.org/rfc/rfc7396.html#section-3",
+      "lines": [
+        205,
+        260
+      ],
+      "kind": "example",
+      "obligations": [
+        {
+          "id": "rfc7396-3-01",
+          "lines": [
+            207,
+            260
+          ],
+          "strength": "context",
+          "role": "reader",
+          "statement": "Shows a merge patch that changes, adds and removes members and replaces an array.",
+          "applies": false,
+          "reason": "Example without an obligation to execute.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "4",
+      "title": "IANA Considerations",
+      "link": "https://www.rfc-editor.org/rfc/rfc7396.html#section-4",
+      "lines": [
+        262,
+        309
+      ],
+      "kind": "registry",
+      "obligations": [
+        {
+          "id": "rfc7396-4-01",
+          "lines": [
+            264,
+            309
+          ],
+          "strength": "context",
+          "role": "reader",
+          "statement": "Registers the media type application/merge-patch+json.",
+          "applies": false,
+          "reason": "Registration context without an obligation to execute.",
+          "tests": []
+        },
+        {
+          "id": "rfc7396-4-02",
+          "lines": [
+            275,
+            278
+          ],
+          "strength": "descriptive",
+          "role": "provider",
+          "statement": "A document of the media type application/merge-patch+json conforms to the application/json media type and is subject to its encoding considerations, those of RFC 7159 section 8.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Patch_ScimJsonMediaType_Returns415ProblemWithAcceptPatchAndKeepsTheUser",
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Patch_BodyThatIsNoJson_Returns400AndKeepsTheUser",
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Patch_Utf8BodyWithAByteOrderMark_AppliesThePatch",
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Patch_BodyThatIsNoWellFormedUtf8_Returns400AndKeepsTheUser"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          },
+          "note": "The channel reads UTF-8, which RFC 8259 section 8.1 requires for JSON exchanged between systems, ignores a leading byte order mark as RFC 7159 section 8.1 allows, and refuses a body that is no well-formed UTF-8 or no JSON with 400. It takes merge patches only in this media type."
+        }
+      ]
+    },
+    {
+      "number": "5",
+      "title": "Security Considerations",
+      "link": "https://www.rfc-editor.org/rfc/rfc7396.html#section-5",
+      "lines": [
+        311,
+        340
+      ],
+      "kind": "informative",
+      "obligations": [
+        {
+          "id": "rfc7396-5-01",
+          "lines": [
+            313,
+            319
+          ],
+          "strength": "descriptive",
+          "role": "provider",
+          "statement": "The server determines whether each change a merge patch requests is appropriate and whether the user agent is authorized to request it.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Patch_ChannelWithoutThePatchGrant_Returns404BeforeReadingTheBody",
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Patch_FieldOfAHigherRankChannel_Returns409AndKeepsTheValue",
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Patch_KeyFieldSetToNull_Returns400AndKeepsTheKey"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc7396-5-02",
+          "lines": [
+            321,
+            323
+          ],
+          "strength": "context",
+          "role": "reader",
+          "statement": "The security considerations of RFC 5789 section 5 apply to merge patches.",
+          "applies": false,
+          "reason": "Points to RFC 5789, whose section 5 is recorded in the RFC 5789 catalog.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "6",
+      "title": "References",
+      "link": "https://www.rfc-editor.org/rfc/rfc7396.html#section-6",
+      "lines": [
+        343,
+        343
+      ],
+      "kind": "references",
+      "obligations": [
+        {
+          "id": "rfc7396-6-01",
+          "lines": [
+            343,
+            343
+          ],
+          "strength": "context",
+          "role": "reader",
+          "statement": "Lists the referenced documents.",
+          "applies": false,
+          "reason": "Bibliographic context without an obligation to execute.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "6.1",
+      "title": "Normative References",
+      "link": "https://www.rfc-editor.org/rfc/rfc7396.html#section-6.1",
+      "lines": [
+        345,
+        349
+      ],
+      "kind": "references",
+      "obligations": [
+        {
+          "id": "rfc7396-6.1-01",
+          "lines": [
+            345,
+            349
+          ],
+          "strength": "context",
+          "role": "reader",
+          "statement": "Lists the referenced documents.",
+          "applies": false,
+          "reason": "Bibliographic context without an obligation to execute.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "6.2",
+      "title": "Informative References",
+      "link": "https://www.rfc-editor.org/rfc/rfc7396.html#section-6.2",
+      "lines": [
+        351,
+        396
+      ],
+      "kind": "references",
+      "obligations": [
+        {
+          "id": "rfc7396-6.2-01",
+          "lines": [
+            351,
+            396
+          ],
+          "strength": "context",
+          "role": "reader",
+          "statement": "Lists the referenced documents.",
+          "applies": false,
+          "reason": "Bibliographic context without an obligation to execute.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "Appendix A",
+      "title": "Example Test Cases",
+      "link": "https://www.rfc-editor.org/rfc/rfc7396.html#appendix-A",
+      "lines": [
+        399,
+        452
+      ],
+      "kind": "example",
+      "obligations": [
+        {
+          "id": "rfc7396-appendix-a-01",
+          "lines": [
+            401,
+            444
+          ],
+          "strength": "context",
+          "role": "reader",
+          "statement": "Lists example inputs and results of MergePatch.",
+          "applies": false,
+          "reason": "Non-normative test cases; the behavior is recorded under section 2.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "Acknowledgments",
+      "title": "Acknowledgments",
+      "link": "https://www.rfc-editor.org/rfc/rfc7396.html#name-acknowledgments",
+      "lines": [
+        455,
+        459
+      ],
+      "kind": "informative",
+      "obligations": [
+        {
+          "id": "rfc7396-acknowledgments-01",
+          "lines": [
+            455,
+            459
+          ],
+          "strength": "context",
+          "role": "reader",
+          "statement": "Thanks the contributors.",
+          "applies": false,
+          "reason": "Editorial back matter without an obligation to execute.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "Authors' Addresses",
+      "title": "Authors' Addresses",
+      "link": "https://www.rfc-editor.org/rfc/rfc7396.html#authors-addresses",
+      "lines": [
+        461,
+        506
+      ],
+      "kind": "informative",
+      "obligations": [
+        {
+          "id": "rfc7396-authors-addresses-01",
+          "lines": [
+            461,
+            506
+          ],
+          "strength": "context",
+          "role": "reader",
+          "statement": "Lists the addresses of the authors.",
+          "applies": false,
+          "reason": "Editorial back matter without an obligation to execute.",
+          "tests": []
+        }
+      ]
+    }
+  ]
+}

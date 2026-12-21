@@ -1,0 +1,52 @@
+# Apply SCIM operations without the HTTP provider
+
+The HTTP provider authorizes, parses and applies requests for an application.
+An application, importer or service that calls the EF store or the protocol
+package directly takes over the checks the provider would perform. This guide
+lists what such a caller supplies.
+
+## Call PatchAsync on the EF store directly
+
+When calling `PatchAsync` directly, pass the caller's read and write policies in
+its provisioning scope. For example, selecting `emails[type eq "work"].value`
+requires read access to `emails` and `emails.type` as well as permission to
+modify the target. An unauthorized selector fails with SCIM status 403 before
+the store evaluates it against the resource.
+
+## Apply PATCH with a protected primary flag
+
+When a custom multi-valued attribute has a never-returned Boolean
+`primary` child, the EF store handles promotion within the resource
+transaction. Standalone writers can use
+`ScimPatchApplicator.ApplyWithProtectedPrimary` with a lookup scoped to
+the same tenant, source, resource and revision. The lookup receives a JSON
+pointer into the original resource, even when earlier PATCH operations have
+moved an entry. Return the stored Boolean, false for a known absent flag,
+or null when the value cannot be determined. Commit the public draft and
+its protected assignments together.
+
+## Apply PATCH to protected values
+
+Use `ScimPatchApplicator.ApplyWithProtectedValues` when a PATCH can also
+edit protected objects, select protected list entries, or compare a private
+child of a visible entry. Supply the original JSON value for the requested
+pointer under the same authorization and revision. For predicates on protected
+fields, supply `canReadSelectorField` to check the caller's authority to
+compare each referenced field on this specific resource. A field write
+grant alone does not permit comparing its protected contents. Return null for a known absence and a `JsonElement` of kind
+`Undefined` for unavailable state. Store each merged private assignment
+in the protected channel, including any retained siblings. Only the
+visible `Resource` is suitable for response projection. If the schema
+has other required protected fields, supply `hasStoredWriteOnlyValue`
+for presence checks against the same revision. An untouched secret need
+not be opened to establish its presence.
+
+## Read an asynchronous Bulk result directory
+
+For an asynchronous Bulk result directory, call
+`ScimCompletionDirectory.Read(linkset, directoryUri, transactionId)` to
+validate the built-in result addresses. When an integration assigns
+opaque addresses, pass its trusted `IReadOnlyDictionary<int, Uri>` as the
+fourth argument. Obtain that mapping independently of the linkset being
+checked. The returned dictionary contains the visible original indices,
+including gaps when the caller can see only some results.

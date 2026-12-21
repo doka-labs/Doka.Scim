@@ -1,0 +1,1228 @@
+{
+  "rfc": 8935,
+  "title": "Push-Based Security Event Token (SET) Delivery Using HTTP",
+  "source": "https://www.rfc-editor.org/rfc/rfc8935.txt",
+  "sha256": "a8f970f591bae0918227fb94f38963a667e6507d1605e52702199da3eca6880f",
+  "sections": [
+    {
+      "number": "Header",
+      "title": "Header",
+      "link": "https://www.rfc-editor.org/rfc/rfc8935.html",
+      "lines": [1, 18],
+      "kind": "informative",
+      "obligations": [
+        {
+          "id": "rfc8935-header-01",
+          "lines": [5, 17],
+          "strength": "context",
+          "role": "reader",
+          "statement": "Identifies RFC 8935 as a Standards Track specification of November 2020 for push-based SET delivery using HTTP.",
+          "applies": false,
+          "reason": "Publication context without an obligation to execute.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "Abstract",
+      "title": "Abstract",
+      "link": "https://www.rfc-editor.org/rfc/rfc8935.html#abstract",
+      "lines": [19, 26],
+      "kind": "informative",
+      "obligations": [
+        {
+          "id": "rfc8935-abstract-01",
+          "lines": [21, 25],
+          "strength": "context",
+          "role": "reader",
+          "statement": "Summarizes the specification: a SET is delivered in the body of an HTTP POST over TLS to an endpoint of the recipient, which signals success or failure in the HTTP response.",
+          "applies": false,
+          "reason": "Publication context without an obligation to execute.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "Status of This Memo",
+      "title": "Status of This Memo",
+      "link": "https://www.rfc-editor.org/rfc/rfc8935.html#status-of-memo",
+      "lines": [27, 40],
+      "kind": "informative",
+      "obligations": [
+        {
+          "id": "rfc8935-status-of-this-memo-01",
+          "lines": [29, 39],
+          "strength": "context",
+          "role": "reader",
+          "statement": "States the publication status and points to the RFC Editor page for current status and errata.",
+          "applies": false,
+          "reason": "Publication context without an obligation to execute.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "Copyright Notice",
+      "title": "Copyright Notice",
+      "link": "https://www.rfc-editor.org/rfc/rfc8935.html#copyright",
+      "lines": [41, 55],
+      "kind": "legal",
+      "obligations": [
+        {
+          "id": "rfc8935-copyright-notice-01",
+          "lines": [43, 54],
+          "strength": "context",
+          "role": "reader",
+          "statement": "States the IETF Trust and BCP 78 copyright terms, including the Simplified BSD License for extracted code components.",
+          "applies": false,
+          "reason": "Legal notice without an obligation to execute.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "Table of Contents",
+      "title": "Table of Contents",
+      "link": "https://www.rfc-editor.org/rfc/rfc8935.html#toc",
+      "lines": [56, 85],
+      "kind": "informative",
+      "obligations": [
+        {
+          "id": "rfc8935-table-of-contents-01",
+          "lines": [58, 84],
+          "strength": "context",
+          "role": "reader",
+          "statement": "Lists the document structure.",
+          "applies": false,
+          "reason": "Document structure without an obligation to execute.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "1",
+      "title": "Introduction and Overview",
+      "link": "https://www.rfc-editor.org/rfc/rfc8935.html#section-1",
+      "lines": [86, 114],
+      "kind": "informative",
+      "obligations": [
+        {
+          "id": "rfc8935-1-01",
+          "lines": [88, 106],
+          "strength": "context",
+          "role": "reader",
+          "statement": "Introduces push delivery of a SET by HTTP POST over TLS as the alternative to the poll delivery of RFC 8936, for transmitters that make outbound requests to a TLS endpoint of a willing recipient.",
+          "applies": false,
+          "reason": "Context without an obligation to execute.",
+          "tests": []
+        },
+        {
+          "id": "rfc8935-1-02",
+          "lines": [108, 113],
+          "strength": "context",
+          "role": "reader",
+          "statement": "Places the exchange of configuration metadata such as endpoint URLs, keys and buffer limits out of scope, and refers to RFC 8417 for the definition of SETs.",
+          "applies": false,
+          "reason": "Declares configuration exchange out of scope; no obligation to execute.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "1.1",
+      "title": "Notational Conventions",
+      "link": "https://www.rfc-editor.org/rfc/rfc8935.html#section-1.1",
+      "lines": [115, 125],
+      "kind": "mixed",
+      "obligations": [
+        {
+          "id": "rfc8935-1.1-01",
+          "lines": [117, 124],
+          "strength": "context",
+          "role": "reader",
+          "statement": "Defines that the BCP 14 key words carry normative meaning only when written in all capitals, and that figures may contain extra spaces and line wrapping.",
+          "applies": false,
+          "reason": "Defines the requirements language only; obligations are recorded where the key words are used.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "1.2",
+      "title": "Definitions",
+      "link": "https://www.rfc-editor.org/rfc/rfc8935.html#section-1.2",
+      "lines": [126, 134],
+      "kind": "informative",
+      "obligations": [
+        {
+          "id": "rfc8935-1.2-01",
+          "lines": [128, 133],
+          "strength": "context",
+          "role": "reader",
+          "statement": "Uses the terms SET, SET Issuer, SET Recipient and Event Payload of RFC 8417 and defines a SET Transmitter as an entity that delivers SETs in its possession to one or more SET Recipients.",
+          "applies": false,
+          "reason": "Defines terms without an obligation to execute.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "2",
+      "title": "SET Delivery",
+      "link": "https://www.rfc-editor.org/rfc/rfc8935.html#section-2",
+      "lines": [135, 202],
+      "kind": "normative",
+      "obligations": [
+        {
+          "id": "rfc8935-2-01",
+          "lines": [137, 142],
+          "strength": "descriptive",
+          "role": "transmitter/recipient",
+          "statement": "The transmitter delivers a SET in a SET Transmission Request; the recipient answers either acknowledging the successful transmission or indicating an error in receiving, parsing or validating the SET.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.SendNext_PublishedEvent_DeliversItOnceToTheReceivingTenantOnly",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.PostPush_TokenFailingVerification_Returns400WithAnEnglishSetErrorAndStoresNoReceipt"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc8935-2-02",
+          "lines": [144, 162],
+          "strength": "MUST",
+          "role": "recipient",
+          "statement": "On receipt the recipient validates that it can parse the SET, that the SET is authentic (issued by the issuer it names and, if signed, signed by a key of that issuer), that the recipient is an intended audience, that the issuer is one it is willing to receive SETs from, and that it is willing to accept this SET from this transmitter.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.PostPush_UnparseableToken_Returns400InvalidRequestWithAJsonDescription",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.PostPush_TokenFailingVerification_Returns400WithAnEnglishSetErrorAndStoresNoReceipt",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.PostPush_SignedFullEventWithADifferentlyCasedIdentity_Returns400InvalidRequestAndStoresNothing",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetMethodTests.Send_AnyMethodOnUnavailableFeed_Returns404BeforeTheMethodIsJudged",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.Collect_MixedSignedBatch_AcknowledgesOnlyTheValidEventsAndReportsTheOthers"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc8935-2-03",
+          "lines": [164, 169],
+          "strength": "context",
+          "role": "reader",
+          "statement": "Leaves the validation mechanisms to RFC 8417 and the deployment, depending on the authentication in use and on whether the SET is signed or encrypted.",
+          "applies": false,
+          "reason": "Declares the validation mechanisms out of scope; no obligation to execute.",
+          "tests": []
+        },
+        {
+          "id": "rfc8935-2-04",
+          "lines": [171, 173],
+          "strength": "MAY",
+          "role": "transmitter/recipient",
+          "statement": "A transmitter may transmit SETs issued by another entity; the recipient accepts or rejects such a SET at its own discretion, for example with an error response such as \"access_denied\".",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.PostPush_TokenFailingVerification_Returns400WithAnEnglishSetErrorAndStoresNoReceipt"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          },
+          "note": "The recipient accepts only SETs of the issuer the feed names and rejects any other issuer with \"invalid_issuer\"."
+        },
+        {
+          "id": "rfc8935-2-05",
+          "lines": [175, 178],
+          "strength": "descriptive",
+          "role": "recipient",
+          "statement": "The recipient persists the SET in a way sufficient for its own reliability requirements; the level and method of retention are out of scope.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.SendNext_PublishedEvent_DeliversItOnceToTheReceivingTenantOnly",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.Pending_ReceivedEvent_ListsTheEvent"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc8935-2-06",
+          "lines": [178, 180],
+          "strength": "SHOULD",
+          "role": "recipient",
+          "statement": "Once the SET has been validated and persisted, the recipient immediately returns a response indicating that the SET was successfully delivered.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetMethodTests.Post_PushWithSignedSet_Returns202",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.Pending_ReceivedEvent_ListsTheEvent"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc8935-2-07",
+          "lines": [180, 184],
+          "strength": "SHOULD NOT",
+          "role": "recipient",
+          "statement": "The recipient performs no further processing of the SET beyond the required validation before it sends that response; additional steps are executed asynchronously from delivery.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.Pending_ReceivedEvent_ListsTheEvent",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.Process_ReceivedEvent_ReturnsTrue"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc8935-2-08",
+          "lines": [186, 187],
+          "strength": "MAY",
+          "role": "transmitter",
+          "statement": "The transmitter may transmit the same SET to the recipient multiple times, regardless of the response of the recipient.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.SendNext_ResumedEventAfterItsRetryTime_ConfirmsItOnTheSecondAttempt"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc8935-2-09",
+          "lines": [188, 189],
+          "strength": "MUST",
+          "role": "recipient",
+          "statement": "The recipient responds to a SET it received before as it would if the SET had not been received before.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.PostPush_EventAlreadyReceived_Returns202WithoutContent",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.PostPush_ReplayOfACleanedEvent_Returns202WithoutProcessingItAgain"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc8935-2-10",
+          "lines": [189, 192],
+          "strength": "MUST NOT",
+          "role": "recipient",
+          "statement": "The recipient does not expect or depend on the transmitter to retransmit a SET or otherwise make it available once the recipient acknowledged that it was received successfully.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.Pending_ReceivedEvent_ListsTheEvent",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.Collect_FeedChangesBeforeTheReceiptIsStored_Throws409WithoutStoringTheEvent",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.PostPush_DisclosureChangesWhileTheBodyIsRead_Returns409WithoutAReceipt"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc8935-2-11",
+          "lines": [194, 199],
+          "strength": "SHOULD NOT",
+          "role": "transmitter",
+          "statement": "The transmitter retransmits a SET only when it suspects that previous transmissions failed from potentially recoverable errors such as a network outage or a temporary service interruption; in all other cases it does not retransmit.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.SendNext_ReceiverRejectsWithARecognizedCategory_ThrowsTheCategoryAndBlocksTheOriginal",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.SendNext_ReceiverRejectsWithoutARecognizedCategory_ThrowsAPlainHttpErrorAndBlocksTheOriginal",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.SendNext_PublishedEvent_DeliversItOnceToTheReceivingTenantOnly"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc8935-2-12",
+          "lines": [199, 201],
+          "strength": "SHOULD",
+          "role": "transmitter",
+          "statement": "The transmitter delays a retransmission for an appropriate amount of time to avoid overwhelming the recipient.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.SendNext_429WithRetryAfterSeconds_PersistsTheDeadlineFromTheResponseTimeAndTheBackoff",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.SendNext_ResumedEventBeforeItsRetryTime_ReturnsFalse"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        }
+      ]
+    },
+    {
+      "number": "2.1",
+      "title": "Transmitting a SET",
+      "link": "https://www.rfc-editor.org/rfc/rfc8935.html#section-2.1",
+      "lines": [203, 243],
+      "kind": "mixed",
+      "obligations": [
+        {
+          "id": "rfc8935-2.1-01",
+          "lines": [205, 211],
+          "strength": "MUST",
+          "role": "transmitter",
+          "statement": "To transmit a SET, the transmitter makes an HTTP POST request to a TLS-enabled HTTP endpoint of the recipient with the Content-Type \"application/secevent+jwt\" and the Accept \"application/json\"; the request body consists of the SET itself as a JWT.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.SendNext_PublishedEvent_PostsTheCompactSetAsSecurityEventJwtThatAcceptsJson",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.Deliver_PeerWithoutTls_ThrowsTrustedPeerRequiredAndLeavesTheEventUnacknowledged"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc8935-2.1-02",
+          "lines": [213, 215],
+          "strength": "MAY",
+          "role": "transmitter",
+          "statement": "The transmitter may include an \"Accept-Language\" header field to indicate the preferred languages of error messages.",
+          "applies": false,
+          "reason": "An option the provider does not use: it reads only the error code of a rejection and never shows the description.",
+          "tests": []
+        },
+        {
+          "id": "rfc8935-2.1-03",
+          "lines": [217, 219],
+          "strength": "context",
+          "role": "reader",
+          "statement": "Leaves the way the transmitter determines the endpoint of a recipient to the deployment.",
+          "applies": false,
+          "reason": "Declares endpoint discovery out of scope; no obligation to execute.",
+          "tests": []
+        },
+        {
+          "id": "rfc8935-2.1-04",
+          "lines": [221, 242],
+          "strength": "context",
+          "role": "reader",
+          "statement": "Shows a non-normative SET Transmission Request.",
+          "applies": false,
+          "reason": "Example without an obligation to execute.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "2.2",
+      "title": "Success Response",
+      "link": "https://www.rfc-editor.org/rfc/rfc8935.html#section-2.2",
+      "lines": [244, 257],
+      "kind": "mixed",
+      "obligations": [
+        {
+          "id": "rfc8935-2.2-01",
+          "lines": [246, 249],
+          "strength": "MUST",
+          "role": "recipient",
+          "statement": "If the SET is determined to be valid, the recipient acknowledges the successful transmission with HTTP status 202 (Accepted), and the response body is empty.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetMethodTests.Post_PushWithSignedSet_Returns202",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.PostPush_EventAlreadyReceived_Returns202WithoutContent"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc8935-2.2-02",
+          "lines": [251, 256],
+          "strength": "context",
+          "role": "reader",
+          "statement": "Shows a non-normative successful delivery response.",
+          "applies": false,
+          "reason": "Example without an obligation to execute.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "2.3",
+      "title": "Failure Response",
+      "link": "https://www.rfc-editor.org/rfc/rfc8935.html#section-2.3",
+      "lines": [258, 331],
+      "kind": "mixed",
+      "obligations": [
+        {
+          "id": "rfc8935-2.3-01",
+          "lines": [260, 262],
+          "strength": "descriptive",
+          "role": "recipient",
+          "statement": "On a general HTTP error condition the recipient responds with the applicable HTTP status code.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetMethodTests.Send_AnyMethodOnUnavailableFeed_Returns404BeforeTheMethodIsJudged",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetMethodTests.Send_WrongMethodOnEventRoute_Returns405WithAllowAndScimError",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetMethodTests.Post_EventRouteWithOtherMediaType_Returns415WithAccept",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.PostPush_DisclosureChangesWhileTheBodyIsRead_Returns409WithoutAReceipt"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc8935-2.3-02",
+          "lines": [264, 275],
+          "strength": "MUST",
+          "role": "recipient",
+          "statement": "When the recipient detects an error parsing, validating or authenticating a SET, it responds with HTTP status 400 (Bad Request), the Content-Type \"application/json\" and a UTF-8 JSON object body with \"err\", a SET error code, and \"description\", a human-readable string of implementation-specific content.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.PostPush_UnparseableToken_Returns400InvalidRequestWithAJsonDescription",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.PostPush_TokenFailingVerification_Returns400WithAnEnglishSetErrorAndStoresNoReceipt",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.PostPush_UnsignedTokenWithValidClaims_Returns400AndStoresNoReceipt"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc8935-2.3-03",
+          "lines": [277, 279],
+          "strength": "MUST",
+          "role": "recipient",
+          "statement": "The error response includes a \"Content-Language\" header field whose value indicates the language of the error descriptions in the body.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.PostPush_TokenFailingVerification_Returns400WithAnEnglishSetErrorAndStoresNoReceipt",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.PostPush_UnparseableToken_Returns400InvalidRequestWithAJsonDescription"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc8935-2.3-04",
+          "lines": [279, 284],
+          "strength": "SHOULD",
+          "role": "recipient",
+          "statement": "A recipient that can provide error descriptions in multiple languages chooses the language by the \"Accept-Language\" header field of the transmission request.",
+          "applies": false,
+          "reason": "The provider describes every error in English only, so it has no language to choose.",
+          "tests": []
+        },
+        {
+          "id": "rfc8935-2.3-05",
+          "lines": [284, 287],
+          "strength": "MUST",
+          "role": "recipient",
+          "statement": "When the transmitter sent no \"Accept-Language\" header field, or the recipient supports none of its languages, the recipient responds with messages understandable by an English-speaking person.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.PostPush_InvalidTokenWithAnUnsupportedAcceptLanguage_DescribesTheErrorInEnglish",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.PostPush_TokenFailingVerification_Returns400WithAnEnglishSetErrorAndStoresNoReceipt"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc8935-2.3-06",
+          "lines": [289, 330],
+          "strength": "context",
+          "role": "reader",
+          "statement": "Shows non-normative error responses for a revoked key, an expired access token and an issuer the recipient does not accept from this transmitter.",
+          "applies": false,
+          "reason": "Example without an obligation to execute.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "2.4",
+      "title": "Security Event Token Error Codes",
+      "link": "https://www.rfc-editor.org/rfc/rfc8935.html#section-2.4",
+      "lines": [332, 376],
+      "kind": "mixed",
+      "obligations": [
+        {
+          "id": "rfc8935-2.4-01",
+          "lines": [334, 338],
+          "strength": "MUST",
+          "role": "registry",
+          "statement": "Every SET error code has a unique name registered in the IANA \"Security Event Token Error Codes\" registry established by Section 7.1.",
+          "applies": false,
+          "reason": "Constrains the registry and the specifications that define error codes; the provider defines no error code.",
+          "tests": []
+        },
+        {
+          "id": "rfc8935-2.4-02",
+          "lines": [340, 371],
+          "strength": "descriptive",
+          "role": "transmitter/recipient",
+          "statement": "The initial error codes are \"invalid_request\" (unparseable body or nonconforming Event Payload), \"invalid_key\" (an invalid or unacceptable key used to encrypt or sign), \"invalid_issuer\", \"invalid_audience\", \"authentication_failed\" (transmitter not authenticated) and \"access_denied\" (transmitter not authorized).",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.PostPush_UnparseableToken_Returns400InvalidRequestWithAJsonDescription",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.PostPush_TokenFailingVerification_Returns400WithAnEnglishSetErrorAndStoresNoReceipt",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.SendNext_ReceiverRejectsWithARecognizedCategory_ThrowsTheCategoryAndBlocksTheOriginal"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          },
+          "note": "A transmitter the provider cannot authenticate or authorize is refused by HTTP with status 401 or 404 before the body is read, so the provider itself never sends \"authentication_failed\" or \"access_denied\"; it recognizes both when a receiver sends them."
+        },
+        {
+          "id": "rfc8935-2.4-03",
+          "lines": [373, 375],
+          "strength": "descriptive",
+          "role": "transmitter",
+          "statement": "Other error codes may be received, because the set of error codes is extensible through the registry.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.SendNext_ReceiverRejectsWithoutARecognizedCategory_ThrowsAPlainHttpErrorAndBlocksTheOriginal",
+            "Doka.Scim.Protocol.Tests.Events.ScimSetPollTests.ToDocument_ExtensibleErrorCode_RoundTripsWithItsExactCase"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        }
+      ]
+    },
+    {
+      "number": "3",
+      "title": "Authentication and Authorization",
+      "link": "https://www.rfc-editor.org/rfc/rfc8935.html#section-3",
+      "lines": [377, 390],
+      "kind": "normative",
+      "obligations": [
+        {
+          "id": "rfc8935-3-01",
+          "lines": [379, 383],
+          "strength": "MUST",
+          "role": "transmitter",
+          "statement": "Delivery uses HTTP over TLS with standard HTTP authentication and authorization, and the TLS server certificate is validated using DNS-ID and/or DANE.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.Deliver_PeerCertificateThePlatformCannotValidate_FailsTheHandshakeAndAcknowledgesNothing",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.AddScimProvider_SetClient_OffersOnlyTls12AndTls13",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.Deliver_PeerWithoutTls_ThrowsTrustedPeerRequiredAndLeavesTheEventUnacknowledged"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          },
+          "note": "The provider leaves the certificate check, including the DNS-ID match, to the platform TLS stack and installs no validation callback of its own."
+        },
+        {
+          "id": "rfc8935-3-02",
+          "lines": [385, 389],
+          "strength": "descriptive",
+          "role": "recipient",
+          "statement": "Eligibility to provide actionable SETs can be authorized by the identity of the issuer, the identity of the transmitter or other authentication; because SETs are not commands, recipients may ignore SETs that are not of interest.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetMethodTests.Send_AnyMethodWithoutCredentials_Returns401BeforeTheMethodIsJudged",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetMethodTests.Send_AnyMethodOnUnavailableFeed_Returns404BeforeTheMethodIsJudged",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.PostPush_TokenFailingVerification_Returns400WithAnEnglishSetErrorAndStoresNoReceipt"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        }
+      ]
+    },
+    {
+      "number": "4",
+      "title": "Delivery Reliability",
+      "link": "https://www.rfc-editor.org/rfc/rfc8935.html#section-4",
+      "lines": [391, 426],
+      "kind": "mixed",
+      "obligations": [
+        {
+          "id": "rfc8935-4-01",
+          "lines": [393, 419],
+          "strength": "descriptive",
+          "role": "transmitter",
+          "statement": "The response tells the transmitter what further action is required: a retry of errors such as \"invalid_request\" is unlikely to succeed while others may be transient, and a transmitter unaware whether a SET was delivered decides by its requirements whether to retransmit, to assume delivery or to set the SET aside for examination.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.SendNext_ReceiverRejectsWithARecognizedCategory_ThrowsTheCategoryAndBlocksTheOriginal",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.SendNext_GatewayTimeoutFromTheReceiver_ThrowsAndRecordsAnUnknownOutcome",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.Resume_UnknownOutcomeWithoutReplayPermissionAttemptBudgetOrProof_ReturnsFalse",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.Resume_UnknownOutcomeUnderAReplayPolicyWithTrustedProof_ReturnsTrue"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc8935-4-02",
+          "lines": [421, 425],
+          "strength": "SHOULD",
+          "role": "transmitter",
+          "statement": "Implementers evaluate the reliability requirements of their use cases and the impact of retry mechanisms and retransmission policies to determine a strategy for each error condition.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.SendNext_429WithRetryAfterSeconds_PersistsTheDeadlineFromTheResponseTimeAndTheBackoff",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.SendNext_ReceiverRejectsWithARecognizedCategory_ThrowsTheCategoryAndBlocksTheOriginal",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.SendNext_GatewayTimeoutFromTheReceiver_ThrowsAndRecordsAnUnknownOutcome"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        }
+      ]
+    },
+    {
+      "number": "5",
+      "title": "Security Considerations",
+      "link": "https://www.rfc-editor.org/rfc/rfc8935.html#section-5",
+      "lines": [427, 428],
+      "kind": "informative",
+      "obligations": [
+        {
+          "id": "rfc8935-5-01",
+          "lines": [427, 427],
+          "strength": "context",
+          "role": "reader",
+          "statement": "Groups the security considerations of push delivery.",
+          "applies": false,
+          "reason": "Section heading without an obligation to execute.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "5.1",
+      "title": "Authentication Using Signed SETs",
+      "link": "https://www.rfc-editor.org/rfc/rfc8935.html#section-5.1",
+      "lines": [429, 434],
+      "kind": "mixed",
+      "obligations": [
+        {
+          "id": "rfc8935-5.1-01",
+          "lines": [431, 433],
+          "strength": "descriptive",
+          "role": "transmitter/recipient",
+          "statement": "JWS-signed SETs let the recipient validate that the issuer is authorized to provide actionable SETs.",
+          "applies": true,
+          "tests": [
+            "Doka.Scim.Protocol.Tests.Events.ScimSetNumericDateTests.VerifyAsync_ClaimsChangedAfterSigning_RejectsWithInvalidKey",
+            "Doka.Scim.Protocol.Tests.Events.ScimSetNumericDateTests.VerifyAsync_AnotherVerificationKey_RejectsWithInvalidKey",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.PostPush_UnsignedTokenWithValidClaims_Returns400AndStoresNoReceipt"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        }
+      ]
+    },
+    {
+      "number": "5.2",
+      "title": "HTTP Considerations",
+      "link": "https://www.rfc-editor.org/rfc/rfc8935.html#section-5.2",
+      "lines": [435, 440],
+      "kind": "mixed",
+      "obligations": [
+        {
+          "id": "rfc8935-5.2-01",
+          "lines": [437, 439],
+          "strength": "descriptive",
+          "role": "transmitter/recipient",
+          "statement": "SET delivery is subject to the security considerations of HTTP and its related specifications.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetMethodTests.Send_AnyMethodWithoutCredentials_Returns401BeforeTheMethodIsJudged",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetMethodTests.Send_AnyMethodOverUnqualifiedTransport_Returns404BeforeTheMethodIsJudged",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetMethodTests.Post_BrokenBodyWithoutCredentials_Returns401BeforeTheBodyIsRead"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        }
+      ]
+    },
+    {
+      "number": "5.3",
+      "title": "Confidentiality of SETs",
+      "link": "https://www.rfc-editor.org/rfc/rfc8935.html#section-5.3",
+      "lines": [441, 459],
+      "kind": "normative",
+      "obligations": [
+        {
+          "id": "rfc8935-5.3-01",
+          "lines": [443, 446],
+          "strength": "MUST",
+          "role": "transmitter/recipient",
+          "statement": "Transmitters and recipients protect the confidentiality of SET contents, which may include personally identifiable information, and TLS is used to secure the transmitted SETs.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.Deliver_PeerWithoutTls_ThrowsTrustedPeerRequiredAndLeavesTheEventUnacknowledged",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetMethodTests.Send_AnyMethodOverUnqualifiedTransport_Returns404BeforeTheMethodIsJudged",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.PostPoll_HttpConnectionReportedAsHttps_Returns404"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc8935-5.3-02",
+          "lines": [446, 448],
+          "strength": "descriptive",
+          "role": "transmitter/recipient",
+          "statement": "Some use cases also require the SET to be encrypted as described in JWE.",
+          "applies": true,
+          "tests": [
+            "Doka.Scim.Protocol.Tests.Events.ScimSetEphemeralKeyTests.VerifyAsync_AgreedEphemeralKey_ReturnsTheEvents"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc8935-5.3-03",
+          "lines": [448, 450],
+          "strength": "MUST",
+          "role": "recipient",
+          "statement": "The event delivery endpoint supports at least TLS 1.2.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.PostSet_TlsHandshakeOfASupportedVersion_IsServed"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc8935-5.3-04",
+          "lines": [450, 452],
+          "strength": "SHOULD",
+          "role": "recipient",
+          "statement": "The event delivery endpoint supports the newest TLS version that meets its security requirements, TLS 1.3 at the time of publication.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.PostSet_TlsHandshakeOfASupportedVersion_IsServed"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc8935-5.3-05",
+          "lines": [452, 456],
+          "strength": "MUST",
+          "role": "transmitter",
+          "statement": "The client performs a TLS server certificate check using DNS-ID and/or DANE; how the transmitter determines the expected service identity is out of scope.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.Deliver_PeerCertificateThePlatformCannotValidate_FailsTheHandshakeAndAcknowledgesNothing",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.AddScimProvider_SetClient_OffersOnlyTls12AndTls13"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          },
+          "note": "The provider leaves the certificate check, including the DNS-ID match, to the platform TLS stack and installs no validation callback of its own."
+        },
+        {
+          "id": "rfc8935-5.3-06",
+          "lines": [456, 458],
+          "strength": "MUST",
+          "role": "transmitter/recipient",
+          "statement": "The implementation security considerations for TLS of RFC 7525 are followed.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.AddScimProvider_SetClient_OffersOnlyTls12AndTls13",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.PostSet_TlsHandshakeOfASupportedVersion_IsServed",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.PostPoll_HttpConnectionReportedAsHttps_Returns404",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.Deliver_PeerCertificateThePlatformCannotValidate_FailsTheHandshakeAndAcknowledgesNothing"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          },
+          "note": "The endpoints and the outbound client accept only TLS 1.2 and 1.3; the cipher suites are those of the platform TLS stack."
+        }
+      ]
+    },
+    {
+      "number": "5.4",
+      "title": "Denial of Service",
+      "link": "https://www.rfc-editor.org/rfc/rfc8935.html#section-5.4",
+      "lines": [460, 469],
+      "kind": "mixed",
+      "obligations": [
+        {
+          "id": "rfc8935-5.4-01",
+          "lines": [462, 468],
+          "strength": "descriptive",
+          "role": "recipient",
+          "statement": "A recipient may face many requests with invalid SETs that cost cryptographic work; authenticating transmitters, for example with mutual TLS, and rate-limiting them mitigate this.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetMethodTests.Post_BrokenBodyWithoutCredentials_Returns401BeforeTheBodyIsRead",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetMethodTests.Send_AnyMethodOnUnavailableFeed_Returns404BeforeTheMethodIsJudged"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        }
+      ]
+    },
+    {
+      "number": "5.5",
+      "title": "Authenticating Persisted SETs",
+      "link": "https://www.rfc-editor.org/rfc/rfc8935.html#section-5.5",
+      "lines": [470, 483],
+      "kind": "mixed",
+      "obligations": [
+        {
+          "id": "rfc8935-5.5-01",
+          "lines": [472, 482],
+          "strength": "SHOULD",
+          "role": "recipient",
+          "statement": "A recipient that needs to validate SET authenticity outside the context of the transmission request ensures that such SETs are signed with JWS; the needed context could also be stored and retrieved with the SET.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.PostPush_UnsignedTokenWithValidClaims_Returns400AndStoresNoReceipt",
+            "Doka.Scim.Protocol.Tests.Events.ScimSetNumericDateTests.VerifyAsync_ClaimsChangedAfterSigning_RejectsWithInvalidKey"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        }
+      ]
+    },
+    {
+      "number": "6",
+      "title": "Privacy Considerations",
+      "link": "https://www.rfc-editor.org/rfc/rfc8935.html#section-6",
+      "lines": [484, 504],
+      "kind": "mixed",
+      "obligations": [
+        {
+          "id": "rfc8935-6-01",
+          "lines": [486, 487],
+          "strength": "descriptive",
+          "role": "transmitter",
+          "statement": "Transmitters attempt to deliver SETs targeted to the specific business and protocol needs of subscribers.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.Patch_AttributeWithheldFromSubscribers_PublishesSafeFullCreateAndWholeNoticeOnTheCombinedFeed",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.Publish_SubjectIdentifierTheRecipientMayNotRead_PublishesOnlyTheUri"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc8935-6-02",
+          "lines": [489, 492],
+          "strength": "MUST",
+          "role": "transmitter/recipient",
+          "statement": "When personally identifiable or otherwise confidential information is shared, transmitters and recipients have the appropriate legal agreements and user consent or terms of service in place.",
+          "applies": false,
+          "reason": "An organizational duty of the operating parties: contracts and consent are not a behavior that software can execute.",
+          "tests": []
+        },
+        {
+          "id": "rfc8935-6-03",
+          "lines": [493, 495],
+          "strength": "MUST",
+          "role": "transmitter/recipient",
+          "statement": "Data that needs confidentiality protection is encrypted, at least with TLS and sometimes also with JWE.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.Deliver_PeerWithoutTls_ThrowsTrustedPeerRequiredAndLeavesTheEventUnacknowledged",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetMethodTests.Send_AnyMethodOverUnqualifiedTransport_Returns404BeforeTheMethodIsJudged",
+            "Doka.Scim.Protocol.Tests.Events.ScimSetEphemeralKeyTests.VerifyAsync_AgreedEphemeralKey_ReturnsTheEvents"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc8935-6-04",
+          "lines": [497, 503],
+          "strength": "descriptive",
+          "role": "transmitter",
+          "statement": "Subject identifiers may themselves be sensitive; issuers and transmitters consider the ramifications of sharing a subject identifier, such as correlation or de-anonymization, and choose appropriate identifiers.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.Publish_SubjectIdentifierTheRecipientMayNotRead_PublishesOnlyTheUri",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.Publish_SubjectIdentifierWithoutDeclaredUniqueness_ThrowsInvalidOperation"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        }
+      ]
+    },
+    {
+      "number": "7",
+      "title": "IANA Considerations",
+      "link": "https://www.rfc-editor.org/rfc/rfc8935.html#section-7",
+      "lines": [505, 506],
+      "kind": "registry",
+      "obligations": [
+        {
+          "id": "rfc8935-7-01",
+          "lines": [505, 505],
+          "strength": "context",
+          "role": "reader",
+          "statement": "Groups the IANA registrations of this specification.",
+          "applies": false,
+          "reason": "IANA section heading without an obligation to execute.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "7.1",
+      "title": "Security Event Token Error Codes",
+      "link": "https://www.rfc-editor.org/rfc/rfc8935.html#section-7.1",
+      "lines": [507, 540],
+      "kind": "registry",
+      "obligations": [
+        {
+          "id": "rfc8935-7.1-01",
+          "lines": [509, 515],
+          "strength": "context",
+          "role": "registry",
+          "statement": "IANA created the \"Security Event Token Error Codes\" registry with the initial values of Table 1; future assignments follow the Specification Required policy and the template.",
+          "applies": false,
+          "reason": "Registry creation without an obligation for the provider.",
+          "tests": []
+        },
+        {
+          "id": "rfc8935-7.1-02",
+          "lines": [517, 520],
+          "strength": "SHOULD",
+          "role": "registry",
+          "statement": "Error codes identify classes of errors to which an automated system could respond in a meaningfully distinct way.",
+          "applies": false,
+          "reason": "Guidance for registrations; the provider registers no error code.",
+          "tests": []
+        },
+        {
+          "id": "rfc8935-7.1-03",
+          "lines": [522, 525],
+          "strength": "descriptive",
+          "role": "transmitter/recipient",
+          "statement": "Error code names are case sensitive, and names do not match other registered names case-insensitively unless the Designated Experts allow it.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.SendNext_ReceiverRejectsWithoutARecognizedCategory_ThrowsAPlainHttpErrorAndBlocksTheOriginal",
+            "Doka.Scim.Protocol.Tests.Events.ScimSetPollTests.ToDocument_ExtensibleErrorCode_RoundTripsWithItsExactCase"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc8935-7.1-04",
+          "lines": [527, 539],
+          "strength": "context",
+          "role": "registry",
+          "statement": "Gives criteria for the Designated Experts and suggests appointing several of them.",
+          "applies": false,
+          "reason": "Registry procedure without an obligation for the provider.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "7.1.1",
+      "title": "Registration Template",
+      "link": "https://www.rfc-editor.org/rfc/rfc8935.html#section-7.1.1",
+      "lines": [541, 567],
+      "kind": "registry",
+      "obligations": [
+        {
+          "id": "rfc8935-7.1.1-01",
+          "lines": [543, 548],
+          "strength": "MUST",
+          "role": "registry",
+          "statement": "A registered error code name is a case-sensitive ASCII string of letters, digits and underscore.",
+          "applies": false,
+          "reason": "Constrains the names registered in the registry; the provider registers none.",
+          "tests": []
+        },
+        {
+          "id": "rfc8935-7.1.1-02",
+          "lines": [550, 566],
+          "strength": "MUST",
+          "role": "registry",
+          "statement": "A registration names a description, a change controller and a reference whose definition specifies the name, the description and the circumstances of use, and should include URIs of free copies.",
+          "applies": false,
+          "reason": "Registry template without an obligation for the provider.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "7.1.2",
+      "title": "Initial Registry Contents",
+      "link": "https://www.rfc-editor.org/rfc/rfc8935.html#section-7.1.2",
+      "lines": [568, 605],
+      "kind": "registry",
+      "obligations": [
+        {
+          "id": "rfc8935-7.1.2-01",
+          "lines": [570, 604],
+          "strength": "context",
+          "role": "registry",
+          "statement": "Registers \"invalid_request\", \"invalid_key\", \"invalid_issuer\", \"invalid_audience\", \"authentication_failed\" and \"access_denied\" with IETF as change controller.",
+          "applies": false,
+          "reason": "Registry contents; the provider uses these codes as Section 2.4 records.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "8",
+      "title": "References",
+      "link": "https://www.rfc-editor.org/rfc/rfc8935.html#section-8",
+      "lines": [606, 607],
+      "kind": "references",
+      "obligations": [
+        {
+          "id": "rfc8935-8-01",
+          "lines": [606, 606],
+          "strength": "context",
+          "role": "reader",
+          "statement": "Separates the references into normative and informative references.",
+          "applies": false,
+          "reason": "Bibliographic context without an obligation to execute.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "8.1",
+      "title": "Normative References",
+      "link": "https://www.rfc-editor.org/rfc/rfc8935.html#section-8.1",
+      "lines": [608, 690],
+      "kind": "references",
+      "obligations": [
+        {
+          "id": "rfc8935-8.1-01",
+          "lines": [610, 689],
+          "strength": "context",
+          "role": "reader",
+          "statement": "Lists the normative references: BCP 14, RFC 2277, HTTP over TLS, TLS 1.2 and 1.3, service identity, DANE, HTTP/1.1, JWS, JWE, JWT, RFC 7525, RFC 8126, JSON and SET.",
+          "applies": false,
+          "reason": "Bibliographic context without an obligation to execute.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "8.2",
+      "title": "Informative References",
+      "link": "https://www.rfc-editor.org/rfc/rfc8935.html#section-8.2",
+      "lines": [691, 702],
+      "kind": "references",
+      "obligations": [
+        {
+          "id": "rfc8935-8.2-01",
+          "lines": [693, 701],
+          "strength": "context",
+          "role": "reader",
+          "statement": "Lists the informative references: HTTP authentication (RFC 7235) and poll delivery (RFC 8936).",
+          "applies": false,
+          "reason": "Bibliographic context without an obligation to execute.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "Appendix A",
+      "title": "Unencrypted Transport Considerations",
+      "link": "https://www.rfc-editor.org/rfc/rfc8935.html#section-appendix.a",
+      "lines": [703, 727],
+      "kind": "informative",
+      "obligations": [
+        {
+          "id": "rfc8935-appendix-a-01",
+          "lines": [705, 726],
+          "strength": "context",
+          "role": "reader",
+          "statement": "Keeps in a non-normative appendix the earlier considerations for unencrypted HTTP: without TLS a SET with personal data would have to be encrypted with JWE, and its acceptance, rejection reason and size could still leak.",
+          "applies": false,
+          "reason": "Non-normative appendix without an obligation to execute.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "Acknowledgments",
+      "title": "Acknowledgments",
+      "link": "https://www.rfc-editor.org/rfc/rfc8935.html#name-acknowledgments",
+      "lines": [728, 743],
+      "kind": "informative",
+      "obligations": [
+        {
+          "id": "rfc8935-acknowledgments-01",
+          "lines": [730, 742],
+          "strength": "context",
+          "role": "reader",
+          "statement": "Acknowledges contributors to the specification.",
+          "applies": false,
+          "reason": "Editorial back matter without an obligation to execute.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "Authors' Addresses",
+      "title": "Authors' Addresses",
+      "link": "https://www.rfc-editor.org/rfc/rfc8935.html#authors-addresses",
+      "lines": [744, 774],
+      "kind": "informative",
+      "obligations": [
+        {
+          "id": "rfc8935-authors-addresses-01",
+          "lines": [746, 774],
+          "strength": "context",
+          "role": "reader",
+          "statement": "Lists the authors' contact information.",
+          "applies": false,
+          "reason": "Editorial back matter without an obligation to execute.",
+          "tests": []
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,109 @@
+using System;
+using System.Text.Json;
+using System.Linq;
+using Doka.Scim.Protocol.Patch;
+using Doka.Scim;
+using Doka.Scim.Protocol;
+using Doka.Scim.Protocol.Filters;
+using Doka.Scim.Protocol.Resources;
+using Doka.Scim.Protocol.Search;
+
+var user = ScimIdentityResourceTypes.User;
+var request = JsonSerializer.SerializeToUtf8Bytes(new
+{
+    schemas = new[] { user.BaseSchema.Id }, userName = "example"
+});
+var input = ScimResourceInputValidator.Parse(request, user);
+if (input.WritableAttributes.GetProperty("userName").GetString() != "example") { return 1; }
+if (!ScimFilterParser.TryParse("userName eq \"example\"", out _, out _)) { return 2; }
+if (ScimFilterParser.TryParse("userName eq", out _, out _)) { return 3; }
+const string search = """
+    {"schemas":["urn:ietf:params:scim:api:messages:2.0:SearchRequest"],"count":2,"ignored":[[]]}
+    """;
+var searchBytes = System.Text.Encoding.UTF8.GetBytes(search);
+if (ScimSearchRequest.ParseBody([], searchBytes, 3).Count != 2) { return 5; }
+try
+{
+    ScimSearchRequest.ParseBody([], searchBytes, 2);
+    return 6;
+}
+catch (ScimProtocolException invalid) when (invalid.Status == 400 && invalid.ScimType is null)
+{
+    // The limit counts containers even in ignored fields.
+}
+var privateType = new ScimResourceTypeDefinition("Badge", "/Badges", new("urn:example:badge", "Badge",
+    [new("otherSecret", ScimAttributeType.Text, required: true, returned: ScimReturned.Never),
+     new("contact", ScimAttributeType.Complex, returned: ScimReturned.Never, subAttributes:
+        [new("issuer", ScimAttributeType.Text, required: true), new("label", ScimAttributeType.Text)]),
+     new("channels", ScimAttributeType.Complex, multiValued: true, subAttributes:
+        [new("value", ScimAttributeType.Text),
+         new("primary", ScimAttributeType.Boolean, returned: ScimReturned.Never)])]));
+using var before = JsonDocument.Parse("""
+    {"schemas":["urn:example:badge"],"channels":[{"value":"first"},{"value":"second"}]}
+    """);
+using var secret = JsonDocument.Parse("""{"issuer":"retained","label":"previous"}""");
+var operations = ScimPatchParser.Parse("""
+    {"schemas":["urn:ietf:params:scim:api:messages:2.0:PatchOp"],"Operations":[
+        {"op":"replace","path":"contact.label","value":"updated"},
+        {"op":"replace","path":"channels[value eq \"second\"].primary","value":true}]}
+    """u8.ToArray(), privateType);
+JsonElement? Original(string path) => path switch
+    {
+        "/contact" => secret.RootElement,
+        "/channels/0/primary" => JsonSerializer.SerializeToElement(true),
+        "/otherSecret" => throw new InvalidOperationException("The unrelated value must stay closed."),
+        _ => null
+    };
+bool Assigned(string path) => path is "/contact" or "/channels/0/primary" or "/otherSecret";
+var changed = ScimPatchApplicator.ApplyWithProtectedValues(before.RootElement, privateType, operations,
+    new ScimFilterEvaluator(), Original, Assigned, canWritePrivateField: (_, path) => path != "contact.issuer");
+try
+{
+    ScimPatchApplicator.ApplyWithProtectedValues(before.RootElement, privateType, operations,
+        new ScimFilterEvaluator(), Original);
+    return 9;
+}
+catch (ScimProtocolException unavailable) when (unavailable.Status == 503) { }
+var removal = ScimPatchParser.Parse("""
+    {"schemas":["urn:ietf:params:scim:api:messages:2.0:PatchOp"],"Operations":[{"op":"remove","path":"contact"}]}
+    """u8.ToArray(), privateType);
+try
+{
+    ScimPatchApplicator.ApplyWithProtectedValues(before.RootElement, privateType, removal,
+        new ScimFilterEvaluator(), Original, Assigned, canWritePrivateField: (_, path) => path != "contact.issuer");
+    return 10;
+}
+catch (ScimProtocolException denied) when (denied.Status == 403) { }
+if (!JsonElement.DeepEquals(before.RootElement, changed.Resource)) { return 7; }
+var assignments = changed.GetWriteOnlyValues().ToDictionary(item => item.Path, item => item.GetValue());
+if (assignments.Count != 3 || assignments["/contact"].GetProperty("issuer").GetString() != "retained"
+    || assignments["/contact"].GetProperty("label").GetString() != "updated"
+    || assignments["/channels/0/primary"].GetBoolean()
+    || !assignments["/channels/1/primary"].GetBoolean()) { return 8; }
+var selected = ScimPatchParser.Parse("""
+    {"schemas":["urn:ietf:params:scim:api:messages:2.0:PatchOp"],"Operations":[
+        {"op":"replace","path":"channels[primary eq true].value","value":"selected"}]}
+    """u8.ToArray(), privateType);
+try
+{
+    ScimPatchApplicator.ApplyWithProtectedValues(before.RootElement, privateType, selected, new ScimFilterEvaluator(),
+        _ => throw new InvalidOperationException("The private selector was not authorized."), Assigned);
+    return 11;
+}
+catch (ScimProtocolException denied) when (denied.Status == 403) { }
+var selectedResult = ScimPatchApplicator.ApplyWithProtectedValues(before.RootElement, privateType, selected,
+    new ScimFilterEvaluator(), Original, Assigned,
+    canReadSelectorField: (_, path) => path is "channels" or "channels.primary");
+var channels = selectedResult.Resource.GetProperty("channels");
+if (channels[0].GetProperty("value").GetString() != "selected" || channels[0].TryGetProperty("primary", out _)
+    || channels[1].GetProperty("value").GetString() != "second") { return 12; }
+try
+{
+    ScimResourceInputValidator.Parse("{}"u8.ToArray(), user);
+    return 4;
+}
+catch (ScimProtocolException invalid) when (invalid.Status == 400)
+{
+    Console.WriteLine("Protocol-only SCIM consumer passed validation and filter checks.");
+    return 0;
+}

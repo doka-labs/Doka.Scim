@@ -1,0 +1,1100 @@
+{
+  "draft": "draft-ietf-httpapi-idempotency-key-header-09",
+  "title": "The Idempotency-Key HTTP Header Field (Internet-Draft, not an RFC)",
+  "source": "https://www.ietf.org/archive/id/draft-ietf-httpapi-idempotency-key-header-09.txt",
+  "sha256": "475394a0f46c04e544e1ec73816425ebb6148dfd82a87d3a6421fd789aadd643",
+  "sections": [
+    {
+      "number": "Header",
+      "title": "Header",
+      "link": "https://datatracker.ietf.org/doc/html/draft-ietf-httpapi-idempotency-key-header-09",
+      "lines": [
+        1,
+        14
+      ],
+      "kind": "informative",
+      "obligations": [
+        {
+          "id": "draft-ietf-httpapi-idempotency-key-header-09-header-01",
+          "lines": [
+            1,
+            14
+          ],
+          "strength": "context",
+          "role": "reader",
+          "statement": "Identifies the document, its authors, its category and its date.",
+          "applies": false,
+          "reason": "Publication context without an obligation to execute.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "Abstract",
+      "title": "Abstract",
+      "link": "https://datatracker.ietf.org/doc/html/draft-ietf-httpapi-idempotency-key-header-09#abstract",
+      "lines": [
+        16,
+        19
+      ],
+      "kind": "informative",
+      "obligations": [
+        {
+          "id": "draft-ietf-httpapi-idempotency-key-header-09-abstract-01",
+          "lines": [
+            16,
+            19
+          ],
+          "strength": "context",
+          "role": "reader",
+          "statement": "Summarizes the document.",
+          "applies": false,
+          "reason": "Context without an obligation to execute.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "About This Document",
+      "title": "About This Document",
+      "link": "https://datatracker.ietf.org/doc/html/draft-ietf-httpapi-idempotency-key-header-09#name-about-this-document",
+      "lines": [
+        21,
+        36
+      ],
+      "kind": "informative",
+      "obligations": [
+        {
+          "id": "draft-ietf-httpapi-idempotency-key-header-09-about-this-document-01",
+          "lines": [
+            21,
+            36
+          ],
+          "strength": "context",
+          "role": "reader",
+          "statement": "Points to the status, discussion list and source of the draft.",
+          "applies": false,
+          "reason": "Editorial note without an obligation to execute.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "Status of This Memo",
+      "title": "Status of This Memo",
+      "link": "https://datatracker.ietf.org/doc/html/draft-ietf-httpapi-idempotency-key-header-09#status-of-memo",
+      "lines": [
+        38,
+        61
+      ],
+      "kind": "informative",
+      "obligations": [
+        {
+          "id": "draft-ietf-httpapi-idempotency-key-header-09-status-of-this-memo-01",
+          "lines": [
+            38,
+            61
+          ],
+          "strength": "context",
+          "role": "reader",
+          "statement": "States the publication status of the document.",
+          "applies": false,
+          "reason": "Publication context without an obligation to execute.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "Copyright Notice",
+      "title": "Copyright Notice",
+      "link": "https://datatracker.ietf.org/doc/html/draft-ietf-httpapi-idempotency-key-header-09#copyright",
+      "lines": [
+        63,
+        75
+      ],
+      "kind": "legal",
+      "obligations": [
+        {
+          "id": "draft-ietf-httpapi-idempotency-key-header-09-copyright-notice-01",
+          "lines": [
+            63,
+            75
+          ],
+          "strength": "context",
+          "role": "reader",
+          "statement": "States the IETF Trust copyright terms and the license for extracted code components.",
+          "applies": false,
+          "reason": "Legal notice without an obligation to execute.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "Table of Contents",
+      "title": "Table of Contents",
+      "link": "https://datatracker.ietf.org/doc/html/draft-ietf-httpapi-idempotency-key-header-09#toc",
+      "lines": [
+        77,
+        114
+      ],
+      "kind": "informative",
+      "obligations": [
+        {
+          "id": "draft-ietf-httpapi-idempotency-key-header-09-table-of-contents-01",
+          "lines": [
+            77,
+            114
+          ],
+          "strength": "context",
+          "role": "reader",
+          "statement": "Lists the document structure.",
+          "applies": false,
+          "reason": "Document structure without an obligation to execute.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "1",
+      "title": "Introduction",
+      "link": "https://datatracker.ietf.org/doc/html/draft-ietf-httpapi-idempotency-key-header-09#section-1",
+      "lines": [
+        117,
+        138
+      ],
+      "kind": "informative",
+      "obligations": [
+        {
+          "id": "draft-ietf-httpapi-idempotency-key-header-09-1-01",
+          "lines": [
+            119,
+            138
+          ],
+          "strength": "context",
+          "role": "reader",
+          "statement": "Explains idempotency and why a client cannot safely retry a POST that timed out.",
+          "applies": false,
+          "reason": "Introduction without an obligation to execute.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "1.1",
+      "title": "Notational Conventions",
+      "link": "https://datatracker.ietf.org/doc/html/draft-ietf-httpapi-idempotency-key-header-09#section-1.1",
+      "lines": [
+        140,
+        149
+      ],
+      "kind": "normative",
+      "obligations": [
+        {
+          "id": "draft-ietf-httpapi-idempotency-key-header-09-1.1-01",
+          "lines": [
+            142,
+            149
+          ],
+          "strength": "context",
+          "role": "reader",
+          "statement": "Defines the requirements keywords and the term resource.",
+          "applies": false,
+          "reason": "Notational convention without an obligation to execute.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "2",
+      "title": "The Idempotency-Key HTTP Request Header Field",
+      "link": "https://datatracker.ietf.org/doc/html/draft-ietf-httpapi-idempotency-key-header-09#section-2",
+      "lines": [
+        151,
+        156
+      ],
+      "kind": "informative",
+      "obligations": [
+        {
+          "id": "draft-ietf-httpapi-idempotency-key-header-09-2-01",
+          "lines": [
+            153,
+            156
+          ],
+          "strength": "descriptive",
+          "role": "provider",
+          "statement": "An idempotency key is a unique value the client generates and the resource uses to recognize retries of the same request; the Idempotency-Key request header field carries it.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Post_NewKeyWithAnIdempotencyKey_CreatesTheUser",
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Post_RetryWithTheSameKeyAndBody_ReplaysTheAnswerWithoutASecondUser"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        }
+      ]
+    },
+    {
+      "number": "2.1",
+      "title": "Syntax",
+      "link": "https://datatracker.ietf.org/doc/html/draft-ietf-httpapi-idempotency-key-header-09#section-2.1",
+      "lines": [
+        158,
+        170
+      ],
+      "kind": "normative",
+      "obligations": [
+        {
+          "id": "draft-ietf-httpapi-idempotency-key-header-09-2.1-01",
+          "lines": [
+            160,
+            161
+          ],
+          "strength": "MUST",
+          "role": "client/provider",
+          "statement": "Idempotency-Key is an Item Structured Header Field whose value is a String.",
+          "applies": true,
+          "tests": [
+            "Doka.Scim.Protocol.Tests.Rest.ScimRestConfigurationTests.Parse_StructuredFieldString_ReturnsTheUnescapedKey",
+            "Doka.Scim.Protocol.Tests.Rest.ScimRestConfigurationTests.Parse_ItemThatIsNoString_Throws400Malformed",
+            "Doka.Scim.Protocol.Tests.Rest.ScimRestConfigurationTests.Parse_FieldThatIsNoValidStructuredFieldItem_Throws400Malformed",
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Post_IdempotencyKeyThatIsNoStructuredString_Returns400ProblemAndCreatesNothing"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          },
+          "note": "A field that is no String is refused with 400 as malformed, the same status a POST without the field receives (RFC 9651 section 4.2)."
+        }
+      ]
+    },
+    {
+      "number": "2.2",
+      "title": "Uniqueness of Idempotency Key",
+      "link": "https://datatracker.ietf.org/doc/html/draft-ietf-httpapi-idempotency-key-header-09#section-2.2",
+      "lines": [
+        173,
+        198
+      ],
+      "kind": "normative",
+      "obligations": [
+        {
+          "id": "draft-ietf-httpapi-idempotency-key-header-09-2.2-01",
+          "lines": [
+            175,
+            176
+          ],
+          "strength": "MUST",
+          "role": "client/provider",
+          "statement": "The idempotency key is unique and is not reused with another request that has a different payload.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Post_SameKeyWithADifferentBody_Returns422ProblemAndKeepsTheFirstUser",
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Post_SameKeyForAnotherRecordKey_Returns422AndCreatesNothing",
+            "Doka.EntityFrameworkCore.Scim.Specification.ScimRestOperationSpecification.ExecuteAsync_PostReusingTheIdempotencyKeyForAnotherBody_Answers422"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          },
+          "note": "The client keeps its keys unique; the channel detects reuse through the fingerprint and answers 422 (section 2.7)."
+        },
+        {
+          "id": "draft-ietf-httpapi-idempotency-key-header-09-2.2-02",
+          "lines": [
+            178,
+            182
+          ],
+          "strength": "MAY",
+          "role": "provider",
+          "statement": "An idempotency key is opaque; a resource may define what makes a key unique, and otherwise two keys are the same only if their values match exactly.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Post_KeyThatDiffersOnlyInCase_IsAnotherKey",
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Post_SameKeyFromAnotherClient_IsAnotherKey",
+            "Doka.Scim.Protocol.Tests.Rest.ScimRestProblemTests.Guide_IdempotencyPolicy_PublishesTheKeyFormatExpiryAndFingerprint"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          },
+          "note": "A key belongs to the tenant, source and client of the caller and to the channel prefix; within that scope, two keys are the same only if their values match exactly."
+        },
+        {
+          "id": "draft-ietf-httpapi-idempotency-key-header-09-2.2-03",
+          "lines": [
+            184,
+            190
+          ],
+          "strength": "context",
+          "role": "reader",
+          "statement": "Shows a key that combines a tenant identifier with a request number.",
+          "applies": false,
+          "reason": "Example without an obligation to execute.",
+          "tests": []
+        },
+        {
+          "id": "draft-ietf-httpapi-idempotency-key-header-09-2.2-04",
+          "lines": [
+            192,
+            198
+          ],
+          "strength": "SHOULD",
+          "role": "client",
+          "statement": "A UUID or a similar random identifier is recommended as an idempotency key.",
+          "applies": false,
+          "reason": "Client duty; the channel accepts any String of 1 to 255 characters.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "2.3",
+      "title": "Idempotency Key Validity and Expiry",
+      "link": "https://datatracker.ietf.org/doc/html/draft-ietf-httpapi-idempotency-key-header-09#section-2.3",
+      "lines": [
+        200,
+        204
+      ],
+      "kind": "normative",
+      "obligations": [
+        {
+          "id": "draft-ietf-httpapi-idempotency-key-header-09-2.3-01",
+          "lines": [
+            202,
+            204
+          ],
+          "strength": "SHOULD",
+          "role": "provider",
+          "statement": "A resource may require time-based keys so that it can purge a key upon expiry; it defines its expiration policy and publishes it in its documentation.",
+          "applies": true,
+          "tests": [
+            "Doka.EntityFrameworkCore.Scim.Specification.ScimRestOperationSpecification.ReserveAsync_KeyPastItsExpiry_ReservesItAgain",
+            "Doka.EntityFrameworkCore.Scim.Specification.ScimRestOperationSpecification.ReserveAsync_KeyBeforeItsExpiry_ReturnsTheHolderWithoutAnAnswer",
+            "Doka.Scim.Protocol.Tests.Rest.ScimRestConfigurationTests.Channel_RetentionOfZero_Throws",
+            "Doka.Scim.Protocol.Tests.Rest.ScimRestProblemTests.Guide_IdempotencyPolicy_PublishesTheKeyFormatExpiryAndFingerprint"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        }
+      ]
+    },
+    {
+      "number": "2.4",
+      "title": "Idempotency Fingerprint",
+      "link": "https://datatracker.ietf.org/doc/html/draft-ietf-httpapi-idempotency-key-header-09#section-2.4",
+      "lines": [
+        206,
+        252
+      ],
+      "kind": "normative",
+      "obligations": [
+        {
+          "id": "draft-ietf-httpapi-idempotency-key-header-09-2.4-01",
+          "lines": [
+            208,
+            211
+          ],
+          "strength": "SHOULD",
+          "role": "provider",
+          "statement": "A resource may store a fingerprint of the request payload with the key to detect a key reused with a different request; a resource that does so documents it.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Post_SameKeyWithADifferentBody_Returns422ProblemAndKeepsTheFirstUser",
+            "Doka.Scim.Protocol.Tests.Rest.ScimRestProblemTests.Guide_IdempotencyPolicy_PublishesTheKeyFormatExpiryAndFingerprint"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "draft-ietf-httpapi-idempotency-key-header-09-2.4-02",
+          "lines": [
+            213,
+            231
+          ],
+          "strength": "descriptive",
+          "role": "provider",
+          "statement": "For a key seen before, a matching fingerprint makes the request a duplicate handled under section 2.6, and a fingerprint that does not match fails the request under section 2.7 without returning the result of the original request.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Post_RetryWithTheSameKeyAndBody_ReplaysTheAnswerWithoutASecondUser",
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Post_SameKeyWithADifferentBody_Returns422ProblemAndKeepsTheFirstUser",
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Post_SameKeyForAnotherRecordKey_Returns422AndCreatesNothing"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "draft-ietf-httpapi-idempotency-key-header-09-2.4-03",
+          "lines": [
+            233,
+            234
+          ],
+          "strength": "descriptive",
+          "role": "provider",
+          "statement": "A resource without fingerprints handles a key reused with a different payload as a duplicate.",
+          "applies": false,
+          "reason": "The channel uses fingerprints.",
+          "tests": []
+        },
+        {
+          "id": "draft-ietf-httpapi-idempotency-key-header-09-2.4-04",
+          "lines": [
+            236,
+            237
+          ],
+          "strength": "descriptive",
+          "role": "provider",
+          "statement": "Requests with different idempotency keys are distinct requests and are each processed, even if their fingerprints match.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Post_SameBodyWithAnotherKey_RunsTheRequestAgain"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "draft-ietf-httpapi-idempotency-key-header-09-2.4-05",
+          "lines": [
+            239,
+            252
+          ],
+          "strength": "descriptive",
+          "role": "provider",
+          "statement": "The resource decides how it computes the fingerprint; requests that differ only outside the part the fingerprint covers count as the same request.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Post_SameKeyForAnotherRecordKey_Returns422AndCreatesNothing",
+            "Doka.Scim.Protocol.Tests.Rest.ScimRestProblemTests.Guide_IdempotencyPolicy_PublishesTheKeyFormatExpiryAndFingerprint"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          },
+          "note": "The fingerprint covers the resource type, the key of the route and the whole body."
+        }
+      ]
+    },
+    {
+      "number": "2.5",
+      "title": "Responsibilities",
+      "link": "https://datatracker.ietf.org/doc/html/draft-ietf-httpapi-idempotency-key-header-09#section-2.5",
+      "lines": [
+        254,
+        254
+      ],
+      "kind": "informative",
+      "obligations": []
+    },
+    {
+      "number": "2.5.1",
+      "title": "Client",
+      "link": "https://datatracker.ietf.org/doc/html/draft-ietf-httpapi-idempotency-key-header-09#section-2.5.1",
+      "lines": [
+        256,
+        270
+      ],
+      "kind": "normative",
+      "obligations": [
+        {
+          "id": "draft-ietf-httpapi-idempotency-key-header-09-2.5.1-01",
+          "lines": [
+            258,
+            270
+          ],
+          "strength": "SHOULD",
+          "role": "client",
+          "statement": "Clients understand the published idempotency requirements, generate keys accordingly and send a unique key with each request; a client may send the field to state that the action is to be performed once.",
+          "applies": false,
+          "reason": "Client duty without an obligation for the provider.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "2.5.2",
+      "title": "Resource",
+      "link": "https://datatracker.ietf.org/doc/html/draft-ietf-httpapi-idempotency-key-header-09#section-2.5.2",
+      "lines": [
+        272,
+        292
+      ],
+      "kind": "normative",
+      "obligations": [
+        {
+          "id": "draft-ietf-httpapi-idempotency-key-header-09-2.5.2-01",
+          "lines": [
+            274,
+            276
+          ],
+          "strength": "SHOULD",
+          "role": "provider",
+          "statement": "A resource documents its idempotency-related behavior, including any expiration policy, and manages the lifecycle of the key.",
+          "applies": true,
+          "tests": [
+            "Doka.Scim.Protocol.Tests.Rest.ScimRestProblemTests.Guide_IdempotencyPolicy_PublishesTheKeyFormatExpiryAndFingerprint",
+            "Doka.Scim.Protocol.Tests.Rest.ScimRestProblemTests.Guide_IdempotencyProblem_DocumentsItsTypeTitleAndStatus",
+            "Doka.EntityFrameworkCore.Scim.Specification.ScimRestOperationSpecification.ReserveAsync_KeyPastItsExpiry_ReservesItAgain"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "draft-ietf-httpapi-idempotency-key-header-09-2.5.2-02",
+          "lines": [
+            285,
+            292
+          ],
+          "strength": "SHOULD",
+          "role": "provider",
+          "statement": "For each request, the server identifies the key from the Idempotency-Key request header field, generates the fingerprint if required and enforces idempotency.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Post_RetryWithTheSameKeyAndBody_ReplaysTheAnswerWithoutASecondUser",
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Post_SameKeyWithADifferentBody_Returns422ProblemAndKeepsTheFirstUser",
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Post_WithoutAnIdempotencyKey_Returns400ProblemAndCreatesNothing"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        }
+      ]
+    },
+    {
+      "number": "2.6",
+      "title": "Idempotency Enforcement",
+      "link": "https://datatracker.ietf.org/doc/html/draft-ietf-httpapi-idempotency-key-header-09#section-2.6",
+      "lines": [
+        294,
+        314
+      ],
+      "kind": "normative",
+      "obligations": [
+        {
+          "id": "draft-ietf-httpapi-idempotency-key-header-09-2.6-01",
+          "lines": [
+            296,
+            300
+          ],
+          "strength": "SHOULD",
+          "role": "provider",
+          "statement": "A first request, whose key and fingerprint have not been seen, is processed normally and answered with an appropriate response and status code.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Post_NewKeyWithAnIdempotencyKey_CreatesTheUser",
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Post_KeyOfAnExistingUser_Returns409AndKeepsTheUser"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "draft-ietf-httpapi-idempotency-key-header-09-2.6-02",
+          "lines": [
+            302,
+            308
+          ],
+          "strength": "SHOULD",
+          "role": "provider",
+          "statement": "A retry after the original request completed receives a response consistent with the request being completed according to the user's intent.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Post_RetryWithTheSameKeyAndBody_ReplaysTheAnswerWithoutASecondUser",
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Post_Retry_ReplaysTheEntityTagOfTheCreatedUser",
+            "Doka.EntityFrameworkCore.Scim.Specification.ScimRestOperationSpecification.ExecuteAsync_PostRetriedWithTheSameIdempotencyKey_ReplaysTheStoredAnswer",
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Post_FirstAttemptAnsweredWith503_RunsTheRetryAgain",
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Post_FirstAttemptFailedWithAnUnexpectedException_RunsTheRetryAgain",
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Post_RetryAfterA412WhoseConditionNowHolds_RunsAgainAndCreatesTheUser",
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Post_RetryAfterAConflictAnswer_RunsTheRequestAgain",
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Post_RetryAfterTheCreateGrantWasRevoked_Returns404InsteadOfTheStoredAnswer",
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Post_GroupWhoseAnswerFailedAfterTheCreation_AnswersTheRetryAsCreated",
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Post_GroupWhoseAnswerFailedAfterTheCreation_RefusesTheKeyForAnotherBody"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          },
+          "note": "An answer of 408, 409, 412, 429 or 5xx before the creation committed is not stored and releases the key, so a retry runs the request again; after the commit the key stays held, and a retry receives 201 even when the first answer failed. A caller that lost the grant to create receives 404."
+        },
+        {
+          "id": "draft-ietf-httpapi-idempotency-key-header-09-2.6-03",
+          "lines": [
+            310,
+            314
+          ],
+          "strength": "SHOULD",
+          "role": "provider",
+          "statement": "A retry before the original request completed receives a resource conflict error.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Post_RetryWhileTheFirstRequestRuns_Returns409Outstanding"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        }
+      ]
+    },
+    {
+      "number": "2.7",
+      "title": "Error Handling",
+      "link": "https://datatracker.ietf.org/doc/html/draft-ietf-httpapi-idempotency-key-header-09#section-2.7",
+      "lines": [
+        316,
+        409
+      ],
+      "kind": "normative",
+      "obligations": [
+        {
+          "id": "draft-ietf-httpapi-idempotency-key-header-09-2.7-01",
+          "lines": [
+            318,
+            322
+          ],
+          "strength": "SHOULD",
+          "role": "provider",
+          "statement": "A request without the Idempotency-Key header field for a documented operation that requires it is answered with 400 and a body containing a link to the relevant documentation.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Post_WithoutAnIdempotencyKey_Returns400ProblemAndCreatesNothing",
+            "Doka.Scim.Protocol.Tests.Rest.ScimRestProblemTests.Type_IdempotencyProblem_ResolvesToAHeadingOfTheGuide"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "draft-ietf-httpapi-idempotency-key-header-09-2.7-02",
+          "lines": [
+            323,
+            346
+          ],
+          "strength": "context",
+          "role": "reader",
+          "statement": "Shows a 400 problem detail and a Link header that points to the documentation.",
+          "applies": false,
+          "reason": "Example without an obligation to execute.",
+          "tests": []
+        },
+        {
+          "id": "draft-ietf-httpapi-idempotency-key-header-09-2.7-03",
+          "lines": [
+            348,
+            351
+          ],
+          "strength": "SHOULD",
+          "role": "provider",
+          "statement": "An attempt to reuse a key with a different request payload is answered with 422 and a body containing a link to the relevant documentation.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Post_SameKeyWithADifferentBody_Returns422ProblemAndKeepsTheFirstUser",
+            "Doka.Scim.Protocol.Tests.Rest.ScimRestProblemTests.Type_IdempotencyProblem_ResolvesToAHeadingOfTheGuide"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "draft-ietf-httpapi-idempotency-key-header-09-2.7-04",
+          "lines": [
+            353,
+            369
+          ],
+          "strength": "context",
+          "role": "reader",
+          "statement": "Shows a 422 problem detail and a Link header that points to the documentation.",
+          "applies": false,
+          "reason": "Example without an obligation to execute.",
+          "tests": []
+        },
+        {
+          "id": "draft-ietf-httpapi-idempotency-key-header-09-2.7-05",
+          "lines": [
+            371,
+            373
+          ],
+          "strength": "SHOULD",
+          "role": "provider",
+          "statement": "A retry while the original request is still processed is answered with 409 and a body containing a problem description.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Post_RetryWhileTheFirstRequestRuns_Returns409Outstanding"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "draft-ietf-httpapi-idempotency-key-header-09-2.7-06",
+          "lines": [
+            375,
+            399
+          ],
+          "strength": "context",
+          "role": "reader",
+          "statement": "Shows a 409 problem detail and a Link header alternative.",
+          "applies": false,
+          "reason": "Example without an obligation to execute.",
+          "tests": []
+        },
+        {
+          "id": "draft-ietf-httpapi-idempotency-key-header-09-2.7-07",
+          "lines": [
+            401,
+            405
+          ],
+          "strength": "MUST",
+          "role": "client/provider",
+          "statement": "Clients correct a failed request before retrying it, except after 409; a retry that is not corrected fails again with one of the errors above.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Post_SameKeyWithADifferentBodyRetried_Returns422Again",
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Post_WithoutAnIdempotencyKey_Returns400ProblemAndCreatesNothing"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "draft-ietf-httpapi-idempotency-key-header-09-2.7-08",
+          "lines": [
+            407,
+            409
+          ],
+          "strength": "SHOULD",
+          "role": "client",
+          "statement": "For other 4xx and 5xx errors, the client acts as the documentation of the resource says.",
+          "applies": false,
+          "reason": "Client duty without an obligation for the provider.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "3",
+      "title": "IANA Considerations",
+      "link": "https://datatracker.ietf.org/doc/html/draft-ietf-httpapi-idempotency-key-header-09#section-3",
+      "lines": [
+        411,
+        411
+      ],
+      "kind": "registry",
+      "obligations": []
+    },
+    {
+      "number": "3.1",
+      "title": "The Idempotency-Key HTTP Request Header Field",
+      "link": "https://datatracker.ietf.org/doc/html/draft-ietf-httpapi-idempotency-key-header-09#section-3.1",
+      "lines": [
+        413,
+        422
+      ],
+      "kind": "informative",
+      "obligations": [
+        {
+          "id": "draft-ietf-httpapi-idempotency-key-header-09-3.1-01",
+          "lines": [
+            415,
+            422
+          ],
+          "strength": "context",
+          "role": "reader",
+          "statement": "Registers the Idempotency-Key field name.",
+          "applies": false,
+          "reason": "Registration context without an obligation to execute.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "4",
+      "title": "Implementation Status",
+      "link": "https://datatracker.ietf.org/doc/html/draft-ietf-httpapi-idempotency-key-header-09#section-4",
+      "lines": [
+        424,
+        527
+      ],
+      "kind": "informative",
+      "obligations": [
+        {
+          "id": "draft-ietf-httpapi-idempotency-key-header-09-4-01",
+          "lines": [
+            426,
+            527
+          ],
+          "strength": "context",
+          "role": "reader",
+          "statement": "Lists known implementations of the header field.",
+          "applies": false,
+          "reason": "Implementation status note, removed on publication, without an obligation to execute.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "4.1",
+      "title": "Implementing the Concept",
+      "link": "https://datatracker.ietf.org/doc/html/draft-ietf-httpapi-idempotency-key-header-09#section-4.1",
+      "lines": [
+        529,
+        627
+      ],
+      "kind": "informative",
+      "obligations": [
+        {
+          "id": "draft-ietf-httpapi-idempotency-key-header-09-4.1-01",
+          "lines": [
+            531,
+            627
+          ],
+          "strength": "context",
+          "role": "reader",
+          "statement": "Lists implementations of the concept with other mechanisms.",
+          "applies": false,
+          "reason": "Implementation status note, removed on publication, without an obligation to execute.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "5",
+      "title": "Security Considerations",
+      "link": "https://datatracker.ietf.org/doc/html/draft-ietf-httpapi-idempotency-key-header-09#section-5",
+      "lines": [
+        629,
+        662
+      ],
+      "kind": "normative",
+      "obligations": [
+        {
+          "id": "draft-ietf-httpapi-idempotency-key-header-09-5-01",
+          "lines": [
+            631,
+            647
+          ],
+          "strength": "descriptive",
+          "role": "reader",
+          "statement": "Describes injection attacks and data leaks against resources with weak or unvalidated keys.",
+          "applies": false,
+          "reason": "Threat description without an obligation to execute.",
+          "tests": []
+        },
+        {
+          "id": "draft-ietf-httpapi-idempotency-key-header-09-5-02",
+          "lines": [
+            649,
+            662
+          ],
+          "strength": "descriptive",
+          "role": "provider",
+          "statement": "The resource establishes and publishes a fixed key format, validates every key against it before processing the request, and looks keys up by a composite of the client's key and client-specific attributes known only to the resource.",
+          "applies": true,
+          "tests": [
+            "Doka.Scim.Protocol.Tests.Rest.ScimRestProblemTests.Guide_IdempotencyPolicy_PublishesTheKeyFormatExpiryAndFingerprint",
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Post_IdempotencyKeyThatIsNoStructuredString_Returns400ProblemAndCreatesNothing",
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Post_EmptyIdempotencyKey_Returns400UnacceptableProblemAndCreatesNothing",
+            "Doka.Scim.Protocol.Tests.Rest.ScimRestConfigurationTests.Parse_KeyLongerThan255Characters_Throws400Unacceptable",
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Post_SameKeyFromAnotherClient_IsAnotherKey"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        }
+      ]
+    },
+    {
+      "number": "6",
+      "title": "Examples",
+      "link": "https://datatracker.ietf.org/doc/html/draft-ietf-httpapi-idempotency-key-header-09#section-6",
+      "lines": [
+        664,
+        682
+      ],
+      "kind": "example",
+      "obligations": [
+        {
+          "id": "draft-ietf-httpapi-idempotency-key-header-09-6-01",
+          "lines": [
+            666,
+            682
+          ],
+          "strength": "context",
+          "role": "reader",
+          "statement": "Shows keys generated as a UUID and by a random string generator.",
+          "applies": false,
+          "reason": "Example without an obligation to execute.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "7",
+      "title": "References",
+      "link": "https://datatracker.ietf.org/doc/html/draft-ietf-httpapi-idempotency-key-header-09#section-7",
+      "lines": [
+        684,
+        684
+      ],
+      "kind": "references",
+      "obligations": [
+        {
+          "id": "draft-ietf-httpapi-idempotency-key-header-09-7-01",
+          "lines": [
+            684,
+            684
+          ],
+          "strength": "context",
+          "role": "reader",
+          "statement": "Lists the referenced documents.",
+          "applies": false,
+          "reason": "Bibliographic context without an obligation to execute.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "7.1",
+      "title": "Normative References",
+      "link": "https://datatracker.ietf.org/doc/html/draft-ietf-httpapi-idempotency-key-header-09#section-7.1",
+      "lines": [
+        686,
+        712
+      ],
+      "kind": "references",
+      "obligations": [
+        {
+          "id": "draft-ietf-httpapi-idempotency-key-header-09-7.1-01",
+          "lines": [
+            686,
+            712
+          ],
+          "strength": "context",
+          "role": "reader",
+          "statement": "Lists the referenced documents.",
+          "applies": false,
+          "reason": "Bibliographic context without an obligation to execute.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "7.2",
+      "title": "Informative References",
+      "link": "https://datatracker.ietf.org/doc/html/draft-ietf-httpapi-idempotency-key-header-09#section-7.2",
+      "lines": [
+        714,
+        719
+      ],
+      "kind": "references",
+      "obligations": [
+        {
+          "id": "draft-ietf-httpapi-idempotency-key-header-09-7.2-01",
+          "lines": [
+            714,
+            719
+          ],
+          "strength": "context",
+          "role": "reader",
+          "statement": "Lists the referenced documents.",
+          "applies": false,
+          "reason": "Bibliographic context without an obligation to execute.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "Appendix A",
+      "title": "Changes from Draft-08",
+      "link": "https://datatracker.ietf.org/doc/html/draft-ietf-httpapi-idempotency-key-header-09#appendix-A",
+      "lines": [
+        721,
+        739
+      ],
+      "kind": "informative",
+      "obligations": [
+        {
+          "id": "draft-ietf-httpapi-idempotency-key-header-09-appendix-a-01",
+          "lines": [
+            723,
+            739
+          ],
+          "strength": "context",
+          "role": "reader",
+          "statement": "Lists the changes from draft 08.",
+          "applies": false,
+          "reason": "Change log without an obligation to execute.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "Acknowledgments",
+      "title": "Acknowledgments",
+      "link": "https://datatracker.ietf.org/doc/html/draft-ietf-httpapi-idempotency-key-header-09#name-acknowledgments",
+      "lines": [
+        741,
+        752
+      ],
+      "kind": "informative",
+      "obligations": [
+        {
+          "id": "draft-ietf-httpapi-idempotency-key-header-09-acknowledgments-01",
+          "lines": [
+            741,
+            752
+          ],
+          "strength": "context",
+          "role": "reader",
+          "statement": "Thanks the contributors.",
+          "applies": false,
+          "reason": "Editorial back matter without an obligation to execute.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "Authors' Addresses",
+      "title": "Authors' Addresses",
+      "link": "https://datatracker.ietf.org/doc/html/draft-ietf-httpapi-idempotency-key-header-09#authors-addresses",
+      "lines": [
+        754,
+        784
+      ],
+      "kind": "informative",
+      "obligations": [
+        {
+          "id": "draft-ietf-httpapi-idempotency-key-header-09-authors-addresses-01",
+          "lines": [
+            754,
+            784
+          ],
+          "strength": "context",
+          "role": "reader",
+          "statement": "Lists the addresses of the authors.",
+          "applies": false,
+          "reason": "Editorial back matter without an obligation to execute.",
+          "tests": []
+        }
+      ]
+    }
+  ]
+}

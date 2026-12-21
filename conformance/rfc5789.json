@@ -1,0 +1,858 @@
+{
+  "rfc": 5789,
+  "title": "PATCH Method for HTTP",
+  "source": "https://www.rfc-editor.org/rfc/rfc5789.txt",
+  "sha256": "9405262c2f3a33848c6cf1694e5e40222eb27a6858a6d93e70328b444d197e8f",
+  "sections": [
+    {
+      "number": "Header",
+      "title": "Header",
+      "link": "https://www.rfc-editor.org/rfc/rfc5789.html",
+      "lines": [
+        1,
+        13
+      ],
+      "kind": "informative",
+      "obligations": [
+        {
+          "id": "rfc5789-header-01",
+          "lines": [
+            1,
+            13
+          ],
+          "strength": "context",
+          "role": "reader",
+          "statement": "Identifies the document, its authors, its category and its date.",
+          "applies": false,
+          "reason": "Publication context without an obligation to execute.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "Abstract",
+      "title": "Abstract",
+      "link": "https://www.rfc-editor.org/rfc/rfc5789.html#abstract",
+      "lines": [
+        15,
+        21
+      ],
+      "kind": "informative",
+      "obligations": [
+        {
+          "id": "rfc5789-abstract-01",
+          "lines": [
+            15,
+            21
+          ],
+          "strength": "context",
+          "role": "reader",
+          "statement": "Summarizes the document.",
+          "applies": false,
+          "reason": "Context without an obligation to execute.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "Status of This Memo",
+      "title": "Status of This Memo",
+      "link": "https://www.rfc-editor.org/rfc/rfc5789.html#status-of-memo",
+      "lines": [
+        23,
+        35
+      ],
+      "kind": "informative",
+      "obligations": [
+        {
+          "id": "rfc5789-status-of-this-memo-01",
+          "lines": [
+            23,
+            35
+          ],
+          "strength": "context",
+          "role": "reader",
+          "statement": "States the publication status of the document.",
+          "applies": false,
+          "reason": "Publication context without an obligation to execute.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "Copyright Notice",
+      "title": "Copyright Notice",
+      "link": "https://www.rfc-editor.org/rfc/rfc5789.html#copyright",
+      "lines": [
+        37,
+        60
+      ],
+      "kind": "legal",
+      "obligations": [
+        {
+          "id": "rfc5789-copyright-notice-01",
+          "lines": [
+            37,
+            60
+          ],
+          "strength": "context",
+          "role": "reader",
+          "statement": "States the IETF Trust copyright terms and the license for extracted code components.",
+          "applies": false,
+          "reason": "Legal notice without an obligation to execute.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "Table of Contents",
+      "title": "Table of Contents",
+      "link": "https://www.rfc-editor.org/rfc/rfc5789.html#toc",
+      "lines": [
+        63,
+        78
+      ],
+      "kind": "informative",
+      "obligations": [
+        {
+          "id": "rfc5789-table-of-contents-01",
+          "lines": [
+            63,
+            78
+          ],
+          "strength": "context",
+          "role": "reader",
+          "statement": "Lists the document structure.",
+          "applies": false,
+          "reason": "Document structure without an obligation to execute.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "1",
+      "title": "Introduction",
+      "link": "https://www.rfc-editor.org/rfc/rfc5789.html#section-1",
+      "lines": [
+        80,
+        99
+      ],
+      "kind": "normative",
+      "obligations": [
+        {
+          "id": "rfc5789-1-01",
+          "lines": [
+            82,
+            99
+          ],
+          "strength": "context",
+          "role": "reader",
+          "statement": "Introduces PATCH for partial modification, because PUT replaces a whole resource.",
+          "applies": false,
+          "reason": "Introduction without an obligation to execute.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "2",
+      "title": "The PATCH Method",
+      "link": "https://www.rfc-editor.org/rfc/rfc5789.html#section-2",
+      "lines": [
+        101,
+        210
+      ],
+      "kind": "normative",
+      "obligations": [
+        {
+          "id": "rfc5789-2-01",
+          "lines": [
+            103,
+            106
+          ],
+          "strength": "descriptive",
+          "role": "provider",
+          "statement": "PATCH applies the changes that a patch document, identified by its media type, describes to the resource the request URI identifies.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Patch_MergePatch_ChangesOnlyTheNamedFieldsAndRemovesTheNullOnes",
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Patch_ScimJsonMediaType_Returns415ProblemWithAcceptPatchAndKeepsTheUser"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc5789-2-02",
+          "lines": [
+            106,
+            109
+          ],
+          "strength": "MAY",
+          "role": "provider",
+          "statement": "If the request URI does not point to an existing resource, the server may create one, depending on the patch document type and permissions; the channel does not create a record for a PATCH and answers 404.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Patch_KeyOfNoUser_Returns404AndCreatesNothing"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc5789-2-03",
+          "lines": [
+            119,
+            130
+          ],
+          "strength": "descriptive",
+          "role": "provider",
+          "statement": "A PUT replaces the stored version with the enclosed entity, while PATCH carries instructions to modify the current version; PATCH may have side effects on other resources.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Put_KeyOfOneUser_ReplacesTheMappedFieldsAndKeepsTheUnmappedAttributes",
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Patch_MergePatch_ChangesOnlyTheNamedFieldsAndRemovesTheNullOnes"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc5789-2-04",
+          "lines": [
+            132,
+            133
+          ],
+          "strength": "descriptive",
+          "role": "reader",
+          "statement": "PATCH is neither safe nor idempotent.",
+          "applies": false,
+          "reason": "Method property without an obligation to execute.",
+          "tests": []
+        },
+        {
+          "id": "rfc5789-2-05",
+          "lines": [
+            135,
+            150
+          ],
+          "strength": "SHOULD",
+          "role": "client",
+          "statement": "Clients whose patch format needs a known base point should make the PATCH conditional, for example with a strong ETag in If-Match.",
+          "applies": false,
+          "reason": "Client duty; the provider evaluates If-Match on PATCH as recorded in the RFC 9110 catalog.",
+          "tests": []
+        },
+        {
+          "id": "rfc5789-2-06",
+          "lines": [
+            152,
+            162
+          ],
+          "strength": "MUST",
+          "role": "provider",
+          "statement": "The server applies the entire set of changes atomically and never provides a partially modified representation; if the entire patch document cannot be applied, it applies none of the changes.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Patch_ValidFieldAndAFieldThatFailsTheSchema_Returns400AndChangesNothing",
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Patch_StaleIfMatchWithAMemberKeyOfNoUser_Returns412BeforeResolvingTheMembers",
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Patch_UserChangedAfterTheConditionsHeld_Returns412AndKeepsTheOtherChange",
+            "Doka.Scim.Protocol.Tests.Patch.ScimPatchApplicatorTests.Apply_FailureInALaterOperation_LeavesTheOriginalResourceUnchanged",
+            "Doka.EntityFrameworkCore.Scim.Specification.ScimPatchSelectorSpecification.GetAsync_WhileAPatchHoldsItsWrittenChanges_ReturnsTheResourceBeforeOrAfterTheWholePatch"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc5789-2-07",
+          "lines": [
+            164,
+            180
+          ],
+          "strength": "MUST NOT",
+          "role": "cache",
+          "statement": "A cache treats stored entries for the request URI as stale; a PATCH response is cacheable only with explicit freshness and a matching Content-Location, and a cached PATCH response is never used for other methods.",
+          "applies": false,
+          "reason": "Cache duty; the channel answers every record request with Cache-Control: no-store.",
+          "tests": []
+        },
+        {
+          "id": "rfc5789-2-08",
+          "lines": [
+            182,
+            191
+          ],
+          "strength": "MUST NOT",
+          "role": "provider",
+          "statement": "Entity headers of the request apply only to the patch document and are not applied to the resource; servers do not store them except as trace information and do not use them as on PUT.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Patch_WithContentLanguage_ChangesTheRecordWithoutTheField"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc5789-2-09",
+          "lines": [
+            193,
+            200
+          ],
+          "strength": "MUST",
+          "role": "provider",
+          "statement": "The server ensures that a received patch document is appropriate for the type of the resource the request URI identifies.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Patch_ScimJsonMediaType_Returns415ProblemWithAcceptPatchAndKeepsTheUser",
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Patch_BodyThatIsNoObject_Returns422AndKeepsTheUser"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc5789-2-10",
+          "lines": [
+            202,
+            210
+          ],
+          "strength": "descriptive",
+          "role": "client",
+          "statement": "Discusses when clients use PATCH, PUT or POST.",
+          "applies": false,
+          "reason": "Client guidance without an obligation.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "2.1",
+      "title": "A Simple PATCH Example",
+      "link": "https://www.rfc-editor.org/rfc/rfc5789.html#section-2.1",
+      "lines": [
+        212,
+        247
+      ],
+      "kind": "example",
+      "obligations": [
+        {
+          "id": "rfc5789-2.1-01",
+          "lines": [
+            214,
+            247
+          ],
+          "strength": "context",
+          "role": "reader",
+          "statement": "Shows a PATCH with If-Match and a 204 answer carrying the new ETag.",
+          "applies": false,
+          "reason": "Example without an obligation to execute.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "2.2",
+      "title": "Error Handling",
+      "link": "https://www.rfc-editor.org/rfc/rfc5789.html#section-2.2",
+      "lines": [
+        249,
+        340
+      ],
+      "kind": "normative",
+      "obligations": [
+        {
+          "id": "rfc5789-2.2-01",
+          "lines": [
+            251,
+            257
+          ],
+          "strength": "SHOULD",
+          "role": "provider",
+          "statement": "When the server determines that the patch document is not properly formatted, it returns 400 (Bad Request).",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Patch_BodyThatIsNoJson_Returns400AndKeepsTheUser"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc5789-2.2-02",
+          "lines": [
+            259,
+            264
+          ],
+          "strength": "SHOULD",
+          "role": "provider",
+          "statement": "A patch document format the server does not support for the resource can be answered with 415 (Unsupported Media Type), and that response includes an Accept-Patch header naming the supported patch document media types.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Patch_ScimJsonMediaType_Returns415ProblemWithAcceptPatchAndKeepsTheUser"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc5789-2.2-03",
+          "lines": [
+            266,
+            276
+          ],
+          "strength": "descriptive",
+          "role": "provider",
+          "statement": "A patch document the server understands but cannot process, such as one that would make the resource invalid, can be answered with 422 (Unprocessable Entity).",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Patch_BodyThatIsNoObject_Returns422AndKeepsTheUser"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc5789-2.2-04",
+          "lines": [
+            287,
+            290
+          ],
+          "strength": "descriptive",
+          "role": "provider",
+          "statement": "A patch document that cannot be applied to a non-existent resource can be answered with 404 (Not Found).",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Patch_KeyOfNoUser_Returns404AndCreatesNothing"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc5789-2.2-05",
+          "lines": [
+            292,
+            297
+          ],
+          "strength": "descriptive",
+          "role": "provider",
+          "statement": "A request that cannot be applied given the state of the resource can be answered with 409 (Conflict).",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Patch_FieldOfAHigherRankChannel_Returns409AndKeepsTheValue"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc5789-2.2-06",
+          "lines": [
+            299,
+            306
+          ],
+          "strength": "descriptive",
+          "role": "provider",
+          "statement": "A failed If-Match or If-Unmodified-Since precondition is answered with 412 (Precondition Failed); without a precondition, a detected conflicting modification can be answered with 409.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Patch_UserChangedAfterTheConditionsHeld_Returns412AndKeepsTheOtherChange",
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Patch_IfUnmodifiedSinceBeforeTheChange_Returns412AndKeepsTheUser",
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Patch_FieldWhileTheUserChangesWithoutAPrecondition_Returns200AndKeepsBothChanges",
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Patch_MemberKeysWhileANestedGroupJoinsWithoutAPrecondition_Returns409AndKeepsTheNestedGroup"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          },
+          "note": "Without a precondition a merge patch of fields applies to the current state, so no modification conflicts and it answers 200, never 412. A change of the member keys of a group joins the member groups read before it; a change in between is detected and answered with 409."
+        },
+        {
+          "id": "rfc5789-2.2-07",
+          "lines": [
+            308,
+            323
+          ],
+          "strength": "descriptive",
+          "role": "reader",
+          "statement": "Describes 409 for concurrent modifications a server cannot queue, what a client can do after a 409, and that other status codes can be used.",
+          "applies": false,
+          "reason": "The channel does not order concurrent PATCH requests; this describes options without an obligation.",
+          "tests": []
+        },
+        {
+          "id": "rfc5789-2.2-08",
+          "lines": [
+            325,
+            327
+          ],
+          "strength": "SHOULD",
+          "role": "provider",
+          "statement": "The body of an error response contains enough information to communicate the nature of the error to the client.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Patch_BodyThatIsNoObject_Returns422AndKeepsTheUser",
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Get_KeyOfNoUser_AnswersAProblemDetailOfRfc9457"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        }
+      ]
+    },
+    {
+      "number": "3",
+      "title": "Advertising Support in OPTIONS",
+      "link": "https://www.rfc-editor.org/rfc/rfc5789.html#section-3",
+      "lines": [
+        343,
+        349
+      ],
+      "kind": "normative",
+      "obligations": [
+        {
+          "id": "rfc5789-3-01",
+          "lines": [
+            345,
+            349
+          ],
+          "strength": "MAY",
+          "role": "provider",
+          "statement": "A server advertises PATCH support by listing it in the Allow header of the OPTIONS response; PATCH may appear there without Accept-Patch.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Options_KeyOfOneUser_Returns204WithTheGrantedMethodsAndAcceptPatch",
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Options_UserWithoutThePatchGrant_ListsNeitherPatchNorAcceptPatch",
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Options_KeyOfNoUser_ListsTheCreatingMethodsWithoutAcceptPatch",
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Send_MethodListOfACallerWithoutTheReadGrant_ListsOnlyTheMethodsThatCallerMayApply",
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Send_MethodListOfACallerWhoMayNotSearchForTheKey_Returns404LikeGet"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          },
+          "note": "OPTIONS lists the methods the caller may apply to the record and carries Accept-Patch only when it lists PATCH; a key of no record lists PUT and POST, because PATCH creates nothing."
+        }
+      ]
+    },
+    {
+      "number": "3.1",
+      "title": "The Accept-Patch Header",
+      "link": "https://www.rfc-editor.org/rfc/rfc5789.html#section-3.1",
+      "lines": [
+        351,
+        371
+      ],
+      "kind": "normative",
+      "obligations": [
+        {
+          "id": "rfc5789-3.1-01",
+          "lines": [
+            353,
+            361
+          ],
+          "strength": "SHOULD",
+          "role": "provider",
+          "statement": "Accept-Patch appears in the OPTIONS response for any resource that supports PATCH; its presence implies that PATCH is allowed, and each listed format is allowed on the resource.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Options_KeyOfOneUser_Returns204WithTheGrantedMethodsAndAcceptPatch",
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Patch_ScimJsonMediaType_Returns415ProblemWithAcceptPatchAndKeepsTheUser",
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Options_UserWithoutThePatchGrant_ListsNeitherPatchNorAcceptPatch",
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Options_KeyOfNoUser_ListsTheCreatingMethodsWithoutAcceptPatch",
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Send_MethodListOfACallerWithoutTheReadGrant_ListsOnlyTheMethodsThatCallerMayApply",
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Send_MethodListOfACallerWhoMayNotSearchForTheKey_Returns404LikeGet"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          },
+          "note": "OPTIONS lists the methods the caller may apply to the record and carries Accept-Patch only when it lists PATCH; a key of no record lists PUT and POST, because PATCH creates nothing."
+        },
+        {
+          "id": "rfc5789-3.1-02",
+          "lines": [
+            363,
+            371
+          ],
+          "strength": "descriptive",
+          "role": "provider",
+          "statement": "Accept-Patch is a comma-separated list of media types with optional parameters.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Options_KeyOfOneUser_Returns204WithTheGrantedMethodsAndAcceptPatch"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        }
+      ]
+    },
+    {
+      "number": "3.2",
+      "title": "Example OPTIONS Request and Response",
+      "link": "https://www.rfc-editor.org/rfc/rfc5789.html#section-3.2",
+      "lines": [
+        373,
+        396
+      ],
+      "kind": "example",
+      "obligations": [
+        {
+          "id": "rfc5789-3.2-01",
+          "lines": [
+            375,
+            387
+          ],
+          "strength": "context",
+          "role": "reader",
+          "statement": "Shows an OPTIONS response with Allow and Accept-Patch.",
+          "applies": false,
+          "reason": "Example without an obligation to execute.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "4",
+      "title": "IANA Considerations",
+      "link": "https://www.rfc-editor.org/rfc/rfc5789.html#section-4",
+      "lines": [
+        399,
+        399
+      ],
+      "kind": "registry",
+      "obligations": []
+    },
+    {
+      "number": "4.1",
+      "title": "The Accept-Patch Response Header",
+      "link": "https://www.rfc-editor.org/rfc/rfc5789.html#section-4.1",
+      "lines": [
+        401,
+        412
+      ],
+      "kind": "informative",
+      "obligations": [
+        {
+          "id": "rfc5789-4.1-01",
+          "lines": [
+            403,
+            412
+          ],
+          "strength": "context",
+          "role": "reader",
+          "statement": "Registers the Accept-Patch response header.",
+          "applies": false,
+          "reason": "Registration context without an obligation to execute.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "5",
+      "title": "Security Considerations",
+      "link": "https://www.rfc-editor.org/rfc/rfc5789.html#section-5",
+      "lines": [
+        414,
+        465
+      ],
+      "kind": "normative",
+      "obligations": [
+        {
+          "id": "rfc5789-5-01",
+          "lines": [
+            416,
+            422
+          ],
+          "strength": "descriptive",
+          "role": "provider",
+          "statement": "The security considerations of PUT apply to PATCH: requests are authorized, and data is not corrupted through transport errors or accidental overwrites.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Patch_ChannelWithoutThePatchGrant_Returns404BeforeReadingTheBody",
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Patch_UserChangedAfterTheConditionsHeld_Returns412AndKeepsTheOtherChange",
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Patch_BodyThatIsNoWellFormedUtf8_Returns400AndKeepsTheUser",
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Patch_BodyThatIsNoJson_Returns400AndKeepsTheUser",
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Patch_WithoutAuthentication_Returns401AndKeepsTheUser"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc5789-5-02",
+          "lines": [
+            424,
+            457
+          ],
+          "strength": "descriptive",
+          "role": "reader",
+          "statement": "Describes conditional requests against corruption, how a client learns the state after a failed PATCH, and the difficulty of virus scanning patched documents.",
+          "applies": false,
+          "reason": "Guidance without an obligation to execute.",
+          "tests": []
+        },
+        {
+          "id": "rfc5789-5-03",
+          "lines": [
+            459,
+            465
+          ],
+          "strength": "MUST",
+          "role": "provider",
+          "statement": "Servers take adequate precautions so that malicious clients cannot consume excessive server resources through PATCH.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Patch_BodyAboveTheLimit_Returns413AndKeepsTheUser"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        }
+      ]
+    },
+    {
+      "number": "6",
+      "title": "References",
+      "link": "https://www.rfc-editor.org/rfc/rfc5789.html#section-6",
+      "lines": [
+        467,
+        467
+      ],
+      "kind": "references",
+      "obligations": [
+        {
+          "id": "rfc5789-6-01",
+          "lines": [
+            467,
+            467
+          ],
+          "strength": "context",
+          "role": "reader",
+          "statement": "Lists the referenced documents.",
+          "applies": false,
+          "reason": "Bibliographic context without an obligation to execute.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "6.1",
+      "title": "Normative References",
+      "link": "https://www.rfc-editor.org/rfc/rfc5789.html#section-6.1",
+      "lines": [
+        469,
+        480
+      ],
+      "kind": "references",
+      "obligations": [
+        {
+          "id": "rfc5789-6.1-01",
+          "lines": [
+            469,
+            480
+          ],
+          "strength": "context",
+          "role": "reader",
+          "statement": "Lists the referenced documents.",
+          "applies": false,
+          "reason": "Bibliographic context without an obligation to execute.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "6.2",
+      "title": "Informative References",
+      "link": "https://www.rfc-editor.org/rfc/rfc5789.html#section-6.2",
+      "lines": [
+        482,
+        508
+      ],
+      "kind": "references",
+      "obligations": [
+        {
+          "id": "rfc5789-6.2-01",
+          "lines": [
+            482,
+            508
+          ],
+          "strength": "context",
+          "role": "reader",
+          "statement": "Lists the referenced documents.",
+          "applies": false,
+          "reason": "Bibliographic context without an obligation to execute.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "Appendix A",
+      "title": "Acknowledgements",
+      "link": "https://www.rfc-editor.org/rfc/rfc5789.html#appendix-A",
+      "lines": [
+        511,
+        523
+      ],
+      "kind": "informative",
+      "obligations": [
+        {
+          "id": "rfc5789-appendix-a-01",
+          "lines": [
+            513,
+            523
+          ],
+          "strength": "context",
+          "role": "reader",
+          "statement": "Thanks the contributors.",
+          "applies": false,
+          "reason": "Editorial back matter without an obligation to execute.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "Authors' Addresses",
+      "title": "Authors' Addresses",
+      "link": "https://www.rfc-editor.org/rfc/rfc5789.html#authors-addresses",
+      "lines": [
+        525,
+        562
+      ],
+      "kind": "informative",
+      "obligations": [
+        {
+          "id": "rfc5789-authors-addresses-01",
+          "lines": [
+            525,
+            562
+          ],
+          "strength": "context",
+          "role": "reader",
+          "statement": "Lists the addresses of the authors.",
+          "applies": false,
+          "reason": "Editorial back matter without an obligation to execute.",
+          "tests": []
+        }
+      ]
+    }
+  ]
+}

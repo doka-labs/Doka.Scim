@@ -1,0 +1,1087 @@
+{
+  "rfc": 9457,
+  "title": "Problem Details for HTTP APIs",
+  "source": "https://www.rfc-editor.org/rfc/rfc9457.txt",
+  "sha256": "f2b3db92fb0bf3489cb3841a0da0c0d88dff40797b64d40b6123085183886c7b",
+  "sections": [
+    {
+      "number": "Header",
+      "title": "Header",
+      "link": "https://www.rfc-editor.org/rfc/rfc9457.html",
+      "lines": [
+        1,
+        13
+      ],
+      "kind": "informative",
+      "obligations": [
+        {
+          "id": "rfc9457-header-01",
+          "lines": [
+            1,
+            13
+          ],
+          "strength": "context",
+          "role": "reader",
+          "statement": "Identifies the document, its authors, its category and its date.",
+          "applies": false,
+          "reason": "Publication context without an obligation to execute.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "Abstract",
+      "title": "Abstract",
+      "link": "https://www.rfc-editor.org/rfc/rfc9457.html#abstract",
+      "lines": [
+        15,
+        21
+      ],
+      "kind": "informative",
+      "obligations": [
+        {
+          "id": "rfc9457-abstract-01",
+          "lines": [
+            15,
+            21
+          ],
+          "strength": "context",
+          "role": "reader",
+          "statement": "Summarizes the document.",
+          "applies": false,
+          "reason": "Context without an obligation to execute.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "Status of This Memo",
+      "title": "Status of This Memo",
+      "link": "https://www.rfc-editor.org/rfc/rfc9457.html#status-of-memo",
+      "lines": [
+        23,
+        35
+      ],
+      "kind": "informative",
+      "obligations": [
+        {
+          "id": "rfc9457-status-of-this-memo-01",
+          "lines": [
+            23,
+            35
+          ],
+          "strength": "context",
+          "role": "reader",
+          "statement": "States the publication status of the document.",
+          "applies": false,
+          "reason": "Publication context without an obligation to execute.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "Copyright Notice",
+      "title": "Copyright Notice",
+      "link": "https://www.rfc-editor.org/rfc/rfc9457.html#copyright",
+      "lines": [
+        37,
+        50
+      ],
+      "kind": "legal",
+      "obligations": [
+        {
+          "id": "rfc9457-copyright-notice-01",
+          "lines": [
+            37,
+            50
+          ],
+          "strength": "context",
+          "role": "reader",
+          "statement": "States the IETF Trust copyright terms and the license for extracted code components.",
+          "applies": false,
+          "reason": "Legal notice without an obligation to execute.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "Table of Contents",
+      "title": "Table of Contents",
+      "link": "https://www.rfc-editor.org/rfc/rfc9457.html#toc",
+      "lines": [
+        52,
+        78
+      ],
+      "kind": "informative",
+      "obligations": [
+        {
+          "id": "rfc9457-table-of-contents-01",
+          "lines": [
+            52,
+            78
+          ],
+          "strength": "context",
+          "role": "reader",
+          "statement": "Lists the document structure.",
+          "applies": false,
+          "reason": "Document structure without an obligation to execute.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "1",
+      "title": "Introduction",
+      "link": "https://www.rfc-editor.org/rfc/rfc9457.html#section-1",
+      "lines": [
+        80,
+        142
+      ],
+      "kind": "informative",
+      "obligations": [
+        {
+          "id": "rfc9457-1-01",
+          "lines": [
+            82,
+            142
+          ],
+          "strength": "context",
+          "role": "reader",
+          "statement": "Introduces problem details as a JSON or XML format for machine-readable error details in HTTP responses, identified by a problem type URI, negotiable like other content.",
+          "applies": false,
+          "reason": "Introduction without an obligation to execute.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "2",
+      "title": "Requirements Language",
+      "link": "https://www.rfc-editor.org/rfc/rfc9457.html#section-2",
+      "lines": [
+        144,
+        150
+      ],
+      "kind": "normative",
+      "obligations": [
+        {
+          "id": "rfc9457-2-01",
+          "lines": [
+            146,
+            150
+          ],
+          "strength": "context",
+          "role": "reader",
+          "statement": "Defines the requirements keywords.",
+          "applies": false,
+          "reason": "Notational convention without an obligation.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "3",
+      "title": "The Problem Details JSON Object",
+      "link": "https://www.rfc-editor.org/rfc/rfc9457.html#section-3",
+      "lines": [
+        152,
+        238
+      ],
+      "kind": "normative",
+      "obligations": [
+        {
+          "id": "rfc9457-3-01",
+          "lines": [
+            154,
+            156
+          ],
+          "strength": "descriptive",
+          "role": "provider",
+          "statement": "Problem details are a JSON object serialized with the media type application/problem+json.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Get_KeyOfNoUser_AnswersAProblemDetailOfRfc9457",
+            "Doka.Scim.Protocol.Tests.Rest.ScimRestProblemTests.Create_Status_AnswersAboutBlankWithTheReasonPhraseAndTheSameStatus"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc9457-3-02",
+          "lines": [
+            158,
+            228
+          ],
+          "strength": "context",
+          "role": "reader",
+          "statement": "Shows problem details with extension members, including several occurrences of one type.",
+          "applies": false,
+          "reason": "Example without an obligation to execute.",
+          "tests": []
+        },
+        {
+          "id": "rfc9457-3-03",
+          "lines": [
+            230,
+            234
+          ],
+          "strength": "SHOULD",
+          "role": "provider",
+          "statement": "When several problems of different types occur, the most relevant or urgent problem is represented in the response.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Patch_ScimJsonMediaTypeWithAStaleIfMatch_Returns415BeforeTheConditions",
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Put_StaleIfMatchWithAKeyFieldNamingAnotherKey_Returns412BeforeCheckingTheBody"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc9457-3-04",
+          "lines": [
+            236,
+            238
+          ],
+          "strength": "descriptive",
+          "role": "reader",
+          "statement": "Notes that a server may answer application/problem+json even when Accept does not list it.",
+          "applies": false,
+          "reason": "Permission of HTTP without an obligation to execute.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "3.1",
+      "title": "Members of a Problem Details Object",
+      "link": "https://www.rfc-editor.org/rfc/rfc9457.html#section-3.1",
+      "lines": [
+        240,
+        245
+      ],
+      "kind": "normative",
+      "obligations": [
+        {
+          "id": "rfc9457-3.1-01",
+          "lines": [
+            242,
+            245
+          ],
+          "strength": "MUST",
+          "role": "consumer",
+          "statement": "A member whose value has the wrong type is ignored by the consumer as if it were absent.",
+          "applies": false,
+          "reason": "Consumer duty; the provider generates problem details and consumes none.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "3.1.1",
+      "title": "\"type\"",
+      "link": "https://www.rfc-editor.org/rfc/rfc9457.html#section-3.1.1",
+      "lines": [
+        247,
+        290
+      ],
+      "kind": "normative",
+      "obligations": [
+        {
+          "id": "rfc9457-3.1.1-01",
+          "lines": [
+            249,
+            252
+          ],
+          "strength": "descriptive",
+          "role": "provider",
+          "statement": "The type member is a JSON string with a URI reference that identifies the problem type.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Get_KeyOfNoUser_AnswersAProblemDetailOfRfc9457",
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Post_WithoutAnIdempotencyKey_Returns400ProblemAndCreatesNothing"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc9457-3.1.1-02",
+          "lines": [
+            250,
+            255
+          ],
+          "strength": "MUST",
+          "role": "consumer",
+          "statement": "Consumers use the type URI as the primary identifier, and an absent type means about:blank.",
+          "applies": false,
+          "reason": "Consumer duty; the provider always sends the type member.",
+          "tests": []
+        },
+        {
+          "id": "rfc9457-3.1.1-03",
+          "lines": [
+            257,
+            259
+          ],
+          "strength": "SHOULD",
+          "role": "provider",
+          "statement": "Dereferencing a type URI that is a locator provides human-readable documentation for the problem type.",
+          "applies": true,
+          "tests": [
+            "Doka.Scim.Protocol.Tests.Rest.ScimRestProblemTests.Type_IdempotencyProblem_ResolvesToAHeadingOfTheGuide"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc9457-3.1.1-04",
+          "lines": [
+            259,
+            262
+          ],
+          "strength": "SHOULD NOT",
+          "role": "consumer",
+          "statement": "Consumers do not dereference the type URI automatically.",
+          "applies": false,
+          "reason": "Consumer duty without an obligation for the provider.",
+          "tests": []
+        },
+        {
+          "id": "rfc9457-3.1.1-05",
+          "lines": [
+            264,
+            277
+          ],
+          "strength": "SHOULD",
+          "role": "provider",
+          "statement": "Absolute URIs are used in type where possible; a relative URI includes the full path.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Get_KeyOfNoUser_AnswersAProblemDetailOfRfc9457",
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Post_SameKeyWithADifferentBody_Returns422ProblemAndKeepsTheFirstUser"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc9457-3.1.1-06",
+          "lines": [
+            279,
+            290
+          ],
+          "strength": "descriptive",
+          "role": "provider",
+          "statement": "A type URI may be non-resolvable, although resolvable type URIs are encouraged.",
+          "applies": true,
+          "tests": [
+            "Doka.Scim.Protocol.Tests.Rest.ScimRestProblemTests.Type_IdempotencyProblem_ResolvesToAHeadingOfTheGuide",
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Post_WithoutAnIdempotencyKey_Returns400ProblemAndCreatesNothing"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        }
+      ]
+    },
+    {
+      "number": "3.1.2",
+      "title": "\"status\"",
+      "link": "https://www.rfc-editor.org/rfc/rfc9457.html#section-3.1.2",
+      "lines": [
+        292,
+        309
+      ],
+      "kind": "normative",
+      "obligations": [
+        {
+          "id": "rfc9457-3.1.2-01",
+          "lines": [
+            294,
+            303
+          ],
+          "strength": "MUST",
+          "role": "provider",
+          "statement": "The status member is a JSON number with the HTTP status code; generators use the same status code in the actual HTTP response.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Get_KeyOfNoUser_Returns404Problem",
+            "Doka.Scim.Protocol.Tests.Rest.ScimRestProblemTests.Create_Status_AnswersAboutBlankWithTheReasonPhraseAndTheSameStatus"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc9457-3.1.2-02",
+          "lines": [
+            305,
+            309
+          ],
+          "strength": "descriptive",
+          "role": "consumer",
+          "statement": "Consumers can use the status member when an intermediary changed the status code.",
+          "applies": false,
+          "reason": "Consumer behavior without an obligation for the provider.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "3.1.3",
+      "title": "\"title\"",
+      "link": "https://www.rfc-editor.org/rfc/rfc9457.html#section-3.1.3",
+      "lines": [
+        311,
+        322
+      ],
+      "kind": "normative",
+      "obligations": [
+        {
+          "id": "rfc9457-3.1.3-01",
+          "lines": [
+            313,
+            322
+          ],
+          "strength": "SHOULD NOT",
+          "role": "provider",
+          "statement": "The title member is a short human-readable summary of the problem type that does not change from occurrence to occurrence, except for localization.",
+          "applies": true,
+          "tests": [
+            "Doka.Scim.Protocol.Tests.Rest.ScimRestProblemTests.Create_Status_AnswersAboutBlankWithTheReasonPhraseAndTheSameStatus",
+            "Doka.Scim.Protocol.Tests.Rest.ScimRestProblemTests.Guide_IdempotencyProblem_DocumentsItsTypeTitleAndStatus",
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Post_SameKeyWithADifferentBody_Returns422ProblemAndKeepsTheFirstUser"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        }
+      ]
+    },
+    {
+      "number": "3.1.4",
+      "title": "\"detail\"",
+      "link": "https://www.rfc-editor.org/rfc/rfc9457.html#section-3.1.4",
+      "lines": [
+        324,
+        334
+      ],
+      "kind": "normative",
+      "obligations": [
+        {
+          "id": "rfc9457-3.1.4-01",
+          "lines": [
+            326,
+            330
+          ],
+          "strength": "descriptive",
+          "role": "provider",
+          "statement": "The detail member is a human-readable explanation of this occurrence that focuses on helping the client correct the problem.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Get_KeyOfNoUser_AnswersAProblemDetailOfRfc9457",
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Patch_BodyThatIsNoObject_Returns422AndKeepsTheUser"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc9457-3.1.4-02",
+          "lines": [
+            332,
+            334
+          ],
+          "strength": "SHOULD NOT",
+          "role": "consumer",
+          "statement": "Consumers do not parse the detail member for information.",
+          "applies": false,
+          "reason": "Consumer duty without an obligation for the provider.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "3.1.5",
+      "title": "\"instance\"",
+      "link": "https://www.rfc-editor.org/rfc/rfc9457.html#section-3.1.5",
+      "lines": [
+        336,
+        363
+      ],
+      "kind": "normative",
+      "obligations": [
+        {
+          "id": "rfc9457-3.1.5-01",
+          "lines": [
+            338,
+            363
+          ],
+          "strength": "descriptive",
+          "role": "reader",
+          "statement": "The instance member is a URI reference that identifies the occurrence of the problem.",
+          "applies": false,
+          "reason": "Optional member the provider does not send.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "3.2",
+      "title": "Extension Members",
+      "link": "https://www.rfc-editor.org/rfc/rfc9457.html#section-3.2",
+      "lines": [
+        365,
+        384
+      ],
+      "kind": "normative",
+      "obligations": [
+        {
+          "id": "rfc9457-3.2-01",
+          "lines": [
+            367,
+            376
+          ],
+          "strength": "MAY",
+          "role": "provider",
+          "statement": "Problem type definitions may add extension members specific to the problem type.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Put_RecordThatFailsTheScimSchema_Returns400ProblemWithTheScimType",
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Post_KeyOfAnExistingUser_Returns409AndKeepsTheUser"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          },
+          "note": "The SCIM error keyword travels in the extension member scimType, also on problems of the type about:blank."
+        },
+        {
+          "id": "rfc9457-3.2-02",
+          "lines": [
+            378,
+            384
+          ],
+          "strength": "MUST",
+          "role": "consumer",
+          "statement": "Clients ignore extensions they do not recognize; extension names suit the XML format.",
+          "applies": false,
+          "reason": "Consumer duty and naming guidance without an obligation for the provider.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "4",
+      "title": "Defining New Problem Types",
+      "link": "https://www.rfc-editor.org/rfc/rfc9457.html#section-4",
+      "lines": [
+        386,
+        443
+      ],
+      "kind": "normative",
+      "obligations": [
+        {
+          "id": "rfc9457-4-01",
+          "lines": [
+            388,
+            417
+          ],
+          "strength": "descriptive",
+          "role": "reader",
+          "statement": "Explains when a new problem type is appropriate and when a status code suffices.",
+          "applies": false,
+          "reason": "Design guidance without an obligation to execute.",
+          "tests": []
+        },
+        {
+          "id": "rfc9457-4-02",
+          "lines": [
+            419,
+            425
+          ],
+          "strength": "MUST",
+          "role": "provider",
+          "statement": "A new problem type definition documents a type URI, a title and the HTTP status code it is used with.",
+          "applies": true,
+          "tests": [
+            "Doka.Scim.Protocol.Tests.Rest.ScimRestProblemTests.Guide_IdempotencyProblem_DocumentsItsTypeTitleAndStatus"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc9457-4-03",
+          "lines": [
+            427,
+            429
+          ],
+          "strength": "MAY",
+          "role": "reader",
+          "statement": "A problem type definition may specify Retry-After.",
+          "applies": false,
+          "reason": "Permission the provider does not use.",
+          "tests": []
+        },
+        {
+          "id": "rfc9457-4-04",
+          "lines": [
+            431,
+            432
+          ],
+          "strength": "SHOULD",
+          "role": "provider",
+          "statement": "A problem type URI resolves to HTML documentation that explains how to resolve the problem.",
+          "applies": true,
+          "tests": [
+            "Doka.Scim.Protocol.Tests.Rest.ScimRestProblemTests.Type_IdempotencyProblem_ResolvesToAHeadingOfTheGuide"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          },
+          "note": "Problems of the type about:blank, which RFC 9457 registers itself, keep it."
+        },
+        {
+          "id": "rfc9457-4-05",
+          "lines": [
+            434,
+            443
+          ],
+          "strength": "SHOULD",
+          "role": "provider",
+          "statement": "Additional members start with a letter, consist of letters, digits and underscore, and have at least three characters.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Put_RecordThatFailsTheScimSchema_Returns400ProblemWithTheScimType"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        }
+      ]
+    },
+    {
+      "number": "4.1",
+      "title": "Example",
+      "link": "https://www.rfc-editor.org/rfc/rfc9457.html#section-4.1",
+      "lines": [
+        445,
+        465
+      ],
+      "kind": "example",
+      "obligations": [
+        {
+          "id": "rfc9457-4.1-01",
+          "lines": [
+            447,
+            465
+          ],
+          "strength": "context",
+          "role": "reader",
+          "statement": "Walks through defining an out-of-credit problem type.",
+          "applies": false,
+          "reason": "Example without an obligation.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "4.2",
+      "title": "Registered Problem Types",
+      "link": "https://www.rfc-editor.org/rfc/rfc9457.html#section-4.2",
+      "lines": [
+        467,
+        496
+      ],
+      "kind": "registry",
+      "obligations": [
+        {
+          "id": "rfc9457-4.2-01",
+          "lines": [
+            469,
+            496
+          ],
+          "strength": "context",
+          "role": "reader",
+          "statement": "Creates the HTTP Problem Types registry and its registration template.",
+          "applies": false,
+          "reason": "Registry context without an obligation to execute.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "4.2.1",
+      "title": "about:blank",
+      "link": "https://www.rfc-editor.org/rfc/rfc9457.html#section-4.2.1",
+      "lines": [
+        498,
+        520
+      ],
+      "kind": "normative",
+      "obligations": [
+        {
+          "id": "rfc9457-4.2.1-01",
+          "lines": [
+            500,
+            510
+          ],
+          "strength": "descriptive",
+          "role": "provider",
+          "statement": "The type about:blank indicates no semantics beyond the HTTP status code.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Get_KeyOfNoUser_AnswersAProblemDetailOfRfc9457",
+            "Doka.Scim.Protocol.Tests.Rest.ScimRestProblemTests.Create_Status_AnswersAboutBlankWithTheReasonPhraseAndTheSameStatus"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc9457-4.2.1-02",
+          "lines": [
+            512,
+            515
+          ],
+          "strength": "SHOULD",
+          "role": "provider",
+          "statement": "With the type about:blank, the title is the recommended HTTP status phrase for the code.",
+          "applies": true,
+          "tests": [
+            "Doka.Scim.Protocol.Tests.Rest.ScimRestProblemTests.Create_Status_AnswersAboutBlankWithTheReasonPhraseAndTheSameStatus",
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Trace_Record_Returns405ProblemNamingTheAllowedMethods"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc9457-4.2.1-03",
+          "lines": [
+            516,
+            520
+          ],
+          "strength": "descriptive",
+          "role": "consumer",
+          "statement": "An object without type implicitly uses about:blank.",
+          "applies": false,
+          "reason": "Consumer interpretation; the provider always sends the type member.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "5",
+      "title": "Security Considerations",
+      "link": "https://www.rfc-editor.org/rfc/rfc9457.html#section-5",
+      "lines": [
+        522,
+        545
+      ],
+      "kind": "informative",
+      "obligations": [
+        {
+          "id": "rfc9457-5-01",
+          "lines": [
+            524,
+            536
+          ],
+          "strength": "descriptive",
+          "role": "provider",
+          "statement": "Problem details are vetted so that they leak no information that compromises the system or user privacy, and no implementation details such as stack dumps.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Get_KeyOfNoUser_AnswersAProblemDetailOfRfc9457",
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Post_SameKeyWithADifferentBody_Returns422ProblemAndKeepsTheFirstUser"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc9457-5-02",
+          "lines": [
+            538,
+            545
+          ],
+          "strength": "context",
+          "role": "reader",
+          "statement": "The status member can disagree with the HTTP status code an intermediary changed.",
+          "applies": false,
+          "reason": "Context without an obligation to execute.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "6",
+      "title": "IANA Considerations",
+      "link": "https://www.rfc-editor.org/rfc/rfc9457.html#section-6",
+      "lines": [
+        547,
+        554
+      ],
+      "kind": "registry",
+      "obligations": [
+        {
+          "id": "rfc9457-6-01",
+          "lines": [
+            549,
+            554
+          ],
+          "strength": "context",
+          "role": "reader",
+          "statement": "Updates the problem media type registrations and creates the problem type registry.",
+          "applies": false,
+          "reason": "Registration context without an obligation to execute.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "7",
+      "title": "References",
+      "link": "https://www.rfc-editor.org/rfc/rfc9457.html#section-7",
+      "lines": [
+        556,
+        556
+      ],
+      "kind": "references",
+      "obligations": [
+        {
+          "id": "rfc9457-7-01",
+          "lines": [
+            556,
+            556
+          ],
+          "strength": "context",
+          "role": "reader",
+          "statement": "Lists the referenced documents.",
+          "applies": false,
+          "reason": "Bibliographic context without an obligation to execute.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "7.1",
+      "title": "Normative References",
+      "link": "https://www.rfc-editor.org/rfc/rfc9457.html#section-7.1",
+      "lines": [
+        558,
+        598
+      ],
+      "kind": "references",
+      "obligations": [
+        {
+          "id": "rfc9457-7.1-01",
+          "lines": [
+            558,
+            598
+          ],
+          "strength": "context",
+          "role": "reader",
+          "statement": "Lists the referenced documents.",
+          "applies": false,
+          "reason": "Bibliographic context without an obligation to execute.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "7.2",
+      "title": "Informative References",
+      "link": "https://www.rfc-editor.org/rfc/rfc9457.html#section-7.2",
+      "lines": [
+        600,
+        649
+      ],
+      "kind": "references",
+      "obligations": [
+        {
+          "id": "rfc9457-7.2-01",
+          "lines": [
+            600,
+            649
+          ],
+          "strength": "context",
+          "role": "reader",
+          "statement": "Lists the referenced documents.",
+          "applies": false,
+          "reason": "Bibliographic context without an obligation to execute.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "Appendix A",
+      "title": "JSON Schema for HTTP Problems",
+      "link": "https://www.rfc-editor.org/rfc/rfc9457.html#appendix-A",
+      "lines": [
+        651,
+        694
+      ],
+      "kind": "example",
+      "obligations": [
+        {
+          "id": "rfc9457-appendix-a-01",
+          "lines": [
+            653,
+            694
+          ],
+          "strength": "context",
+          "role": "reader",
+          "statement": "Presents a non-normative JSON Schema for problem details.",
+          "applies": false,
+          "reason": "Non-normative schema without an obligation to execute.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "Appendix B",
+      "title": "HTTP Problems and XML",
+      "link": "https://www.rfc-editor.org/rfc/rfc9457.html#appendix-B",
+      "lines": [
+        696,
+        767
+      ],
+      "kind": "normative",
+      "obligations": [
+        {
+          "id": "rfc9457-appendix-b-01",
+          "lines": [
+            698,
+            767
+          ],
+          "strength": "MUST",
+          "role": "reader",
+          "statement": "Defines the XML format application/problem+xml.",
+          "applies": false,
+          "reason": "The provider generates only the JSON format.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "Appendix C",
+      "title": "Using Problem Details with Other Formats",
+      "link": "https://www.rfc-editor.org/rfc/rfc9457.html#appendix-C",
+      "lines": [
+        769,
+        802
+      ],
+      "kind": "informative",
+      "obligations": [
+        {
+          "id": "rfc9457-appendix-c-01",
+          "lines": [
+            771,
+            802
+          ],
+          "strength": "context",
+          "role": "reader",
+          "statement": "Describes embedding problem details in other formats.",
+          "applies": false,
+          "reason": "Guidance without an obligation to execute.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "Appendix D",
+      "title": "Changes from RFC 7807",
+      "link": "https://www.rfc-editor.org/rfc/rfc9457.html#appendix-D",
+      "lines": [
+        804,
+        813
+      ],
+      "kind": "informative",
+      "obligations": [
+        {
+          "id": "rfc9457-appendix-d-01",
+          "lines": [
+            806,
+            813
+          ],
+          "strength": "context",
+          "role": "reader",
+          "statement": "Lists the changes from RFC 7807.",
+          "applies": false,
+          "reason": "Change log without an obligation to execute.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "Acknowledgements",
+      "title": "Acknowledgements",
+      "link": "https://www.rfc-editor.org/rfc/rfc9457.html#name-acknowledgements",
+      "lines": [
+        815,
+        819
+      ],
+      "kind": "informative",
+      "obligations": [
+        {
+          "id": "rfc9457-acknowledgements-01",
+          "lines": [
+            815,
+            819
+          ],
+          "strength": "context",
+          "role": "reader",
+          "statement": "Thanks the contributors.",
+          "applies": false,
+          "reason": "Editorial back matter without an obligation to execute.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "Authors' Addresses",
+      "title": "Authors' Addresses",
+      "link": "https://www.rfc-editor.org/rfc/rfc9457.html#authors-addresses",
+      "lines": [
+        821,
+        838
+      ],
+      "kind": "informative",
+      "obligations": [
+        {
+          "id": "rfc9457-authors-addresses-01",
+          "lines": [
+            821,
+            838
+          ],
+          "strength": "context",
+          "role": "reader",
+          "statement": "Lists the addresses of the authors.",
+          "applies": false,
+          "reason": "Editorial back matter without an obligation to execute.",
+          "tests": []
+        }
+      ]
+    }
+  ]
+}

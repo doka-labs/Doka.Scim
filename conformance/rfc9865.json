@@ -1,0 +1,2065 @@
+{
+  "rfc": 9865,
+  "title": "Cursor-Based Pagination of System of Cross-domain Identity Management (SCIM) Resources",
+  "source": "https://www.rfc-editor.org/rfc/rfc9865.txt",
+  "sha256": "ed56d0cf69e82c757480a42df4c68f3c636647493cfb3e9f8f12ceea158edc6d",
+  "sections": [
+    {
+      "number": "Header",
+      "title": "Header",
+      "link": "https://www.rfc-editor.org/rfc/rfc9865.html",
+      "lines": [
+        1,
+        16
+      ],
+      "kind": "informative",
+      "obligations": [
+        {
+          "id": "rfc9865-header-01",
+          "lines": [
+            5,
+            15
+          ],
+          "strength": "context",
+          "role": "reader",
+          "statement": "RFC 9865 is a Standards Track document published in October 2025 that updates RFC 7643 and RFC 7644.",
+          "applies": false,
+          "reason": "Publication context without an obligation to execute.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "Abstract",
+      "title": "Abstract",
+      "link": "https://www.rfc-editor.org/rfc/rfc9865.html#abstract",
+      "lines": [
+        17,
+        25
+      ],
+      "kind": "informative",
+      "obligations": [
+        {
+          "id": "rfc9865-abstract-01",
+          "lines": [
+            19,
+            24
+          ],
+          "strength": "context",
+          "role": "reader",
+          "statement": "The document adds SCIM query parameters and result attributes that let service providers backed by existing cursor-based data sources offer cursor-based pagination.",
+          "applies": false,
+          "reason": "Explanatory context without an obligation to execute.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "Status of This Memo",
+      "title": "Status of This Memo",
+      "link": "https://www.rfc-editor.org/rfc/rfc9865.html#status-of-memo",
+      "lines": [
+        26,
+        39
+      ],
+      "kind": "informative",
+      "obligations": [
+        {
+          "id": "rfc9865-status-of-this-memo-01",
+          "lines": [
+            28,
+            38
+          ],
+          "strength": "context",
+          "role": "reader",
+          "statement": "Describes the IETF standards process status of the document and points to the RFC Editor for current status and errata.",
+          "applies": false,
+          "reason": "Publication context without an obligation to execute.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "Copyright Notice",
+      "title": "Copyright Notice",
+      "link": "https://www.rfc-editor.org/rfc/rfc9865.html#copyright",
+      "lines": [
+        40,
+        54
+      ],
+      "kind": "legal",
+      "obligations": [
+        {
+          "id": "rfc9865-copyright-notice-01",
+          "lines": [
+            42,
+            53
+          ],
+          "strength": "context",
+          "role": "publisher/implementer",
+          "statement": "The document is subject to the IETF Trust Legal Provisions; extracted Code Components must carry the Revised BSD License text.",
+          "applies": false,
+          "reason": "Licensing context for the document without an obligation to execute.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "Table of Contents",
+      "title": "Table of Contents",
+      "link": "https://www.rfc-editor.org/rfc/rfc9865.html#toc",
+      "lines": [
+        55,
+        79
+      ],
+      "kind": "informative",
+      "obligations": [
+        {
+          "id": "rfc9865-table-of-contents-01",
+          "lines": [
+            55,
+            78
+          ],
+          "strength": "context",
+          "role": "reader",
+          "statement": "Lists the sections of the document as a navigation aid.",
+          "applies": false,
+          "reason": "Navigation aid without an obligation to execute.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "1",
+      "title": "Introduction",
+      "link": "https://www.rfc-editor.org/rfc/rfc9865.html#section-1",
+      "lines": [
+        80,
+        112
+      ],
+      "kind": "mixed",
+      "obligations": [
+        {
+          "id": "rfc9865-1-01",
+          "lines": [
+            82,
+            106
+          ],
+          "strength": "context",
+          "role": "provider/implementer",
+          "statement": "Motivates the extension: translating an underlying cursor into index-based pagination forces the provider to iterate and store full result sets.",
+          "applies": false,
+          "reason": "Explanatory context without an obligation to execute.",
+          "tests": []
+        },
+        {
+          "id": "rfc9865-1-02",
+          "lines": [
+            108,
+            111
+          ],
+          "strength": "descriptive",
+          "role": "provider/client",
+          "statement": "The extension adds attributes to existing RFC 7643 and RFC 7644 structures and takes effect when a GET or POST search request uses the cursor parameter.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Search.ScimCursorPaginationTests.GetUsers_EmptyOrOmittedCursor_ReturnsTheFirstPageWithoutPreviousCursor",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.Search_CursorWalkForward_ReturnsEveryPageInOrderWithItsLinksAndTheTotal",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.Search_CursorWalkBackFromTheLastPage_ReturnsEveryPageInOrderWithItsLinksAndTheTotal",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimCursorPaginationTests.GetUsers_HostChoosesIndexAsDefault_ServesARequestWithoutPaginationParameterByIndex",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimCursorPaginationTests.GetUsers_HostChoosesIndexAsDefault_StillServesAnExplicitCursorRequest"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        }
+      ]
+    },
+    {
+      "number": "1.1",
+      "title": "Notational Conventions",
+      "link": "https://www.rfc-editor.org/rfc/rfc9865.html#section-1.1",
+      "lines": [
+        113,
+        120
+      ],
+      "kind": "normative",
+      "obligations": [
+        {
+          "id": "rfc9865-1.1-01",
+          "lines": [
+            115,
+            119
+          ],
+          "strength": "context",
+          "role": "reader/implementer",
+          "statement": "BCP 14 key words carry their normative meaning only when they appear in all capitals.",
+          "applies": false,
+          "reason": "Notational convention without an obligation to execute.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "1.2",
+      "title": "Definitions",
+      "link": "https://www.rfc-editor.org/rfc/rfc9865.html#section-1.2",
+      "lines": [
+        121,
+        124
+      ],
+      "kind": "normative",
+      "obligations": [
+        {
+          "id": "rfc9865-1.2-01",
+          "lines": [
+            121,
+            123
+          ],
+          "strength": "context",
+          "role": "reader",
+          "statement": "The document uses the terms defined in Section 1.2 of RFC 7643.",
+          "applies": false,
+          "reason": "Terminology reference without an obligation to execute.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "2",
+      "title": "Query Parameters and Response Attributes",
+      "link": "https://www.rfc-editor.org/rfc/rfc9865.html#section-2",
+      "lines": [
+        125,
+        242
+      ],
+      "kind": "mixed",
+      "obligations": [
+        {
+          "id": "rfc9865-2-01",
+          "lines": [
+            133,
+            138
+          ],
+          "strength": "descriptive",
+          "role": "client/provider",
+          "statement": "The cursor query parameter carries the string value of the nextCursor attribute from a previous result page.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.Search_CursorWalkForward_ReturnsEveryPageInOrderWithItsLinksAndTheTotal",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.Search_CursorWalkBackFromTheLastPage_ReturnsEveryPageInOrderWithItsLinksAndTheTotal",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimCursorPaginationTests.GetUsers_ContinuationWithTheInitialParametersInAnotherOrder_ReturnsTheNextPage",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimCursorPaginationTests.GetUsers_CursorThatWasNeverIssued_Returns400InvalidCursor"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc9865-2-02",
+          "lines": [
+            133,
+            138
+          ],
+          "strength": "MUST",
+          "role": "client",
+          "statement": "The client leaves the cursor value empty or omits it in the first request of a cursor-paginated query.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Search.ScimCursorPaginationTests.GetUsers_EmptyOrOmittedCursor_ReturnsTheFirstPageWithoutPreviousCursor",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimCursorPaginationTests.GetUsers_CursorThatWasNeverIssued_Returns400InvalidCursor"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc9865-2-03",
+          "lines": [
+            136,
+            138
+          ],
+          "strength": "descriptive",
+          "role": "provider/client",
+          "statement": "Cursor values contain only characters from the unreserved character set of RFC 3986 Section 2.3.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Search.ScimCursorPaginationTests.GetUsers_TraversalInBothDirections_IssuesOpaqueCursorsOfUnreservedCharacters",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimCursorPaginationTests.GetUsers_IgnoredCursorOfUnreservedCharacters_ReturnsTheIndexPage",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimCursorPaginationTests.GetUsers_IgnoredCursorWithAReservedCharacter_Returns400InvalidCursor",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.Search_CursorWalkForward_ReturnsEveryPageInOrderWithItsLinksAndTheTotal",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.Search_CursorWalkBackFromTheLastPage_ReturnsEveryPageInOrderWithItsLinksAndTheTotal",
+            "Doka.Scim.Protocol.Tests.Search.ScimSearchRequestTests.Parse_OffsetPreferenceWithValidIgnoredCursor_SelectsOffset",
+            "Doka.Scim.Protocol.Tests.Search.ScimSearchRequestTests.Parse_OffsetPreferenceWithIgnoredCursorOutsideTheAlphabet_ThrowsInvalidCursor"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc9865-2-04",
+          "lines": [
+            140,
+            147
+          ],
+          "strength": "descriptive",
+          "role": "client/provider",
+          "statement": "The count parameter specifies the desired maximum number of query results per page.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.Search_CursorWalkForward_ReturnsEveryPageInOrderWithItsLinksAndTheTotal",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.Search_CursorWalkBackFromTheLastPage_ReturnsEveryPageInOrderWithItsLinksAndTheTotal",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimCursorPaginationTests.GetUsers_NegativeOrZeroCount_ReturnsTheTotalAndANextCursorWithoutResources",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimCursorPaginationTests.GetUsers_CountEqualToTheMaximumPageSize_ReturnsThatManyResources"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc9865-2-05",
+          "lines": [
+            140,
+            144
+          ],
+          "strength": "MUST",
+          "role": "provider",
+          "statement": "The provider interprets a negative count value as \"0\".",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Search.ScimCursorPaginationTests.GetUsers_NegativeOrZeroCount_ReturnsTheTotalAndANextCursorWithoutResources",
+            "Doka.Scim.Protocol.Tests.Search.ScimSearchRequestTests.Parse_NegativeCountBeyondEveryIntegerRange_ReturnsCountZero",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchParameterCarrierTests.PostSearch_BodyValueWithoutResourcesUnderBodyPrecedence_ReturnsNoResourceDespiteTheUrlValue"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc9865-2-06",
+          "lines": [
+            142,
+            144
+          ],
+          "strength": "descriptive",
+          "role": "provider",
+          "statement": "A count of \"0\" means that no resource results are returned except for totalResults.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Search.ScimCursorPaginationTests.GetUsers_NegativeOrZeroCount_ReturnsTheTotalAndANextCursorWithoutResources",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.RootPostSearch_CountOnlyWithACaseInsensitiveUserNameFilter_CountsWithoutResources",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchParameterCarrierTests.PostSearch_BodyValueWithoutResourcesUnderBodyPrecedence_ReturnsNoResourceDespiteTheUrlValue"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc9865-2-07",
+          "lines": [
+            144,
+            146
+          ],
+          "strength": "MUST NOT",
+          "role": "provider",
+          "statement": "When count is specified, the provider does not return more results than count on a page.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.Search_CursorWalkForward_ReturnsEveryPageInOrderWithItsLinksAndTheTotal",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.Search_CursorWalkBackFromTheLastPage_ReturnsEveryPageInOrderWithItsLinksAndTheTotal",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimCursorPaginationTests.GetUsers_CountEqualToTheMaximumPageSize_ReturnsThatManyResources",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.List_InconsistentProviderPage_Returns503WithoutResources"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc9865-2-08",
+          "lines": [
+            145,
+            146
+          ],
+          "strength": "MAY",
+          "role": "provider",
+          "statement": "When count is specified, the provider MAY return fewer results than count.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.List_ByteTargetOfThreeLargeRows_TrimsTheFarthestRowFromEveryForwardPage",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.List_ByteTargetOfThreeLargeRows_TrimsTheFarthestRowFromEveryBackwardPage",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.Search_CursorWalkForward_ReturnsEveryPageInOrderWithItsLinksAndTheTotal",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.Search_CursorWalkBackFromTheLastPage_ReturnsEveryPageInOrderWithItsLinksAndTheTotal"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc9865-2-09",
+          "lines": [
+            146,
+            147
+          ],
+          "strength": "descriptive",
+          "role": "provider",
+          "statement": "When count is not specified, the provider sets the maximum number of results returned on a page.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.List_NoPaginationParametersWithAPageSizeOfOne_ReturnsOneResourceAndANextCursor",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimCursorPaginationTests.GetUsers_PaginationDetailsLeftUnpublished_StillApplyTheDefaultsAndLimits",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.ServiceProviderConfig_StandaloneDefaults_PublishesTheCursorDefaultsAndLimits",
+            "Doka.Scim.Protocol.Tests.Search.ScimSearchRequestTests.Parse_NoParameters_SelectsCursorWithDefaultCount"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc9865-2-10",
+          "lines": [
+            158,
+            160
+          ],
+          "strength": "MAY",
+          "role": "client",
+          "statement": "The client MAY use a returned nextCursor value as the cursor in a subsequent request to obtain the next page.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.Search_CursorWalkForward_ReturnsEveryPageInOrderWithItsLinksAndTheTotal",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.List_NextKeysetCursor_ReturnsTheSecondUser",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimCursorPaginationTests.GetUsers_TraversalInBothDirections_IssuesOpaqueCursorsOfUnreservedCharacters"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc9865-2-11",
+          "lines": [
+            160,
+            163
+          ],
+          "strength": "MUST",
+          "role": "provider",
+          "statement": "A provider supporting cursor-based pagination includes nextCursor in every paged query response except the last page.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.Search_CursorWalkForward_ReturnsEveryPageInOrderWithItsLinksAndTheTotal",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.Search_CursorWalkBackFromTheLastPage_ReturnsEveryPageInOrderWithItsLinksAndTheTotal",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.List_ByteTargetOfThreeLargeRows_TrimsTheFarthestRowFromEveryForwardPage",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.List_ByteTargetOfThreeLargeRows_TrimsTheFarthestRowFromEveryBackwardPage",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.List_InconsistentProviderPage_Returns503WithoutResources",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.List_SecondPageUnderAForwardOnlyPolicy_LinksOnlyTheNextPage"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc9865-2-12",
+          "lines": [
+            163,
+            165
+          ],
+          "strength": "MUST",
+          "role": "provider",
+          "statement": "The provider omits nextCursor from a response only to indicate that there are no more result pages.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.Search_CursorWalkForward_ReturnsEveryPageInOrderWithItsLinksAndTheTotal",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.Search_CursorWalkBackFromTheLastPage_ReturnsEveryPageInOrderWithItsLinksAndTheTotal",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.Search_NextCursorAfterItsAnchorWasDeleted_ReturnsTheFollowingUserWithoutAPreviousLink",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.Search_NextCursorOfTheContinuationAfterDeletion_ReturnsTheLastUser",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.Search_PreviousCursorAfterItsAnchorWasDeleted_ReturnsThePrecedingUserWithoutANextLink",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.Search_PreviousCursorOfTheContinuationAfterDeletion_ReturnsTheFirstUser",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.List_InconsistentProviderPage_Returns503WithoutResources",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.RootSearch_CursorWalkOverTypesWithDistinctPageLimits_ReturnsBothTypesOnTwoPages"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc9865-2-13",
+          "lines": [
+            167,
+            169
+          ],
+          "strength": "MAY",
+          "role": "client",
+          "statement": "The client MAY use a returned previousCursor value as the cursor in a subsequent request to obtain the previous page.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.Search_CursorWalkBackFromTheLastPage_ReturnsEveryPageInOrderWithItsLinksAndTheTotal",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.List_PreviousKeysetCursorOfTheSecondPage_ReturnsTheFirstUser",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.List_PreviousCursorUnderTheByteTarget_ReturnsTheFirstUser"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc9865-2-14",
+          "lines": [
+            169,
+            170
+          ],
+          "strength": "MAY",
+          "role": "provider",
+          "statement": "Returning previousCursor is OPTIONAL for the provider.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.Search_CursorWalkForward_ReturnsEveryPageInOrderWithItsLinksAndTheTotal",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.Search_CursorWalkBackFromTheLastPage_ReturnsEveryPageInOrderWithItsLinksAndTheTotal",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.List_FirstKeysetPage_ReturnsTheFirstUserWithTheTotalAndOnlyANextCursor",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.List_PreviousKeysetCursorOfTheSecondPage_ReturnsTheFirstUser",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.List_SecondPageUnderAForwardOnlyPolicy_LinksOnlyTheNextPage"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          },
+          "note": "The provider returns previousCursor on pages after the first unless the client grant disables reverse navigation."
+        },
+        {
+          "id": "rfc9865-2-15",
+          "lines": [
+            170,
+            171
+          ],
+          "strength": "MUST NOT",
+          "role": "provider",
+          "statement": "The provider does not return previousCursor with the first page of a cursor-paginated query.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Search.ScimCursorPaginationTests.GetUsers_EmptyOrOmittedCursor_ReturnsTheFirstPageWithoutPreviousCursor",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.List_FirstKeysetPage_ReturnsTheFirstUserWithTheTotalAndOnlyANextCursor",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.Search_CursorWalkForward_ReturnsEveryPageInOrderWithItsLinksAndTheTotal",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.Search_CursorWalkBackFromTheLastPage_ReturnsEveryPageInOrderWithItsLinksAndTheTotal",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.List_ByteTargetOfThreeLargeRows_TrimsTheFarthestRowFromEveryBackwardPage"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc9865-2-16",
+          "lines": [
+            176,
+            181
+          ],
+          "strength": "descriptive",
+          "role": "provider/client",
+          "statement": "Cursor values are URL-safe strings that are opaque to the client.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Search.ScimCursorPaginationTests.GetUsers_TraversalInBothDirections_IssuesOpaqueCursorsOfUnreservedCharacters",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.Search_CursorWalkForward_ReturnsEveryPageInOrderWithItsLinksAndTheTotal",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.Search_CursorWalkBackFromTheLastPage_ReturnsEveryPageInOrderWithItsLinksAndTheTotal",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchCursorTests.IssueAsync_BoundedTokenLimit_StaysWithinLimitAndStoresOnlyReferencedPositions",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchCursorTests.ReadAsync_TamperedToken_RejectsTheCursorAsInvalid"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc9865-2-17",
+          "lines": [
+            176,
+            180
+          ],
+          "strength": "MUST",
+          "role": "client",
+          "statement": "To retrieve another page, the client queries the same provider endpoint with all query parameters and values identical to the initial query except the cursor value.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Search.ScimCursorPaginationTests.GetUsers_ContinuationWithTheInitialParametersInAnotherOrder_ReturnsTheNextPage",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimCursorPaginationTests.GetUsers_ContinuationWithAChangedParameter_Returns400InvalidCursor",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimCursorPaginationTests.GetUsers_ContinuationWithAChangedCount_Returns400InvalidCount",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimCursorPaginationTests.GetOtherEndpoint_CursorIssuedForUsers_Returns400InvalidCursor",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.Search_ContinuationWithTheOriginalUnknownQueryParameters_ReturnsTheNextResource",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.Search_ContinuationMergingCaseDistinctQueryNames_IsRejectedAsInvalidCursor",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.Search_ContinuationWithReorderedAndRespelledQueryParameters_ReturnsTheSameNextResource",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.Search_ContinuationWithAValueEncodedTwice_IsRejectedAsInvalidCursor"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc9865-2-18",
+          "lines": [
+            176,
+            181
+          ],
+          "strength": "descriptive",
+          "role": "provider",
+          "statement": "Cursor values are URL-safe strings opaque to the client; another result page is retrieved from the same provider endpoint with all query parameters and values identical to the initial query except the cursor, set to a nextCursor or previousCursor value the provider returned.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Search.ScimCursorPaginationTests.GetUsers_ContinuationWithAChangedParameter_Returns400InvalidCursor",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimCursorPaginationTests.GetOtherEndpoint_CursorIssuedForUsers_Returns400InvalidCursor",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimCursorPaginationTests.GetUsers_CursorOfAnotherClient_ReturnsTheErrorOfACursorForNoPage",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.List_KeysetCursorOfAnotherActor_IsRejectedAsInvalidCursor",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.List_KeysetCursorWithAnotherCount_IsRejectedAsInvalidCount",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.List_CursorAfterTheHostDefaultOrderChanged_IsRejectedAsInvalidCursor",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchCursorTests.ReadAsync_DifferentBinding_RejectsTheCursorAsInvalid",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchCursorTests.ReadAsync_ChangedRevision_RejectsTheCursorAsInvalid",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimCursorPaginationTests.GetUsers_ContinuationWithTheInitialParametersInAnotherOrder_ReturnsTheNextPage"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          },
+          "note": "The provider binds each continuation cursor to its endpoint, search parameters, sort order and authorization scope and refuses it in a different search context."
+        },
+        {
+          "id": "rfc9865-2-19",
+          "lines": [
+            180,
+            181
+          ],
+          "strength": "SHOULD",
+          "role": "client",
+          "statement": "The client sets the cursor of a follow-up request to a nextCursor or previousCursor value previously returned by the provider.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Search.ScimCursorPaginationTests.GetUsers_CursorThatWasNeverIssued_Returns400InvalidCursor",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimCursorPaginationTests.GetUsers_CursorOfAnotherClient_ReturnsTheErrorOfACursorForNoPage",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.List_NextKeysetCursor_ReturnsTheSecondUser",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.List_PreviousKeysetCursorOfTheSecondPage_ReturnsTheFirstUser"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc9865-2-20",
+          "lines": [
+            183,
+            206
+          ],
+          "strength": "context",
+          "role": "client/provider",
+          "statement": "Example of a first GET request with an empty cursor and count=10, answered by a ListResponse carrying totalResults, itemsPerPage and nextCursor.",
+          "applies": false,
+          "reason": "Illustrative example without an obligation to execute; the behavior it shows is covered by separate obligations.",
+          "tests": []
+        },
+        {
+          "id": "rfc9865-2-21",
+          "lines": [
+            208,
+            235
+          ],
+          "strength": "context",
+          "role": "client/provider",
+          "statement": "Example of a follow-up GET request that repeats the query with the returned nextCursor and receives a page carrying both nextCursor and the optional previousCursor.",
+          "applies": false,
+          "reason": "Illustrative example without an obligation to execute; the behavior it shows is covered by separate obligations.",
+          "tests": []
+        },
+        {
+          "id": "rfc9865-2-22",
+          "lines": [
+            237,
+            239
+          ],
+          "strength": "descriptive",
+          "role": "provider",
+          "statement": "Service providers should return an accurate totalResults value, the total number of resources over all pages, as described in RFC 7644 Section 3.4.1.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.Search_CursorWalkForward_ReturnsEveryPageInOrderWithItsLinksAndTheTotal",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.Search_CursorWalkBackFromTheLastPage_ReturnsEveryPageInOrderWithItsLinksAndTheTotal",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimCursorPaginationTests.GetUsers_EmptyOrOmittedCursor_ReturnsTheFirstPageWithoutPreviousCursor",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.List_RetainedContinuationAfterTheGrantNarrowed_CountsAndReturnsOnlyStillGrantedUsers"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc9865-2-23",
+          "lines": [
+            239,
+            241
+          ],
+          "strength": "MAY",
+          "role": "provider",
+          "statement": "A provider implementing cursor pagination that is unable to estimate totalResults MAY omit the totalResults attribute.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.List_CountOnlyUnderAnEstimatingPolicy_ReturnsTheEstimate",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.List_CountOnlyUnderAnUnknownTotalPolicy_OmitsTheTotal",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.List_CountOnlyUnderARequiredTotalPolicy_Returns503",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.List_OffsetOrEmptyResultUnderAnEstimatingPolicy_ReturnsTheExactTotal",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.List_QualifiedNonEstimableView_ReturnsThePageWithoutATotal"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        }
+      ]
+    },
+    {
+      "number": "2.1",
+      "title": "Pagination Errors",
+      "link": "https://www.rfc-editor.org/rfc/rfc9865.html#section-2.1",
+      "lines": [
+        243,
+        278
+      ],
+      "kind": "normative",
+      "obligations": [
+        {
+          "id": "rfc9865-2.1-01",
+          "lines": [
+            245,
+            249
+          ],
+          "strength": "SHOULD",
+          "role": "provider",
+          "statement": "On invalid pagination parameters (such as an invalid cursor or count value) or other error conditions, the provider returns the appropriate HTTP status code and a detailed JSON error response as defined in RFC 7644 Section 3.12.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Search.ScimCursorPaginationTests.GetUsers_CursorThatWasNeverIssued_Returns400InvalidCursor",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimCursorPaginationTests.GetUsers_CountAboveTheMaximumPageSize_Returns400InvalidCount",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimCursorPaginationTests.GetUsers_CursorAtThePublishedTimeout_Returns400ExpiredCursor",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchParameterCarrierTests.PostSearch_CursorAndStartIndexSplitAcrossTargetAndBody_Returns400WithoutScimType",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchParameterCarrierTests.GetSearch_HostAllowsIdenticalDuplicates_StillChecksTheMergedValue"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc9865-2.1-02",
+          "lines": [
+            251,
+            264
+          ],
+          "strength": "descriptive",
+          "role": "provider",
+          "statement": "The scimType invalidCursor identifies a 400 (Bad Request) error for an invalid cursor value on a GET search.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Search.ScimCursorPaginationTests.GetUsers_CursorThatWasNeverIssued_Returns400InvalidCursor",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimCursorPaginationTests.GetUsers_IgnoredCursorWithAReservedCharacter_Returns400InvalidCursor",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimCursorPaginationTests.GetUsers_ContinuationWithAChangedParameter_Returns400InvalidCursor",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.List_KeysetCursorOfAnotherActor_IsRejectedAsInvalidCursor"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc9865-2.1-03",
+          "lines": [
+            259,
+            263
+          ],
+          "strength": "SHOULD",
+          "role": "client",
+          "statement": "The client sends an empty cursor to request the first page and a returned nextCursor or previousCursor value for subsequent pages.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Search.ScimCursorPaginationTests.GetUsers_EmptyOrOmittedCursor_ReturnsTheFirstPageWithoutPreviousCursor",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimCursorPaginationTests.GetUsers_ContinuationWithTheInitialParametersInAnotherOrder_ReturnsTheNextPage",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimCursorPaginationTests.GetUsers_CursorThatWasNeverIssued_Returns400InvalidCursor"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc9865-2.1-04",
+          "lines": [
+            265,
+            268
+          ],
+          "strength": "descriptive",
+          "role": "provider/client",
+          "statement": "The scimType expiredCursor identifies a 400 (Bad Request) error for a cursor that has expired; clients request further pages within the provider's cursorTimeout.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Search.ScimCursorPaginationTests.GetUsers_CursorAtThePublishedTimeout_Returns400ExpiredCursor",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimCursorPaginationTests.GetUsers_CursorOneTickBeforeThePublishedTimeout_ReturnsTheNextPage",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.Search_ContinuationAfterTheCursorExpired_IsRejectedAsExpiredCursor",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.RootSearch_ContinuationAtTheGroupLifetime_IsRejectedAsExpiredCursor",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchCursorTests.ReadAsync_ExpiredCursorWithTheOriginalBinding_ReportsTheExpiry",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchCursorTests.ReadAsync_ExpiredCursorWithAcceptedRevisionExtension_ReportsTheOriginalExpiry"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc9865-2.1-05",
+          "lines": [
+            270,
+            274
+          ],
+          "strength": "descriptive",
+          "role": "provider/client",
+          "statement": "The scimType invalidCount identifies a 400 (Bad Request) error for a count value outside 0 to maxPageSize or different from the count of the initial query.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Search.ScimCursorPaginationTests.GetUsers_CountAboveTheMaximumPageSize_Returns400InvalidCount",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimCursorPaginationTests.GetUsers_CountEqualToTheMaximumPageSize_ReturnsThatManyResources",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimCursorPaginationTests.GetUsers_ContinuationWithAChangedCount_Returns400InvalidCount",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.Search_CountWithTheCursorOfACountFreeFirstPage_IsRejectedAsInvalidCount",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.Search_CountWithThePreviousCursor_IsRejectedAsInvalidCount",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.Search_BrokenCountWithoutOrWithAnUnissuedCursor_IsRejectedWithTheFirstError",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.Search_ContinuationOmittingTheExplicitCountOfItsFirstPage_IsRejectedAsInvalidCount",
+            "Doka.Scim.Protocol.Tests.Search.ScimSearchRequestTests.Parse_InitialCursorCountAboveTheMaximum_ThrowsInvalidCount"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        }
+      ]
+    },
+    {
+      "number": "2.2",
+      "title": "Sorting",
+      "link": "https://www.rfc-editor.org/rfc/rfc9865.html#section-2.2",
+      "lines": [
+        279,
+        283
+      ],
+      "kind": "normative",
+      "obligations": [
+        {
+          "id": "rfc9865-2.2-01",
+          "lines": [
+            281,
+            282
+          ],
+          "strength": "descriptive",
+          "role": "provider",
+          "statement": "When sorting as described in RFC 7644 Section 3.4.2.3 is implemented, cursor-paged results are sorted.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.Search_CursorWalkForward_ReturnsEveryPageInOrderWithItsLinksAndTheTotal",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.Search_CursorWalkBackFromTheLastPage_ReturnsEveryPageInOrderWithItsLinksAndTheTotal",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.List_HostDefaultOrder_ReturnsTheLastUserFirst",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.List_ClientSortParameter_OverridesTheHostDefaultOrder",
+            "Doka.EntityFrameworkCore.Scim.Specification.ScimRootSearchSpecification.SearchAsync_SortedByEmailValue_ReturnsTheUserWithTheLowerPrimaryEmailFirst",
+            "Doka.EntityFrameworkCore.Scim.Specification.ScimRootSearchSpecification.SearchAsync_NextPositionSortedByEmailValue_ReturnsTheUserWithTheHigherPrimaryEmail"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        }
+      ]
+    },
+    {
+      "number": "2.3",
+      "title": "Implementing Cursors as the Only Pagination Method",
+      "link": "https://www.rfc-editor.org/rfc/rfc9865.html#section-2.3",
+      "lines": [
+        284,
+        312
+      ],
+      "kind": "mixed",
+      "obligations": [
+        {
+          "id": "rfc9865-2.3-01",
+          "lines": [
+            286,
+            288
+          ],
+          "strength": "MAY",
+          "role": "provider",
+          "statement": "A provider MAY require cursor-based pagination by returning nextCursor in the response even when the request does not include the cursor parameter.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Search.ScimCursorPaginationTests.GetUsers_DefaultMethodLeftUnset_ServesARequestWithoutPaginationParameterByCursor",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimCursorPaginationTests.GetUsers_EmptyOrOmittedCursor_ReturnsTheFirstPageWithoutPreviousCursor",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.List_NoPaginationParametersWithAPageSizeOfOne_ReturnsOneResourceAndANextCursor",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.List_CursorFromTheImplicitFirstPage_ReturnsTheOtherResource"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc9865-2.3-02",
+          "lines": [
+            290,
+            311
+          ],
+          "strength": "context",
+          "role": "client/provider",
+          "statement": "Example of a GET request without pagination parameters answered with defaultPageSize results and a nextCursor value.",
+          "applies": false,
+          "reason": "Illustrative example without an obligation to execute; the behavior it shows is covered by separate obligations.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "2.4",
+      "title": "Implementing Both Cursors and Index Pagination",
+      "link": "https://www.rfc-editor.org/rfc/rfc9865.html#section-2.4",
+      "lines": [
+        313,
+        331
+      ],
+      "kind": "normative",
+      "obligations": [
+        {
+          "id": "rfc9865-2.4-01",
+          "lines": [
+            315,
+            317
+          ],
+          "strength": "descriptive",
+          "role": "client/provider",
+          "statement": "When a provider supports both index-based and cursor-based pagination, clients select the method with the startIndex or the cursor query parameter.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Search.ScimCursorPaginationTests.GetUsers_HostChoosesIndexAsDefault_StillServesAnExplicitCursorRequest",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.List_SecondOffset_ReturnsTheResourceOfTheImplicitCursorContinuation",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.List_NextCursorUnderTheByteTarget_ReturnsTheSecondUser",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.List_OffsetUnderTheByteTarget_ReturnsOneResourceFromTheStartIndex",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchParameterCarrierTests.PostSearch_CursorAndStartIndexSplitAcrossTargetAndBody_Returns400WithoutScimType",
+            "Doka.Scim.Protocol.Tests.Search.ScimSearchRequestTests.Parse_CursorTogetherWithStartIndex_ThrowsWithoutScimType"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc9865-2.4-02",
+          "lines": [
+            317,
+            320
+          ],
+          "strength": "MUST",
+          "role": "provider",
+          "statement": "A provider supporting both pagination methods chooses a default pagination method for requests that specify no pagination query parameter.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Search.ScimCursorPaginationTests.GetUsers_DefaultMethodLeftUnset_ServesARequestWithoutPaginationParameterByCursor",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimCursorPaginationTests.GetUsers_HostChoosesIndexAsDefault_ServesARequestWithoutPaginationParameterByIndex",
+            "Doka.Scim.Protocol.Tests.Search.ScimSearchRequestTests.Parse_NoParameters_SelectsCursorWithDefaultCount",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.InspectAsync_GrantDefaultTheServiceDisables_ReportsTheDefaultAsMissingPrerequisite",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.List_GrantDefaultTheServiceDisables_Returns503WithoutScimTypeOrResources",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.List_EnabledMethodSelectedUnderADisabledGrantDefault_Returns503",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.List_GrantDefaultClearedAfterARefusal_ReturnsThePage"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc9865-2.4-03",
+          "lines": [
+            322,
+            326
+          ],
+          "strength": "descriptive",
+          "role": "provider/implementer",
+          "statement": "Providers that previously supported only index-based pagination and add cursor-based pagination should use index as the default pagination method, so that clients expecting index-based behavior without pagination parameters stay compatible.",
+          "applies": false,
+          "reason": "Addresses providers that previously supported only index-based pagination; the library offered cursor-based pagination from its first version, so no client depends on an index-only default of it.",
+          "tests": []
+        },
+        {
+          "id": "rfc9865-2.4-04",
+          "lines": [
+            328,
+            330
+          ],
+          "strength": "descriptive",
+          "role": "client",
+          "statement": "Clients can query the /ServiceProviderConfig endpoint to determine which pagination methods are supported and which one is the default.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.ServiceProviderConfig_OnlyOneServiceMethod_PublishesItAsTheOnlyAndDefaultMethod",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.List_FirstPageUnderTheOnlyServiceMethod_LinksOnlyThatMethod",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimCursorPaginationTests.GetUsers_DefaultMethodLeftUnset_ServesARequestWithoutPaginationParameterByCursor",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimCursorPaginationTests.GetUsers_HostChoosesIndexAsDefault_ServesARequestWithoutPaginationParameterByIndex",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.ServiceProviderConfig_StandaloneDefaults_PublishesTheCursorDefaultsAndLimits",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.ServiceProviderConfig_CallerWithoutSearchableCollections_PublishesNoFilterOrPaginationDefaults"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        }
+      ]
+    },
+    {
+      "number": "3",
+      "title": "Querying Resources Using HTTP POST",
+      "link": "https://www.rfc-editor.org/rfc/rfc9865.html#section-3",
+      "lines": [
+        332,
+        370
+      ],
+      "kind": "mixed",
+      "obligations": [
+        {
+          "id": "rfc9865-3-01",
+          "lines": [
+            334,
+            338
+          ],
+          "strength": "descriptive",
+          "role": "client/provider",
+          "statement": "For POST searches on /.search as defined in RFC 7644 Section 3.4.3, the client passes the cursor and count parameters in the request body.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.Search_CursorWalkForward_ReturnsEveryPageInOrderWithItsLinksAndTheTotal",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.Search_CursorWalkBackFromTheLastPage_ReturnsEveryPageInOrderWithItsLinksAndTheTotal",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchParameterCarrierTests.PostSearch_BodyValueWithoutResourcesUnderBodyPrecedence_ReturnsNoResourceDespiteTheUrlValue",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.RootSearch_CursorWalkOverTypesWithDistinctPageLimits_ReturnsBothTypesOnTwoPages"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc9865-3-02",
+          "lines": [
+            340,
+            369
+          ],
+          "strength": "context",
+          "role": "client/provider",
+          "statement": "Example of a POST /.search SearchRequest body with cursor and count, answered by a ListResponse carrying nextCursor.",
+          "applies": false,
+          "reason": "Illustrative example without an obligation to execute; the behavior it shows is covered by separate obligations.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "4",
+      "title": "Service Provider Configuration",
+      "link": "https://www.rfc-editor.org/rfc/rfc9865.html#section-4",
+      "lines": [
+        371,
+        461
+      ],
+      "kind": "mixed",
+      "obligations": [
+        {
+          "id": "rfc9865-4-01",
+          "lines": [
+            373,
+            377
+          ],
+          "strength": "SHOULD",
+          "role": "provider",
+          "statement": "A provider implementing cursor-based pagination includes the pagination attribute in the /ServiceProviderConfig document.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.ServiceProviderConfig_StandaloneDefaults_PublishesTheCursorDefaultsAndLimits",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.ServiceProviderConfig_UniformTypeLimits_PublishesTheEffectiveValues",
+            "Doka.AspNetCore.Scim.Tests.SchemaDiscoveryTests.GetConfiguration_EnhancedGrant_PublishesEffectiveLimitsAndOptionalCapabilities",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchWithoutGrantTests.GetServiceProviderConfig_HostPassesNoCatalogAndNoSearchGrant_PublishesTheEffectiveSearchSupport",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimCursorPaginationTests.GetUsers_DefaultMethodLeftUnset_ServesARequestWithoutPaginationParameterByCursor"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc9865-4-02",
+          "lines": [
+            379,
+            380
+          ],
+          "strength": "MAY",
+          "role": "provider",
+          "statement": "The pagination attribute of ServiceProviderConfig is an OPTIONAL complex type describing pagination configuration options.",
+          "applies": true,
+          "tests": [
+            "Doka.Scim.Tests.Discovery.ScimDiscoverySchemasTests.ServiceProviderConfig_Pagination_IsOptionalWithRequiredMethodFlags",
+            "Doka.Scim.Protocol.Tests.Discovery.ScimServiceCapabilitiesTests.ToAuthorizedDocument_RequiredPaginationPartDenied_OmitsOnlyThePaginationContainer"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc9865-4-03",
+          "lines": [
+            384,
+            385
+          ],
+          "strength": "MUST",
+          "role": "provider",
+          "statement": "When pagination is returned, its cursor sub-attribute is a REQUIRED Boolean stating whether cursor-based pagination is supported.",
+          "applies": true,
+          "tests": [
+            "Doka.Scim.Tests.Discovery.ScimDiscoverySchemasTests.ServiceProviderConfig_Pagination_IsOptionalWithRequiredMethodFlags",
+            "Doka.Scim.Protocol.Tests.Discovery.ScimServiceCapabilitiesTests.ToDocument_SupportedDefaultPaginationMethod_PublishesItBesideBothMethodFlags",
+            "Doka.Scim.Protocol.Tests.Discovery.ScimServiceCapabilitiesTests.ToAuthorizedDocument_RequiredPaginationPartDenied_OmitsOnlyThePaginationContainer",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.ServiceProviderConfig_CallerWithoutSearchableCollections_PublishesNoFilterOrPaginationDefaults",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.ServiceProviderConfig_OnlyOneServiceMethod_PublishesItAsTheOnlyAndDefaultMethod"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc9865-4-04",
+          "lines": [
+            387,
+            388
+          ],
+          "strength": "MUST",
+          "role": "provider",
+          "statement": "When pagination is returned, its index sub-attribute is a REQUIRED Boolean stating whether index-based pagination is supported.",
+          "applies": true,
+          "tests": [
+            "Doka.Scim.Tests.Discovery.ScimDiscoverySchemasTests.ServiceProviderConfig_Pagination_IsOptionalWithRequiredMethodFlags",
+            "Doka.Scim.Protocol.Tests.Discovery.ScimServiceCapabilitiesTests.ToDocument_SupportedDefaultPaginationMethod_PublishesItBesideBothMethodFlags",
+            "Doka.Scim.Protocol.Tests.Discovery.ScimServiceCapabilitiesTests.ToAuthorizedDocument_RequiredPaginationPartDenied_OmitsOnlyThePaginationContainer",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.ServiceProviderConfig_CallerWithoutSearchableCollections_PublishesNoFilterOrPaginationDefaults",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.ServiceProviderConfig_OnlyOneServiceMethod_PublishesItAsTheOnlyAndDefaultMethod"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc9865-4-05",
+          "lines": [
+            390,
+            393
+          ],
+          "strength": "MAY",
+          "role": "provider",
+          "statement": "The OPTIONAL defaultPaginationMethod sub-attribute names the method used when the client does not choose one; its values are \"cursor\" and \"index\".",
+          "applies": true,
+          "tests": [
+            "Doka.Scim.Tests.Discovery.ScimDiscoverySchemasTests.ServiceProviderConfig_Pagination_IsOptionalWithRequiredMethodFlags",
+            "Doka.Scim.Protocol.Tests.Discovery.ScimServiceCapabilitiesTests.ToDocument_SupportedDefaultPaginationMethod_PublishesItBesideBothMethodFlags",
+            "Doka.Scim.Protocol.Tests.Discovery.ScimServiceCapabilitiesTests.Constructor_DefaultPaginationMethodOutsideTheSupportedValues_ThrowsArgumentException",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.ServiceProviderConfig_OnlyOneServiceMethod_PublishesItAsTheOnlyAndDefaultMethod"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc9865-4-06",
+          "lines": [
+            395,
+            397
+          ],
+          "strength": "MAY",
+          "role": "provider",
+          "statement": "The OPTIONAL defaultPageSize sub-attribute is a positive integer giving the number of results per page when count is not specified.",
+          "applies": true,
+          "tests": [
+            "Doka.Scim.Tests.Discovery.ScimDiscoverySchemasTests.ServiceProviderConfig_PaginationLimit_IsOptionalWholeNumber",
+            "Doka.Scim.Protocol.Tests.Discovery.ScimServiceCapabilitiesTests.ToDocument_PositivePageSizesAndCursorTimeout_PublishesThemUnchanged",
+            "Doka.Scim.Protocol.Tests.Discovery.ScimServiceCapabilitiesTests.Constructor_PageSizeOrCursorTimeoutOutsideTheEffectiveRange_ThrowsArgumentException",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.ServiceProviderConfig_StandaloneDefaults_PublishesTheCursorDefaultsAndLimits",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.ServiceProviderConfig_UniformTypeLimits_PublishesTheEffectiveValues",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.List_NoPaginationParametersWithAPageSizeOfOne_ReturnsOneResourceAndANextCursor"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc9865-4-07",
+          "lines": [
+            399,
+            402
+          ],
+          "strength": "MAY",
+          "role": "provider",
+          "statement": "The OPTIONAL maxPageSize sub-attribute is a positive integer giving the maximum number of results per page regardless of count; other criteria may restrict it further.",
+          "applies": true,
+          "tests": [
+            "Doka.Scim.Tests.Discovery.ScimDiscoverySchemasTests.ServiceProviderConfig_PaginationLimit_IsOptionalWholeNumber",
+            "Doka.Scim.Protocol.Tests.Discovery.ScimServiceCapabilitiesTests.ToDocument_PositivePageSizesAndCursorTimeout_PublishesThemUnchanged",
+            "Doka.Scim.Protocol.Tests.Discovery.ScimServiceCapabilitiesTests.Constructor_PageSizeOrCursorTimeoutOutsideTheEffectiveRange_ThrowsArgumentException",
+            "Doka.Scim.Protocol.Tests.Discovery.ScimServiceCapabilitiesTests.Constructor_MaximumPageSizeBelowOne_ThrowsArgumentOutOfRangeException",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimCursorPaginationTests.GetUsers_CountAboveTheMaximumPageSize_Returns400InvalidCount",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.List_ByteTargetOfThreeLargeRows_TrimsTheFarthestRowFromEveryForwardPage",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.List_ByteTargetOfThreeLargeRows_TrimsTheFarthestRowFromEveryBackwardPage",
+            "Doka.Scim.Protocol.Tests.Search.ScimSearchRequestTests.Parse_OffsetCountAboveTheMaximum_CapsTheCount"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc9865-4-08",
+          "lines": [
+            404,
+            409
+          ],
+          "strength": "MAY",
+          "role": "provider/client",
+          "statement": "The OPTIONAL cursorTimeout sub-attribute is a positive integer giving the minimum number of seconds a cursor stays valid between page requests; its absence may mean no timeout or a non-static timeout.",
+          "applies": true,
+          "tests": [
+            "Doka.Scim.Tests.Discovery.ScimDiscoverySchemasTests.ServiceProviderConfig_PaginationLimit_IsOptionalWholeNumber",
+            "Doka.Scim.Protocol.Tests.Discovery.ScimServiceCapabilitiesTests.ToDocument_PositivePageSizesAndCursorTimeout_PublishesThemUnchanged",
+            "Doka.Scim.Protocol.Tests.Discovery.ScimServiceCapabilitiesTests.Constructor_PageSizeOrCursorTimeoutOutsideTheEffectiveRange_ThrowsArgumentException",
+            "Doka.Scim.Protocol.Tests.Discovery.ScimServiceCapabilitiesTests.Constructor_CursorTimeoutWithoutCursorSupport_ThrowsArgumentException",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimCursorPaginationTests.GetUsers_CursorOneTickBeforeThePublishedTimeout_ReturnsTheNextPage",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimCursorPaginationTests.GetUsers_CursorAtThePublishedTimeout_Returns400ExpiredCursor",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.ServiceProviderConfig_UniformLifetimeInRepresentableWholeSeconds_PublishesItAsCursorTimeout",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.ServiceProviderConfig_LifetimeNotUniformOrNotInRepresentableWholeSeconds_OmitsTheCursorTimeout",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.ServiceProviderConfig_TimeoutUnpublishedOrAGroupWithoutCursors_OmitsTheCursorTimeout"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc9865-4-09",
+          "lines": [
+            411,
+            418
+          ],
+          "strength": "descriptive",
+          "role": "provider",
+          "statement": "The provider may choose not to advertise the default pagination method, page sizes or cursor validity in ServiceProviderConfig.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.ServiceProviderConfig_ServiceOptsOutOfPaginationDetails_PublishesOnlyTheMethods",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimCursorPaginationTests.GetUsers_PaginationDetailsLeftUnpublished_StillApplyTheDefaultsAndLimits",
+            "Doka.Scim.Protocol.Tests.Discovery.ScimServiceCapabilitiesTests.ToAuthorizedDocument_OptionalDetailsDenied_ReleasesOnlyAuthorizedDetailsAndMetadata",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.ServiceProviderConfig_TimeoutHiddenDuringGroupGrantResolution_PublishesCursorsWithoutTimeout",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.ServiceProviderConfig_DivergingTypeLimits_OmitsTheSizeAndTimeoutDetails",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.ServiceProviderConfig_HiddenMaxPageSizeField_OmitsOnlyThatField"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc9865-4-10",
+          "lines": [
+            413,
+            416
+          ],
+          "strength": "MUST NOT",
+          "role": "client",
+          "statement": "The client does not interpret missing pagination values in ServiceProviderConfig to mean that no defaults, page size limits, cursor lifetimes or default pagination method exist.",
+          "applies": false,
+          "reason": "The statement addresses the client; the library contains no SCIM client that reads ServiceProviderConfig. The provider side, which keeps applying its defaults and limits when it leaves them unpublished, is proven under rfc9865-4-09 (D-058, another role).",
+          "tests": []
+        },
+        {
+          "id": "rfc9865-4-11",
+          "lines": [
+            420,
+            421
+          ],
+          "strength": "descriptive",
+          "role": "provider",
+          "statement": "Pagination values may differ per resource type, which is one reason not to publish them globally.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.ServiceProviderConfig_DivergingTypeLimits_OmitsTheSizeAndTimeoutDetails",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.ServiceProviderConfig_UniformTypeLimits_PublishesTheEffectiveValues",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.InspectAsync_RootSearchOverTypesWithDistinctPageLimits_IsActive",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.RootSearch_CursorWalkOverTypesWithDistinctPageLimits_ReturnsBothTypesOnTwoPages",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.ServiceProviderConfig_UniformLifetimeInRepresentableWholeSeconds_PublishesItAsCursorTimeout",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.ServiceProviderConfig_LifetimeNotUniformOrNotInRepresentableWholeSeconds_OmitsTheCursorTimeout",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.ServiceProviderConfig_TimeoutUnpublishedOrAGroupWithoutCursors_OmitsTheCursorTimeout"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc9865-4-12",
+          "lines": [
+            423,
+            425
+          ],
+          "strength": "descriptive",
+          "role": "provider",
+          "statement": "Default and maximum page sizes may depend on factors besides the number of resources, such as the size of each resource.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.List_ByteTargetOfThreeLargeRows_TrimsTheFarthestRowFromEveryForwardPage",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.List_ByteTargetOfThreeLargeRows_TrimsTheFarthestRowFromEveryBackwardPage",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.List_ByteTargetBelowOneResource_ReturnsOneResourcePerPageWithTheTotal",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.List_NextCursorUnderTheByteTarget_ReturnsTheSecondUser",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.List_PreviousCursorUnderTheByteTarget_ReturnsTheFirstUser",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.List_OffsetUnderTheByteTarget_ReturnsOneResourceFromTheStartIndex",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.List_OversizedFirstResource_TravelsAloneWithoutHostConverters",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.List_CursorAfterAnOversizedResource_ContinuesWithoutHostConverters"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc9865-4-13",
+          "lines": [
+            427,
+            429
+          ],
+          "strength": "MAY",
+          "role": "client",
+          "statement": "Before using cursor-based pagination, the client MAY fetch /ServiceProviderConfig and verify that cursor-based pagination is supported.",
+          "applies": false,
+          "reason": "The statement addresses the client; the library contains no SCIM client that reads ServiceProviderConfig. The provider side, which publishes the supported pagination methods, is proven under rfc9865-4-01 to rfc9865-4-05 (D-058, another role).",
+          "tests": []
+        },
+        {
+          "id": "rfc9865-4-14",
+          "lines": [
+            431,
+            460
+          ],
+          "strength": "context",
+          "role": "provider/client",
+          "statement": "Example of a ServiceProviderConfig document for a provider supporting both methods with cursor as default and all optional numeric sub-attributes set.",
+          "applies": false,
+          "reason": "Illustrative example without an obligation to execute; the behavior it shows is covered by separate obligations.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "5",
+      "title": "Security Considerations",
+      "link": "https://www.rfc-editor.org/rfc/rfc9865.html#section-5",
+      "lines": [
+        462,
+        471
+      ],
+      "kind": "normative",
+      "obligations": [
+        {
+          "id": "rfc9865-5-01",
+          "lines": [
+            464,
+            470
+          ],
+          "strength": "descriptive",
+          "role": "provider/implementer",
+          "statement": "Cursor pagination stays under the security and privacy considerations of RFC 7644 and adds cursor-specific risks that implementers must consider.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.List_KeysetCursorOfAnotherActor_IsRejectedAsInvalidCursor",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimCursorPaginationTests.GetUsers_CursorOfAnotherClient_ReturnsTheErrorOfACursorForNoPage",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.List_RetainedContinuationAfterTheGrantNarrowed_CountsAndReturnsOnlyStillGrantedUsers",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimCursorPaginationTests.GetUsers_ContinuationBeyondTheSearchRateBudget_Returns429"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        }
+      ]
+    },
+    {
+      "number": "5.1",
+      "title": "Threat Model and Security Environment",
+      "link": "https://www.rfc-editor.org/rfc/rfc9865.html#section-5.1",
+      "lines": [
+        472,
+        489
+      ],
+      "kind": "informative",
+      "obligations": [
+        {
+          "id": "rfc9865-5.1-01",
+          "lines": [
+            474,
+            481
+          ],
+          "strength": "context",
+          "role": "provider/security_reviewer",
+          "statement": "Describes malicious actors, authenticated or not, who aim at unauthorized data access, alteration, deletion or denial of service through cursor-enabled queries.",
+          "applies": false,
+          "reason": "Threat model context without an obligation to execute.",
+          "tests": []
+        },
+        {
+          "id": "rfc9865-5.1-02",
+          "lines": [
+            483,
+            488
+          ],
+          "strength": "context",
+          "role": "provider/security_reviewer",
+          "statement": "Describes authenticated benign users who may unintentionally exhaust provider resources through confusion, testing or bugs.",
+          "applies": false,
+          "reason": "Threat model context without an obligation to execute.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "5.2",
+      "title": "Confidentiality",
+      "link": "https://www.rfc-editor.org/rfc/rfc9865.html#section-5.2",
+      "lines": [
+        490,
+        530
+      ],
+      "kind": "normative",
+      "obligations": [
+        {
+          "id": "rfc9865-5.2-01",
+          "lines": [
+            494,
+            498
+          ],
+          "strength": "MUST",
+          "role": "provider",
+          "statement": "Pagination through result sets is strictly confined to the data the current identity of the actor is authorized to access, even when the cursor was generated for a different actor.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.List_KeysetCursorOfAnotherActor_IsRejectedAsInvalidCursor",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimCursorPaginationTests.GetUsers_CursorOfAnotherClient_ReturnsTheErrorOfACursorForNoPage",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.Search_CursorOfAnotherPrincipalWithAnUnacceptableCount_IsRejectedAsInvalidCursor",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.List_RetainedContinuationAfterTheGrantNarrowed_CountsAndReturnsOnlyStillGrantedUsers",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.List_ResourceWithARestrictedObjectField_CountsItButOmitsTheField",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.PostSearch_FilterOrSortOnARestrictedObjectField_CountsOnlyResourcesWithTheReadableField",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.ReadAsync_CursorStateOfAnotherSourceOrActor_FindsNothing",
+            "Doka.EntityFrameworkCore.Scim.Specification.ScimRootSearchSpecification.ReadAsync_CursorStateOfAnotherSource_ReturnsNothing",
+            "Doka.EntityFrameworkCore.Scim.Specification.ScimRootSearchSpecification.ReadAsync_CursorStateOfTheSavingSourceFromAnotherScope_ReturnsTheSavedBytes"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc9865-5.2-02",
+          "lines": [
+            500,
+            501
+          ],
+          "strength": "MUST",
+          "role": "provider",
+          "statement": "Authorization checks are applied on every page request as an actor navigates the result set of a cursor.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.List_FirstPageOfARetainedCursor_CountsEveryGrantedUser",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.List_RetainedContinuationAfterTheGrantNarrowed_CountsAndReturnsOnlyStillGrantedUsers",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.List_FieldPolicyChangedDuringAContinuation_IsRejectedAsInvalidCursorWithoutPageCountOrLink",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.List_ManagerDisplayRevokedDuringAContinuation_IsRejectedAsInvalidCursorWithoutPageCountOrLink",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.List_ContinuationAfterTheObjectFieldRestrictionWasLifted_IsRejectedAsInvalidCursor",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.List_ContinuationAfterTheObjectFieldRestrictionWasLiftedAndRestored_IsRejected",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchWithoutGrantTests.GetUsers_CursorIssuedWithoutSearchGrantAfterHostSuppliesAGrant_RejectsTheCursor"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc9865-5.2-03",
+          "lines": [
+            502,
+            503
+          ],
+          "strength": "descriptive",
+          "role": "provider",
+          "statement": "Possession of a cursor never grants the actor any additional access privileges.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Search.ScimCursorPaginationTests.GetUsers_CursorOfAnotherClient_ReturnsTheErrorOfACursorForNoPage",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.List_KeysetCursorOfAnotherActor_IsRejectedAsInvalidCursor",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.List_RetainedContinuationAfterTheGrantNarrowed_CountsAndReturnsOnlyStillGrantedUsers",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchWithoutGrantTests.GetUsers_CursorIssuedWithoutSearchGrantAfterHostSuppliesAGrant_RejectsTheCursor"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc9865-5.2-04",
+          "lines": [
+            505,
+            508
+          ],
+          "strength": "SHOULD",
+          "role": "provider",
+          "statement": "When possible, the provider invalidates all cursors of an actor immediately after that actor's permissions change.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Search.ScimCursorPaginationTests.GetUsers_HostInvalidatesTheActor_EndsEveryCursorWithoutWritingPerCursorState",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.List_CursorRevokedByTheHost_IsRejectedAsInvalidCursor",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.List_ContinuationAfterTheObjectFieldRestrictionWasLifted_IsRejectedAsInvalidCursor",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.List_ContinuationAfterTheObjectFieldRestrictionWasLiftedAndRestored_IsRejected",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchWithoutGrantTests.GetUsers_CursorIssuedWithoutSearchGrantAfterHostSuppliesAGrant_RejectsTheCursor",
+            "Doka.EntityFrameworkCore.Scim.Specification.ScimRootSearchSpecification.ObserveAsync_RevisionsAcrossTwoScopes_ShareAudiencesUntilRestrictedAndGoStaleOnInvalidation"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc9865-5.2-05",
+          "lines": [
+            509,
+            512
+          ],
+          "strength": "descriptive",
+          "role": "provider",
+          "statement": "A provider that retains cursors after a permission change updates result set metadata such as record counts to reflect the new permissions.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.List_FirstPageOfARetainedCursor_CountsEveryGrantedUser",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.List_RetainedContinuationAfterTheGrantNarrowed_CountsAndReturnsOnlyStillGrantedUsers"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc9865-5.2-06",
+          "lines": [
+            514,
+            517
+          ],
+          "strength": "descriptive",
+          "role": "provider",
+          "statement": "The provider obfuscates cursor values so that clients cannot interpret them or forge new cursors.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Search.ScimCursorPaginationTests.GetUsers_TraversalInBothDirections_IssuesOpaqueCursorsOfUnreservedCharacters",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchCursorTests.IssueAsync_BoundedTokenLimit_StaysWithinLimitAndStoresOnlyReferencedPositions",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchCursorTests.ReadAsync_TamperedToken_RejectsTheCursorAsInvalid",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchCursorTests.ReadAsync_DifferentBinding_RejectsTheCursorAsInvalid"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc9865-5.2-07",
+          "lines": [
+            517,
+            519
+          ],
+          "strength": "descriptive",
+          "role": "provider",
+          "statement": "The provider detects forged cursor values and immediately returns an invalidCursor error.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Search.ScimCursorPaginationTests.GetUsers_CursorThatWasNeverIssued_Returns400InvalidCursor",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimCursorPaginationTests.GetUsers_CursorOfAnotherClient_ReturnsTheErrorOfACursorForNoPage",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchCursorTests.ReadAsync_TamperedToken_RejectsTheCursorAsInvalid",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchCursorTests.ReadAsync_DifferentBinding_RejectsTheCursorAsInvalid",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchCursorTests.ReadAsync_CustomProtectedTokenWithoutWirePrefix_RejectsTheCursorAsInvalid",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchCursorTests.ReadAsync_ForgedTokenUnderAReplacedKeyRing_CannotConfirmIssuerLossAndIsInvalid"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc9865-5.2-08",
+          "lines": [
+            521,
+            526
+          ],
+          "strength": "MUST",
+          "role": "provider",
+          "statement": "The provider handles cursor and page error scenarios without exposing sensitive data.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Search.ScimCursorPaginationTests.GetUsers_CursorOfAnotherClient_ReturnsTheErrorOfACursorForNoPage",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.List_FieldPolicyChangedDuringAContinuation_IsRejectedAsInvalidCursorWithoutPageCountOrLink",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.List_ManagerDisplayRevokedDuringAContinuation_IsRejectedAsInvalidCursorWithoutPageCountOrLink",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.Search_ProviderPageWithAnInvalidIdentity_Returns503WithoutPageCountOrLinks",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.Search_CursorOfAnotherPrincipalWithAnUnacceptableCount_IsRejectedAsInvalidCursor",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchCursorTests.ReadAsync_ExpiredCursorWithForeignBinding_HidesTheExpiryAsInvalid"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc9865-5.2-09",
+          "lines": [
+            523,
+            526
+          ],
+          "strength": "descriptive",
+          "role": "provider",
+          "statement": "Requests for a page outside the actor's authorized scope and requests for a non-existent page receive identical error messages.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Search.ScimCursorPaginationTests.GetUsers_CursorOfAnotherClient_ReturnsTheErrorOfACursorForNoPage"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc9865-5.2-10",
+          "lines": [
+            527,
+            529
+          ],
+          "strength": "descriptive",
+          "role": "provider/administrator",
+          "statement": "The provider may log distinct diagnostic messages for these error causes to a log accessible only to administrators or other authorized personnel.",
+          "applies": false,
+          "reason": "Permission the provider does not use: it writes no log entry for cursor errors, so no administrator-only diagnostic exists to observe.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "5.3",
+      "title": "Availability",
+      "link": "https://www.rfc-editor.org/rfc/rfc9865.html#section-5.3",
+      "lines": [
+        531,
+        562
+      ],
+      "kind": "mixed",
+      "obligations": [
+        {
+          "id": "rfc9865-5.3-01",
+          "lines": [
+            533,
+            539
+          ],
+          "strength": "context",
+          "role": "provider/security_reviewer",
+          "statement": "Describes the denial-of-service risk when a provider retains substantial data or metadata per cursor and many initial queries allocate cursors.",
+          "applies": false,
+          "reason": "Threat description without an obligation to execute; the mitigations are covered by separate obligations.",
+          "tests": []
+        },
+        {
+          "id": "rfc9865-5.3-02",
+          "lines": [
+            541,
+            544
+          ],
+          "strength": "descriptive",
+          "role": "provider/client",
+          "statement": "Clients authenticate to retrieve large result sets.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Hosting.ScimHostAuthenticationTests.GetUsers_AnonymousCallerOfHostThatCanChallenge_Returns401WithScimError",
+            "Doka.AspNetCore.Scim.Tests.Hosting.ScimHostAuthenticationTests.GetUsers_AuthenticatedCallerOfHostThatCanChallenge_Returns200"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc9865-5.3-03",
+          "lines": [
+            544,
+            547
+          ],
+          "strength": "descriptive",
+          "role": "provider",
+          "statement": "Anonymous queries yielding numerous results may receive HTTP status 400 (Bad Request) with scimType tooMany.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.List_OffsetPageOfAResultOverTheCeiling_IsRejectedAsTooMany",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.List_CountOnlyOfAResultOverTheCeiling_IsRejected",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.List_FilteredResultWithinTheCeiling_ReturnsTheMatch",
+            "Doka.AspNetCore.Scim.Tests.Hosting.ScimHostAuthenticationTests.GetUsers_AnonymousCallerOfHostThatCanChallenge_Returns401WithScimError"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          },
+          "note": "The provider does not accept anonymous resource requests, the choice RFC 7644 section 2.2 leaves (D-058): an anonymous query receives 401, and an authenticated query whose result exceeds the ceiling receives 400 with tooMany."
+        },
+        {
+          "id": "rfc9865-5.3-04",
+          "lines": [
+            549,
+            551
+          ],
+          "strength": "descriptive",
+          "role": "provider",
+          "statement": "The provider applies rate limiting to the volume and cadence of cursor requests, following established standards such as RFC 6585.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Search.ScimCursorPaginationTests.GetUsers_ContinuationBeyondTheSearchRateBudget_Returns429",
+            "Doka.AspNetCore.Scim.Tests.SearchRate.ScimSearchRateTests.Search_RequestBeyondTheClientBudget_Returns429",
+            "Doka.AspNetCore.Scim.Tests.SearchRate.ScimSearchRateTests.Search_RequestsWithinTheClientBudget_Return200"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc9865-5.3-05",
+          "lines": [
+            553,
+            555
+          ],
+          "strength": "descriptive",
+          "role": "provider/administrator",
+          "statement": "The provider lets an administrator set a ceiling on the number of concurrent cursors or a maxPageSize value.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Search.ScimCursorPaginationTests.GetUsers_CountAboveTheMaximumPageSize_Returns400InvalidCount",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimCursorPaginationTests.GetUsers_CountEqualToTheMaximumPageSize_ReturnsThatManyResources",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimCursorPaginationTests.GetUsers_PaginationDetailsLeftUnpublished_StillApplyTheDefaultsAndLimits",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.ServiceProviderConfig_UniformTypeLimits_PublishesTheEffectiveValues"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc9865-5.3-06",
+          "lines": [
+            555,
+            557
+          ],
+          "strength": "descriptive",
+          "role": "provider/publisher",
+          "statement": "The administrator or installation guide documents how to configure the cursor ceiling and maxPageSize values.",
+          "applies": false,
+          "reason": "Obligation on the content of the administrator documentation, not on runtime behavior; docs/hosting.md describes MaximumPageSize, CursorLifetime and the absence of a cursor ceiling.",
+          "tests": []
+        },
+        {
+          "id": "rfc9865-5.3-07",
+          "lines": [
+            559,
+            561
+          ],
+          "strength": "descriptive",
+          "role": "provider",
+          "statement": "Cursor invalidation mechanisms, including those triggered by permission changes, are resource-efficient so that they cannot be exploited for denial of service.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Search.ScimCursorPaginationTests.GetUsers_HostInvalidatesTheActor_EndsEveryCursorWithoutWritingPerCursorState",
+            "Doka.EntityFrameworkCore.Scim.Specification.ScimRootSearchSpecification.ObserveAsync_RevisionsAcrossTwoScopes_ShareAudiencesUntilRestrictedAndGoStaleOnInvalidation"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        }
+      ]
+    },
+    {
+      "number": "5.4",
+      "title": "Other Security References",
+      "link": "https://www.rfc-editor.org/rfc/rfc9865.html#section-5.4",
+      "lines": [
+        563,
+        570
+      ],
+      "kind": "normative",
+      "obligations": [
+        {
+          "id": "rfc9865-5.4-01",
+          "lines": [
+            565,
+            566
+          ],
+          "strength": "descriptive",
+          "role": "provider/implementer",
+          "statement": "The URI security considerations of RFC 3986 Section 7 apply to locating resources and requesting cursor pages.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Search.ScimCursorPaginationTests.GetUsers_IgnoredCursorWithAReservedCharacter_Returns400InvalidCursor",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchParameterCarrierTests.GetSearch_PercentEncodedPercentInAKnownParameter_IsNotDecodedTwice",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.Search_ContinuationWithTheOriginalUnknownQueryParameters_ReturnsTheNextResource",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.Search_ContinuationMergingCaseDistinctQueryNames_IsRejectedAsInvalidCursor",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.Search_ContinuationWithReorderedAndRespelledQueryParameters_ReturnsTheSameNextResource",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.Search_ContinuationWithAValueEncodedTwice_IsRejectedAsInvalidCursor"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc9865-5.4-02",
+          "lines": [
+            567,
+            569
+          ],
+          "strength": "descriptive",
+          "role": "provider/host/implementer",
+          "statement": "Implementations consider the TLS and HTTP security considerations of BCP 195 and RFC 9110.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Hosting.ScimTransportSecurityTests.Send_PlainHttpWithoutConfirmedTransport_Returns403WithScimError",
+            "Doka.AspNetCore.Scim.Tests.Hosting.ScimTransportSecurityTests.Send_TlsHandshakeBelowVersion12_Returns403WithScimError",
+            "Doka.AspNetCore.Scim.Tests.Hosting.ScimTransportSecurityTests.Send_TlsHandshakeOfVersion12Or13_IsServed",
+            "Doka.AspNetCore.Scim.Tests.Hosting.ScimProxyTransportTests.GetSchemas_AuthorizedTlsPeer_ReturnsOnlyItsSchemaWithoutTheDeniedField"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        }
+      ]
+    },
+    {
+      "number": "6",
+      "title": "IANA Considerations",
+      "link": "https://www.rfc-editor.org/rfc/rfc9865.html#section-6",
+      "lines": [
+        571,
+        595
+      ],
+      "kind": "registry",
+      "obligations": [
+        {
+          "id": "rfc9865-6-01",
+          "lines": [
+            573,
+            582
+          ],
+          "strength": "descriptive",
+          "role": "IANA/provider",
+          "statement": "IANA added Section 2 of RFC 9865 as a reference for urn:ietf:params:scim:api:messages:2.0:ListResponse.",
+          "applies": false,
+          "reason": "Records an IANA registry update; the statement addresses IANA, not the provider (D-058, another role).",
+          "tests": []
+        },
+        {
+          "id": "rfc9865-6-02",
+          "lines": [
+            584,
+            586
+          ],
+          "strength": "descriptive",
+          "role": "IANA/provider",
+          "statement": "IANA added Section 2 of RFC 9865 as a reference for urn:ietf:params:scim:api:messages:2.0:SearchRequest.",
+          "applies": false,
+          "reason": "Records an IANA registry update; the statement addresses IANA, not the provider (D-058, another role).",
+          "tests": []
+        },
+        {
+          "id": "rfc9865-6-03",
+          "lines": [
+            588,
+            594
+          ],
+          "strength": "descriptive",
+          "role": "IANA/provider",
+          "statement": "IANA added Section 4 of RFC 9865 as a reference for urn:ietf:params:scim:schemas:core:2.0:ServiceProviderConfig.",
+          "applies": false,
+          "reason": "Records an IANA registry update; the statement addresses IANA, not the provider (D-058, another role).",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "7",
+      "title": "References",
+      "link": "https://www.rfc-editor.org/rfc/rfc9865.html#section-7",
+      "lines": [
+        596,
+        597
+      ],
+      "kind": "references",
+      "obligations": [
+        {
+          "id": "rfc9865-7-01",
+          "lines": [
+            596,
+            597
+          ],
+          "strength": "context",
+          "role": "reader",
+          "statement": "Groups the normative and informative references.",
+          "applies": false,
+          "reason": "Publication context without an obligation to execute.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "7.1",
+      "title": "Normative References",
+      "link": "https://www.rfc-editor.org/rfc/rfc9865.html#section-7.1",
+      "lines": [
+        598,
+        627
+      ],
+      "kind": "references",
+      "obligations": [
+        {
+          "id": "rfc9865-7.1-01",
+          "lines": [
+            600,
+            626
+          ],
+          "strength": "context",
+          "role": "reader",
+          "statement": "Lists the normative references RFC 2119, RFC 3986, RFC 6585, RFC 7643, RFC 7644 and RFC 8174.",
+          "applies": false,
+          "reason": "Publication context without an obligation to execute.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "7.2",
+      "title": "Informative References",
+      "link": "https://www.rfc-editor.org/rfc/rfc9865.html#section-7.2",
+      "lines": [
+        628,
+        648
+      ],
+      "kind": "references",
+      "obligations": [
+        {
+          "id": "rfc9865-7.2-01",
+          "lines": [
+            630,
+            647
+          ],
+          "strength": "context",
+          "role": "reader",
+          "statement": "Lists the informative references BCP 195 and RFC 9110.",
+          "applies": false,
+          "reason": "Publication context without an obligation to execute.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "Acknowledgements",
+      "title": "Acknowledgments",
+      "link": "https://www.rfc-editor.org/rfc/rfc9865.html#acknowledgments",
+      "lines": [
+        649,
+        654
+      ],
+      "kind": "informative",
+      "obligations": [
+        {
+          "id": "rfc9865-acknowledgements-01",
+          "lines": [
+            649,
+            653
+          ],
+          "strength": "context",
+          "role": "reader",
+          "statement": "Acknowledges review contributions without adding protocol obligations.",
+          "applies": false,
+          "reason": "Publication context without an obligation to execute.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "Contributors",
+      "title": "Contributors",
+      "link": "https://www.rfc-editor.org/rfc/rfc9865.html#contributors",
+      "lines": [
+        655,
+        660
+      ],
+      "kind": "informative",
+      "obligations": [
+        {
+          "id": "rfc9865-contributors-01",
+          "lines": [
+            655,
+            659
+          ],
+          "strength": "context",
+          "role": "reader",
+          "statement": "Credits contributions to the security considerations.",
+          "applies": false,
+          "reason": "Publication context without an obligation to execute.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "Authors' Addresses",
+      "title": "Authors' Addresses",
+      "link": "https://www.rfc-editor.org/rfc/rfc9865.html#authors-addresses",
+      "lines": [
+        661,
+        675
+      ],
+      "kind": "informative",
+      "obligations": [
+        {
+          "id": "rfc9865-authors-addresses-01",
+          "lines": [
+            661,
+            675
+          ],
+          "strength": "context",
+          "role": "reader",
+          "statement": "Lists the contact addresses of the authors.",
+          "applies": false,
+          "reason": "Publication context without an obligation to execute.",
+          "tests": []
+        }
+      ]
+    }
+  ]
+}

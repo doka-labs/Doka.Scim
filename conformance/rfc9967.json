@@ -1,0 +1,2609 @@
+{
+  "rfc": 9967,
+  "title": "System for Cross-Domain Identity Management (SCIM) Profile for Security Event Tokens (SETs)",
+  "source": "https://www.rfc-editor.org/rfc/rfc9967.txt",
+  "sha256": "c6dbda036453b2629327005e247ba073666cb39c6ca8e4f1c78d05e860b9b543",
+  "sections": [
+    {
+      "number": "Header",
+      "title": "Header",
+      "link": "https://www.rfc-editor.org/rfc/rfc9967.html",
+      "lines": [1, 18],
+      "kind": "informative",
+      "obligations": [
+        {
+          "id": "rfc9967-header-01",
+          "lines": [5, 17],
+          "strength": "context",
+          "role": "reader",
+          "statement": "Identifies RFC 9967 as a Standards Track SCIM profile for Security Event Tokens that updates RFC 7643 and RFC 7644.",
+          "applies": false,
+          "reason": "Publication context without an obligation to execute.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "Abstract",
+      "title": "Abstract",
+      "link": "https://www.rfc-editor.org/rfc/rfc9967.html#abstract",
+      "lines": [19, 30],
+      "kind": "informative",
+      "obligations": [
+        {
+          "id": "rfc9967-abstract-01",
+          "lines": [19, 29],
+          "strength": "context",
+          "role": "reader",
+          "statement": "Summarizes the profile: SCIM events carried as SETs, new ServiceProviderConfig attributes, and an optional asynchronous SCIM request capability.",
+          "applies": false,
+          "reason": "Context without an obligation to execute.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "Status of This Memo",
+      "title": "Status of This Memo",
+      "link": "https://www.rfc-editor.org/rfc/rfc9967.html#status-of-memo",
+      "lines": [31, 44],
+      "kind": "informative",
+      "obligations": [
+        {
+          "id": "rfc9967-status-of-this-memo-01",
+          "lines": [31, 43],
+          "strength": "context",
+          "role": "reader",
+          "statement": "States the publication status and points to the RFC Editor page for current status and errata.",
+          "applies": false,
+          "reason": "Publication context without an obligation to execute.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "Copyright Notice",
+      "title": "Copyright Notice",
+      "link": "https://www.rfc-editor.org/rfc/rfc9967.html#copyright",
+      "lines": [45, 59],
+      "kind": "legal",
+      "obligations": [
+        {
+          "id": "rfc9967-copyright-notice-01",
+          "lines": [45, 58],
+          "strength": "context",
+          "role": "reader",
+          "statement": "States the IETF Trust and BCP 78 copyright terms, including the Revised BSD License for extracted code components.",
+          "applies": false,
+          "reason": "Legal notice without an obligation to execute.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "Table of Contents",
+      "title": "Table of Contents",
+      "link": "https://www.rfc-editor.org/rfc/rfc9967.html#toc",
+      "lines": [60, 99],
+      "kind": "informative",
+      "obligations": [
+        {
+          "id": "rfc9967-table-of-contents-01",
+          "lines": [60, 98],
+          "strength": "context",
+          "role": "reader",
+          "statement": "Lists the document structure.",
+          "applies": false,
+          "reason": "Document structure without an obligation to execute.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "1",
+      "title": "Introduction and Overview",
+      "link": "https://www.rfc-editor.org/rfc/rfc9967.html#section-1",
+      "lines": [100, 133],
+      "kind": "informative",
+      "obligations": [
+        {
+          "id": "rfc9967-1-01",
+          "lines": [102, 132],
+          "strength": "context",
+          "role": "reader",
+          "statement": "Explains that SCIM events signal resource state changes that have occurred, for asynchronous request completion, replication, and coordinated provisioning.",
+          "applies": false,
+          "reason": "Context without an obligation to execute.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "1.1",
+      "title": "Requirements Language",
+      "link": "https://www.rfc-editor.org/rfc/rfc9967.html#section-1.1",
+      "lines": [134, 141],
+      "kind": "mixed",
+      "obligations": [
+        {
+          "id": "rfc9967-1.1-01",
+          "lines": [134, 140],
+          "strength": "context",
+          "role": "reader",
+          "statement": "Defines that the BCP 14 key words carry normative meaning only when written in all capitals.",
+          "applies": false,
+          "reason": "Defines the requirements language only; obligations are recorded where the key words are used.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "1.2",
+      "title": "Notational Conventions",
+      "link": "https://www.rfc-editor.org/rfc/rfc9967.html#section-1.2",
+      "lines": [142, 148],
+      "kind": "informative",
+      "obligations": [
+        {
+          "id": "rfc9967-1.2-01",
+          "lines": [142, 147],
+          "strength": "context",
+          "role": "reader",
+          "statement": "Notes that figures may contain line wrapping, extra whitespace, and shortened URIs for readability.",
+          "applies": false,
+          "reason": "Editorial convention without an obligation to execute.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "1.3",
+      "title": "Definitions",
+      "link": "https://www.rfc-editor.org/rfc/rfc9967.html#section-1.3",
+      "lines": [149, 238],
+      "kind": "mixed",
+      "obligations": [
+        {
+          "id": "rfc9967-1.3-01",
+          "lines": [151, 178],
+          "strength": "context",
+          "role": "reader",
+          "statement": "Treats \"claims\" and \"attributes\" as equivalent; registered JWT and SET values are called claims, event payload values are called attributes.",
+          "applies": false,
+          "reason": "Context without an obligation to execute.",
+          "tests": []
+        },
+        {
+          "id": "rfc9967-1.3-02",
+          "lines": [180, 194],
+          "strength": "context",
+          "role": "reader",
+          "statement": "Defines Coordinated Provisioning (CP), which typically exchanges change notices and calls back for data, and Domain-Based Replication (DBR), which typically shares \"full\" data within one administrative relationship.",
+          "applies": false,
+          "reason": "Context without an obligation to execute.",
+          "tests": []
+        },
+        {
+          "id": "rfc9967-1.3-03",
+          "lines": [196, 201],
+          "strength": "descriptive",
+          "role": "publisher/receiver",
+          "statement": "An event feed (event stream) is a logical series of events shared with a unique receiving client; receivers may subscribe to specific event types or resources.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.Collect_PublishedEvent_DeliversItOnceToTheReceivingTenantOnly",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.SendNext_PublishedEvent_DeliversItOnceToTheReceivingTenantOnly",
+            "Doka.AspNetCore.Scim.Tests.Scenarios.ScimCrossDomainJourneyTests.Poll_RegionWithoutFeedGrant_Returns404WithoutBody"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc9967-1.3-04",
+          "lines": [203, 209],
+          "strength": "descriptive",
+          "role": "receiver",
+          "statement": "An Event Receiver is an HTTP endpoint for push delivery (RFC 8935), an HTTP client for poll delivery (RFC 8936), or retrieves asynchronous results via HTTP GET.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetMethodTests.Post_PushWithSignedSet_Returns202",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.Collect_PublishedEvent_DeliversItOnceToTheReceivingTenantOnly",
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.PostUser_DuplicateNameAfterTheCompletion_CompletesWithA409ForItsOwnReservation"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc9967-1.3-05",
+          "lines": [211, 221],
+          "strength": "descriptive",
+          "role": "publisher/provider",
+          "statement": "An Event Publisher issues SETs for resource state changes; with push delivery it sends HTTP POST requests, with poll delivery it offers an HTTP endpoint to poll.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.SendNext_PublishedEvent_DeliversItOnceToTheReceivingTenantOnly",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.PostPoll_TwoPendingEvents_ReturnsBothUnderTheirJti",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetMethodTests.Post_PollWithImmediateReturn_Returns200WithSets"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc9967-1.3-06",
+          "lines": [223, 228],
+          "strength": "context",
+          "role": "reader",
+          "statement": "Defines a SCIM client as the HTTP client that issues SCIM requests and may also act as an Event Receiver.",
+          "applies": false,
+          "reason": "Defines the client role, not a provider obligation.",
+          "tests": []
+        },
+        {
+          "id": "rfc9967-1.3-07",
+          "lines": [230, 237],
+          "strength": "descriptive",
+          "role": "provider/publisher",
+          "statement": "A SCIM service provider implements the SCIM protocol and schema and, on a resource state change, issues a SCIM event or causes an Event Publisher to issue it.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.Delete_UserOnAFeed_PublishesOnlyAPayloadFreeDeleteEvent",
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.ReceiveFullFeed_BaseUserCreated_DeliversTheFullCreateEventWithTheUser",
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.ReceiveFullFeed_AfterAPatchOfTheImportedUser_DeliversTheFullPatchEvent",
+            "Doka.EntityFrameworkCore.Scim.Specification.ScimChannelFeedSpecification.RunFileAsync_FileCreatesAUser_PublishesACreateFullEventWithTheUserAndItsId"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        }
+      ]
+    },
+    {
+      "number": "2",
+      "title": "SCIM Events",
+      "link": "https://www.rfc-editor.org/rfc/rfc9967.html#section-2",
+      "lines": [239, 252],
+      "kind": "mixed",
+      "obligations": [
+        {
+          "id": "rfc9967-2-01",
+          "lines": [241, 251],
+          "strength": "descriptive",
+          "role": "publisher/receiver",
+          "statement": "A SCIM event SET contains the standard JWT top-level claims and an \"events\" claim holding one or more event URIs, each mapped to a JSON object.",
+          "applies": true,
+          "tests": [
+            "Doka.Scim.Protocol.Tests.Events.ScimSetEnvelopeTests.Sign_ProvisioningEvent_CarriesTheRegisteredClaimsBesideTheScimSubject",
+            "Doka.Scim.Protocol.Tests.Events.ScimSetEnvelopeTests.VerifyAsync_ClaimsOutsideTheScimEventProfile_RejectsWithBadRequest",
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.VerifyAsync_SignedRegisteredEvent_CarriesOnlyItsEventUriAndTheTransaction"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc9967-2-02",
+          "lines": [241, 245],
+          "strength": "descriptive",
+          "role": "publisher/receiver",
+          "statement": "The SET carries the \"iss\" claim identifying the issuer, as defined by RFC 8417 and RFC 7519.",
+          "applies": true,
+          "tests": [
+            "Doka.Scim.Protocol.Tests.Events.ScimSetEnvelopeTests.Sign_ProvisioningEvent_CarriesTheRegisteredClaimsBesideTheScimSubject",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.Patch_AttributeWithheldFromSubscribers_PublishesSafeFullCreateAndWholeNoticeOnTheCombinedFeed",
+            "Doka.Scim.Protocol.Tests.Events.ScimSetNumericDateTests.VerifyAsync_AnotherIssuer_RejectsWithInvalidIssuer"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc9967-2-03",
+          "lines": [241, 245],
+          "strength": "descriptive",
+          "role": "publisher/receiver",
+          "statement": "The SET carries the \"iat\" claim stating when the token was issued, as defined by RFC 8417 and RFC 7519.",
+          "applies": true,
+          "tests": [
+            "Doka.Scim.Protocol.Tests.Events.ScimSetEnvelopeTests.Sign_ProvisioningEvent_CarriesTheRegisteredClaimsBesideTheScimSubject",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.Patch_AttributeWithheldFromSubscribers_PublishesSafeFullCreateAndWholeNoticeOnTheCombinedFeed",
+            "Doka.Scim.Protocol.Tests.Events.ScimSetEnvelopeTests.VerifyAsync_ClaimsOutsideTheScimEventProfile_RejectsWithBadRequest",
+            "Doka.Scim.Protocol.Tests.Events.ScimSetNumericDateTests.VerifyAsync_PublisherTicksOnEitherSideOfTheEpoch_PreservesTheTicks"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc9967-2-04",
+          "lines": [241, 245],
+          "strength": "descriptive",
+          "role": "publisher/receiver",
+          "statement": "The SET carries the \"aud\" claim identifying the intended audience, such as the receiving feed, as defined by RFC 8417 and RFC 7519.",
+          "applies": true,
+          "tests": [
+            "Doka.Scim.Protocol.Tests.Events.ScimSetEnvelopeTests.Sign_ProvisioningEvent_CarriesTheRegisteredClaimsBesideTheScimSubject",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.Patch_AttributeWithheldFromSubscribers_PublishesSafeFullCreateAndWholeNoticeOnTheCombinedFeed",
+            "Doka.Scim.Protocol.Tests.Events.ScimSetNumericDateTests.VerifyAsync_AnotherAudience_RejectsWithInvalidAudience"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc9967-2-05",
+          "lines": [241, 245],
+          "strength": "descriptive",
+          "role": "publisher/receiver",
+          "statement": "The SET carries the \"jti\" claim uniquely identifying the token, which is distinct from \"txn\".",
+          "applies": true,
+          "tests": [
+            "Doka.Scim.Protocol.Tests.Events.ScimSetEnvelopeTests.Sign_ProvisioningEvent_CarriesTheRegisteredClaimsBesideTheScimSubject",
+            "Doka.Scim.Protocol.Tests.Events.ScimSetEnvelopeTests.Sign_TwoTokensOfOneTransaction_ShareTheTransactionUnderDistinctTokenIds",
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.VerifyAsync_EveryRegisteredEventSignedForTheSameOperation_HasADistinctJti",
+            "Doka.Scim.Protocol.Tests.Events.ScimSetEnvelopeTests.VerifyAsync_ClaimsOutsideTheScimEventProfile_RejectsWithBadRequest"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        }
+      ]
+    },
+    {
+      "number": "2.1",
+      "title": "Identifying the Subject of an Event",
+      "link": "https://www.rfc-editor.org/rfc/rfc9967.html#section-2.1",
+      "lines": [253, 320],
+      "kind": "normative",
+      "obligations": [
+        {
+          "id": "rfc9967-2.1-01",
+          "lines": [255, 260],
+          "strength": "MUST",
+          "role": "publisher/receiver",
+          "statement": "SCIM events identify the subject with the \"sub_id\" claim in the main JWT claims body; multiple event URIs in one SET arise from the same transaction or state change of a single subject.",
+          "applies": true,
+          "tests": [
+            "Doka.Scim.Protocol.Tests.Events.ScimSetEnvelopeTests.Sign_ProvisioningEvent_CarriesTheRegisteredClaimsBesideTheScimSubject",
+            "Doka.Scim.Protocol.Tests.Events.ScimSetEnvelopeTests.VerifyAsync_ScimSubjectInTheMainClaims_ReturnsTheSubjectUri",
+            "Doka.Scim.Protocol.Tests.Events.ScimSetEnvelopeTests.VerifyAsync_ClaimsOutsideTheScimEventProfile_RejectsWithBadRequest",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.Patch_AttributeWithheldFromSubscribers_PublishesSafeFullCreateAndWholeNoticeOnTheCombinedFeed",
+            "Doka.Scim.Protocol.Tests.Events.ScimNoticePathTests.Provisioning_ValidChangedPaths_ReturnsTheNoticeAndFullEvents"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc9967-2.1-02",
+          "lines": [255, 258],
+          "strength": "MUST NOT",
+          "role": "publisher",
+          "statement": "The \"sub_id\" claim is not placed inside an event payload within the \"events\" claim.",
+          "applies": true,
+          "tests": [
+            "Doka.Scim.Protocol.Tests.Events.ScimSetNumericDateTests.Sign_SubjectInsideAnEventPayload_ThrowsArgumentException",
+            "Doka.AspNetCore.Scim.Tests.Async.ScimSetProfileTests.Sign_KnownEventWithSubjectIdentifier_Throws",
+            "Doka.AspNetCore.Scim.Tests.Async.ScimSetProfileTests.VerifyAsync_ForgedKnownEventWithSubjectIdentifier_RejectsDespiteTheAgreement",
+            "Doka.AspNetCore.Scim.Tests.Async.ScimSetProfileTests.VerifyAsync_KnownEventSigned_AcceptsTheEvent",
+            "Doka.Scim.Protocol.Tests.Events.ScimSetEnvelopeTests.Sign_ProvisioningEvent_CarriesTheRegisteredClaimsBesideTheScimSubject"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc9967-2.1-03",
+          "lines": [262, 264],
+          "strength": "MUST NOT",
+          "role": "publisher/receiver",
+          "statement": "The JWT \"sub\" claim is not used to identify the subject of a SCIM event.",
+          "applies": true,
+          "tests": [
+            "Doka.Scim.Protocol.Tests.Events.ScimSetEnvelopeTests.Sign_ProvisioningEvent_CarriesTheRegisteredClaimsBesideTheScimSubject",
+            "Doka.Scim.Protocol.Tests.Events.ScimSetEnvelopeTests.VerifyAsync_ClaimsOutsideTheScimEventProfile_RejectsWithBadRequest",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.Patch_AttributeWithheldFromSubscribers_PublishesSafeFullCreateAndWholeNoticeOnTheCombinedFeed"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc9967-2.1-04",
+          "lines": [282, 285],
+          "strength": "MUST",
+          "role": "publisher",
+          "statement": "The top-level \"sub_id\" contains \"format\" with the value \"scim\".",
+          "applies": true,
+          "tests": [
+            "Doka.Scim.Protocol.Tests.Events.ScimSetEnvelopeTests.Sign_ProvisioningEvent_CarriesTheRegisteredClaimsBesideTheScimSubject",
+            "Doka.Scim.Protocol.Tests.Events.ScimSetEnvelopeTests.VerifyAsync_ClaimsOutsideTheScimEventProfile_RejectsWithBadRequest",
+            "Doka.Scim.Protocol.Tests.Events.ScimSetNumericDateTests.Sign_SubjectIdentifierOutsideTheAgreementOrOverridingTheEnvelope_ThrowsArgumentException"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc9967-2.1-05",
+          "lines": [287, 294],
+          "strength": "MUST",
+          "role": "publisher",
+          "statement": "The \"sub_id\" claim always contains \"uri\", the resource path relative to the provider Base URI (for example \"/Users/{id}\").",
+          "applies": true,
+          "tests": [
+            "Doka.Scim.Protocol.Tests.Events.ScimSetEnvelopeTests.Sign_ProvisioningEvent_CarriesTheRegisteredClaimsBesideTheScimSubject",
+            "Doka.Scim.Protocol.Tests.Events.ScimSetEnvelopeTests.Sign_SubjectUriOutsideTheRelativeResourcePath_ThrowsArgumentException",
+            "Doka.Scim.Protocol.Tests.Events.ScimSetEnvelopeTests.VerifyAsync_ClaimsOutsideTheScimEventProfile_RejectsWithBadRequest",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.Patch_AttributeWithheldFromSubscribers_PublishesSafeFullCreateAndWholeNoticeOnTheCombinedFeed",
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.GetAsyncResult_ReservedPostAfterARestart_ReturnsTheSignedCompletionOfTheCreatedUser"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc9967-2.1-06",
+          "lines": [295, 298],
+          "strength": "MAY",
+          "role": "receiver",
+          "statement": "A receiver that cannot match the \"uri\" may perform a SCIM GET against the previously agreed provider Base URI plus the relative \"uri\".",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.GetUser_NamedByTheCreateNotice_ReturnsTheUserOnlyToItsSource",
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.ReceiveNoticeFeed_AfterAPatchOfTheImportedUser_DeliversAPatchNoticeNamingTheDisplayName",
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.GetGroup_AfterTheReplacementAndPatchNotices_ReturnsTheReconciledGroup",
+            "Doka.EntityFrameworkCore.Scim.Specification.ScimChannelFeedSpecification.RunFileAsync_FileCreatesAUserForANoticeFeed_NamesItsAttributesAndAUriAReaderCanGet"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc9967-2.1-07",
+          "lines": [300, 304],
+          "strength": "MAY",
+          "role": "publisher/receiver",
+          "statement": "When known, \"sub_id\" may carry the resource \"externalId\" so the receiver can identify the corresponding resource in its domain.",
+          "applies": true,
+          "tests": [
+            "Doka.Scim.Protocol.Tests.Events.ScimSetNumericDateTests.VerifyAsync_StructuredSubjectUnderItsAgreement_ReturnsTheRecipientBoundIdentifiers",
+            "Doka.Scim.Protocol.Tests.Events.ScimSetNumericDateTests.VerifyAsync_SubjectOfAnotherRecipient_CarriesNoExternalId",
+            "Doka.Scim.Protocol.Tests.Events.ScimSetNumericDateTests.Sign_SubjectIdentifierThatIsNotAString_ThrowsArgumentException"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc9967-2.1-08",
+          "lines": [306, 309],
+          "strength": "MAY",
+          "role": "publisher/receiver",
+          "statement": "The \"sub_id\" claim may carry the SCIM \"id\" in addition to \"uri\" for backwards compatibility.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.Patch_AttributeWithheldFromSubscribers_PublishesSafeFullCreateAndWholeNoticeOnTheCombinedFeed",
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.GetAsyncResult_ReservedPostAfterARestart_ReturnsTheSignedCompletionOfTheCreatedUser",
+            "Doka.Scim.Protocol.Tests.Events.ScimSetResourceIdTests.VerifyAsync_ConsistentIdentifiersSignedByTheCodec_ReturnsTheSubject",
+            "Doka.Scim.Protocol.Tests.Events.ScimSetResourceIdTests.VerifyAsync_InvalidOrInconsistentIdentifiers_ThrowsWithoutEchoingTheIdentifier"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc9967-2.1-09",
+          "lines": [311, 319],
+          "strength": "MAY",
+          "role": "publisher/receiver",
+          "statement": "When \"id\" and \"externalId\" are not enough, \"sub_id\" may contain attributes whose \"uniqueness\" is \"server\" or \"global\", such as \"userName\" or \"emails\".",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.Publish_UniqueSubjectIdentifierAgreedWithTheReceiver_PublishesTheIdentifier",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.Publish_SubjectIdentifierWithoutDeclaredUniqueness_ThrowsInvalidOperation",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.Verify_SubjectIdentifierWithoutReceiverAgreement_Throws400"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        }
+      ]
+    },
+    {
+      "number": "2.2",
+      "title": "Common Event Attributes",
+      "link": "https://www.rfc-editor.org/rfc/rfc9967.html#section-2.2",
+      "lines": [321, 365],
+      "kind": "normative",
+      "obligations": [
+        {
+          "id": "rfc9967-2.2-01",
+          "lines": [323, 327],
+          "strength": "MUST",
+          "role": "publisher",
+          "statement": "An event provides exactly one of the payload attributes \"data\" or \"attributes\", as its event definition requires.",
+          "applies": true,
+          "tests": [
+            "Doka.Scim.Protocol.Tests.Events.ScimKnownEventPayloadTests.VerifyAsync_ProvisioningEventWithExactlyItsRepresentation_ReturnsThePayload",
+            "Doka.Scim.Protocol.Tests.Events.ScimKnownEventPayloadTests.Sign_ProvisioningEventWithBothOrNeitherRepresentation_ThrowsArgumentException",
+            "Doka.Scim.Protocol.Tests.Events.ScimKnownEventPayloadTests.VerifyAsync_ProvisioningEventWithBothOrNeitherRepresentation_RejectsWithBadRequest",
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.VerifyAsync_ProvisioningNoticeEvent_CarriesTheVersionAndChangedAttributesWithoutData",
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.VerifyAsync_FullCreateOrPutEvent_CarriesTheVersionAndTheResourceData",
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.VerifyAsync_FullPatchEvent_CarriesTheVersionAndThePatchOperation"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc9967-2.2-02",
+          "lines": [329, 343],
+          "strength": "MUST",
+          "role": "publisher/receiver",
+          "statement": "The \"txn\" claim is a string that uniquely identifies the underlying provider or repository transaction and stays the same across retransmissions and multiple receivers; it is required for asynchronous requests, CP, and replication.",
+          "applies": true,
+          "tests": [
+            "Doka.Scim.Protocol.Tests.Events.ScimSetEnvelopeTests.Sign_TwoTokensOfOneTransaction_ShareTheTransactionUnderDistinctTokenIds",
+            "Doka.Scim.Protocol.Tests.Events.ScimSetEnvelopeTests.Sign_CompletionWithoutTransaction_ThrowsArgumentException",
+            "Doka.Scim.Protocol.Tests.Events.ScimSetEnvelopeTests.VerifyAsync_CompletionOrCorrelatedFeedWithoutTransaction_RejectsWithBadRequest",
+            "Doka.Scim.Protocol.Tests.Events.ScimSetEnvelopeTests.VerifyAsync_CompletionOrCorrelatedFeedWithTransaction_ReturnsTheTransaction",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.PostPoll_BothRecipientsOfOnePatch_ReceiveTheSameTransaction",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.Patch_AttributeWithheldFromSubscribers_PublishesSafeFullCreateAndWholeNoticeOnTheCombinedFeed"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc9967-2.2-03",
+          "lines": [334, 340],
+          "strength": "MAY",
+          "role": "publisher",
+          "statement": "One transaction may produce several SETs with distinct \"jti\" values and a common \"txn\" value.",
+          "applies": true,
+          "tests": [
+            "Doka.Scim.Protocol.Tests.Events.ScimSetEnvelopeTests.Sign_TwoTokensOfOneTransaction_ShareTheTransactionUnderDistinctTokenIds",
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.VerifyAsync_EveryRegisteredEventSignedForTheSameOperation_HasADistinctJti",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.PostPoll_BothRecipientsOfOnePatch_ReceiveTheSameTransaction"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc9967-2.2-04",
+          "lines": [345, 348],
+          "strength": "descriptive",
+          "role": "publisher/receiver",
+          "statement": "The \"version\" attribute carries the resource ETag version resulting from the event.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.GetUser_CreatedByTheReservedPost_HasTheVersionTheCompletionReports",
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.GetBulkChild_SuccessfulPart_ReturnsTheSubjectAndItsVersion",
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.VerifyAsync_ProvisioningNoticeEvent_CarriesTheVersionAndChangedAttributesWithoutData",
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.VerifyAsync_FullCreateOrPutEvent_CarriesTheVersionAndTheResourceData",
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.VerifyAsync_FullPatchEvent_CarriesTheVersionAndThePatchOperation",
+            "Doka.Scim.Protocol.Tests.Events.ScimKnownEventPayloadTests.Sign_InvalidKnownPayload_ThrowsArgumentException"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc9967-2.2-05",
+          "lines": [350, 357],
+          "strength": "descriptive",
+          "role": "publisher/receiver",
+          "statement": "The \"data\" attribute is a JSON object equivalent to the processed SCIM command, as in the Bulk \"data\" attribute; after a create it is the final representation including the assigned \"id\".",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.ReceiveFullFeed_BaseUserCreated_DeliversTheFullCreateEventWithTheUser",
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.ReceiveFullFeed_AfterAPatchOfTheImportedUser_DeliversTheFullPatchEvent",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.Deliver_CreatedUserOnTheFullOnlyFeed_PublishesItsIdAsSubjectWithoutTheWithheldTitle",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.Patch_ManyVisibleOperationsAfterAReplace_PublishesTheEffectivePutAndTheOrderedOperations",
+            "Doka.Scim.Protocol.Tests.Events.ScimCreateFullSubjectTests.Provisioning_CreatedResourceWithMixedCaseNames_ReturnsTheFullCreateEvent",
+            "Doka.EntityFrameworkCore.Scim.Specification.ScimChannelFeedSpecification.RunFileAsync_FileCreatesAUser_PublishesACreateFullEventWithTheUserAndItsId"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc9967-2.2-06",
+          "lines": [359, 364],
+          "strength": "descriptive",
+          "role": "publisher/receiver",
+          "statement": "The \"attributes\" payload is an array of the names of attributes that were added, revised, or removed.",
+          "applies": true,
+          "tests": [
+            "Doka.Scim.Protocol.Tests.Events.ScimNoticePathTests.Provisioning_ValidChangedPaths_ReturnsTheNoticeAndFullEvents",
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.RecoverAsync_GroupNotices_NameTheChangedPathsWithoutDataOrMemberIds",
+            "Doka.AspNetCore.Scim.Tests.Scenarios.ScimCrossDomainJourneyTests.Poll_NameChangedWhileOnlyNoticesArePermitted_ReturnsOneNoticeNamingTheAttributeWithoutData"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc9967-2.2-07",
+          "lines": [360, 364],
+          "strength": "SHOULD",
+          "role": "publisher",
+          "statement": "Names in \"attributes\" conform to the \"path\" ABNF rule of RFC 7644 Section 3.5.2.",
+          "applies": true,
+          "tests": [
+            "Doka.Scim.Protocol.Tests.Events.ScimNoticePathTests.VerifyAsync_ValidChangedPathsSignedIndependently_ReturnsThePaths",
+            "Doka.Scim.Protocol.Tests.Events.ScimNoticePathTests.Provisioning_InvalidChangedPathBesideAValidCompanion_ThrowsWithoutEchoingThePath",
+            "Doka.Scim.Protocol.Tests.Events.ScimNoticePathTests.VerifyAsync_InvalidChangedPathBesideAValidCompanion_ThrowsWithoutEchoingThePath",
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.ReceiveNoticeFeed_BaseUserCreated_DeliversACreateNoticeNamingTheUserName",
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.ReceiveNoticeFeed_AfterAPatchOfTheImportedUser_DeliversAPatchNoticeNamingTheDisplayName"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        }
+      ]
+    },
+    {
+      "number": "2.3",
+      "title": "SCIM Feed Events",
+      "link": "https://www.rfc-editor.org/rfc/rfc9967.html#section-2.3",
+      "lines": [366, 374],
+      "kind": "normative",
+      "obligations": [
+        {
+          "id": "rfc9967-2.3-01",
+          "lines": [368, 373],
+          "strength": "context",
+          "role": "reader",
+          "statement": "Explains that feed events report changes to whether a resource is part of a feed, including in CP where only part of each repository is shared.",
+          "applies": false,
+          "reason": "Context without an obligation to execute.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "2.3.1",
+      "title": "urn:ietf:params:scim:event:feed:add",
+      "link": "https://www.rfc-editor.org/rfc/rfc9967.html#section-2.3.1",
+      "lines": [375, 402],
+      "kind": "mixed",
+      "obligations": [
+        {
+          "id": "rfc9967-2.3.1-01",
+          "lines": [377, 401],
+          "strength": "descriptive",
+          "role": "publisher/receiver",
+          "statement": "The urn:ietf:params:scim:event:feed:add event reports that a resource was added to the feed; it does not imply that the resource was newly created.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.SendNext_FeedMembershipTransitionOfAnActiveUser_DeliversItWithoutAResourceWrite",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.Collect_FeedMembershipTransitionOfAnActiveUser_DeliversItWithoutAResourceWrite"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        }
+      ]
+    },
+    {
+      "number": "2.3.2",
+      "title": "urn:ietf:params:scim:event:feed:remove",
+      "link": "https://www.rfc-editor.org/rfc/rfc9967.html#section-2.3.2",
+      "lines": [403, 426],
+      "kind": "mixed",
+      "obligations": [
+        {
+          "id": "rfc9967-2.3.2-01",
+          "lines": [405, 425],
+          "strength": "descriptive",
+          "role": "publisher/receiver",
+          "statement": "The urn:ietf:params:scim:event:feed:remove event reports that a resource was removed from the feed; it does not imply deletion or deactivation.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.SendNext_FeedMembershipTransitionOfAnActiveUser_DeliversItWithoutAResourceWrite",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.Collect_FeedMembershipTransitionOfAnActiveUser_DeliversItWithoutAResourceWrite"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        }
+      ]
+    },
+    {
+      "number": "2.4",
+      "title": "SCIM Provisioning Events",
+      "link": "https://www.rfc-editor.org/rfc/rfc9967.html#section-2.4",
+      "lines": [427, 444],
+      "kind": "normative",
+      "obligations": [
+        {
+          "id": "rfc9967-2.4-01",
+          "lines": [429, 432],
+          "strength": "context",
+          "role": "reader",
+          "statement": "Explains that provisioning events describe resource changes that occurred at the provider and are used in both DBR and CP.",
+          "applies": false,
+          "reason": "Context without an obligation to execute.",
+          "tests": []
+        },
+        {
+          "id": "rfc9967-2.4-02",
+          "lines": [434, 441],
+          "strength": "MUST",
+          "role": "publisher",
+          "statement": "A provisioning event that includes \"data\" uses an event URI ending in \"full\" and carries in \"data\" the final representation of the resource, or for PATCH the processed operations that section 2.4.2 defines; otherwise the URI ends in \"notice\" and \"attributes\" lists the attributes created or modified.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.VerifyAsync_ProvisioningNoticeEvent_CarriesTheVersionAndChangedAttributesWithoutData",
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.VerifyAsync_FullCreateOrPutEvent_CarriesTheVersionAndTheResourceData",
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.VerifyAsync_FullPatchEvent_CarriesTheVersionAndThePatchOperation",
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.ReceiveFullFeed_BaseUserCreated_DeliversTheFullCreateEventWithTheUser",
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.ReceiveNoticeFeed_BaseUserCreated_DeliversACreateNoticeNamingTheUserName",
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.ReceiveFullFeed_AfterAPatchOfTheImportedUser_DeliversTheFullPatchEvent",
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.ReceiveNoticeFeed_AfterAPatchOfTheImportedUser_DeliversAPatchNoticeNamingTheDisplayName",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.Patch_ManyVisibleOperationsAfterAReplace_PublishesTheEffectivePutAndTheOrderedOperations",
+            "Doka.Scim.Protocol.Tests.Events.ScimKnownEventPayloadTests.VerifyAsync_ProvisioningEventWithExactlyItsRepresentation_ReturnsThePayload",
+            "Doka.Scim.Protocol.Tests.Events.ScimKnownEventPayloadTests.Sign_ProvisioningEventWithBothOrNeitherRepresentation_ThrowsArgumentException"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc9967-2.4-03",
+          "lines": [442, 443],
+          "strength": "MUST",
+          "role": "publisher",
+          "statement": "Exactly one of \"data\" or \"attributes\" is present in a provisioning event.",
+          "applies": true,
+          "tests": [
+            "Doka.Scim.Protocol.Tests.Events.ScimKnownEventPayloadTests.VerifyAsync_ProvisioningEventWithExactlyItsRepresentation_ReturnsThePayload",
+            "Doka.Scim.Protocol.Tests.Events.ScimKnownEventPayloadTests.Sign_ProvisioningEventWithBothOrNeitherRepresentation_ThrowsArgumentException",
+            "Doka.Scim.Protocol.Tests.Events.ScimKnownEventPayloadTests.VerifyAsync_ProvisioningEventWithBothOrNeitherRepresentation_RejectsWithBadRequest"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc9967-2.4-04",
+          "lines": [442, 443],
+          "strength": "MUST NOT",
+          "role": "publisher",
+          "statement": "A provisioning event never contains both \"data\" and \"attributes\".",
+          "applies": true,
+          "tests": [
+            "Doka.Scim.Protocol.Tests.Events.ScimKnownEventPayloadTests.Sign_ProvisioningEventWithBothOrNeitherRepresentation_ThrowsArgumentException",
+            "Doka.Scim.Protocol.Tests.Events.ScimKnownEventPayloadTests.VerifyAsync_ProvisioningEventWithBothOrNeitherRepresentation_RejectsWithBadRequest"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        }
+      ]
+    },
+    {
+      "number": "2.4.1",
+      "title": "urn:ietf:params:scim:event:prov:create:{notice|full}",
+      "link": "https://www.rfc-editor.org/rfc/rfc9967.html#section-2.4.1",
+      "lines": [445, 518],
+      "kind": "mixed",
+      "obligations": [
+        {
+          "id": "rfc9967-2.4.1-01",
+          "lines": [447, 452],
+          "strength": "descriptive",
+          "role": "publisher/receiver",
+          "statement": "A create event reports that a new resource was created at the provider and added to the feed.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.ReceiveFullFeed_BaseUserCreated_DeliversTheFullCreateEventWithTheUser",
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.ReceiveNoticeFeed_BaseUserCreated_DeliversACreateNoticeNamingTheUserName",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.Patch_AttributeWithheldFromSubscribers_PublishesSafeFullCreateAndWholeNoticeOnTheCombinedFeed",
+            "Doka.EntityFrameworkCore.Scim.Specification.ScimChannelFeedSpecification.RunFileAsync_FileCreatesAUser_PublishesACreateFullEventWithTheUserAndItsId"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc9967-2.4.1-02",
+          "lines": [447, 452],
+          "strength": "MAY",
+          "role": "receiver",
+          "statement": "A replica may assign the same resource \"id\" that the originating provider assigned.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.Create_ReplicaAllocatingTheVerifiedPublisherId_StoresTheResourceUnderThatIdInItsOwnScopeOnly",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.Deliver_CreatedUserOnTheFullOnlyFeed_PublishesItsIdAsSubjectWithoutTheWithheldTitle"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc9967-2.4.1-03",
+          "lines": [454, 484],
+          "strength": "descriptive",
+          "role": "publisher",
+          "statement": "The urn:ietf:params:scim:event:prov:create:full event carries the new resource in \"data\".",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.Deliver_CreatedUserOnTheFullOnlyFeed_PublishesItsIdAsSubjectWithoutTheWithheldTitle",
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.ReceiveFullFeed_BaseUserCreated_DeliversTheFullCreateEventWithTheUser",
+            "Doka.Scim.Protocol.Tests.Events.ScimCreateFullSubjectTests.Provisioning_CreatedResourceWithMixedCaseNames_ReturnsTheFullCreateEvent",
+            "Doka.Scim.Protocol.Tests.Events.ScimCreateFullSubjectTests.Provisioning_InvalidSchemaOrAmbiguousAttribute_ThrowsArgumentException",
+            "Doka.EntityFrameworkCore.Scim.Specification.ScimChannelFeedSpecification.RunFileAsync_FileCreatesAUser_PublishesACreateFullEventWithTheUserAndItsId"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc9967-2.4.1-04",
+          "lines": [486, 517],
+          "strength": "descriptive",
+          "role": "publisher/receiver",
+          "statement": "The urn:ietf:params:scim:event:prov:create:notice event lists the affected attribute names in \"attributes\" without attribute values.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.ReceiveNoticeFeed_BaseUserCreated_DeliversACreateNoticeNamingTheUserName",
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.VerifyAsync_ProvisioningNoticeEvent_CarriesTheVersionAndChangedAttributesWithoutData",
+            "Doka.EntityFrameworkCore.Scim.Specification.ScimChannelFeedSpecification.RunFileAsync_FileCreatesAUserForANoticeFeed_NamesItsAttributesAndAUriAReaderCanGet"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc9967-2.4.1-05",
+          "lines": [514, 517],
+          "strength": "MAY",
+          "role": "receiver",
+          "statement": "A receiver of a create notice may retrieve the resource data with a SCIM GET based on \"sub_id\".",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.GetUser_NamedByTheCreateNotice_ReturnsTheUserOnlyToItsSource",
+            "Doka.EntityFrameworkCore.Scim.Specification.ScimChannelFeedSpecification.RunFileAsync_FileCreatesAUserForANoticeFeed_NamesItsAttributesAndAUriAReaderCanGet"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        }
+      ]
+    },
+    {
+      "number": "2.4.2",
+      "title": "urn:ietf:params:scim:event:prov:patch:{notice|full}",
+      "link": "https://www.rfc-editor.org/rfc/rfc9967.html#section-2.4.2",
+      "lines": [519, 581],
+      "kind": "mixed",
+      "obligations": [
+        {
+          "id": "rfc9967-2.4.2-01",
+          "lines": [521, 558],
+          "strength": "descriptive",
+          "role": "publisher/receiver",
+          "statement": "The urn:ietf:params:scim:event:prov:patch:full event carries the processed SCIM PatchOp, including \"Operations\", in \"data\".",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.Patch_ManyVisibleOperationsAfterAReplace_PublishesTheEffectivePutAndTheOrderedOperations",
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.ReceiveFullFeed_AfterAPatchOfTheImportedUser_DeliversTheFullPatchEvent",
+            "Doka.Scim.Protocol.Tests.Events.ScimFullChangeTests.Provisioning_ValidProcessedChange_KeepsTheEnvelope",
+            "Doka.Scim.Protocol.Tests.Events.ScimFullChangeTests.Provisioning_InvalidProcessedChange_ThrowsWithoutEchoingTheValue",
+            "Doka.EntityFrameworkCore.Scim.Specification.ScimChannelFeedSpecification.RunFileAsync_ExtraFilePatchesAUser_PublishesAPatchFullEventWithItsOperations"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc9967-2.4.2-02",
+          "lines": [521, 524],
+          "strength": "descriptive",
+          "role": "publisher/receiver",
+          "statement": "The urn:ietf:params:scim:event:prov:patch:notice event lists the modified attribute names in \"attributes\".",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.RecoverAsync_GroupNotices_AreAPutAndAPatchNoticeForTheGroup",
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.RecoverAsync_GroupNotices_NameTheChangedPathsWithoutDataOrMemberIds",
+            "Doka.AspNetCore.Scim.Tests.Scenarios.ScimCrossDomainJourneyTests.Poll_NameChangedWhileOnlyNoticesArePermitted_ReturnsOneNoticeNamingTheAttributeWithoutData"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        }
+      ]
+    },
+    {
+      "number": "2.4.3",
+      "title": "urn:ietf:params:scim:event:prov:put:{notice|full}",
+      "link": "https://www.rfc-editor.org/rfc/rfc9967.html#section-2.4.3",
+      "lines": [582, 645],
+      "kind": "mixed",
+      "obligations": [
+        {
+          "id": "rfc9967-2.4.3-01",
+          "lines": [584, 587],
+          "strength": "descriptive",
+          "role": "publisher/receiver",
+          "statement": "The urn:ietf:params:scim:event:prov:put:full event carries the SCIM PUT request body in \"data\".",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.Patch_ManyVisibleOperationsAfterAReplace_PublishesTheEffectivePutAndTheOrderedOperations",
+            "Doka.Scim.Protocol.Tests.Events.ScimFullChangeTests.Provisioning_ValidProcessedChange_KeepsTheEnvelope",
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.VerifyAsync_FullCreateOrPutEvent_CarriesTheVersionAndTheResourceData"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc9967-2.4.3-02",
+          "lines": [584, 587],
+          "strength": "descriptive",
+          "role": "publisher/receiver",
+          "statement": "The urn:ietf:params:scim:event:prov:put:notice event lists the modified attribute names in \"attributes\".",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.RecoverAsync_GroupNotices_AreAPutAndAPatchNoticeForTheGroup",
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.RecoverAsync_GroupNotices_NameTheChangedPathsWithoutDataOrMemberIds",
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.VerifyAsync_ProvisioningNoticeEvent_CarriesTheVersionAndChangedAttributesWithoutData"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        }
+      ]
+    },
+    {
+      "number": "2.4.4",
+      "title": "urn:ietf:params:scim:event:prov:delete",
+      "link": "https://www.rfc-editor.org/rfc/rfc9967.html#section-2.4.4",
+      "lines": [646, 673],
+      "kind": "mixed",
+      "obligations": [
+        {
+          "id": "rfc9967-2.4.4-01",
+          "lines": [648, 653],
+          "strength": "descriptive",
+          "role": "publisher/receiver",
+          "statement": "The urn:ietf:params:scim:event:prov:delete event reports that the resource was deleted at the provider and implicitly removed from the feed; it has no payload attributes.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.Delete_UserOnAFeed_PublishesOnlyAPayloadFreeDeleteEvent",
+            "Doka.Scim.Protocol.Tests.Events.ScimDeleteEventTests.Sign_DeleteEventWithAPayload_ThrowsArgumentException",
+            "Doka.Scim.Protocol.Tests.Events.ScimKnownEventPayloadTests.VerifyAsync_InvalidKnownPayloadSignedIndependently_ThrowsScimProtocolException"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc9967-2.4.4-02",
+          "lines": [648, 651],
+          "strength": "MUST NOT",
+          "role": "publisher",
+          "statement": "A publisher that issues a delete event does not also issue a feed remove event for the same deletion.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.Delete_UserOnAFeed_PublishesOnlyAPayloadFreeDeleteEvent",
+            "Doka.Scim.Protocol.Tests.Events.ScimDeleteEventTests.Sign_ForbiddenDeleteDescription_ThrowsArgumentException",
+            "Doka.Scim.Protocol.Tests.Events.ScimDeleteEventTests.VerifyAsync_ForbiddenDeleteDescription_ThrowsAfterSignatureVerification",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.PublishFeedRemoval_SubjectWhoseDeleteTheFeedPublished_Throws409",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.PublishFeedRemoval_SubjectWithoutAPublishedDelete_StoresTheRemoval",
+            "Doka.EntityFrameworkCore.Scim.Specification.ScimPushOrderingSpecification.StageAsync_FeedRemovalAfterAReleasedBlockedDelete_Throws409",
+            "Doka.EntityFrameworkCore.Scim.Specification.ScimPushOrderingSpecification.StageAsync_FeedRemovalWhileADeleteOfTheSubjectIsUncommitted_NeverFollowsTheDelete"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc9967-2.4.4-03",
+          "lines": [651, 653],
+          "strength": "MUST NOT",
+          "role": "publisher",
+          "statement": "The delete event URI never uses the \"full\" or \"notice\" qualifier.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.Delete_UserOnAFeed_PublishesOnlyAPayloadFreeDeleteEvent",
+            "Doka.Scim.Protocol.Tests.Events.ScimDeleteEventTests.Sign_ForbiddenDeleteDescription_ThrowsArgumentException",
+            "Doka.Scim.Protocol.Tests.Events.ScimDeleteEventTests.VerifyAsync_ForbiddenDeleteDescription_ThrowsAfterSignatureVerification"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        }
+      ]
+    },
+    {
+      "number": "2.4.5",
+      "title": "urn:ietf:params:scim:event:prov:activate",
+      "link": "https://www.rfc-editor.org/rfc/rfc9967.html#section-2.4.5",
+      "lines": [674, 700],
+      "kind": "mixed",
+      "obligations": [
+        {
+          "id": "rfc9967-2.4.5-01",
+          "lines": [676, 681],
+          "strength": "descriptive",
+          "role": "publisher/receiver",
+          "statement": "The urn:ietf:params:scim:event:prov:activate event signals that the resource is ready for use as agreed by publisher and receiver; it need not reflect a specific attribute change.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.Patch_ActiveChangesOfAUserOnACoupledFeed_PublishesOneSignedTransitionPerDirection",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.Patch_ActiveChangesOfAUserOnAFeedWithoutCoupling_PublishesNoTransition",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.Publish_LifecycleTransitionWithoutAConfirmedEffect_Throws409"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        }
+      ]
+    },
+    {
+      "number": "2.4.6",
+      "title": "urn:ietf:params:scim:event:prov:deactivate",
+      "link": "https://www.rfc-editor.org/rfc/rfc9967.html#section-2.4.6",
+      "lines": [701, 707],
+      "kind": "normative",
+      "obligations": [
+        {
+          "id": "rfc9967-2.4.6-01",
+          "lines": [703, 706],
+          "strength": "descriptive",
+          "role": "publisher/receiver",
+          "statement": "The urn:ietf:params:scim:event:prov:deactivate event reports that the resource has been deactivated and disabled.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.Patch_ActiveChangesOfAUserOnACoupledFeed_PublishesOneSignedTransitionPerDirection",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.Patch_ActiveChangeWithANewConfirmedEffectRevision_AppliesTheTargetAndPublishesTwoMoreEvents"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc9967-2.4.6-02",
+          "lines": [703, 706],
+          "strength": "SHOULD",
+          "role": "publisher/receiver",
+          "statement": "Publisher and receiver agree on the exact meaning of deactivation.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.Patch_ActiveChangesOfAUserOnACoupledFeed_PublishesOneSignedTransitionPerDirection",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.Patch_ActiveChangesOfAUserOnAFeedWithoutCoupling_PublishesNoTransition",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.Publish_LifecycleTransitionWithoutAConfirmedEffect_Throws409"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        }
+      ]
+    },
+    {
+      "number": "2.5",
+      "title": "Miscellaneous Events",
+      "link": "https://www.rfc-editor.org/rfc/rfc9967.html#section-2.5",
+      "lines": [708, 714],
+      "kind": "normative",
+      "obligations": [
+        {
+          "id": "rfc9967-2.5-01",
+          "lines": [710, 713],
+          "strength": "context",
+          "role": "reader",
+          "statement": "Explains that the \"misc\" namespace holds related events such as asynchronous request completion.",
+          "applies": false,
+          "reason": "Context without an obligation to execute.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "2.5.1",
+      "title": "Asynchronous Events",
+      "link": "https://www.rfc-editor.org/rfc/rfc9967.html#section-2.5.1",
+      "lines": [715, 716],
+      "kind": "normative",
+      "obligations": [
+        {
+          "id": "rfc9967-2.5.1-01",
+          "lines": [715, 716],
+          "strength": "context",
+          "role": "reader",
+          "statement": "Groups the asynchronous request, asynchronous bulk, and completion event subsections.",
+          "applies": false,
+          "reason": "Context without an obligation to execute.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "2.5.1.1",
+      "title": "Making an Asynchronous SCIM Request",
+      "link": "https://www.rfc-editor.org/rfc/rfc9967.html#section-2.5.1.1",
+      "lines": [717, 783],
+      "kind": "mixed",
+      "obligations": [
+        {
+          "id": "rfc9967-2.5.1.1-01",
+          "lines": [719, 725],
+          "strength": "MAY",
+          "role": "client",
+          "statement": "A SCIM client may request asynchronous processing with the HTTP \"Prefer\" header (RFC 7240).",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.Post_RequestModeWithSeveralAsyncPreferences_HonorsOnlyTheFirst",
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.PostUser_AsyncPreference_Returns202WithTheTransactionAndItsResultLocation"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc9967-2.5.1.1-02",
+          "lines": [727, 729],
+          "strength": "descriptive",
+          "role": "client/provider",
+          "statement": "An asynchronous request is a normal SCIM POST, PUT, PATCH, or DELETE carrying \"Prefer: respond-async\".",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.PostUser_AsyncPreference_Returns202WithTheTransactionAndItsResultLocation",
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.SendMe_AsyncWriteOfTheBoundSubject_Returns202WithTheResourceLocation",
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.PutUser_OmissionRulesReplacedAfterAcceptance_AppliesTheRulesOfTheExecution",
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.PostBulk_DeferredAroundOneFailedPart_BindsEachCompletionToItsOriginalIndex"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc9967-2.5.1.1-03",
+          "lines": [730, 731],
+          "strength": "MUST",
+          "role": "provider",
+          "statement": "The provider ignores the HTTP \"Accept\" header for the purpose of an asynchronous response.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.Post_RespondAsyncWithANonScimAcceptHeader_AcceptsWithoutAContentType",
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.Post_LongModeWithOnlyAWaitPreference_AcknowledgesTheAppliedWait"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc9967-2.5.1.1-04",
+          "lines": [731, 733],
+          "strength": "SHOULD",
+          "role": "provider",
+          "statement": "The provider supports the \"wait\" preference (RFC 7240 Section 4.3) as the maximum time before it may choose to respond asynchronously.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.PostUser_QueueStayOutlastsThePreferredWait_Returns202WithoutANewCompletionWait",
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.PostUser_QueueStayEndsWithinThePreferredWait_ReturnsTheCompletedResult",
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.Post_LongModeWithOnlyAWaitPreference_AcknowledgesTheAppliedWait"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc9967-2.5.1.1-05",
+          "lines": [731, 736],
+          "strength": "MAY",
+          "role": "provider",
+          "statement": "The provider may answer an asynchronous request with 202 (Accepted) or with a normal synchronous SCIM response.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.PostUser_AsyncPreference_Returns202WithTheTransactionAndItsResultLocation",
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.PostUser_QueueStayEndsWithinThePreferredWait_ReturnsTheCompletedResult",
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.PostUser_AsyncPreferenceOnASynchronousConnection_CreatesWithoutApplyingThePreference",
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.PostBulk_AsyncPreferenceOnASynchronousConnection_RunsTheOperationsSynchronously"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc9967-2.5.1.1-06",
+          "lines": [735, 738],
+          "strength": "MUST",
+          "role": "provider",
+          "statement": "An asynchronous 202 (Accepted) response contains no response body.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.PostUser_AsyncPreference_Returns202WithTheTransactionAndItsResultLocation",
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.SendMe_AsyncWriteOfTheBoundSubject_Returns202WithTheResourceLocation",
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.Post_LongModeWithOnlyAWaitPreference_AcknowledgesTheAppliedWait",
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.Post_RespondAsyncWithANonScimAcceptHeader_AcceptsWithoutAContentType"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc9967-2.5.1.1-07",
+          "lines": [737, 740],
+          "strength": "MUST",
+          "role": "provider/publisher",
+          "statement": "The asynchronous response returns the \"Set-Txn\" header whose value matches the \"txn\" claim of the subsequent completion SET.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.GetAsyncResult_ReservedPostAfterARestart_ReturnsTheSignedCompletionOfTheCreatedUser",
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.PostUser_DuplicateNameAfterTheCompletion_CompletesWithA409ForItsOwnReservation"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc9967-2.5.1.1-08",
+          "lines": [740, 741],
+          "strength": "descriptive",
+          "role": "provider",
+          "statement": "The asynchronous response includes the \"Preference-Applied\" header per RFC 7240 Section 3.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.PostUser_AsyncPreference_Returns202WithTheTransactionAndItsResultLocation",
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.SendMe_AsyncWriteOfTheBoundSubject_Returns202WithTheResourceLocation",
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.Post_LongModeWithOnlyAWaitPreference_AcknowledgesTheAppliedWait",
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.Post_RequestModeWithSeveralAsyncPreferences_HonorsOnlyTheFirst"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc9967-2.5.1.1-09",
+          "lines": [742, 744],
+          "strength": "MUST",
+          "role": "provider",
+          "statement": "The \"Location\" header of the asynchronous response is either a URI from which the completion SET can be retrieved with HTTP GET or the normal SCIM resource location.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.PostUser_DuplicateNameAfterTheCompletion_CompletesWithA409ForItsOwnReservation",
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.PostUser_Accepted_LocatesItsResultWithoutADirectoryLink",
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.PostBulk_Accepted_LocatesTheCompletionOfOperationZeroAndLinksTheDirectory",
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.SendMe_AsyncWriteOfTheBoundSubject_Returns202WithTheResourceLocation"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc9967-2.5.1.1-10",
+          "lines": [742, 744],
+          "strength": "MAY",
+          "role": "client/receiver",
+          "statement": "A client or receiver may retrieve the completion SET with HTTP GET at that \"Location\" URI.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.PostUser_DuplicateNameAfterTheCompletion_CompletesWithA409ForItsOwnReservation",
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.PostBulk_Accepted_LocatesTheCompletionOfOperationZeroAndLinksTheDirectory",
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.OptionsAsyncResult_AnyCompletionLocation_Returns204AllowingOnlyTheReadMethods"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc9967-2.5.1.1-11",
+          "lines": [746, 782],
+          "strength": "context",
+          "role": "reader",
+          "statement": "Illustrates a PUT with \"Prefer: respond-async\" and a bodyless 202 response with \"Set-Txn\", \"Preference-Applied\", and a resource \"Location\".",
+          "applies": false,
+          "reason": "Example figures without an additional obligation to execute.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "2.5.1.2",
+      "title": "Asynchronous Bulk Endpoint Requests",
+      "link": "https://www.rfc-editor.org/rfc/rfc9967.html#section-2.5.1.2",
+      "lines": [784, 813],
+      "kind": "normative",
+      "obligations": [
+        {
+          "id": "rfc9967-2.5.1.2-01",
+          "lines": [786, 791],
+          "strength": "MUST",
+          "role": "provider/publisher",
+          "statement": "For an asynchronous bulk request, the provider generates exactly one asynchronous request completion event per requested operation.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.PostBulk_DeferredAroundOneFailedPart_BindsEachCompletionToItsOriginalIndex",
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.GetBulkDirectory_DeferredBulk_ListsEveryOperationAsALinksetEntry",
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.GetBulkChild_CompletedPart_CarriesItsOriginalIndexMethodStatusAndBulkId"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc9967-2.5.1.2-02",
+          "lines": [793, 798],
+          "strength": "MUST",
+          "role": "provider/publisher",
+          "statement": "Each bulk completion event sets \"txn\" to the original \"Set-Txn\" value followed by \":\" and the zero-based index of the operation in the original \"Operations\" array.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.PostBulk_DeferredAroundOneFailedPart_BindsEachCompletionToItsOriginalIndex",
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.GetBulkChild_CompletedPart_CarriesItsOriginalIndexMethodStatusAndBulkId"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc9967-2.5.1.2-03",
+          "lines": [796, 798],
+          "strength": "MUST NOT",
+          "role": "provider/publisher",
+          "statement": "The provider does not use \"bulkId\" instead of the array index to correlate bulk completion events.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.PostBulk_DeferredAroundOneFailedPart_BindsEachCompletionToItsOriginalIndex",
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.GetBulkChild_CompletedPart_CarriesItsOriginalIndexMethodStatusAndBulkId"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc9967-2.5.1.2-04",
+          "lines": [808, 812],
+          "strength": "MAY",
+          "role": "provider/publisher",
+          "statement": "When the provider reorders bulk operations, completion events may be generated out of sequence.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.GetBulkChild_CompletedPart_CarriesItsOriginalIndexMethodStatusAndBulkId",
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.GetBulkChild_EveryCompletedPart_NamesTheSubjectOfTheForwardReference"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc9967-2.5.1.2-05",
+          "lines": [808, 812],
+          "strength": "MUST",
+          "role": "provider/publisher",
+          "statement": "The operation number in each bulk completion \"txn\" always refers to the position in the original request.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.GetBulkChild_CompletedPart_CarriesItsOriginalIndexMethodStatusAndBulkId",
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.PostBulk_DeferredAroundOneFailedPart_BindsEachCompletionToItsOriginalIndex"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        }
+      ]
+    },
+    {
+      "number": "2.5.1.3",
+      "title": "urn:ietf:params:scim:event:misc:asyncresp",
+      "link": "https://www.rfc-editor.org/rfc/rfc9967.html#section-2.5.1.3",
+      "lines": [814, 982],
+      "kind": "mixed",
+      "obligations": [
+        {
+          "id": "rfc9967-2.5.1.3-01",
+          "lines": [816, 821],
+          "strength": "descriptive",
+          "role": "publisher/receiver",
+          "statement": "The urn:ietf:params:scim:event:misc:asyncresp payload has the same attributes as a single SCIM Bulk response operation (RFC 7644 Section 3.7.3).",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.PostBulk_DeferredUnderSeparateSuccessBodyPolicies_ProjectsTheCompletionByTheCompletionPolicy",
+            "Doka.Scim.Protocol.Tests.Events.ScimCompletionShapeTests.VerifyAsync_CompletionInTheSingleOperationShape_ReturnsItsStatusAsAString",
+            "Doka.Scim.Protocol.Tests.Events.ScimCompletionShapeTests.VerifyAsync_CompletionInAnotherShape_RejectsWithBadRequest",
+            "Doka.Scim.Protocol.Tests.Events.ScimCompletionShapeTests.Sign_CompletionInAnotherShape_ThrowsArgumentException"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc9967-2.5.1.3-02",
+          "lines": [816, 821],
+          "strength": "descriptive",
+          "role": "publisher/receiver",
+          "statement": "The asyncresp payload attribute \"method\" is the HTTP method of the completed SCIM operation.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.PostBulk_DeferredAroundOneFailedPart_BindsEachCompletionToItsOriginalIndex",
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.PostUser_DuplicateNameAfterTheCompletion_CompletesWithA409ForItsOwnReservation",
+            "Doka.Scim.Protocol.Tests.Events.ScimCompletionShapeTests.VerifyAsync_CompletionInAnotherShape_RejectsWithBadRequest"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc9967-2.5.1.3-03",
+          "lines": [816, 821],
+          "strength": "descriptive",
+          "role": "publisher/receiver",
+          "statement": "The asyncresp payload attribute \"bulkId\" is the temporary bulk identifier, present where the bulk operation rules apply.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.PostBulk_DeferredAroundOneFailedPart_BindsEachCompletionToItsOriginalIndex",
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.GetBulkChild_CompletedPart_CarriesItsOriginalIndexMethodStatusAndBulkId",
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.PostUser_DuplicateNameAfterTheCompletion_CompletesWithA409ForItsOwnReservation"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc9967-2.5.1.3-04",
+          "lines": [816, 821],
+          "strength": "descriptive",
+          "role": "publisher/receiver",
+          "statement": "The asyncresp payload attribute \"version\" is the resulting resource version, present where the bulk operation rules apply.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.GetUser_CreatedByTheReservedPost_HasTheVersionTheCompletionReports",
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.GetBulkChild_SuccessfulPart_ReturnsTheSubjectAndItsVersion",
+            "Doka.Scim.Protocol.Tests.Events.ScimCompletionPayloadTests.Sign_KnownOptionalFieldOfAnotherType_ThrowsArgumentException"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc9967-2.5.1.3-05",
+          "lines": [816, 821],
+          "strength": "descriptive",
+          "role": "publisher/receiver",
+          "statement": "The asyncresp payload attribute \"location\" is the resource location, present where the bulk operation rules apply.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.GetBulkChild_EveryCompletedPart_NamesTheSubjectOfTheForwardReference",
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.PostUser_DuplicateNameAfterTheCompletion_CompletesWithA409ForItsOwnReservation"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc9967-2.5.1.3-06",
+          "lines": [816, 821],
+          "strength": "descriptive",
+          "role": "publisher/receiver",
+          "statement": "The asyncresp payload attribute \"status\" is the HTTP status of the completed operation.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.PostBulk_DeferredAroundOneFailedPart_BindsEachCompletionToItsOriginalIndex",
+            "Doka.Scim.Protocol.Tests.Events.ScimCompletionShapeTests.VerifyAsync_CompletionInTheSingleOperationShape_ReturnsItsStatusAsAString",
+            "Doka.Scim.Protocol.Tests.Events.ScimCompletionShapeTests.VerifyAsync_CompletionInAnotherShape_RejectsWithBadRequest"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc9967-2.5.1.3-07",
+          "lines": [816, 821],
+          "strength": "descriptive",
+          "role": "publisher/receiver",
+          "statement": "The asyncresp payload attribute \"response\" is the operation response, carrying the SCIM error object when the operation failed.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.GetAsyncResult_ReservedPostAfterARestart_ReturnsTheSignedCompletionOfTheCreatedUser",
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.PostUser_DuplicateNameAfterTheCompletion_CompletesWithA409ForItsOwnReservation",
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.PostBulk_DeferredUnderSeparateSuccessBodyPolicies_ProjectsTheCompletionByTheCompletionPolicy",
+            "Doka.Scim.Protocol.Tests.Events.ScimCompletionPayloadTests.Completed_SuppliedResourceWithSchemasAndId_ReturnsTheCompletionEvent",
+            "Doka.Scim.Protocol.Tests.Events.ScimCompletionPayloadTests.Completed_SuppliedResourceWithoutSchemas_ThrowsArgumentException"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc9967-2.5.1.3-08",
+          "lines": [819, 821],
+          "strength": "MUST",
+          "role": "publisher",
+          "statement": "The asyncresp event sets \"txn\" to the value originally returned to the requesting SCIM client.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.GetAsyncResult_ReservedPostAfterARestart_ReturnsTheSignedCompletionOfTheCreatedUser",
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.PostUser_DuplicateNameAfterTheCompletion_CompletesWithA409ForItsOwnReservation",
+            "Doka.Scim.Protocol.Tests.Events.ScimSetEnvelopeTests.Sign_CompletionWithoutTransaction_ThrowsArgumentException",
+            "Doka.Scim.Protocol.Tests.Events.ScimSetEnvelopeTests.VerifyAsync_CompletionOrCorrelatedFeedWithoutTransaction_RejectsWithBadRequest"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc9967-2.5.1.3-09",
+          "lines": [846, 851],
+          "strength": "MUST",
+          "role": "publisher",
+          "statement": "When asynchronous processing fails, the event operation includes a \"response\" with a non-2xx HTTP status that contains the SCIM error sub-attributes of RFC 7644 Section 3.12.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.GetBulkChild_DeleteWithAStaleVersion_ReturnsA412ScimError",
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.PostBulk_DeferredAroundOneFailedPart_BindsEachCompletionToItsOriginalIndex",
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.PostUser_DuplicateNameAfterTheCompletion_CompletesWithA409ForItsOwnReservation",
+            "Doka.Scim.Protocol.Tests.Events.ScimCompletionShapeTests.VerifyAsync_CompletionInAnotherShape_RejectsWithBadRequest"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc9967-2.5.1.3-10",
+          "lines": [823, 981],
+          "strength": "context",
+          "role": "reader",
+          "statement": "Illustrates successful, failed, and per-operation bulk completion events; the figures add no required fields.",
+          "applies": false,
+          "reason": "Example figures without an additional obligation to execute.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "3",
+      "title": "Set-Txn HTTP Response Header for Asynchronous Requests",
+      "link": "https://www.rfc-editor.org/rfc/rfc9967.html#section-3",
+      "lines": [983, 1004],
+      "kind": "normative",
+      "obligations": [
+        {
+          "id": "rfc9967-3-01",
+          "lines": [985, 990],
+          "strength": "MUST",
+          "role": "provider",
+          "statement": "The provider uses the \"Set-Txn\" response header whenever it returns 202 (Accepted) with no message body.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.PostUser_AsyncPreference_Returns202WithTheTransactionAndItsResultLocation",
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.Post_LongModeWithOnlyAWaitPreference_AcknowledgesTheAppliedWait",
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.SendMe_AsyncWriteOfTheBoundSubject_Returns202WithTheResourceLocation",
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.Post_RequestModeWithSeveralAsyncPreferences_HonorsOnlyTheFirst",
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.GetBulkChild_BeforeTheWorkerRuns_Returns202",
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.PostBulk_Accepted_LocatesTheCompletionOfOperationZeroAndLinksTheDirectory"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc9967-3-02",
+          "lines": [992, 996],
+          "strength": "descriptive",
+          "role": "provider/client",
+          "statement": "The \"Set-Txn\" value is a unique string that the client uses to find the completion SET with a matching \"txn\" claim.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.GetAsyncResult_ReservedPostAfterARestart_ReturnsTheSignedCompletionOfTheCreatedUser",
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.PostBulk_DeferredAroundOneFailedPart_BindsEachCompletionToItsOriginalIndex",
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.Post_ModeChangesAfterAcceptance_AffectsOnlyNewRequestsAndCompletesTheAcceptedTransaction"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc9967-3-03",
+          "lines": [998, 999],
+          "strength": "SHOULD NOT",
+          "role": "intermediary",
+          "statement": "Intermediaries do not insert, modify, or delete the \"Set-Txn\" header value.",
+          "applies": false,
+          "reason": "Applies to HTTP intermediaries, not to the provider.",
+          "tests": []
+        },
+        {
+          "id": "rfc9967-3-04",
+          "lines": [1001, 1003],
+          "strength": "MAY",
+          "role": "client",
+          "statement": "A SCIM client may ignore \"Set-Txn\" when it does not need completion confirmation.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.PatchUser_AsyncPreference_Returns202",
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.GetUser_PatchAcceptedButNotYetRun_ReturnsTheUnchangedUser",
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.Worker_AcceptedPatchWhoseResponseWasDiscarded_AppliesThePatch"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        }
+      ]
+    },
+    {
+      "number": "4",
+      "title": "Events Discovery Schema for Service Provider Configuration",
+      "link": "https://www.rfc-editor.org/rfc/rfc9967.html#section-4",
+      "lines": [1005, 1039],
+      "kind": "normative",
+      "obligations": [
+        {
+          "id": "rfc9967-4-01",
+          "lines": [1012, 1017],
+          "strength": "MAY",
+          "role": "provider",
+          "statement": "ServiceProviderConfig may carry the optional complex attribute \"securityEvents\"; its absence means the provider does not support or has not configured Security Events.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.GetServiceProviderConfig_FullProviderInheritsHostMode_PublishesTheHostMode",
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.GetServiceProviderConfig_ActorWithoutModeFieldGrantAndNoHostMode_OmitsTheSecurityEvents",
+            "Doka.Scim.Tests.Discovery.ScimDiscoverySchemasTests.ServiceProviderConfig_SecurityEvents_IsOptionalWithTypedMembers",
+            "Doka.Scim.Protocol.Tests.Discovery.ScimServiceCapabilitiesTests.ToAuthorizedDocument_EventsHiddenWithoutConfiguredEvents_OmitsSecurityEvents",
+            "Doka.AspNetCore.Scim.Tests.SchemaDiscoveryTests.GetConfiguration_AnonymousCaller_DescribesOnlyTheConfiguredPublicContext"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc9967-4-02",
+          "lines": [1019, 1031],
+          "strength": "descriptive",
+          "role": "provider/client",
+          "statement": "The \"securityEvents.asyncRequest\" sub-attribute is a case-insensitive string with one of the values \"none\", \"long\", or \"request\".",
+          "applies": true,
+          "tests": [
+            "Doka.Scim.Tests.Discovery.ScimDiscoverySchemasTests.ServiceProviderConfig_SecurityEvents_IsOptionalWithTypedMembers",
+            "Doka.Scim.Protocol.Tests.Discovery.ScimServiceCapabilitiesTests.ToDocument_AsyncModeInAnyCase_PublishesItsDefinedValue",
+            "Doka.Scim.Protocol.Tests.Discovery.ScimServiceCapabilitiesTests.Constructor_AsyncModeOutsideTheDefinedValues_ThrowsArgumentException",
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.GetServiceProviderConfig_EachBindingInTheSameHost_PublishesItsOwnMode"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc9967-4-03",
+          "lines": [1023, 1024],
+          "strength": "descriptive",
+          "role": "provider/client",
+          "statement": "The \"asyncRequest\" value \"none\" means asynchronous SCIM requests are not supported.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.GetServiceProviderConfig_EachBindingInTheSameHost_PublishesItsOwnMode",
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.Post_EachBindingInTheSameHost_ExecutesInItsOwnMode",
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.PostWithAsyncPreference_ConnectionWithoutAsyncOrCapability_StoresNoAsyncOperation"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc9967-4-04",
+          "lines": [1026, 1028],
+          "strength": "descriptive",
+          "role": "provider/client",
+          "statement": "The \"asyncRequest\" value \"long\" means the provider completes requests asynchronously at its own discretion, for example after a maximum wait time.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.GetServiceProviderConfig_EachBindingInTheSameHost_PublishesItsOwnMode",
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.Post_EachBindingInTheSameHost_ExecutesInItsOwnMode",
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.Post_LongModeWithOnlyAWaitPreference_AcknowledgesTheAppliedWait"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc9967-4-05",
+          "lines": [1030, 1031],
+          "strength": "descriptive",
+          "role": "provider/client",
+          "statement": "The \"asyncRequest\" value \"request\" means the provider completes requests asynchronously when the SCIM client requests it.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.GetServiceProviderConfig_EachBindingInTheSameHost_PublishesItsOwnMode",
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.Post_EachBindingInTheSameHost_ExecutesInItsOwnMode",
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.Post_RequestModeWithSeveralAsyncPreferences_HonorsOnlyTheFirst"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc9967-4-06",
+          "lines": [1033, 1038],
+          "strength": "descriptive",
+          "role": "provider/publisher",
+          "statement": "The \"securityEvents.eventUris\" sub-attribute is a multi-valued string listing the SET event URIs the provider can generate and deliver via a SET stream.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.GetServiceProviderConfig_RegisteredEventUris_AdvertisesExactlyThem",
+            "Doka.AspNetCore.Scim.Tests.SchemaDiscoveryTests.GetConfiguration_EventUrisDenied_KeepsTheAuthorizedAsynchronousCapability",
+            "Doka.Scim.Tests.Discovery.ScimDiscoverySchemasTests.ServiceProviderConfig_SecurityEvents_IsOptionalWithTypedMembers"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc9967-4-07",
+          "lines": [1037, 1038],
+          "strength": "context",
+          "role": "reader",
+          "statement": "States that \"eventUris\" is informational and that stream registration and configuration are out of scope.",
+          "applies": false,
+          "reason": "Declares stream registration and configuration out of scope; no obligation to execute.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "5",
+      "title": "Security Considerations",
+      "link": "https://www.rfc-editor.org/rfc/rfc9967.html#section-5",
+      "lines": [1040, 1117],
+      "kind": "normative",
+      "obligations": [
+        {
+          "id": "rfc9967-5-01",
+          "lines": [1042, 1050],
+          "strength": "descriptive",
+          "role": "publisher/receiver/provider",
+          "statement": "The security considerations of RFC 8417 Section 5, RFC 8935 Section 5, and RFC 8936 Section 4 also apply.",
+          "applies": true,
+          "tests": [
+            "Doka.Scim.Protocol.Tests.Events.ScimSetNumericDateTests.VerifyAsync_AnotherVerificationKey_RejectsWithInvalidKey",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.PostPush_TokenFailingVerification_Returns400WithAnEnglishSetErrorAndStoresNoReceipt",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetMethodTests.Send_AnyMethodWithoutCredentials_Returns401BeforeTheMethodIsJudged",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.PostPoll_DisclosureChangesBeforeTheReply_Returns403WithoutContent"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc9967-5-02",
+          "lines": [1052, 1055],
+          "strength": "MUST",
+          "role": "publisher/receiver",
+          "statement": "SET transmitters and recipients protect the confidentiality of SET contents in transit using TLS (BCP 195).",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.Deliver_PeerWithoutTls_ThrowsTrustedPeerRequiredAndLeavesTheEventUnacknowledged",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.Collect_UserInfoInTheConfiguredPeer_ThrowsTrustedPeerRequired",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.PostPoll_HttpConnectionReportedAsHttps_Returns404",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.PostPoll_HttpsConnectionReportedAsHttp_Returns200",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetMethodTests.Send_AnyMethodOverUnqualifiedTransport_Returns404BeforeTheMethodIsJudged"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc9967-5-03",
+          "lines": [1057, 1062],
+          "strength": "descriptive",
+          "role": "publisher",
+          "statement": "Event Publishers can keep events available to receivers longer than needed for momentary delivery retries.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.Purge_AcknowledgedOriginalInsideTheRecoveryWindow_KeepsTheOriginal",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.Purge_AcknowledgedOriginalPastTheRecoveryWindow_RemovesOnlyThatOutgoingOriginal"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc9967-5-04",
+          "lines": [1062, 1065],
+          "strength": "MUST",
+          "role": "receiver",
+          "statement": "An Event Receiver persists events directly or indirectly to meet its recovery needs before acknowledging receipt.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.Collect_FeedChangesBeforeTheReceiptIsStored_Throws409WithoutStoringTheEvent",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.Collect_FeedChangesAfterTheReceiptIsStored_Throws409AndLeavesTheEventUnacknowledged",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.PostPush_SameEventAfterAConflictingDelivery_Returns202AndStoresTheReceipt",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.PostPush_DisclosureChangesWhileTheBodyIsRead_Returns409WithoutAReceipt"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc9967-5-05",
+          "lines": [1067, 1070],
+          "strength": "MUST",
+          "role": "publisher/receiver/host",
+          "statement": "Access to event recovery and SET forwarding is limited to the parties that need it.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.SendNext_PublishedEvent_DeliversItOnceToTheReceivingTenantOnly",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.Recover_DisclosureRevisionChangedAfterPublication_Throws403AndKeepsTheOriginal",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.Read_DisclosureChangesDuringTheStoreRead_Throws403",
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.GetAsyncResult_BeforeTheCompletion_AnswersOnlyTheCaller",
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.ReadAsyncResult_DisclosureRevokedAfterTheCompletion_Returns404WithoutValidatorOrTransaction"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc9967-5-06",
+          "lines": [1072, 1081],
+          "strength": "MUST",
+          "role": "receiver",
+          "statement": "An Event Receiver verifies the originator of a SET with a JWS signature when the publisher does not communicate with it directly.",
+          "applies": true,
+          "tests": [
+            "Doka.Scim.Protocol.Tests.Events.ScimSetNumericDateTests.VerifyAsync_ClaimsChangedAfterSigning_RejectsWithInvalidKey",
+            "Doka.Scim.Protocol.Tests.Events.ScimSetNumericDateTests.VerifyAsync_AnotherVerificationKey_RejectsWithInvalidKey",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.PostPush_TokenFailingVerification_Returns400WithAnEnglishSetErrorAndStoresNoReceipt",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.Process_ValidEventOfAMixedSignedBatch_HandsItsClaimsToTheHandler",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.Process_InvalidEventOfAMixedSignedBatch_ReturnsFalseWithoutInvokingTheHandler"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc9967-5-07",
+          "lines": [1083, 1097],
+          "strength": "SHOULD",
+          "role": "client/publisher/receiver",
+          "statement": "For large resources such as groups, SCIM PATCH is preferred over PUT for change events, or the put notice event is used to trigger a later retrieval.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.DeliverAsync_GroupReplacedAndThenPatched_DeliversOneNoticePerWrite",
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.RecoverAsync_GroupNotices_AreAPutAndAPatchNoticeForTheGroup",
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.RecoverAsync_GroupNotices_NameTheChangedPathsWithoutDataOrMemberIds",
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.GetGroup_AfterTheReplacementAndPatchNotices_ReturnsTheReconciledGroup"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc9967-5-08",
+          "lines": [1099, 1102],
+          "strength": "descriptive",
+          "role": "publisher/receiver",
+          "statement": "The patch notice event can be combined with periodic SCIM GETs to obtain current group state.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.RecoverAsync_GroupNotices_NameTheChangedPathsWithoutDataOrMemberIds",
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.GetGroup_AfterTheReplacementAndPatchNotices_ReturnsTheReconciledGroup"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc9967-5-09",
+          "lines": [1104, 1107],
+          "strength": "descriptive",
+          "role": "publisher/receiver",
+          "statement": "Multiple PATCH changes can be aggregated into a single event to reduce event volume.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.DeliverAsync_GroupReplacedAndThenPatched_DeliversOneNoticePerWrite",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.Patch_ManyVisibleOperationsAfterAReplace_PublishesTheEffectivePutAndTheOrderedOperations"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc9967-5-10",
+          "lines": [1109, 1116],
+          "strength": "MUST",
+          "role": "provider/host",
+          "statement": "The asynchronous result URI endpoint is protected and requires an HTTP Authorization header or another form of client authentication.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Provisioning.ScimIdentityJourneyTests.Send_IndividuallyMappedEndpoint_ReportsExactlyOneAnonymousAudit",
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.GetAsyncResult_BeforeTheCompletion_AnswersOnlyTheCaller",
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.ReadAsyncResult_DisclosureRevokedAfterTheCompletion_Returns404WithoutValidatorOrTransaction"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        }
+      ]
+    },
+    {
+      "number": "6",
+      "title": "Privacy Considerations",
+      "link": "https://www.rfc-editor.org/rfc/rfc9967.html#section-6",
+      "lines": [1118, 1153],
+      "kind": "mixed",
+      "obligations": [
+        {
+          "id": "rfc9967-6-01",
+          "lines": [1120, 1128],
+          "strength": "descriptive",
+          "role": "publisher/receiver/host",
+          "statement": "The privacy considerations of RFC 8417, RFC 8935, and RFC 8936 also apply.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.Patch_AttributeWithheldFromSubscribers_PublishesSafeFullCreateAndWholeNoticeOnTheCombinedFeed",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.Publish_SubjectIdentifierTheRecipientMayNotRead_PublishesOnlyTheUri",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.PostPoll_DisclosureChangesBeforeTheReply_Returns403WithoutContent",
+            "Doka.AspNetCore.Scim.Tests.Scenarios.ScimCrossDomainJourneyTests.Poll_RegionWithoutFeedGrant_Returns404WithoutBody"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc9967-6-02",
+          "lines": [1130, 1152],
+          "strength": "context",
+          "role": "reader",
+          "statement": "Explains that the privacy analysis assumes a common administrative domain or an agreed coordinated relationship with limited sharing.",
+          "applies": false,
+          "reason": "Context without an obligation to execute.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "7",
+      "title": "IANA Considerations",
+      "link": "https://www.rfc-editor.org/rfc/rfc9967.html#section-7",
+      "lines": [1154, 1155],
+      "kind": "registry",
+      "obligations": [
+        {
+          "id": "rfc9967-7-01",
+          "lines": [1154, 1155],
+          "strength": "context",
+          "role": "reader",
+          "statement": "Groups the IANA registrations for the header field, the ServiceProviderConfig schema, and the event URIs.",
+          "applies": false,
+          "reason": "IANA section heading without an obligation to execute.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "7.1",
+      "title": "SCIM Asynchronous Set-Txn Header Registration",
+      "link": "https://www.rfc-editor.org/rfc/rfc9967.html#section-7.1",
+      "lines": [1156, 1165],
+      "kind": "registry",
+      "obligations": [
+        {
+          "id": "rfc9967-7.1-01",
+          "lines": [1158, 1164],
+          "strength": "descriptive",
+          "role": "registry",
+          "statement": "Registers \"Set-Txn\" as a permanent entry in the HTTP Field Name Registry with a reference to Section 3.",
+          "applies": false,
+          "reason": "IANA registration action, not a provider obligation.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "7.2",
+      "title": "Registering Event Capability with SCIM Service Provider Configuration",
+      "link": "https://www.rfc-editor.org/rfc/rfc9967.html#section-7.2",
+      "lines": [1166, 1174],
+      "kind": "registry",
+      "obligations": [
+        {
+          "id": "rfc9967-7.2-01",
+          "lines": [1169, 1173],
+          "strength": "descriptive",
+          "role": "registry/provider",
+          "statement": "Adds a reference to Section 4 to the existing core ServiceProviderConfig schema URI registration.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.GetServiceProviderConfig_RegisteredEventUris_AdvertisesExactlyThem",
+            "Doka.Scim.Tests.Discovery.ScimDiscoverySchemasTests.ServiceProviderConfig_SecurityEvents_IsOptionalWithTypedMembers"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        }
+      ]
+    },
+    {
+      "number": "7.3",
+      "title": "Creation of the SCIM Event URIs Registry",
+      "link": "https://www.rfc-editor.org/rfc/rfc9967.html#section-7.3",
+      "lines": [1175, 1234],
+      "kind": "registry",
+      "obligations": [
+        {
+          "id": "rfc9967-7.3-01",
+          "lines": [1177, 1186],
+          "strength": "descriptive",
+          "role": "registry/registrant",
+          "statement": "Creates the SCIM Event URIs registry within the SCIM Schema URIs group, using Expert Review for SCIM relevance and avoidance of conflicts and duplicates.",
+          "applies": false,
+          "reason": "IANA registry procedure, not a provider obligation.",
+          "tests": []
+        },
+        {
+          "id": "rfc9967-7.3-02",
+          "lines": [1188, 1202],
+          "strength": "descriptive",
+          "role": "publisher/receiver/registrant",
+          "statement": "SCIM event URIs use the \"event\" sub-namespace with the structure urn:ietf:params:scim:event:{class}:{name}:{other}.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.GetServiceProviderConfig_RegisteredEventUris_AdvertisesExactlyThem",
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.VerifyAsync_SignedRegisteredEvent_CarriesOnlyItsEventUriAndTheTransaction",
+            "Doka.AspNetCore.Scim.Tests.Async.ScimSetProfileTests.VerifyAsync_KnownEventSigned_AcceptsTheEvent",
+            "Doka.AspNetCore.Scim.Tests.Async.ScimSetProfileTests.VerifyAsync_SupplementWithoutAgreement_Rejects"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc9967-7.3-03",
+          "lines": [1204, 1207],
+          "strength": "descriptive",
+          "role": "registrant/publisher",
+          "statement": "The {name} component is a descriptive ASCII string conforming to URN syntax.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.VerifyAsync_SignedRegisteredEvent_CarriesOnlyItsEventUriAndTheTransaction",
+            "Doka.Scim.Protocol.Tests.Events.ScimSetEnvelopeTests.Sign_EventKeyThatIsNotAnAbsoluteUri_ThrowsArgumentException",
+            "Doka.Scim.Protocol.Tests.Events.ScimSetEnvelopeTests.VerifyAsync_EventKeyThatIsNotAnAbsoluteUri_RejectsWithBadRequest"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc9967-7.3-04",
+          "lines": [1209, 1212],
+          "strength": "descriptive",
+          "role": "registrant/publisher",
+          "statement": "The optional {other} component is an ASCII string conforming to URN syntax that carries a sub-category or qualifier such as \"full\" or \"notice\".",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.VerifyAsync_SignedRegisteredEvent_CarriesOnlyItsEventUriAndTheTransaction",
+            "Doka.Scim.Protocol.Tests.Events.ScimDeleteEventTests.Sign_ForbiddenDeleteDescription_ThrowsArgumentException",
+            "Doka.Scim.Protocol.Tests.Events.ScimDeleteEventTests.VerifyAsync_ForbiddenDeleteDescription_ThrowsAfterSignatureVerification"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc9967-7.3-05",
+          "lines": [1214, 1216],
+          "strength": "descriptive",
+          "role": "registry",
+          "statement": "The designated registry contact is responsible for reviewing and enforcing uniqueness.",
+          "applies": false,
+          "reason": "Applies to the registry and its designated contact, not to the provider.",
+          "tests": []
+        },
+        {
+          "id": "rfc9967-7.3-06",
+          "lines": [1218, 1220],
+          "strength": "MUST NOT",
+          "role": "registry/registrant",
+          "statement": "A name assigned in the event namespace is not reassigned for a different purpose.",
+          "applies": false,
+          "reason": "Applies to the registry and registrants, not to the provider.",
+          "tests": []
+        },
+        {
+          "id": "rfc9967-7.3-07",
+          "lines": [1220, 1224],
+          "strength": "MUST",
+          "role": "registry/registrant",
+          "statement": "Assignment rules ensure that registered values never change meaning; the mechanism is not suited to meanings that change over time.",
+          "applies": false,
+          "reason": "Applies to the registry and registrants, not to the provider.",
+          "tests": []
+        },
+        {
+          "id": "rfc9967-7.3-08",
+          "lines": [1226, 1233],
+          "strength": "MUST",
+          "role": "registrant",
+          "statement": "A registration contains the event URI, a descriptive name, and a reference to the event definition.",
+          "applies": false,
+          "reason": "Applies to registrants of new event URIs, not to the provider.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "7.4",
+      "title": "Initial Contents of the SCIM Event URIs Registry",
+      "link": "https://www.rfc-editor.org/rfc/rfc9967.html#section-7.4",
+      "lines": [1235, 1293],
+      "kind": "registry",
+      "obligations": [
+        {
+          "id": "rfc9967-7.4-01",
+          "lines": [1243, 1245],
+          "strength": "descriptive",
+          "role": "publisher/receiver/registry",
+          "statement": "Registers urn:ietf:params:scim:event:feed:add as \"Resource added to Feed Event\".",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.GetServiceProviderConfig_RegisteredEventUris_AdvertisesExactlyThem",
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.VerifyAsync_SignedRegisteredEvent_CarriesOnlyItsEventUriAndTheTransaction",
+            "Doka.AspNetCore.Scim.Tests.Async.ScimSetProfileTests.VerifyAsync_KnownEventSigned_AcceptsTheEvent"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc9967-7.4-02",
+          "lines": [1247, 1249],
+          "strength": "descriptive",
+          "role": "publisher/receiver/registry",
+          "statement": "Registers urn:ietf:params:scim:event:feed:remove as \"Remove resource from Feed Event\".",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.GetServiceProviderConfig_RegisteredEventUris_AdvertisesExactlyThem",
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.VerifyAsync_SignedRegisteredEvent_CarriesOnlyItsEventUriAndTheTransaction",
+            "Doka.AspNetCore.Scim.Tests.Async.ScimSetProfileTests.VerifyAsync_KnownEventSigned_AcceptsTheEvent"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc9967-7.4-03",
+          "lines": [1251, 1253],
+          "strength": "descriptive",
+          "role": "publisher/receiver/registry",
+          "statement": "Registers urn:ietf:params:scim:event:prov:create:notice as \"New Resource Event (notice only)\".",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.GetServiceProviderConfig_RegisteredEventUris_AdvertisesExactlyThem",
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.VerifyAsync_SignedRegisteredEvent_CarriesOnlyItsEventUriAndTheTransaction",
+            "Doka.AspNetCore.Scim.Tests.Async.ScimSetProfileTests.VerifyAsync_KnownEventSigned_AcceptsTheEvent"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc9967-7.4-04",
+          "lines": [1255, 1257],
+          "strength": "descriptive",
+          "role": "publisher/receiver/registry",
+          "statement": "Registers urn:ietf:params:scim:event:prov:create:full as \"New Resource Event (full data)\".",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.GetServiceProviderConfig_RegisteredEventUris_AdvertisesExactlyThem",
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.VerifyAsync_SignedRegisteredEvent_CarriesOnlyItsEventUriAndTheTransaction",
+            "Doka.AspNetCore.Scim.Tests.Async.ScimSetProfileTests.VerifyAsync_KnownEventSigned_AcceptsTheEvent"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc9967-7.4-05",
+          "lines": [1259, 1261],
+          "strength": "descriptive",
+          "role": "publisher/receiver/registry",
+          "statement": "Registers urn:ietf:params:scim:event:prov:patch:notice as \"Resource Patch Event (notice only)\".",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.GetServiceProviderConfig_RegisteredEventUris_AdvertisesExactlyThem",
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.VerifyAsync_SignedRegisteredEvent_CarriesOnlyItsEventUriAndTheTransaction",
+            "Doka.AspNetCore.Scim.Tests.Async.ScimSetProfileTests.VerifyAsync_KnownEventSigned_AcceptsTheEvent"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc9967-7.4-06",
+          "lines": [1263, 1265],
+          "strength": "descriptive",
+          "role": "publisher/receiver/registry",
+          "statement": "Registers urn:ietf:params:scim:event:prov:patch:full as \"Resource Patch Event (full data)\".",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.GetServiceProviderConfig_RegisteredEventUris_AdvertisesExactlyThem",
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.VerifyAsync_SignedRegisteredEvent_CarriesOnlyItsEventUriAndTheTransaction",
+            "Doka.AspNetCore.Scim.Tests.Async.ScimSetProfileTests.VerifyAsync_KnownEventSigned_AcceptsTheEvent"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc9967-7.4-07",
+          "lines": [1267, 1269],
+          "strength": "descriptive",
+          "role": "publisher/receiver/registry",
+          "statement": "Registers urn:ietf:params:scim:event:prov:put:notice as \"Resource Put Event (notice only)\".",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.GetServiceProviderConfig_RegisteredEventUris_AdvertisesExactlyThem",
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.VerifyAsync_SignedRegisteredEvent_CarriesOnlyItsEventUriAndTheTransaction",
+            "Doka.AspNetCore.Scim.Tests.Async.ScimSetProfileTests.VerifyAsync_KnownEventSigned_AcceptsTheEvent"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc9967-7.4-08",
+          "lines": [1271, 1273],
+          "strength": "descriptive",
+          "role": "publisher/receiver/registry",
+          "statement": "Registers urn:ietf:params:scim:event:prov:put:full as \"Resource Put Event (full data)\".",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.GetServiceProviderConfig_RegisteredEventUris_AdvertisesExactlyThem",
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.VerifyAsync_SignedRegisteredEvent_CarriesOnlyItsEventUriAndTheTransaction",
+            "Doka.AspNetCore.Scim.Tests.Async.ScimSetProfileTests.VerifyAsync_KnownEventSigned_AcceptsTheEvent"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc9967-7.4-09",
+          "lines": [1275, 1277],
+          "strength": "descriptive",
+          "role": "publisher/receiver/registry",
+          "statement": "Registers urn:ietf:params:scim:event:prov:delete as \"Resource Deleted Event\".",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.GetServiceProviderConfig_RegisteredEventUris_AdvertisesExactlyThem",
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.VerifyAsync_SignedRegisteredEvent_CarriesOnlyItsEventUriAndTheTransaction",
+            "Doka.AspNetCore.Scim.Tests.Async.ScimSetProfileTests.VerifyAsync_KnownEventSigned_AcceptsTheEvent"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc9967-7.4-10",
+          "lines": [1279, 1281],
+          "strength": "descriptive",
+          "role": "publisher/receiver/registry",
+          "statement": "Registers urn:ietf:params:scim:event:prov:activate as \"Resource Activated Event\".",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.GetServiceProviderConfig_RegisteredEventUris_AdvertisesExactlyThem",
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.VerifyAsync_SignedRegisteredEvent_CarriesOnlyItsEventUriAndTheTransaction",
+            "Doka.AspNetCore.Scim.Tests.Async.ScimSetProfileTests.VerifyAsync_KnownEventSigned_AcceptsTheEvent"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc9967-7.4-11",
+          "lines": [1283, 1285],
+          "strength": "descriptive",
+          "role": "publisher/receiver/registry",
+          "statement": "Registers urn:ietf:params:scim:event:prov:deactivate as \"Resource Deactivated Event\".",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.GetServiceProviderConfig_RegisteredEventUris_AdvertisesExactlyThem",
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.VerifyAsync_SignedRegisteredEvent_CarriesOnlyItsEventUriAndTheTransaction",
+            "Doka.AspNetCore.Scim.Tests.Async.ScimSetProfileTests.VerifyAsync_KnownEventSigned_AcceptsTheEvent"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc9967-7.4-12",
+          "lines": [1287, 1289],
+          "strength": "descriptive",
+          "role": "publisher/receiver/registry",
+          "statement": "Registers urn:ietf:params:scim:event:misc:asyncresp as \"Asynchronous Request Completion\".",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.GetServiceProviderConfig_RegisteredEventUris_AdvertisesExactlyThem",
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.VerifyAsync_SignedRegisteredEvent_CarriesOnlyItsEventUriAndTheTransaction",
+            "Doka.AspNetCore.Scim.Tests.Async.ScimSetProfileTests.VerifyAsync_KnownEventSigned_AcceptsTheEvent"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        }
+      ]
+    },
+    {
+      "number": "8",
+      "title": "References",
+      "link": "https://www.rfc-editor.org/rfc/rfc9967.html#section-8",
+      "lines": [1294, 1295],
+      "kind": "references",
+      "obligations": [
+        {
+          "id": "rfc9967-8-01",
+          "lines": [1294, 1295],
+          "strength": "context",
+          "role": "reader",
+          "statement": "Separates the references into normative and informative references.",
+          "applies": false,
+          "reason": "Bibliographic context without an obligation to execute.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "8.1",
+      "title": "Normative References",
+      "link": "https://www.rfc-editor.org/rfc/rfc9967.html#section-8.1",
+      "lines": [1296, 1371],
+      "kind": "references",
+      "obligations": [
+        {
+          "id": "rfc9967-8.1-01",
+          "lines": [1296, 1370],
+          "strength": "context",
+          "role": "reader",
+          "statement": "Lists the normative references: BCP 195 and the RFCs for key words, Prefer, JOSE and JWT, SCIM, URNs, SET and its delivery, HTTP, and subject identifiers.",
+          "applies": false,
+          "reason": "Bibliographic context without an obligation to execute.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "8.2",
+      "title": "Informative References",
+      "link": "https://www.rfc-editor.org/rfc/rfc9967.html#section-8.2",
+      "lines": [1372, 1391],
+      "kind": "references",
+      "obligations": [
+        {
+          "id": "rfc9967-8.2-01",
+          "lines": [1372, 1390],
+          "strength": "context",
+          "role": "reader",
+          "statement": "Lists the informative references: RFC 8126, the SCIM event extension draft, and the OpenID Shared Signals Framework 1.0.",
+          "applies": false,
+          "reason": "Bibliographic context without an obligation to execute.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "Appendix A",
+      "title": "Use Cases",
+      "link": "https://www.rfc-editor.org/rfc/rfc9967.html#appendix-A",
+      "lines": [1392, 1396],
+      "kind": "example",
+      "obligations": [
+        {
+          "id": "rfc9967-appendix-a-01",
+          "lines": [1392, 1395],
+          "strength": "context",
+          "role": "reader",
+          "statement": "States that all use cases in Appendix A are non-normative.",
+          "applies": false,
+          "reason": "Non-normative use cases without an obligation to execute.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "A.1",
+      "title": "Domain-Based Replication",
+      "link": "https://www.rfc-editor.org/rfc/rfc9967.html#appendix-A.1",
+      "lines": [1397, 1431],
+      "kind": "example",
+      "obligations": [
+        {
+          "id": "rfc9967-a.1-01",
+          "lines": [1399, 1430],
+          "strength": "context",
+          "role": "reader",
+          "statement": "Describes DBR, in which providers in one administrative domain synchronize complete changed resources.",
+          "applies": false,
+          "reason": "Non-normative use case without an obligation to execute.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "A.2",
+      "title": "Coordinated Provisioning",
+      "link": "https://www.rfc-editor.org/rfc/rfc9967.html#appendix-A.2",
+      "lines": [1432, 1541],
+      "kind": "example",
+      "obligations": [
+        {
+          "id": "rfc9967-a.2-01",
+          "lines": [1434, 1487],
+          "strength": "context",
+          "role": "reader",
+          "statement": "Describes CP, in which changes are signaled for a possibly partial overlap of two repositories and feed add and remove can express sharing or consent.",
+          "applies": false,
+          "reason": "Non-normative use case without an obligation to execute.",
+          "tests": []
+        },
+        {
+          "id": "rfc9967-a.2-02",
+          "lines": [1489, 1521],
+          "strength": "context",
+          "role": "reader",
+          "statement": "Describes CP receivers that retrieve data on demand by callback and may keep different schemas, permissions, and buffered processing.",
+          "applies": false,
+          "reason": "Non-normative use case without an obligation to execute.",
+          "tests": []
+        },
+        {
+          "id": "rfc9967-a.2-03",
+          "lines": [1523, 1540],
+          "strength": "context",
+          "role": "reader",
+          "statement": "Notes that CP assumes authorized relationships with suitable privacy and confidentiality agreements, and that callbacks remain subject to SCIM access control.",
+          "applies": false,
+          "reason": "Non-normative use case without an obligation to execute.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "Acknowledgements",
+      "title": "Acknowledgements",
+      "link": "https://www.rfc-editor.org/rfc/rfc9967.html#name-acknowledgements",
+      "lines": [1542, 1557],
+      "kind": "informative",
+      "obligations": [
+        {
+          "id": "rfc9967-acknowledgements-01",
+          "lines": [1542, 1556],
+          "strength": "context",
+          "role": "reader",
+          "statement": "Acknowledges contributors to the specification.",
+          "applies": false,
+          "reason": "Editorial back matter without an obligation to execute.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "Authors' Addresses",
+      "title": "Authors' Addresses",
+      "link": "https://www.rfc-editor.org/rfc/rfc9967.html#authors-addresses",
+      "lines": [1558, 1577],
+      "kind": "informative",
+      "obligations": [
+        {
+          "id": "rfc9967-authors-addresses-01",
+          "lines": [1558, 1577],
+          "strength": "context",
+          "role": "reader",
+          "statement": "Lists the authors' contact information.",
+          "applies": false,
+          "reason": "Editorial back matter without an obligation to execute.",
+          "tests": []
+        }
+      ]
+    }
+  ]
+}

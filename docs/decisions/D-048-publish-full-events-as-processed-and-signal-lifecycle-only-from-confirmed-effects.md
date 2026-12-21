@@ -1,0 +1,158 @@
+---
+id: D-048
+status: implemented
+date: 2026-12-20
+decision-makers: ["Dominic Kalkbrenner"]
+consulted: []
+informed: ["@doka-labs/core-maintainers"]
+scope: "Content of Full provisioning events, the trigger of activate and deactivate events, and the receiver's duties before acknowledgment"
+supersedes: []
+superseded-by: []
+amends: []
+amended-by: []
+madr-version: "4.0.0"
+doka-profile-version: "1.0"
+---
+
+# D-048 -- Publish Full events as processed and signal lifecycle only from confirmed effects
+
+## Context and Problem Statement
+
+RFC 9967 defines Full provisioning events that carry data, and activate and
+deactivate events for a subject. Its sections contradict each other on the
+content of Full events. Section 2.4 says that `data` carries "the final
+representation of the resource (such as would be returned in a SCIM protocol
+response)". Section 2.4.3 says that a Full PUT event includes "the SCIM PUT
+request body". Figure 6 of section 2.4.2 shows a Full PATCH event whose
+`data` is a PatchOp document. The RFC also does not say what exactly an
+activate event means for an application.
+RFC 8935 and RFC 8936 let a receiver acknowledge events, after which the
+publisher may forget them.
+
+What does a Full event contain, when does the provider publish activate and
+deactivate, and what must the provider do as a receiver before it
+acknowledges?
+
+## Decision Drivers
+
+- A Full event describes what actually happened, including normalization,
+  and never a rejected or ignored input.
+- An activate event is never sent before the application effect it announces
+  is confirmed.
+- After an acknowledgment, the receiver never depends on the publisher to send
+  an event again.
+- Received original content is not kept longer than needed unless a purpose
+  requires it.
+
+## Considered Options
+
+- Processed Full content, lifecycle events from confirmed effects, durable
+  receipt before acknowledgment
+- Echo the request in Full events and derive lifecycle events from `active`
+
+## Decision Outcome
+
+Chosen option: "Processed Full content, lifecycle events from confirmed
+effects, durable receipt before acknowledgment", because recipients then
+receive the state the provider actually committed, lifecycle events mean what
+the recipient agreed, and acknowledgments are safe.
+
+The provisions of this decision are:
+
+- A Full create event carries the final released resource including its
+  assigned `id`, as section 2.4 says. A Full PATCH event carries a PatchOp
+  document of the operations as processed, in their order and with their
+  effective targets, as Figure 6 shows. A Full PUT event carries the
+  replacement body as section 2.4.3 says, limited to the values that were
+  processed. For PATCH and PUT this record chooses the event sections over
+  the general sentence of section 2.4. Ignored read-only
+  input, rejected changes and private application overrides are not
+  presented as SCIM changes.
+- Outgoing activate and deactivate events are published by default only from
+  a confirmed agreed effect of the application or its mapping, bound to the
+  resource, tenant, source, application and link. Coupling them to committed
+  `active` transitions is explicitly configurable per recipient
+  (`CoupleActive`).
+- As a receiver, the provider persists an event durably enough for local
+  recovery before it acknowledges it. Original content of received events is
+  cleaned up automatically and promptly once it is no longer needed; a host
+  can configure a finite additional retention for a named purpose.
+- The duties of each role (publisher, receiver, push, poll, JWS, subject and
+  linkset bindings) are kept in the specification's source register and
+  mapped to tests.
+
+### Consequences
+
+- Good, because recipients can replay Full events into their own state.
+- Good, because lifecycle events never announce access before it exists.
+- Good, because a crash after acknowledgment loses nothing.
+- Bad, because the provider must keep the processed operations of each PATCH
+  to build a Full event.
+- Bad, because hosts that want lifecycle events must confirm effects or
+  configure the coupling.
+
+### Confirmation
+
+Checks already performed by the test suites:
+
+- `ScimAsyncJourneyTests.EventRegistry` verifies Full create and PUT events
+  with version and resource data and Full PATCH events with the patch
+  operation.
+- `ScimPublicationLifecycleTests` detects unambiguous `active` changes, and
+  `ScimCoupledLifecycleSpecification` stages the activation event with the
+  commit and keeps only the creation event when the commit is rejected.
+- `ScimPushOrderingSpecification.Processing` processes a received item once
+  when two processors race; `ScimPushOrderingSpecification.Recovery` returns a
+  released original within its retention and nothing after the purge.
+- `ScimSetDeliveryTests.ConfirmedEffects` removes both originals of confirmed
+  lifecycle events after their acknowledgment.
+
+## Pros and Cons of the Options
+
+### Processed Full content, lifecycle events from confirmed effects, durable receipt before acknowledgment
+
+- Good, because each event is true at the time it is published.
+- Bad, because publishing depends on evidence from the application.
+
+### Echo the request in Full events and derive lifecycle events from `active`
+
+- Good, because events would be simple to produce.
+- Bad, because an echoed request can contain values that were normalized,
+  ignored or rejected, and `active` does not prove that the application
+  already granted access.
+
+## More Information
+
+The SET push guide describes the confirmed lifecycle effects in
+[Committed application lifecycle effects](../guides/set-push.md#committed-application-lifecycle-effects).
+Event validation is recorded in
+[D-028](D-028-sign-and-verify-security-events-with-strict-profiles.md).
+
+### Re-evaluation Triggers
+
+- An erratum to RFC 9967 resolves the contradiction between section 2.4 and
+  sections 2.4.2 and 2.4.3, or clarifies the meaning of activate.
+- A supported recipient needs the request as sent.
+
+### Decision History
+
+- 2026-12-15: Decision recorded with status accepted.
+- 2026-12-15: It records readings of RFC 9967 that the owner accepted as
+  decisions of the project specification before implementation.
+- 2026-12-17: Status changed from accepted to implemented.
+- 2026-12-17: Implementation confirmed by the checks under Confirmation in the test suites run on 2026-12-17.
+- 2026-12-20: The context names the contradiction between RFC 9967 section 2.4
+  and sections 2.4.2 and 2.4.3 on Full event content. Each provision names the
+  side it chooses; the earlier text said the RFC is silent. The behavior is
+  unchanged.
+
+### Implementation References
+
+- [src/Doka.AspNetCore.Scim/Events/ScimSetRetention.cs](../../src/Doka.AspNetCore.Scim/Events/ScimSetRetention.cs)
+- [tests/Doka.AspNetCore.Scim.Tests/Async/ScimAsyncJourneyTests.EventRegistry.cs](../../tests/Doka.AspNetCore.Scim.Tests/Async/ScimAsyncJourneyTests.EventRegistry.cs)
+
+### Sources
+
+- [RFC 9967, System for Cross-Domain Identity Management (SCIM) Profile for Security Event Tokens (SETs)](https://www.rfc-editor.org/rfc/rfc9967.html) (primary source; retrieved 2026-10-24; Full and lifecycle events in section 2.4)
+- [RFC 8935, Push-Based Security Event Token (SET) Delivery Using HTTP](https://www.rfc-editor.org/rfc/rfc8935.html) (primary source; retrieved 2026-12-14; acknowledgment by the receiver)
+- [RFC 8936, Poll-Based Security Event Token (SET) Delivery Using HTTP](https://www.rfc-editor.org/rfc/rfc8936.html) (primary source; retrieved 2026-12-14; acknowledgment in poll requests)

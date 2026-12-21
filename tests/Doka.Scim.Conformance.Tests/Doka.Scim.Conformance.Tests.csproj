@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- WHY: The catalog checks the built test applications by their metadata, so they must be built first. Their
+       outputs are read from disk and never referenced as assemblies. -->
+  <ItemGroup Label="Test applications checked by the catalog">
+    <ProjectReference Include="../Doka.AspNetCore.Scim.Tests/Doka.AspNetCore.Scim.Tests.csproj"
+                      ReferenceOutputAssembly="false" Private="false" />
+    <ProjectReference Include="../Doka.EntityFrameworkCore.Scim.MySql.Tests/Doka.EntityFrameworkCore.Scim.MySql.Tests.csproj"
+                      ReferenceOutputAssembly="false" Private="false" />
+    <ProjectReference Include="../Doka.EntityFrameworkCore.Scim.PostgreSql.Tests/Doka.EntityFrameworkCore.Scim.PostgreSql.Tests.csproj"
+                      ReferenceOutputAssembly="false" Private="false" />
+    <ProjectReference Include="../Doka.EntityFrameworkCore.Scim.Specification/Doka.EntityFrameworkCore.Scim.Specification.csproj"
+                      ReferenceOutputAssembly="false" Private="false" />
+    <ProjectReference Include="../Doka.EntityFrameworkCore.Scim.SqlServer.Tests/Doka.EntityFrameworkCore.Scim.SqlServer.Tests.csproj"
+                      ReferenceOutputAssembly="false" Private="false" />
+    <ProjectReference Include="../Doka.EntityFrameworkCore.Scim.Sqlite.Tests/Doka.EntityFrameworkCore.Scim.Sqlite.Tests.csproj"
+                      ReferenceOutputAssembly="false" Private="false" />
+    <ProjectReference Include="../Doka.EntityFrameworkCore.Scim.Tests/Doka.EntityFrameworkCore.Scim.Tests.csproj"
+                      ReferenceOutputAssembly="false" Private="false" />
+    <ProjectReference Include="../Doka.Scim.Protocol.Tests/Doka.Scim.Protocol.Tests.csproj"
+                      ReferenceOutputAssembly="false" Private="false" />
+    <ProjectReference Include="../Doka.Scim.Tests/Doka.Scim.Tests.csproj"
+                      ReferenceOutputAssembly="false" Private="false" />
+  </ItemGroup>
+
+</Project>

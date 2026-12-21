@@ -1,0 +1,1651 @@
+{
+  "rfc": 7642,
+  "title": "System for Cross-domain Identity Management: Definitions, Overview, Concepts, and Requirements",
+  "source": "https://www.rfc-editor.org/rfc/rfc7642.txt",
+  "sha256": "4abbf1bf65926800df6604d627ac0e1d8a0efa784ddcb63b5b59ca8cf4a93e56",
+  "sections": [
+    {
+      "number": "Header",
+      "title": "Header",
+      "link": "https://www.rfc-editor.org/rfc/rfc7642.html",
+      "lines": [1, 22],
+      "kind": "informative",
+      "obligations": []
+    },
+    {
+      "number": "Abstract",
+      "title": "Abstract",
+      "link": "https://www.rfc-editor.org/rfc/rfc7642.html",
+      "lines": [23, 29],
+      "kind": "informative",
+      "obligations": [
+        {
+          "id": "rfc7642-abstract-01",
+          "lines": [25, 28],
+          "strength": "context",
+          "role": "reader",
+          "statement": "Explains that RFC 7642 provides definitions, an overview, concepts, models, flows, user scenarios, use cases and requirements for SCIM.",
+          "applies": false,
+          "reason": "Publication context without an obligation to execute.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "Status of This Memo",
+      "title": "Status of This Memo",
+      "link": "https://www.rfc-editor.org/rfc/rfc7642.html",
+      "lines": [30, 62],
+      "kind": "informative",
+      "obligations": [
+        {
+          "id": "rfc7642-status-of-this-memo-01",
+          "lines": [32, 44],
+          "strength": "context",
+          "role": "reader",
+          "statement": "States that RFC 7642 is an Informational document, not an Internet Standards Track specification, and points to the RFC Editor for status and errata.",
+          "applies": false,
+          "reason": "Publication context without an obligation to execute.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "Copyright Notice",
+      "title": "Copyright Notice",
+      "link": "https://www.rfc-editor.org/rfc/rfc7642.html",
+      "lines": [63, 118],
+      "kind": "legal",
+      "obligations": [
+        {
+          "id": "rfc7642-copyright-notice-01",
+          "lines": [65, 76],
+          "strength": "context",
+          "role": "publisher",
+          "statement": "States that the document is subject to the IETF Trust Legal Provisions and that extracted Code Components carry the Simplified BSD License text.",
+          "applies": false,
+          "reason": "License context, not a SCIM protocol requirement.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "Table of Contents",
+      "title": "Table of Contents",
+      "link": "https://www.rfc-editor.org/rfc/rfc7642.html",
+      "lines": [119, 174],
+      "kind": "informative",
+      "obligations": []
+    },
+    {
+      "number": "1",
+      "title": "Introduction",
+      "link": "https://www.rfc-editor.org/rfc/rfc7642.html#section-1",
+      "lines": [175, 189],
+      "kind": "informative",
+      "obligations": [
+        {
+          "id": "rfc7642-1-01",
+          "lines": [177, 183],
+          "strength": "context",
+          "role": "reader",
+          "statement": "Explains that the concepts and use cases help readers understand the SCIM schema (RFC 7643) and protocol (RFC 7644).",
+          "applies": false,
+          "reason": "Informational concept or scenario description without a standalone Standards Track obligation.",
+          "tests": []
+        },
+        {
+          "id": "rfc7642-1-02",
+          "lines": [185, 188],
+          "strength": "descriptive",
+          "role": "provider/host",
+          "statement": "SCIM manages resources in a context separate from authentication; a SCIM write is not a user sign-in.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Hosting.ScimHostAuthenticationTests.PostUser_UserWithAPassword_Returns201WithoutASessionForTheCreatedUser",
+            "Doka.AspNetCore.Scim.Tests.Hosting.ScimHostAuthenticationTests.GetUsers_AnonymousCallerAfterTheCreationOfAUserWithAPassword_Returns401WithScimError"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        }
+      ]
+    },
+    {
+      "number": "1.1",
+      "title": "Terminology",
+      "link": "https://www.rfc-editor.org/rfc/rfc7642.html#section-1.1",
+      "lines": [190, 234],
+      "kind": "informative",
+      "obligations": [
+        {
+          "id": "rfc7642-1.1-01",
+          "lines": [192, 196],
+          "strength": "descriptive",
+          "role": "reader",
+          "statement": "Defines that only uppercase key words carry their RFC 2119 meaning; lowercase forms are ordinary language.",
+          "applies": false,
+          "reason": "Keyword convention of an Informational document without an obligation to execute.",
+          "tests": []
+        },
+        {
+          "id": "rfc7642-1.1-02",
+          "lines": [198, 233],
+          "strength": "descriptive",
+          "role": "reader",
+          "statement": "Defines the terms COI, CRM, CRUD, CSP, CSU, ECS, IaaS, JIT, PaaS, SaaS, SAML, SCIM and SSO.",
+          "applies": false,
+          "reason": "Informational concept or scenario description without a standalone Standards Track obligation.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "2",
+      "title": "SCIM User Scenarios",
+      "link": "https://www.rfc-editor.org/rfc/rfc7642.html#section-2",
+      "lines": [235, 236],
+      "kind": "informative",
+      "obligations": []
+    },
+    {
+      "number": "2.1",
+      "title": "Background and Context",
+      "link": "https://www.rfc-editor.org/rfc/rfc7642.html#section-2.1",
+      "lines": [237, 255],
+      "kind": "informative",
+      "obligations": [
+        {
+          "id": "rfc7642-2.1-01",
+          "lines": [239, 254],
+          "strength": "context",
+          "role": "provider/host/client",
+          "statement": "A common schema, an extension model and standard protocols aim at interoperable, secure and scalable identity management under existing authentication, authorization and privacy models.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Scenarios.ScimCrossDomainJourneyTests.GetResourceType_UserType_AdvertisesTheEnterpriseExtension",
+            "Doka.AspNetCore.Scim.Tests.Scenarios.ScimCrossDomainJourneyTests.GetSchema_CoreUserSchema_DescribesEmailsAsMultiValuedComplex",
+            "Doka.AspNetCore.Scim.Tests.Provisioning.ScimIdentityJourneyTests.GetResourceTypes_IdentityType_PublishesItsPluralCollectionEndpoint",
+            "Doka.AspNetCore.Scim.Tests.Provisioning.ScimIdentityJourneyTests.PostDiscoveredCollection_NewResource_ReturnsItsTypeAtTheDiscoveredLocation",
+            "Doka.AspNetCore.Scim.Tests.Hosting.ScimHostAuthenticationTests.GetUsers_AuthenticatedCallerOfHostThatCanChallenge_Returns200",
+            "Doka.AspNetCore.Scim.Tests.Hosting.ScimHostAuthenticationTests.GetUsers_AnonymousCallerOfHostThatCanChallenge_Returns401WithScimError"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        }
+      ]
+    },
+    {
+      "number": "2.2",
+      "title": "Model Concepts",
+      "link": "https://www.rfc-editor.org/rfc/rfc7642.html#section-2.2",
+      "lines": [256, 257],
+      "kind": "informative",
+      "obligations": []
+    },
+    {
+      "number": "2.2.1",
+      "title": "Triggers",
+      "link": "https://www.rfc-editor.org/rfc/rfc7642.html#section-2.2.1",
+      "lines": [258, 313],
+      "kind": "informative",
+      "obligations": [
+        {
+          "id": "rfc7642-2.2.1-01",
+          "lines": [260, 268],
+          "strength": "descriptive",
+          "role": "host/client/provider",
+          "statement": "Triggers are activities that start SCIM flows; they identify the kind of activity behind a SCIM exchange, use the CRUD operations and add contexts such as SSO, and do not describe a protocol operation of their own.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Scenarios.ScimCrossDomainJourneyTests.OnAccessAsync_FirstAssertionForTheService_CreatesTheUserWithTheAssertedName",
+            "Doka.AspNetCore.Scim.Tests.Scenarios.ScimCrossDomainJourneyTests.OnAccessAsync_LaterAssertionForTheService_UpdatesTheLinkedUserInsteadOfCreatingAnother"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc7642-2.2.1-02",
+          "lines": [270, 277],
+          "strength": "descriptive",
+          "role": "client/provider/host",
+          "statement": "The Create trigger describes adding an identity to a service; the illustrative mention of PUT does not override the create semantics of RFC 7644.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Provisioning.ScimIdentityJourneyTests.PostDiscoveredCollection_NewResource_ReturnsItsTypeAtTheDiscoveredLocation",
+            "Doka.AspNetCore.Scim.Tests.Scenarios.ScimCrossDomainJourneyTests.PostUser_ComplexEnterpriseUser_Returns201WithALocationOnTheReceivingPeer",
+            "Doka.AspNetCore.Scim.Tests.Provisioning.ScimIdentityJourneyTests.PutResource_DeletedOrNeverIssuedId_Returns404WithoutCreating"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc7642-2.2.1-03",
+          "lines": [287, 295],
+          "strength": "descriptive",
+          "role": "client/provider/host",
+          "statement": "The Update trigger covers changes to an identity, such as its service level or the identity data that denotes it; password changes are called out separately from other attribute changes because their use cases differ.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Scenarios.ScimCrossDomainJourneyTests.PatchUser_PartnerCorrectsItsCopy_Returns200AndLeavesTheOriginUserUnchanged",
+            "Doka.AspNetCore.Scim.Tests.Hosting.ScimCapabilityOptOutTests.PatchUser_OnlyPasswordAssignmentSwitchedOff_ReplacesTheAttribute",
+            "Doka.AspNetCore.Scim.Tests.Hosting.ScimCapabilityOptOutTests.PatchUser_PasswordAndPasswordAssignmentSwitchedOff_Returns501",
+            "Doka.AspNetCore.Scim.Tests.Provisioning.ScimPatchResponseTests.Patch_PasswordReset_Returns200WithoutTheSecretInTheResponseOrTheLog"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc7642-2.2.1-04",
+          "lines": [297, 304],
+          "strength": "descriptive",
+          "role": "client/provider/host",
+          "statement": "The Delete trigger describes removal from a service point; suspension and final removal are distinct outcomes, and the open suspension question does not replace User active or the DELETE rules.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Scenarios.ScimCrossDomainJourneyTests.PatchUser_SuspendedBeforeItsRemoval_Returns200AndKeepsTheUserReadableAsInactive",
+            "Doka.AspNetCore.Scim.Tests.Scenarios.ScimCrossDomainJourneyTests.DeleteUser_SuspendedUserRemovedLater_Returns204AndThenReturns404",
+            "Doka.AspNetCore.Scim.Tests.Provisioning.ScimDeletedResourceTests.Operation_OnADeletedResource_Returns404",
+            "Doka.AspNetCore.Scim.Tests.Provisioning.ScimDeletedResourceTests.Search_AfterDeletion_OmitsTheResourceThatWasFoundBefore"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc7642-2.2.1-05",
+          "lines": [306, 312],
+          "strength": "descriptive",
+          "role": "host/client/provider",
+          "statement": "SSO can trigger a Create or Update, but the resulting SCIM operation remains an ordinary CRUD exchange.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Scenarios.ScimCrossDomainJourneyTests.OnAccessAsync_FirstAssertionForTheService_CreatesTheUserWithTheAssertedName",
+            "Doka.AspNetCore.Scim.Tests.Scenarios.ScimCrossDomainJourneyTests.OnAccessAsync_LaterAssertionForTheService_UpdatesTheLinkedUserInsteadOfCreatingAnother"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        }
+      ]
+    },
+    {
+      "number": "2.2.2",
+      "title": "Actors",
+      "link": "https://www.rfc-editor.org/rfc/rfc7642.html#section-2.2.2",
+      "lines": [314, 378],
+      "kind": "informative",
+      "obligations": [
+        {
+          "id": "rfc7642-2.2.2-01",
+          "lines": [320, 327],
+          "strength": "descriptive",
+          "role": "provider/host",
+          "statement": "Defines the CSP as the service that holds identities; the operator can be an infrastructure or application provider.",
+          "applies": false,
+          "reason": "Informational concept or scenario description without a standalone Standards Track obligation.",
+          "tests": []
+        },
+        {
+          "id": "rfc7642-2.2.2-02",
+          "lines": [329, 348],
+          "strength": "descriptive",
+          "role": "client/host/provider",
+          "statement": "The ECS aggregates and administers the identities of several CSUs; setting up an ECS at a CSP is not necessarily a SCIM operation.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Scenarios.ScimTwoSourceAccountTests.PostGroup_LinkedBaseUserJoinsTheDirectoryGroup_Returns201AndGrantsTheReaderRight",
+            "Doka.AspNetCore.Scim.Tests.Scenarios.ScimTwoSourceAccountTests.PostGroup_LinkedCsvUserJoinsTheFinanceGroup_Returns201AndCombinesBothSourcesInTheAccount",
+            "Doka.AspNetCore.Scim.Tests.Scenarios.ScimTwoSourceAccountTests.GetUser_ClientReadsTheUserOfTheOtherSource_Returns404",
+            "Doka.AspNetCore.Scim.Tests.Scenarios.ScimTwoSourceAccountTests.GetUsers_BothSourcesUseTheSameExternalId_ReturnsOnlyTheUserOfTheCallersSource"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc7642-2.2.2-03",
+          "lines": [350, 377],
+          "strength": "descriptive",
+          "role": "host/reader",
+          "statement": "Defines the CSU as the end user; an ECS can manage several CSU identities and a CSP can serve several ECSs.",
+          "applies": false,
+          "reason": "Informational concept or scenario description without a standalone Standards Track obligation.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "2.2.3",
+      "title": "Modes and Flows",
+      "link": "https://www.rfc-editor.org/rfc/rfc7642.html#section-2.2.3",
+      "lines": [379, 413],
+      "kind": "informative",
+      "obligations": [
+        {
+          "id": "rfc7642-2.2.3-01",
+          "lines": [381, 384],
+          "strength": "descriptive",
+          "role": "client/provider",
+          "statement": "Push and Pull describe the direction of data flow relative to the authoritative identity store; answering a Pull does not require the provider to act as an outbound client.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Scenarios.ScimCrossDomainJourneyTests.GetUser_RegionAReadsTheOriginUser_Returns200",
+            "Doka.AspNetCore.Scim.Tests.Scenarios.ScimCrossDomainJourneyTests.Transfer_RegionWithAccessToTheSource_ImportsExactlyOneUserIntoItsDestination",
+            "Doka.AspNetCore.Scim.Tests.Scenarios.ScimCrossDomainJourneyTests.Transfer_RegionWithoutAccessToTheSource_ImportsNothingIntoItsDestination"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc7642-2.2.3-02",
+          "lines": [399, 412],
+          "strength": "context",
+          "role": "client/provider/host",
+          "statement": "Explains that actor names and modes describe scenarios and do not create a different technical protocol class.",
+          "applies": false,
+          "reason": "Informational concept or scenario description without a standalone Standards Track obligation.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "2.2.4",
+      "title": "Bulk and Batch Operational Semantics",
+      "link": "https://www.rfc-editor.org/rfc/rfc7642.html#section-2.2.4",
+      "lines": [414, 425],
+      "kind": "informative",
+      "obligations": [
+        {
+          "id": "rfc7642-2.2.4-01",
+          "lines": [416, 424],
+          "strength": "descriptive",
+          "role": "provider/client",
+          "statement": "Bulk and batch operations are expected, while their concrete semantics are left to the protocol specification; individual actions stay identifiable.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Bulk.ScimBulkPartResultTests.PostBulk_SuccessResponsesOmittedByTheHost_ReturnsEveryPartResultWithoutAResponseMember",
+            "Doka.AspNetCore.Scim.Tests.Bulk.ScimBulkJourneyTests.PostBulk_OneStalePatchInASerialRequestBelowTheThreshold_Returns412AtItsIndexAndKeepsTheOthers",
+            "Doka.AspNetCore.Scim.Tests.Bulk.ScimBulkJourneyTests.PostBulk_PutOnTheBulkIdOfAnEarlierCreate_ReplacesTheCreatedUser"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        }
+      ]
+    },
+    {
+      "number": "2.3",
+      "title": "Flows from Cloud Service Provider to Cloud Service Provider (CSP->CSP)",
+      "link": "https://www.rfc-editor.org/rfc/rfc7642.html#section-2.3",
+      "lines": [426, 434],
+      "kind": "informative",
+      "obligations": [
+        {
+          "id": "rfc7642-2.3-01",
+          "lines": [429, 433],
+          "strength": "context",
+          "role": "client/provider",
+          "statement": "Explains that CSP->CSP scenarios model separate services with their own identity stores exchanging data by Push or Pull.",
+          "applies": false,
+          "reason": "Informational concept or scenario description without a standalone Standards Track obligation.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "2.3.1",
+      "title": "CSP->CSP: Create Identity (Push)",
+      "link": "https://www.rfc-editor.org/rfc/rfc7642.html#section-2.3.1",
+      "lines": [435, 454],
+      "kind": "informative",
+      "obligations": [
+        {
+          "id": "rfc7642-2.3.1-01",
+          "lines": [437, 444],
+          "strength": "context",
+          "role": "provider/client",
+          "statement": "The receiving CSP creates the account and confirms the successful creation to the sender.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Scenarios.ScimCrossDomainJourneyTests.PostUser_ComplexEnterpriseUser_Returns201WithALocationOnTheReceivingPeer",
+            "Doka.AspNetCore.Scim.Tests.Scenarios.ScimCrossDomainJourneyTests.PostUser_RepresentationReleasedToRegionA_Returns201UnderAPathOfThePartner",
+            "Doka.AspNetCore.Scim.Tests.Provisioning.ScimIdentityJourneyTests.Post_FieldWithoutWriteGrant_Returns403AndCommitsNothing",
+            "Doka.AspNetCore.Scim.Tests.Provisioning.ScimIdentityJourneyTests.Post_UserNameDifferingOnlyInCase_Returns409AndKeepsTheOneCommittedUser"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc7642-2.3.1-02",
+          "lines": [437, 444],
+          "strength": "context",
+          "role": "client/host",
+          "statement": "Describes the chain of local creation, downstream Push by CSP-1 as a client, and final confirmation.",
+          "applies": false,
+          "reason": "Informational scenario for an outbound SCIM client role, which this provider library does not implement.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "2.3.2",
+      "title": "CSP->CSP: Update Identity (Push)",
+      "link": "https://www.rfc-editor.org/rfc/rfc7642.html#section-2.3.2",
+      "lines": [455, 468],
+      "kind": "informative",
+      "obligations": [
+        {
+          "id": "rfc7642-2.3.2-01",
+          "lines": [457, 467],
+          "strength": "context",
+          "role": "provider/host",
+          "statement": "The receiving CSP updates the identity and can map a changed attribute value, such as department, to service options.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Scenarios.ScimTwoSourceAccountTests.PatchUser_DirectoryClientMovesTheLinkedUserToAnotherDepartment_Returns200AndMapsTheNewDepartment",
+            "Doka.AspNetCore.Scim.Tests.Scenarios.ScimTwoSourceAccountTests.PatchUser_SourceWithoutTheDepartmentMappingChangesItsDepartment_Returns200AndKeepsTheLocalDepartment"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc7642-2.3.2-02",
+          "lines": [457, 467],
+          "strength": "context",
+          "role": "client/host",
+          "statement": "Describes forwarding an update downstream as a separate SCIM exchange with its own success confirmation.",
+          "applies": false,
+          "reason": "Informational scenario for an outbound SCIM client role, which this provider library does not implement.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "2.3.3",
+      "title": "CSP->CSP: Delete Identity (Push)",
+      "link": "https://www.rfc-editor.org/rfc/rfc7642.html#section-2.3.3",
+      "lines": [469, 485],
+      "kind": "informative",
+      "obligations": [
+        {
+          "id": "rfc7642-2.3.3-01",
+          "lines": [471, 484],
+          "strength": "context",
+          "role": "provider/host",
+          "statement": "Internal lifecycle effects of a delete can differ, but the external SCIM DELETE semantics apply; retained internal data does not keep the SCIM resource in existence.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Provisioning.ScimDeletedResourceTests.Operation_OnADeletedResource_Returns404",
+            "Doka.AspNetCore.Scim.Tests.Provisioning.ScimDeletedResourceTests.Search_AfterDeletion_OmitsTheResourceThatWasFoundBefore",
+            "Doka.AspNetCore.Scim.Tests.Provisioning.ScimDeletedResourceTests.Create_WithTheUserNameOfADeletedResource_IsNoConflictAndGetsANewId",
+            "Doka.EntityFrameworkCore.Scim.Specification.ScimJournalSpecification.ReadAsync_NextPageAfterTheCreation_ReturnsTheDeletionWithTheLeafBeforeIt",
+            "Doka.EntityFrameworkCore.Scim.Specification.ScimJournalSpecification.DeleteAsync_UserWithAnUncapturedLeaf_NeverJournalsTheUncapturedValueAndHidesTheUser"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc7642-2.3.3-02",
+          "lines": [471, 479],
+          "strength": "context",
+          "role": "client/host",
+          "statement": "Describes a multi-step termination that waits for downstream success before final confirmation.",
+          "applies": false,
+          "reason": "Informational scenario for an outbound SCIM client role, which this provider library does not implement.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "2.3.4",
+      "title": "CSP->CSP: SSO Trigger (Push)",
+      "link": "https://www.rfc-editor.org/rfc/rfc7642.html#section-2.3.4",
+      "lines": [486, 510],
+      "kind": "informative",
+      "obligations": [
+        {
+          "id": "rfc7642-2.3.4-01",
+          "lines": [488, 498],
+          "strength": "context",
+          "role": "provider/host/client",
+          "statement": "An SSO-triggered Push can use the ordinary create and update operations on the receiving side.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Scenarios.ScimCrossDomainJourneyTests.OnAccessAsync_FirstAssertionForTheService_CreatesTheUserWithTheAssertedName",
+            "Doka.AspNetCore.Scim.Tests.Scenarios.ScimCrossDomainJourneyTests.OnAccessAsync_LaterAssertionForTheService_UpdatesTheLinkedUserInsteadOfCreatingAnother"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        }
+      ]
+    },
+    {
+      "number": "2.3.5",
+      "title": "CSP->CSP: SSO Trigger (Pull)",
+      "link": "https://www.rfc-editor.org/rfc/rfc7642.html#section-2.3.5",
+      "lines": [511, 522],
+      "kind": "informative",
+      "obligations": [
+        {
+          "id": "rfc7642-2.3.5-01",
+          "lines": [513, 521],
+          "strength": "context",
+          "role": "client/host",
+          "statement": "Describes CSP-2 pulling identity data as an outbound client in a JIT context.",
+          "applies": false,
+          "reason": "Informational scenario for an outbound SCIM client role, which this provider library does not implement.",
+          "tests": []
+        },
+        {
+          "id": "rfc7642-2.3.5-02",
+          "lines": [513, 521],
+          "strength": "context",
+          "role": "provider",
+          "statement": "When a provider, instead of receiving pre-provisioned accounts, waits for the access request of a user and then pulls information about that user sufficient to create a local account, the responding provider supplies it through common protocol exchange patterns, such as an ordinary SCIM query.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Scenarios.ScimCrossDomainJourneyTests.GetUser_UserTransferredForRegionA_HoldsOnlyTheFieldsAuthorizedForTheRegion",
+            "Doka.AspNetCore.Scim.Tests.Scenarios.ScimCrossDomainJourneyTests.GetUser_RegionWithoutTransferGrant_Returns404WithoutIdentifierOrPrivateData",
+            "Doka.AspNetCore.Scim.Tests.Scenarios.ScimCrossDomainJourneyTests.GetUser_RegionAReadsAUserOtherThanTheSelectedSubject_Returns404",
+            "Doka.AspNetCore.Scim.Tests.Scenarios.ScimTwoSourceAccountTests.GetUsers_FilterOnTheExternalIdOfTheOwnSource_ReturnsExactlyTheOwnUser",
+            "Doka.AspNetCore.Scim.Tests.Scenarios.ScimTwoSourceAccountTests.GetUsers_FilterOnTheExternalIdOfTheOtherSource_ReturnsNoUser"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        }
+      ]
+    },
+    {
+      "number": "2.3.6",
+      "title": "CSP->CSP: Password Reset (Push)",
+      "link": "https://www.rfc-editor.org/rfc/rfc7642.html#section-2.3.6",
+      "lines": [523, 533],
+      "kind": "informative",
+      "obligations": [
+        {
+          "id": "rfc7642-2.3.6-01",
+          "lines": [525, 532],
+          "strength": "context",
+          "role": "provider/client/host",
+          "statement": "A password reset that one provider sends to another can use the same protocol exchange as any other attribute change.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Provisioning.ScimPatchResponseTests.Patch_PasswordReset_Returns200WithoutTheSecretInTheResponseOrTheLog",
+            "Doka.AspNetCore.Scim.Tests.Bulk.ScimBulkPartResultTests.PostBulk_PasswordAssignedToAStoredUser_ReturnsTheResourceWithoutPasswordOrVerifier"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        }
+      ]
+    },
+    {
+      "number": "2.4",
+      "title": "Flows from Enterprise Cloud Subscriber to Cloud Service Provider (ECS->CSP)",
+      "link": "https://www.rfc-editor.org/rfc/rfc7642.html#section-2.4",
+      "lines": [534, 547],
+      "kind": "informative",
+      "obligations": [
+        {
+          "id": "rfc7642-2.4-01",
+          "lines": [537, 546],
+          "strength": "context",
+          "role": "client/provider",
+          "statement": "Explains that ECS->CSP flows cover the same joiner, mover, leaver and JIT classes as CSP->CSP and are described separately for possible role differences.",
+          "applies": false,
+          "reason": "Informational concept or scenario description without a standalone Standards Track obligation.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "2.4.1",
+      "title": "ECS->CSP: Create Identity (Push)",
+      "link": "https://www.rfc-editor.org/rfc/rfc7642.html#section-2.4.1",
+      "lines": [548, 566],
+      "kind": "informative",
+      "obligations": [
+        {
+          "id": "rfc7642-2.4.1-01",
+          "lines": [550, 555],
+          "strength": "context",
+          "role": "provider/client",
+          "statement": "A create sends the required core attributes and any needed extension attributes; extension attributes are not dropped only because no application mapping exists.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Scenarios.ScimCrossDomainJourneyTests.PostUser_ComplexEnterpriseUser_Returns201WithALocationOnTheReceivingPeer",
+            "Doka.AspNetCore.Scim.Tests.Scenarios.ScimCrossDomainJourneyTests.GetUser_UserImportedFromAnotherPeer_ReturnsTheExportedRepresentation",
+            "Doka.AspNetCore.Scim.Tests.Provisioning.ScimIdentityJourneyTests.GetUserSchema_UserNameAndDisplayName_PublishesRequirednessAndCharacteristics",
+            "Doka.AspNetCore.Scim.Tests.Provisioning.ScimIdentityJourneyTests.PostUsers_WithoutUserName_ReturnsBadRequestWithInvalidValue",
+            "Doka.AspNetCore.Scim.Tests.Provisioning.ScimIdentityJourneyTests.PostUsers_WithOnlyUserName_ReturnsTheCoreSchemaWithoutDisplayName"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        }
+      ]
+    },
+    {
+      "number": "2.4.2",
+      "title": "ECS->CSP: Update Identity (Push)",
+      "link": "https://www.rfc-editor.org/rfc/rfc7642.html#section-2.4.2",
+      "lines": [567, 574],
+      "kind": "informative",
+      "obligations": [
+        {
+          "id": "rfc7642-2.4.2-01",
+          "lines": [569, 573],
+          "strength": "context",
+          "role": "provider/host/client",
+          "statement": "The CSP receives an update of department and can derive its service definition from it through explicit mapping.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Scenarios.ScimTwoSourceAccountTests.PatchUser_DirectoryClientMovesTheLinkedUserToAnotherDepartment_Returns200AndMapsTheNewDepartment",
+            "Doka.AspNetCore.Scim.Tests.Scenarios.ScimTwoSourceAccountTests.PatchUser_SourceWithoutTheDepartmentMappingChangesItsDepartment_Returns200AndKeepsTheLocalDepartment"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        }
+      ]
+    },
+    {
+      "number": "2.4.3",
+      "title": "ECS->CSP: Delete Identity (Push)",
+      "link": "https://www.rfc-editor.org/rfc/rfc7642.html#section-2.4.3",
+      "lines": [575, 583],
+      "kind": "informative",
+      "obligations": [
+        {
+          "id": "rfc7642-2.4.3-01",
+          "lines": [577, 582],
+          "strength": "context",
+          "role": "provider/client/host",
+          "statement": "Deactivation and later removal are separate steps; suspension can be expressed through User active, and the one-week delay is a scenario example, not a protocol deadline.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Scenarios.ScimCrossDomainJourneyTests.PatchUser_SuspendedBeforeItsRemoval_Returns200AndKeepsTheUserReadableAsInactive",
+            "Doka.AspNetCore.Scim.Tests.Scenarios.ScimCrossDomainJourneyTests.DeleteUser_SuspendedUserRemovedLater_Returns204AndThenReturns404",
+            "Doka.AspNetCore.Scim.Tests.Scenarios.ScimTwoSourceAccountTests.PatchUser_CsvSourceDeactivatesItsUser_Returns200AndPausesTheCsvContributions"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        }
+      ]
+    },
+    {
+      "number": "2.4.4",
+      "title": "ECS->CSP: SSO Trigger (Pull)",
+      "link": "https://www.rfc-editor.org/rfc/rfc7642.html#section-2.4.4",
+      "lines": [584, 592],
+      "kind": "informative",
+      "obligations": [
+        {
+          "id": "rfc7642-2.4.4-01",
+          "lines": [586, 591],
+          "strength": "context",
+          "role": "client/host",
+          "statement": "Describes the CSP fetching data in an outbound JIT request as a client.",
+          "applies": false,
+          "reason": "Informational scenario for an outbound SCIM client role, which this provider library does not implement.",
+          "tests": []
+        },
+        {
+          "id": "rfc7642-2.4.4-02",
+          "lines": [586, 591],
+          "strength": "context",
+          "role": "provider",
+          "statement": "The responding side can serve an authorized ordinary SCIM lookup for an external JIT trigger and releases only permitted data.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Scenarios.ScimCrossDomainJourneyTests.GetUser_RegionAFollowsTheNoticeAfterTransferIsPermitted_ReturnsTheCurrentAuthorizedFields",
+            "Doka.AspNetCore.Scim.Tests.Scenarios.ScimCrossDomainJourneyTests.GetUser_RegionWithoutTransferGrant_Returns404WithoutIdentifierOrPrivateData",
+            "Doka.AspNetCore.Scim.Tests.Scenarios.ScimCrossDomainJourneyTests.GetUser_RegionAReadsAUserOtherThanTheSelectedSubject_Returns404"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        }
+      ]
+    },
+    {
+      "number": "3",
+      "title": "SCIM Use Cases",
+      "link": "https://www.rfc-editor.org/rfc/rfc7642.html#section-3",
+      "lines": [593, 596],
+      "kind": "informative",
+      "obligations": []
+    },
+    {
+      "number": "3.1",
+      "title": "Migration of the Identities",
+      "link": "https://www.rfc-editor.org/rfc/rfc7642.html#section-3.1",
+      "lines": [597, 660],
+      "kind": "informative",
+      "obligations": [
+        {
+          "id": "rfc7642-3.1-01",
+          "lines": [601, 639],
+          "strength": "context",
+          "role": "provider/client/host",
+          "statement": "Migration keeps identity information usable between providers that share a compatible format and operation standard; it does not guarantee identical server-assigned ids.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Scenarios.ScimCrossDomainJourneyTests.PostUser_RepresentationExportedFromAnotherPeer_Returns201WithItsOwnIdAndLocation",
+            "Doka.AspNetCore.Scim.Tests.Scenarios.ScimCrossDomainJourneyTests.GetUser_UserImportedFromAnotherPeer_ReturnsTheExportedRepresentation"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc7642-3.1-02",
+          "lines": [643, 647],
+          "strength": "descriptive",
+          "role": "provider/client/host",
+          "statement": "The common standard defines a format (schema) for representing user identity information, including core and extension data.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Scenarios.ScimCrossDomainJourneyTests.GetSchema_CoreUserSchema_DescribesEmailsAsMultiValuedComplex",
+            "Doka.AspNetCore.Scim.Tests.Scenarios.ScimCrossDomainJourneyTests.GetSchema_EnterpriseSchema_DescribesTheDepartment",
+            "Doka.AspNetCore.Scim.Tests.Scenarios.ScimCrossDomainJourneyTests.GetResourceType_UserType_AdvertisesTheEnterpriseExtension"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc7642-3.1-03",
+          "lines": [643, 649],
+          "strength": "descriptive",
+          "role": "provider/client",
+          "statement": "The common standard also defines interfaces and a protocol for managing user identity information, which the provider exposes as SCIM operations.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Provisioning.ScimIdentityJourneyTests.GetResourceTypes_LifecycleMount_ListsBothTypesAtTheirLocation",
+            "Doka.AspNetCore.Scim.Tests.Provisioning.ScimIdentityJourneyTests.GetResourceTypes_IdentityType_PublishesItsPluralCollectionEndpoint",
+            "Doka.AspNetCore.Scim.Tests.Provisioning.ScimIdentityJourneyTests.PostDiscoveredCollection_NewResource_ReturnsItsTypeAtTheDiscoveredLocation",
+            "Doka.AspNetCore.Scim.Tests.Provisioning.ScimIdentityJourneyTests.DiscoveredCollection_ReplacePatchListDelete_KeepsOneIdentityAtTheDiscoveredLocation"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc7642-3.1-04",
+          "lines": [651, 654],
+          "strength": "descriptive",
+          "role": "provider/host",
+          "statement": "Cloud providers shall be able to meet regulatory requirements when migrating identity information between jurisdictional regions.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Scenarios.ScimCrossDomainJourneyTests.Transfer_RegionWithoutAccessToTheSource_ImportsNothingIntoItsDestination",
+            "Doka.AspNetCore.Scim.Tests.Scenarios.ScimCrossDomainJourneyTests.Transfer_RegionWithAccessToTheSource_ImportsExactlyOneUserIntoItsDestination",
+            "Doka.AspNetCore.Scim.Tests.Scenarios.ScimCrossDomainJourneyTests.GetUser_UserTransferredForRegionA_HoldsOnlyTheFieldsAuthorizedForTheRegion",
+            "Doka.AspNetCore.Scim.Tests.Scenarios.ScimCrossDomainJourneyTests.GetUser_OwnerReadsTheSourceAfterTheTransfers_StillReturnsThePrivateFields",
+            "Doka.AspNetCore.Scim.Tests.Scenarios.ScimCrossDomainJourneyTests.GetUser_RegionBReadsThePartnerCopy_Returns404"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc7642-3.1-05",
+          "lines": [656, 657],
+          "strength": "descriptive",
+          "role": "provider/host",
+          "statement": "Cloud providers shall be able to log all actions related to the identities they manage.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Provisioning.ScimIdentityJourneyTests.Post_AuthorizedUser_AuditsOneCommittedMutationForTheConfirmedInventory",
+            "Doka.AspNetCore.Scim.Tests.Provisioning.ScimIdentityJourneyTests.Get_AuditedUser_AuditsAReadWithoutEffectUnderItsOwnCorrelation",
+            "Doka.AspNetCore.Scim.Tests.Provisioning.ScimIdentityJourneyTests.Send_IndividuallyMappedEndpoint_ReportsExactlyOneAnonymousAudit",
+            "Doka.AspNetCore.Scim.Tests.Provisioning.ScimIdentityJourneyTests.Get_RootSearchWithInconsistentConfiguration_Returns503AndAuditsOnlyTheAgreedContext",
+            "Doka.EntityFrameworkCore.Scim.Specification.ScimJournalSpecification.ReadAsync_NextPageAfterTheCreation_ReturnsTheDeletionWithTheLeafBeforeIt"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc7642-3.1-06",
+          "lines": [659, 659],
+          "strength": "descriptive",
+          "role": "provider/host",
+          "statement": "The logs should be secure and available for auditing.",
+          "applies": true,
+          "tests": [
+            "Doka.EntityFrameworkCore.Scim.Specification.ScimJournalSpecification.ReadAsync_OrdinaryReaderOfTheInventory_Returns403",
+            "Doka.EntityFrameworkCore.Scim.Specification.ScimJournalSpecification.ReadAsync_AuditorOfAnotherInventory_ReturnsNoEntry",
+            "Doka.EntityFrameworkCore.Scim.Specification.ScimJournalSpecification.ReadAsync_FirstPage_ReturnsTheCreationWithOnlyTheReadableLeafAndMoreEntries",
+            "Doka.EntityFrameworkCore.Scim.Specification.ScimJournalSpecification.ReadAsync_NextPageAfterTheCreation_ReturnsTheDeletionWithTheLeafBeforeIt",
+            "Doka.EntityFrameworkCore.Scim.Specification.ScimJournalSpecification.DeleteAsync_UserWithAnUncapturedLeaf_NeverJournalsTheUncapturedValueAndHidesTheUser",
+            "Doka.EntityFrameworkCore.Scim.Specification.ScimJournalSpecification.ReadOrGetRetentionAsync_GrantExpiringDuringTheDatabaseRead_Returns403AfterOneRead",
+            "Doka.EntityFrameworkCore.Scim.Specification.ScimJournalSpecification.ReadAsync_PayloadPolicy_ReadsOnlyTheAuthorizedPayloadColumnsAfterTheMetadata",
+            "Doka.AspNetCore.Scim.Tests.Provisioning.ScimIdentityJourneyTests.Get_FilteredCollection_AuditsTheSearchWithoutFilterValues"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        }
+      ]
+    },
+    {
+      "number": "3.2",
+      "title": "Single Sign-On (SSO) Service",
+      "link": "https://www.rfc-editor.org/rfc/rfc7642.html#section-3.2",
+      "lines": [661, 738],
+      "kind": "informative",
+      "obligations": [
+        {
+          "id": "rfc7642-3.2-01",
+          "lines": [665, 703],
+          "strength": "context",
+          "role": "host/client",
+          "statement": "Explains that SSO lets a user reach a second application without another explicit sign-in when the parties trust each other.",
+          "applies": false,
+          "reason": "Informational scenario; its preconditions do not define a SCIM sign-in endpoint.",
+          "tests": []
+        },
+        {
+          "id": "rfc7642-3.2-02",
+          "lines": [707, 707],
+          "strength": "descriptive",
+          "role": "host",
+          "statement": "In the scenario, the user has an account at the first CSP.",
+          "applies": false,
+          "reason": "Informational scenario text; lowercase modal verbs are not RFC 2119 keywords per Section 1.1.",
+          "tests": []
+        },
+        {
+          "id": "rfc7642-3.2-03",
+          "lines": [709, 710],
+          "strength": "descriptive",
+          "role": "host",
+          "statement": "The CSPs establish trust and federate identities.",
+          "applies": false,
+          "reason": "Informational scenario text; lowercase modal verbs are not RFC 2119 keywords per Section 1.1.",
+          "tests": []
+        },
+        {
+          "id": "rfc7642-3.2-04",
+          "lines": [712, 712],
+          "strength": "descriptive",
+          "role": "host",
+          "statement": "The first CSP can authenticate the user.",
+          "applies": false,
+          "reason": "Informational scenario step that belongs to the login or federation host, not to the SCIM provider.",
+          "tests": []
+        },
+        {
+          "id": "rfc7642-3.2-05",
+          "lines": [714, 715],
+          "strength": "descriptive",
+          "role": "host",
+          "statement": "The authentication result is passed securely to the second CSP.",
+          "applies": false,
+          "reason": "Informational scenario step that belongs to the login or federation host, not to the SCIM provider.",
+          "tests": []
+        },
+        {
+          "id": "rfc7642-3.2-06",
+          "lines": [717, 718],
+          "strength": "descriptive",
+          "role": "provider/host",
+          "statement": "The providing side transfers identity information securely and only as authorized.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Scenarios.ScimCrossDomainJourneyTests.GetUser_UserTransferredForRegionA_HoldsOnlyTheFieldsAuthorizedForTheRegion",
+            "Doka.AspNetCore.Scim.Tests.Scenarios.ScimCrossDomainJourneyTests.GetUser_RegionWithoutTransferGrant_Returns404WithoutIdentifierOrPrivateData",
+            "Doka.AspNetCore.Scim.Tests.Hosting.ScimProxyTransportTests.GetSchemas_AuthorizedTlsPeer_ReturnsOnlyItsSchemaWithoutTheDeniedField",
+            "Doka.AspNetCore.Scim.Tests.Hosting.ScimTransportSecurityTests.Send_PlainHttpWithoutConfirmedTransport_Returns403WithScimError"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc7642-3.2-07",
+          "lines": [720, 721],
+          "strength": "descriptive",
+          "role": "provider/host",
+          "statement": "The receiving side can verify the origin and the identity information before using it.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.PostPush_SignedFullEventWithAMatchingOrAbsentIdentity_Returns202AndKeepsTheSubjectUri",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.PostPush_TokenFailingVerification_Returns400WithAnEnglishSetErrorAndStoresNoReceipt",
+            "Doka.AspNetCore.Scim.Tests.Hosting.ScimHostAuthenticationTests.GetUsers_AnonymousCallerOfHostThatCanChallenge_Returns401WithScimError",
+            "Doka.AspNetCore.Scim.Tests.Provisioning.ScimIdentityJourneyTests.PostUsers_WithoutUserName_ReturnsBadRequestWithInvalidValue"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc7642-3.2-08",
+          "lines": [723, 724],
+          "strength": "descriptive",
+          "role": "provider/host",
+          "statement": "The receiving side can also process identity information that flows back to it.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Scenarios.ScimCrossDomainJourneyTests.PatchUser_OriginAppliesTheNameReturnedByThePartner_KeepsItsOwnFamilyName",
+            "Doka.AspNetCore.Scim.Tests.Scenarios.ScimCrossDomainJourneyTests.PatchUser_OriginCorrectsLocallyAfterTheReturn_LeavesThePartnerCopyUnchanged",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.PostPush_SignedFullEventWithAMatchingOrAbsentIdentity_Returns202AndKeepsTheSubjectUri"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc7642-3.2-09",
+          "lines": [735, 737],
+          "strength": "descriptive",
+          "role": "provider/host",
+          "statement": "Actions are logged according to the policies agreed between the federated partners.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Provisioning.ScimIdentityJourneyTests.Post_AuthorizedUser_AuditsOneCommittedMutationForTheConfirmedInventory",
+            "Doka.AspNetCore.Scim.Tests.Provisioning.ScimIdentityJourneyTests.Get_AuditedUser_AuditsAReadWithoutEffectUnderItsOwnCorrelation",
+            "Doka.AspNetCore.Scim.Tests.Provisioning.ScimIdentityJourneyTests.Get_RootSearchWithInconsistentConfiguration_Returns503AndAuditsOnlyTheAgreedContext",
+            "Doka.EntityFrameworkCore.Scim.Specification.ScimJournalSpecification.ReadAsync_FirstPage_ReturnsTheCreationWithOnlyTheReadableLeafAndMoreEntries",
+            "Doka.EntityFrameworkCore.Scim.Specification.ScimJournalSpecification.DeleteAsync_UserWithAnUncapturedLeaf_NeverJournalsTheUncapturedValueAndHidesTheUser"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        }
+      ]
+    },
+    {
+      "number": "3.3",
+      "title": "Provisioning of the User Accounts for a Community of Interest (COI)",
+      "link": "https://www.rfc-editor.org/rfc/rfc7642.html#section-3.3",
+      "lines": [739, 810],
+      "kind": "informative",
+      "obligations": [
+        {
+          "id": "rfc7642-3.3-01",
+          "lines": [744, 772],
+          "strength": "context",
+          "role": "provider/host/client",
+          "statement": "An HR service provisions and distributes identities so that authorized participants can access them.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Scenarios.ScimTwoSourceAccountTests.PostUser_DirectoryClientCreatesTheBaseUser_Returns201",
+            "Doka.AspNetCore.Scim.Tests.Scenarios.ScimTwoSourceAccountTests.RunAsync_AuthorizedFileChannel_CreatesAUserDistinctFromTheBaseUser",
+            "Doka.AspNetCore.Scim.Tests.Scenarios.ScimTwoSourceAccountTests.RunAsync_CallerWithoutWriteGrants_ReportsTheRecordAsDenied",
+            "Doka.AspNetCore.Scim.Tests.Scenarios.ScimCrossDomainJourneyTests.Transfer_RegionWithAccessToTheSource_ImportsExactlyOneUserIntoItsDestination",
+            "Doka.AspNetCore.Scim.Tests.Scenarios.ScimCrossDomainJourneyTests.Transfer_RegionWithoutAccessToTheSource_ImportsNothingIntoItsDestination",
+            "Doka.EntityFrameworkCore.Scim.Specification.ScimFileChannelSpecification.RunAsync_NewSource_CreatesTheUsersWithTheirKeyAsExternalId",
+            "Doka.EntityFrameworkCore.Scim.Specification.ScimChannelFeedSpecification.RunFileAsync_FileCreatesAUser_PublishesACreateFullEventWithTheUserAndItsId"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc7642-3.3-02",
+          "lines": [753, 756],
+          "strength": "context",
+          "role": "provider/host",
+          "statement": "Users can self-manage only attributes under their own responsibility, such as address or phone number.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Provisioning.ScimIdentityJourneyTests.PatchMe_OwnerWithoutTheActiveGrant_Returns403",
+            "Doka.AspNetCore.Scim.Tests.Provisioning.ScimIdentityJourneyTests.PatchMe_OwnerWithTheRenameGrant_RenamesAtTheUserLocation",
+            "Doka.AspNetCore.Scim.Tests.Provisioning.ScimIdentityJourneyTests.PatchMe_OwnerRenameGrantRevokedDuringResolution_Returns403",
+            "Doka.AspNetCore.Scim.Tests.Provisioning.ScimIdentityJourneyTests.GetMe_Delegate_ReturnsOnlyTheDelegatedFields",
+            "Doka.AspNetCore.Scim.Tests.Provisioning.ScimIdentityJourneyTests.PatchUser_Delegate_Returns404"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc7642-3.3-03",
+          "lines": [793, 797],
+          "strength": "descriptive",
+          "role": "provider/host",
+          "statement": "Information is provisioned securely and privacy requirements are considered in a timely fashion across technical, administrative, regulatory and jurisdictional domains.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Scenarios.ScimCrossDomainJourneyTests.GetUser_RegionAFollowsTheNoticeAfterTransferIsPermitted_ReturnsTheCurrentAuthorizedFields",
+            "Doka.AspNetCore.Scim.Tests.Scenarios.ScimCrossDomainJourneyTests.GetUser_UserTransferredForRegionA_HoldsOnlyTheFieldsAuthorizedForTheRegion",
+            "Doka.AspNetCore.Scim.Tests.Hosting.ScimTransportSecurityTests.Send_PlainHttpWithoutConfirmedTransport_Returns403WithScimError"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc7642-3.3-04",
+          "lines": [799, 801],
+          "strength": "descriptive",
+          "role": "provider/host",
+          "statement": "Management operations are protected against unauthorized access and eavesdropping.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Hosting.ScimHostAuthenticationTests.GetUsers_AnonymousCallerOfHostThatCanChallenge_Returns401WithScimError",
+            "Doka.AspNetCore.Scim.Tests.Provisioning.ScimIdentityJourneyTests.Post_FieldWithoutWriteGrant_Returns403AndCommitsNothing",
+            "Doka.AspNetCore.Scim.Tests.Hosting.ScimProxyTransportTests.GetSchemas_AuthorizedTlsPeer_ReturnsOnlyItsSchemaWithoutTheDeniedField",
+            "Doka.AspNetCore.Scim.Tests.Hosting.ScimProxyTransportTests.GetSchemas_NoClientCertificate_FailsTheRequest",
+            "Doka.AspNetCore.Scim.Tests.Hosting.ScimTransportSecurityTests.Send_PlainHttpWithoutConfirmedTransport_Returns403WithScimError",
+            "Doka.AspNetCore.Scim.Tests.Hosting.ScimTransportSecurityTests.Send_PlainHttpWithoutConfirmedTransport_CreatesNoUser"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc7642-3.3-05",
+          "lines": [799, 801],
+          "strength": "descriptive",
+          "role": "provider/host",
+          "statement": "Identity information is distributed only to authorized recipients.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Scenarios.ScimCrossDomainJourneyTests.GetUser_RegionAReadsTheOriginUser_Returns200",
+            "Doka.AspNetCore.Scim.Tests.Scenarios.ScimCrossDomainJourneyTests.GetUser_RegionWithoutTransferGrant_Returns404WithoutIdentifierOrPrivateData",
+            "Doka.AspNetCore.Scim.Tests.Scenarios.ScimCrossDomainJourneyTests.Poll_RegionWithoutFeedGrant_Returns404WithoutBody",
+            "Doka.AspNetCore.Scim.Tests.Scenarios.ScimTwoSourceAccountTests.GetUser_ClientReadsTheUserOfTheOtherSource_Returns404"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc7642-3.3-06",
+          "lines": [803, 805],
+          "strength": "descriptive",
+          "role": "provider/host",
+          "statement": "Regulatory requirements shall be met when migrating identity information between jurisdictional regions.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Scenarios.ScimCrossDomainJourneyTests.Transfer_RegionWithoutAccessToTheSource_ImportsNothingIntoItsDestination",
+            "Doka.AspNetCore.Scim.Tests.Scenarios.ScimCrossDomainJourneyTests.Transfer_RegionWithAccessToTheSource_ImportsExactlyOneUserIntoItsDestination",
+            "Doka.AspNetCore.Scim.Tests.Scenarios.ScimCrossDomainJourneyTests.GetUser_UserTransferredForRegionA_HoldsOnlyTheFieldsAuthorizedForTheRegion",
+            "Doka.AspNetCore.Scim.Tests.Scenarios.ScimCrossDomainJourneyTests.GetUser_OwnerReadsTheSourceAfterTheTransfers_StillReturnsThePrivateFields",
+            "Doka.AspNetCore.Scim.Tests.Scenarios.ScimCrossDomainJourneyTests.GetUser_RegionBReadsThePartnerCopy_Returns404"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc7642-3.3-07",
+          "lines": [807, 807],
+          "strength": "descriptive",
+          "role": "provider/host",
+          "statement": "All operations with identity data are securely logged.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Provisioning.ScimIdentityJourneyTests.Post_AuthorizedUser_AuditsOneCommittedMutationForTheConfirmedInventory",
+            "Doka.AspNetCore.Scim.Tests.Provisioning.ScimIdentityJourneyTests.Get_AuditedUser_AuditsAReadWithoutEffectUnderItsOwnCorrelation",
+            "Doka.AspNetCore.Scim.Tests.Provisioning.ScimIdentityJourneyTests.Send_IndividuallyMappedEndpoint_ReportsExactlyOneAnonymousAudit",
+            "Doka.AspNetCore.Scim.Tests.Provisioning.ScimIdentityJourneyTests.Send_TwoRequestsToAMappedEndpoint_ReportDistinctCorrelations",
+            "Doka.AspNetCore.Scim.Tests.Provisioning.ScimIdentityJourneyTests.Get_FilteredCollection_AuditsTheSearchWithoutFilterValues",
+            "Doka.AspNetCore.Scim.Tests.Provisioning.ScimIdentityJourneyTests.ChangeUser_ThroughEveryGrant_JournalsOnlyTheCommittedWritesByTheirActors"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc7642-3.3-08",
+          "lines": [809, 809],
+          "strength": "descriptive",
+          "role": "provider/host",
+          "statement": "The logs are available for auditing.",
+          "applies": true,
+          "tests": [
+            "Doka.EntityFrameworkCore.Scim.Specification.ScimJournalSpecification.ReadAsync_OrdinaryReaderOfTheInventory_Returns403",
+            "Doka.EntityFrameworkCore.Scim.Specification.ScimJournalSpecification.ReadAsync_AuditorOfAnotherInventory_ReturnsNoEntry",
+            "Doka.EntityFrameworkCore.Scim.Specification.ScimJournalSpecification.ReadAsync_FirstPage_ReturnsTheCreationWithOnlyTheReadableLeafAndMoreEntries",
+            "Doka.EntityFrameworkCore.Scim.Specification.ScimJournalSpecification.ReadAsync_NextPageAfterTheCreation_ReturnsTheDeletionWithTheLeafBeforeIt",
+            "Doka.EntityFrameworkCore.Scim.Specification.ScimJournalSpecification.ReadOrGetRetentionAsync_GrantExpiringDuringTheDatabaseRead_Returns403AfterOneRead",
+            "Doka.EntityFrameworkCore.Scim.Specification.ScimJournalReadSpecification.ReadAsync_FirstHistoryPage_ReturnsTheFirstThreeRevisionsAndMore",
+            "Doka.EntityFrameworkCore.Scim.Specification.ScimJournalReadSpecification.ReadAsync_FirstHistoryPage_ListsOnlyReadablePathsWithoutPathOnlyValues",
+            "Doka.EntityFrameworkCore.Scim.Specification.ScimJournalReadSpecification.ReadAsync_ValuesGranted_ReturnsOnlyTheChangedReadableValues",
+            "Doka.EntityFrameworkCore.Scim.Specification.ScimJournalReadSpecification.ReadAsync_ValuesNotGranted_ReturnsNoValues",
+            "Doka.EntityFrameworkCore.Scim.Specification.ScimJournalReadSpecification.ReadAsync_MappingsGranted_LinksEveryRevisionToItsDeliveryEvidence",
+            "Doka.EntityFrameworkCore.Scim.Specification.ScimJournalReadSpecification.ReadAsync_MappingsNotGranted_ReturnsNoMappings"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        }
+      ]
+    },
+    {
+      "number": "3.4",
+      "title": "Transfer of Attributes to a Relying Party's Website",
+      "link": "https://www.rfc-editor.org/rfc/rfc7642.html#section-3.4",
+      "lines": [811, 867],
+      "kind": "informative",
+      "obligations": [
+        {
+          "id": "rfc7642-3.4-01",
+          "lines": [815, 836],
+          "strength": "context",
+          "role": "provider/host/client",
+          "statement": "Attribute transfer to a relying party is limited to the attributes the user selected and authorized; OAuth and SAML are examples of external authorization methods.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Scenarios.ScimCrossDomainJourneyTests.GetUser_UserTransferredForRegionA_HoldsOnlyTheFieldsAuthorizedForTheRegion",
+            "Doka.AspNetCore.Scim.Tests.Scenarios.ScimCrossDomainJourneyTests.GetUser_RegionAFollowsTheNoticeAfterTransferIsPermitted_ReturnsTheCurrentAuthorizedFields",
+            "Doka.AspNetCore.Scim.Tests.Scenarios.ScimCrossDomainJourneyTests.GetUser_RegionAReadsAUserOtherThanTheSelectedSubject_Returns404",
+            "Doka.AspNetCore.Scim.Tests.Scenarios.ScimCrossDomainJourneyTests.GetUser_RegionWithoutTransferGrant_Returns404WithoutIdentifierOrPrivateData"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc7642-3.4-02",
+          "lines": [849, 849],
+          "strength": "descriptive",
+          "role": "host",
+          "statement": "Relying party B can authenticate the end user.",
+          "applies": false,
+          "reason": "Informational scenario step that belongs to the login or federation host, not to the SCIM provider.",
+          "tests": []
+        },
+        {
+          "id": "rfc7642-3.4-03",
+          "lines": [851, 852],
+          "strength": "descriptive",
+          "role": "host",
+          "statement": "Authentication results are exchanged securely between B and A.",
+          "applies": false,
+          "reason": "Informational scenario step that belongs to the login or federation host, not to the SCIM provider.",
+          "tests": []
+        },
+        {
+          "id": "rfc7642-3.4-04",
+          "lines": [854, 855],
+          "strength": "descriptive",
+          "role": "provider/host",
+          "statement": "Identity information is transferred securely.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Hosting.ScimProxyTransportTests.GetSchemas_AuthorizedTlsPeer_ReturnsOnlyItsSchemaWithoutTheDeniedField",
+            "Doka.AspNetCore.Scim.Tests.Hosting.ScimProxyTransportTests.GetResource_ForwardedByTheTerminatorFromAnHttpsRequest_Returns200",
+            "Doka.AspNetCore.Scim.Tests.Hosting.ScimProxyTransportTests.GetResource_ForwardedProtoFromPeerOtherThanTheTerminator_Returns403",
+            "Doka.AspNetCore.Scim.Tests.Hosting.ScimTransportSecurityTests.Send_PlainHttpWithoutConfirmedTransport_Returns403WithScimError"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc7642-3.4-05",
+          "lines": [857, 859],
+          "strength": "descriptive",
+          "role": "provider/host",
+          "statement": "Regulatory requirements shall be met when identity information moves between jurisdictional regions, including the transfer of selected attributes to a relying party.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Scenarios.ScimCrossDomainJourneyTests.Transfer_RegionWithoutAccessToTheSource_ImportsNothingIntoItsDestination",
+            "Doka.AspNetCore.Scim.Tests.Scenarios.ScimCrossDomainJourneyTests.Transfer_RegionWithAccessToTheSource_ImportsExactlyOneUserIntoItsDestination",
+            "Doka.AspNetCore.Scim.Tests.Scenarios.ScimCrossDomainJourneyTests.GetUser_UserTransferredForRegionA_HoldsOnlyTheFieldsAuthorizedForTheRegion",
+            "Doka.AspNetCore.Scim.Tests.Scenarios.ScimCrossDomainJourneyTests.GetUser_OwnerReadsTheSourceAfterTheTransfers_StillReturnsThePrivateFields",
+            "Doka.AspNetCore.Scim.Tests.Scenarios.ScimCrossDomainJourneyTests.GetUser_RegionBReadsThePartnerCopy_Returns404"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc7642-3.4-06",
+          "lines": [861, 863],
+          "strength": "descriptive",
+          "role": "host/client/receiver",
+          "statement": "Relying parties have to be aware of changes to their cached copy, because such changes can cause a state change in other relying parties.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Provisioning.ScimIdentityJourneyTests.GetUser_SecretFreeSelectionWithCurrentValidator_ReturnsNotModifiedWithTheSameCacheRules",
+            "Doka.AspNetCore.Scim.Tests.Provisioning.ScimIdentityJourneyTests.GetUser_ChangedCacheRevision_ReturnsTheBodyInsteadOfNotModified",
+            "Doka.AspNetCore.Scim.Tests.Provisioning.ScimIdentityJourneyTests.GetUser_ReducedReadGrantUnderTheSameRevision_ReturnsTheReducedBody",
+            "Doka.AspNetCore.Scim.Tests.Provisioning.ScimDatePreconditionTests.Get_IfModifiedSinceAfterTheLastChange_Returns304WithTheSameValidators",
+            "Doka.AspNetCore.Scim.Tests.Provisioning.ScimDatePreconditionTests.Get_IfModifiedSinceBeforeTheLastChange_ReturnsTheResource",
+            "Doka.AspNetCore.Scim.Tests.Scenarios.ScimCrossDomainJourneyTests.Poll_NameChangedWhileOnlyNoticesArePermitted_ReturnsOneNoticeNamingTheAttributeWithoutData",
+            "Doka.AspNetCore.Scim.Tests.Provisioning.ScimDatePreconditionTests.Get_NonMatchingIfNoneMatchWithALaterIfModifiedSince_IfNoneMatchWinsAndReturnsTheResource"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc7642-3.4-07",
+          "lines": [865, 866],
+          "strength": "descriptive",
+          "role": "host/client/receiver",
+          "statement": "A maximum period should be set for the relying party to cache the information; the RFC sets no universal value.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Provisioning.ScimIdentityJourneyTests.PostUser_HostPrivateFieldInTheResponse_ForbidsStoring",
+            "Doka.AspNetCore.Scim.Tests.Provisioning.ScimIdentityJourneyTests.GetUser_WholeRepresentationWithHostPrivateField_ForbidsStoring",
+            "Doka.AspNetCore.Scim.Tests.Provisioning.ScimIdentityJourneyTests.ReadUser_SecretFreeSelection_AllowsOnlyAPrivateRevalidatedCache",
+            "Doka.AspNetCore.Scim.Tests.Provisioning.ScimIdentityJourneyTests.GetUser_HostWithoutCachePolicy_ReturnsTheBodyWithNoStore",
+            "Doka.AspNetCore.Scim.Tests.Provisioning.ScimIdentityJourneyTests.GetUser_HostRequestsNoStore_ForbidsStoring",
+            "Doka.AspNetCore.Scim.Tests.Provisioning.ScimIdentityJourneyTests.GetUser_OtherSourceWithValidator_Returns404WithNoStore"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        }
+      ]
+    },
+    {
+      "number": "3.5",
+      "title": "Change Notification",
+      "link": "https://www.rfc-editor.org/rfc/rfc7642.html#section-3.5",
+      "lines": [868, 936],
+      "kind": "informative",
+      "obligations": [
+        {
+          "id": "rfc7642-3.5-01",
+          "lines": [872, 885],
+          "strength": "context",
+          "role": "provider/host/receiver",
+          "statement": "Directory A wants to report relevant changes so that B can update its possible copy and any state that depends on it.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Scenarios.ScimCrossDomainJourneyTests.Poll_NameChangedWhileOnlyNoticesArePermitted_ReturnsOneNoticeNamingTheAttributeWithoutData",
+            "Doka.AspNetCore.Scim.Tests.Scenarios.ScimCrossDomainJourneyTests.Poll_NameChangedWhileNoticeAndTransferArePermitted_ReturnsOneSet",
+            "Doka.AspNetCore.Scim.Tests.Scenarios.ScimCrossDomainJourneyTests.GetUser_RegionAFollowsTheNoticeWhileNoticeAndTransferArePermitted_ReturnsTheCurrentName",
+            "Doka.AspNetCore.Scim.Tests.Scenarios.ScimCrossDomainJourneyTests.Poll_UserReadWhileNoticesAreNotPermitted_Returns200WithoutASet"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc7642-3.5-02",
+          "lines": [887, 893],
+          "strength": "context",
+          "role": "publisher/receiver/provider",
+          "statement": "Instead of pushing all changed data, A can send a notice of possibly relevant changes and B can later fetch the subset it needs.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Scenarios.ScimCrossDomainJourneyTests.Poll_NameChangedWhileOnlyNoticesArePermitted_ReturnsOneNoticeNamingTheAttributeWithoutData",
+            "Doka.AspNetCore.Scim.Tests.Scenarios.ScimCrossDomainJourneyTests.GetUser_RegionAFollowsTheNoticeAfterTransferIsPermitted_ReturnsTheCurrentAuthorizedFields"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc7642-3.5-03",
+          "lines": [903, 904],
+          "strength": "descriptive",
+          "role": "host/provider/publisher",
+          "statement": "Transferring the data requires the user's authorization.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Scenarios.ScimCrossDomainJourneyTests.GetUser_RegionWithoutTransferGrant_Returns404WithoutIdentifierOrPrivateData",
+            "Doka.AspNetCore.Scim.Tests.Scenarios.ScimCrossDomainJourneyTests.GetUser_RegionAFollowsTheNoticeWhileTransferIsNotPermitted_Returns404",
+            "Doka.AspNetCore.Scim.Tests.Scenarios.ScimCrossDomainJourneyTests.GetUser_RegionAFollowsTheNoticeAfterTransferIsPermitted_ReturnsTheCurrentAuthorizedFields"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc7642-3.5-04",
+          "lines": [904, 905],
+          "strength": "descriptive",
+          "role": "host/provider/publisher",
+          "statement": "Sending change notifications requires a separate authorization by the user.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Scenarios.ScimCrossDomainJourneyTests.Poll_UserReadWhileNoticesAreNotPermitted_Returns200WithoutASet",
+            "Doka.AspNetCore.Scim.Tests.Scenarios.ScimCrossDomainJourneyTests.Poll_NameChangedAfterNoticesWereWithdrawn_Returns200WithoutASet",
+            "Doka.AspNetCore.Scim.Tests.Scenarios.ScimCrossDomainJourneyTests.Poll_SourceDoesNotPermitNoticesDuringTheTransfers_Returns200WithoutASet",
+            "Doka.AspNetCore.Scim.Tests.Scenarios.ScimCrossDomainJourneyTests.Poll_RegionWithoutFeedGrant_Returns404WithoutBody",
+            "Doka.AspNetCore.Scim.Tests.Scenarios.ScimCrossDomainJourneyTests.Poll_NameChangedWhileOnlyNoticesArePermitted_ReturnsOneNoticeNamingTheAttributeWithoutData"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc7642-3.5-05",
+          "lines": [909, 920],
+          "strength": "context",
+          "role": "provider/receiver/host",
+          "statement": "As a post-condition, directory service A is able to notify relying party B that there are changes potentially of interest.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Scenarios.ScimCrossDomainJourneyTests.Poll_NameChangedWhileOnlyNoticesArePermitted_ReturnsOneNoticeNamingTheAttributeWithoutData",
+            "Doka.AspNetCore.Scim.Tests.Scenarios.ScimCrossDomainJourneyTests.Poll_RegionAAcknowledgesTheNotice_Returns200"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc7642-3.5-06",
+          "lines": [924, 924],
+          "strength": "descriptive",
+          "role": "host",
+          "statement": "B can authenticate the end user.",
+          "applies": false,
+          "reason": "Informational scenario step that belongs to the login or federation host, not to the SCIM provider.",
+          "tests": []
+        },
+        {
+          "id": "rfc7642-3.5-07",
+          "lines": [926, 927],
+          "strength": "descriptive",
+          "role": "host",
+          "statement": "The authentication results are passed securely to A.",
+          "applies": false,
+          "reason": "Informational scenario step that belongs to the login or federation host, not to the SCIM provider.",
+          "tests": []
+        },
+        {
+          "id": "rfc7642-3.5-08",
+          "lines": [929, 931],
+          "strength": "descriptive",
+          "role": "provider/publisher/host",
+          "statement": "Changed identity data is transferred securely.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Scenarios.ScimCrossDomainJourneyTests.GetUser_RegionAFollowsTheNoticeAfterTransferIsPermitted_ReturnsTheCurrentAuthorizedFields",
+            "Doka.AspNetCore.Scim.Tests.Hosting.ScimProxyTransportTests.GetSchemas_AuthorizedTlsPeer_ReturnsOnlyItsSchemaWithoutTheDeniedField",
+            "Doka.AspNetCore.Scim.Tests.Hosting.ScimTransportSecurityTests.Send_PlainHttpWithoutConfirmedTransport_Returns403WithScimError"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc7642-3.5-09",
+          "lines": [933, 935],
+          "strength": "descriptive",
+          "role": "receiver/client/provider",
+          "statement": "B can later fetch only the subset of interest; A as the providing side allows authorized queries for that data.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Scenarios.ScimCrossDomainJourneyTests.GetUser_RegionAFollowsTheNoticeAfterTransferIsPermitted_ReturnsTheCurrentAuthorizedFields",
+            "Doka.AspNetCore.Scim.Tests.Scenarios.ScimCrossDomainJourneyTests.GetUser_RegionAReadsAUserOtherThanTheSelectedSubject_Returns404",
+            "Doka.AspNetCore.Scim.Tests.Provisioning.ScimExtensionAttributeRequestTests.GetUser_ExcludedAttributesNameEmails_OmitsEmails"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        }
+      ]
+    },
+    {
+      "number": "4",
+      "title": "Security Considerations",
+      "link": "https://www.rfc-editor.org/rfc/rfc7642.html#section-4",
+      "lines": [937, 972],
+      "kind": "mixed",
+      "obligations": [
+        {
+          "id": "rfc7642-4-01",
+          "lines": [939, 941],
+          "strength": "descriptive",
+          "role": "provider/host",
+          "statement": "Only authenticated entities can perform SCIM requests.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Hosting.ScimHostAuthenticationTests.GetUsers_AnonymousCallerOfHostThatCanChallenge_Returns401WithScimError",
+            "Doka.AspNetCore.Scim.Tests.Hosting.ScimHostAuthenticationTests.GetUsers_AuthenticatedCallerOfHostThatCanChallenge_Returns200",
+            "Doka.AspNetCore.Scim.Tests.Provisioning.ScimIdentityJourneyTests.Send_IndividuallyMappedEndpoint_ReportsExactlyOneAnonymousAudit",
+            "Doka.AspNetCore.Scim.Tests.Hosting.ScimHostAuthenticationTests.Map_HostWithoutAuthentication_ThrowsMissingPrerequisiteNamingTheEntryPoint"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc7642-4-02",
+          "lines": [939, 941],
+          "strength": "descriptive",
+          "role": "provider/host",
+          "statement": "Each requested SCIM operation is authorized for the requesting entity.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Provisioning.ScimIdentityJourneyTests.Post_FieldWithoutWriteGrant_Returns403AndCommitsNothing",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchWithoutGrantTests.GetUsers_SearchOperationNotAuthorized_Returns404",
+            "Doka.AspNetCore.Scim.Tests.Provisioning.ScimIdentityJourneyTests.PatchMe_OwnerWithoutTheActiveGrant_Returns403",
+            "Doka.AspNetCore.Scim.Tests.Provisioning.ScimIdentityJourneyTests.PatchMe_OwnerRenameGrantRevokedDuringResolution_Returns403",
+            "Doka.AspNetCore.Scim.Tests.Provisioning.ScimIdentityJourneyTests.PatchMe_OwnerWithTheRenameGrant_RenamesAtTheUserLocation",
+            "Doka.AspNetCore.Scim.Tests.Provisioning.ScimIdentityJourneyTests.PatchUser_Delegate_Returns404",
+            "Doka.AspNetCore.Scim.Tests.Provisioning.ScimIdentityJourneyTests.GetSubject_DelegationRevoked_Returns404WithoutLocation",
+            "Doka.AspNetCore.Scim.Tests.Scenarios.ScimCrossDomainJourneyTests.GetUser_RegionWithoutTransferGrant_Returns404WithoutIdentifierOrPrivateData"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc7642-4-03",
+          "lines": [943, 945],
+          "strength": "MUST",
+          "role": "provider/client/host",
+          "statement": "Data confidentiality is guaranteed at the transport layer for SCIM resources, which can contain sensitive information.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Hosting.ScimProxyTransportTests.GetSchemas_AuthorizedTlsPeer_ReturnsOnlyItsSchemaWithoutTheDeniedField",
+            "Doka.AspNetCore.Scim.Tests.Hosting.ScimTransportSecurityTests.Send_PlainHttpToHostWithTransportSecurity_Returns403WithScimErrorBeforeAuthentication",
+            "Doka.AspNetCore.Scim.Tests.Hosting.ScimTransportSecurityTests.Head_PlainHttpToHostWithTransportSecurity_Returns403WithTheErrorHeadersAndNoBody",
+            "Doka.AspNetCore.Scim.Tests.Hosting.ScimProxyTransportTests.GetResource_ForwardedByTheTerminatorFromAnHttpsRequest_Returns200",
+            "Doka.AspNetCore.Scim.Tests.Hosting.ScimProxyTransportTests.GetResource_TerminatorReachedOverPlainHttp_Returns403",
+            "Doka.AspNetCore.Scim.Tests.Hosting.ScimProxyTransportTests.GetResource_ForwardedProtoFromPeerOtherThanTheTerminator_Returns403",
+            "Doka.AspNetCore.Scim.Tests.Hosting.ScimTransportSecurityTests.Send_PlainHttpWithoutConfirmedTransport_Returns403WithScimError",
+            "Doka.AspNetCore.Scim.Tests.Hosting.ScimTransportSecurityTests.Send_PlainHttpWithoutConfirmedTransport_CreatesNoUser",
+            "Doka.AspNetCore.Scim.Tests.Hosting.ScimTransportSecurityTests.Send_PlainHttpConfirmedByTheProxyTransportAuthority_IsServed",
+            "Doka.AspNetCore.Scim.Tests.Hosting.ScimTransportSecurityTests.Send_PlainHttpToSingleFeatureEntryPoints_Returns403WithScimError"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc7642-4-04",
+          "lines": [959, 963],
+          "strength": "descriptive",
+          "role": "provider/host",
+          "statement": "Privacy goes beyond transport security; regulatory requirements apply when PII moves between jurisdictional regions.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Scenarios.ScimCrossDomainJourneyTests.Transfer_RegionWithoutAccessToTheSource_ImportsNothingIntoItsDestination",
+            "Doka.AspNetCore.Scim.Tests.Scenarios.ScimCrossDomainJourneyTests.Transfer_RegionWithAccessToTheSource_ImportsExactlyOneUserIntoItsDestination",
+            "Doka.AspNetCore.Scim.Tests.Scenarios.ScimCrossDomainJourneyTests.GetUser_UserTransferredForRegionA_HoldsOnlyTheFieldsAuthorizedForTheRegion",
+            "Doka.AspNetCore.Scim.Tests.Scenarios.ScimCrossDomainJourneyTests.GetUser_OwnerReadsTheSourceAfterTheTransfers_StillReturnsThePrivateFields",
+            "Doka.AspNetCore.Scim.Tests.Scenarios.ScimCrossDomainJourneyTests.GetUser_RegionBReadsThePartnerCopy_Returns404"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc7642-4-05",
+          "lines": [965, 968],
+          "strength": "descriptive",
+          "role": "provider/host",
+          "statement": "Privacy-sensitive data elements may be omitted or obscured in SCIM transactions or stored records, for example a role-based identifier instead of a person's name.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Scenarios.ScimCrossDomainJourneyTests.GetUser_UserTransferredForRegionA_HoldsOnlyTheFieldsAuthorizedForTheRegion",
+            "Doka.AspNetCore.Scim.Tests.Provisioning.ScimIdentityJourneyTests.GeneratedEmployeeKeyTests.PostUser_GeneratedPrivateFields_ReturnsOnlyThePublicProfile",
+            "Doka.AspNetCore.Scim.Tests.Provisioning.ScimIdentityJourneyTests.GeneratedEmployeeKeyTests.GetUser_GeneratedPrivateFieldsSelected_ReturnsOnlyThePublicProfile",
+            "Doka.AspNetCore.Scim.Tests.Provisioning.ScimIdentityJourneyTests.GeneratedEmployeeKeyTests.GetUsers_GeneratedPrivateFieldsSelected_ReturnsOnlyThePublicProfile",
+            "Doka.AspNetCore.Scim.Tests.Provisioning.ScimIdentityJourneyTests.GeneratedEmployeeKeyTests.PostUser_GeneratedPrivateFields_PersistsThemOnlyInTheProtectedEnvelope",
+            "Doka.AspNetCore.Scim.Tests.Provisioning.ScimIdentityJourneyTests.GeneratedEmployeeKeyTests.UpdateUser_GeneratedPrivateFields_KeepsTheEnvelopeWithoutRegenerating"
+          ],
+          "review": {
+            "date": "2026-12-21",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc7642-4-06",
+          "lines": [970, 971],
+          "strength": "context",
+          "role": "reader/provider",
+          "statement": "Points to Section 7 of RFC 7644 and Section 9 of RFC 7643 for detailed security considerations.",
+          "applies": false,
+          "reason": "Pointer to security sections that carry their own obligations in RFC 7644 and RFC 7643.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "5",
+      "title": "References",
+      "link": "https://www.rfc-editor.org/rfc/rfc7642.html#section-5",
+      "lines": [973, 974],
+      "kind": "references",
+      "obligations": []
+    },
+    {
+      "number": "5.1",
+      "title": "Normative References",
+      "link": "https://www.rfc-editor.org/rfc/rfc7642.html#section-5.1",
+      "lines": [975, 981],
+      "kind": "references",
+      "obligations": [
+        {
+          "id": "rfc7642-5.1-01",
+          "lines": [977, 980],
+          "strength": "context",
+          "role": "reader",
+          "statement": "Lists RFC 2119 as the only normative reference.",
+          "applies": false,
+          "reason": "Normative reference within an Informational publication without an obligation to execute.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "5.2",
+      "title": "Informative References",
+      "link": "https://www.rfc-editor.org/rfc/rfc7642.html#section-5.2",
+      "lines": [982, 993],
+      "kind": "references",
+      "obligations": [
+        {
+          "id": "rfc7642-5.2-01",
+          "lines": [984, 992],
+          "strength": "context",
+          "role": "reader",
+          "statement": "Lists RFC 7643 and RFC 7644 as informative references.",
+          "applies": false,
+          "reason": "Bibliographic reference without an obligation to execute; the referenced RFCs carry their own obligations.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "Acknowledgements",
+      "title": "Acknowledgments",
+      "link": "https://www.rfc-editor.org/rfc/rfc7642.html",
+      "lines": [994, 1014],
+      "kind": "informative",
+      "obligations": [
+        {
+          "id": "rfc7642-acknowledgements-01",
+          "lines": [996, 1002],
+          "strength": "context",
+          "role": "reader",
+          "statement": "Acknowledges contributors and the origin of the scenarios in Section 2.",
+          "applies": false,
+          "reason": "Acknowledgment text without an obligation to execute.",
+          "tests": []
+        }
+      ]
+    },
+    {
+      "number": "Authors' Addresses",
+      "title": "Authors' Addresses",
+      "link": "https://www.rfc-editor.org/rfc/rfc7642.html",
+      "lines": [1015, 1067],
+      "kind": "informative",
+      "obligations": [
+        {
+          "id": "rfc7642-authors-addresses-01",
+          "lines": [1017, 1052],
+          "strength": "context",
+          "role": "reader",
+          "statement": "Lists the authors' contact addresses as publication metadata.",
+          "applies": false,
+          "reason": "Publication metadata without an obligation to execute.",
+          "tests": []
+        }
+      ]
+    }
+  ]
+}
