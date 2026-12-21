@@ -1,0 +1,126 @@
+namespace Doka.EntityFrameworkCore.Scim;
+
+/// <summary>CLR type identity for the host-generated EF model of ScimReferenceSource.</summary>
+[PublicAPI]
+[UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
+[EditorBrowsable(EditorBrowsableState.Never)]
+public sealed class ScimReferenceSource : IScimStorageMetadata
+{
+    internal ScimReferenceSource(
+        string inventoryDigest,
+        string serviceBase,
+        string endpointDigest
+    )
+    {
+        InventoryDigest = inventoryDigest;
+        ServiceBase = serviceBase;
+        EndpointDigest = endpointDigest;
+    }
+
+    internal string InventoryDigest { get; init; }
+    internal string ServiceBase { get; init; }
+    internal string EndpointDigest { get; init; }
+
+    internal static void Configure(
+        IConventionModelBuilder builder,
+        string prefix
+    )
+    {
+        var entity = builder.RequiredEntity(typeof(ScimReferenceSource), fromDataAnnotation: true);
+        entity.ToTable(prefix + "ScimReferenceSources", fromDataAnnotation: true);
+        var key = entity.RequiredProperty(typeof(ScimReferenceSource).GetStorageProperty(nameof(InventoryDigest)));
+        key.HasMaxLength(64);
+        key.IsUnicode(false);
+        key.IsFixedLength(true);
+        key.ValueGenerated(ValueGenerated.Never);
+        var property = (IMutableProperty)key.Metadata;
+        property.IsNullable = false;
+        ((IMutableEntityType)entity.Metadata).SetPrimaryKey([property]);
+    }
+
+    internal static void Validate(
+        IReadOnlyModel model,
+        string prefix
+    )
+    {
+        var entity = model.FindEntityType(typeof(ScimReferenceSource));
+        if (entity?.GetScimTableName() != prefix + "ScimReferenceSources"
+            || entity.FindPrimaryKey()
+                ?.Properties is not [{ Name: nameof(InventoryDigest) }])
+        {
+            throw new InvalidOperationException(
+                "The SCIM reference source binding requires a permanent inventory key.");
+        }
+    }
+
+    internal static ScimProtocolException EndpointMismatch() => new(
+        ScimHttpStatusCodes.ServiceUnavailable,
+        null,
+        "The registered endpoint differs from the stored source contract.");
+
+    internal static async Task EnsureTypeAsync(
+        DbContext db,
+        ScimProvisioningScope scope,
+        ScimResourceTypeDefinition type,
+        CancellationToken cancellationToken
+    )
+    {
+        var typeKey = ScimIdentityReservation.KeyFor(scope.TenantId, scope.SourceId, type.Name);
+        var endpointKey = ScimIdentityReservation.KeyFor(type.Name, type.BaseSchema.Id, type.Endpoint);
+        if (await db
+            .Set<ScimResourceRecord>()
+            .AnyAsync(item => item.ScopeTypeKey == typeKey && item.EndpointKey != endpointKey, cancellationToken)
+            .ConfigureAwait(false))
+        {
+            throw EndpointMismatch();
+        }
+    }
+
+    internal static async Task EnsureAsync(
+        DbContext db,
+        ScimProvisioningScope scope,
+        ScimCreateSession? session,
+        CancellationToken cancellationToken
+    )
+    {
+        if (scope.ServiceBase is not { } address)
+        {
+            return;
+        }
+
+        var inventory = ScimIdentityReservation.KeyFor(scope.TenantId, scope.SourceId, string.Empty);
+        var mapping = ScimScopedKey.ForCatalog(scope.ReferenceTypes);
+        var existing = await db
+            .Set<ScimReferenceSource>()
+            .AsNoTracking()
+            .Where(r => r.InventoryDigest == inventory)
+            .Select(r => new
+            {
+                r.ServiceBase,
+                r.EndpointDigest,
+            })
+            .SingleOrDefaultAsync(cancellationToken)
+            .ConfigureAwait(false);
+
+        if (existing is not null
+            && (!string.Equals(existing.ServiceBase, address.AbsoluteUri, StringComparison.Ordinal)
+                || existing.EndpointDigest != mapping))
+        {
+            throw new ScimProtocolException(
+                ScimHttpStatusCodes.ServiceUnavailable,
+                null,
+                "The reference configuration is unavailable for this source.");
+        }
+
+        if (existing is null
+            && session is not null)
+        {
+            session.Approve(
+                db.Add(
+                    new ScimReferenceSource(
+                        inventoryDigest: inventory,
+                        serviceBase: address.AbsoluteUri,
+                        endpointDigest: mapping)));
+        }
+    }
+}

@@ -1,0 +1,101 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup Label="Project references">
+    <ProjectReference Include="../Doka.Scim.Protocol/Doka.Scim.Protocol.csproj" />
+  </ItemGroup>
+
+  <ItemGroup Label="Package references">
+    <PackageReference Include="BouncyCastle.Cryptography" />
+    <PackageReference Include="Doka.EntityFrameworkCore.Graph" />
+    <PackageReference Include="Doka.Tabular" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" />
+  </ItemGroup>
+
+  <ItemGroup Label="Partial file nesting">
+    <Compile Update="Admission/EfScimAdmissionCoordinator.*.cs">
+      <DependentUpon>EfScimAdmissionCoordinator.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Async/EfScimAsyncStore.*.cs">
+      <DependentUpon>EfScimAsyncStore.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Cursors/EfScimCursorStateStore.*.cs">
+      <DependentUpon>EfScimCursorStateStore.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Delivery/EfScimDeliveryDispatcher.*.cs">
+      <DependentUpon>EfScimDeliveryDispatcher.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Accounts/EfScimFencedTarget.*.cs;Delivery/EfScimFencedTarget.*.cs">
+      <DependentUpon>$([MSBuild]::MakeRelative('$(MSBuildProjectDirectory)/%(RelativeDir)', '$(MSBuildProjectDirectory)/Delivery/EfScimFencedTarget.cs'))</DependentUpon>
+    </Compile>
+    <Compile Update="Journal/EfScimJournal.*.cs">
+      <DependentUpon>EfScimJournal.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Recovery/EfScimManagementRecovery.*.cs">
+      <DependentUpon>EfScimManagementRecovery.cs</DependentUpon>
+    </Compile>
+    <Compile Update="**/EfScimStore.*.cs">
+      <DependentUpon>$([MSBuild]::MakeRelative('$(MSBuildProjectDirectory)/%(RelativeDir)', '$(MSBuildProjectDirectory)/Provisioning/EfScimStore.cs'))</DependentUpon>
+    </Compile>
+    <Compile Update="Accounts/ScimAccountAdministration.*.cs;Profiles/ScimAccountAdministration.*.cs">
+      <DependentUpon>$([MSBuild]::MakeRelative('$(MSBuildProjectDirectory)/%(RelativeDir)', '$(MSBuildProjectDirectory)/Accounts/ScimAccountAdministration.cs'))</DependentUpon>
+    </Compile>
+    <Compile Update="Accounts/ScimAccountMapping.*.cs">
+      <DependentUpon>ScimAccountMapping.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Accounts/ScimAccountServices.*.cs">
+      <DependentUpon>ScimAccountServices.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Queries/ScimAttributeRecord.*.cs">
+      <DependentUpon>$([MSBuild]::MakeRelative('$(MSBuildProjectDirectory)/%(RelativeDir)', '$(MSBuildProjectDirectory)/Attributes/ScimAttributeRecord.cs'))</DependentUpon>
+    </Compile>
+    <Compile Update="Provisioning/ScimCreateSession.*.cs">
+      <DependentUpon>ScimCreateSession.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Devices/ScimDeviceAdministration.*.cs">
+      <DependentUpon>ScimDeviceAdministration.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Credentials/ScimDeviceCredentialStore.*.cs;Devices/ScimDeviceCredentialStore.*.cs;EndpointServices/ScimDeviceCredentialStore.*.cs">
+      <DependentUpon>$([MSBuild]::MakeRelative('$(MSBuildProjectDirectory)/%(RelativeDir)', '$(MSBuildProjectDirectory)/Credentials/ScimDeviceCredentialStore.cs'))</DependentUpon>
+    </Compile>
+    <Compile Update="Queries/ScimGroupMemberRecord.*.cs">
+      <DependentUpon>$([MSBuild]::MakeRelative('$(MSBuildProjectDirectory)/%(RelativeDir)', '$(MSBuildProjectDirectory)/Memberships/ScimGroupMemberRecord.cs'))</DependentUpon>
+    </Compile>
+    <Compile Update="Queries/ScimIdentitySearchOrder.*.cs">
+      <DependentUpon>ScimIdentitySearchOrder.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Queries/ScimIdentitySearchRun.*.cs">
+      <DependentUpon>ScimIdentitySearchRun.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Memberships/ScimMembershipRepository.*.cs">
+      <DependentUpon>ScimMembershipRepository.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Queries/ScimResourceRecord.*.cs">
+      <DependentUpon>$([MSBuild]::MakeRelative('$(MSBuildProjectDirectory)/%(RelativeDir)', '$(MSBuildProjectDirectory)/Provisioning/ScimResourceRecord.cs'))</DependentUpon>
+    </Compile>
+    <Compile Update="Attributes/ScimAttributeRepository.*.cs">
+      <DependentUpon>ScimAttributeRepository.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Credentials/ScimCustomCredentialStore.*.cs">
+      <DependentUpon>ScimCustomCredentialStore.cs</DependentUpon>
+    </Compile>
+    <Compile Update="EndpointServices/ScimEndpointAccessEvaluator.*.cs">
+      <DependentUpon>ScimEndpointAccessEvaluator.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Credentials/ScimCredentialProcessor.*.cs">
+      <DependentUpon>ScimCredentialProcessor.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Events/EfScimPushStore.*.cs">
+      <DependentUpon>EfScimPushStore.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Events/EfScimSetStore.*.cs">
+      <DependentUpon>EfScimSetStore.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Profiles/ScimManagedProfileMapping.*.cs">
+      <DependentUpon>ScimManagedProfileMapping.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Credentials/ScimUser.*.cs;Queries/ScimUser.*.cs">
+      <DependentUpon>$([MSBuild]::MakeRelative('$(MSBuildProjectDirectory)/%(RelativeDir)', '$(MSBuildProjectDirectory)/Provisioning/ScimUser.cs'))</DependentUpon>
+    </Compile>
+  </ItemGroup>
+
+</Project>

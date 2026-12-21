@@ -1,0 +1,520 @@
+namespace Doka.EntityFrameworkCore.Scim;
+
+public sealed partial class EfScimStore<TContext>
+{
+    /// <summary>
+    ///     Owns the state of one staged replacement or patch: the current resource, the protected values it holds,
+    ///     the requested and server-assigned fields and the staged protected changes.
+    /// </summary>
+    private sealed partial class UpdateRun
+    {
+        private readonly ScimFilterEvaluator _evaluator;
+        private readonly ScimWriteGuard? _guard;
+        private readonly string _id;
+        private readonly string _operation;
+        private readonly ImmutableArray<ScimPatchOperation> _publicationPatch;
+        private readonly ScimResourceInput? _replacement;
+        private readonly ScimProvisioningScope _scope;
+        private readonly ScimCreateSession _session;
+        private readonly EfScimStore<TContext> _store;
+        private readonly ScimResourceTypeDefinition _type;
+        private HashSet<string> _assigned = [];
+        private ImmutableArray<ScimWriteOnlyInput> _changes = [];
+        private bool _channelElements;
+        private ScimPreparedCredentialChange? _credential;
+        private ImmutableArray<ScimWriteOnlyInput> _credentials = [];
+        private (ScimResourceRecord Row, ScimResourceSnapshot Snapshot) _current;
+        private ImmutableArray<ScimWriteOnlyInput> _customInputs = [];
+        private bool _defaultedAddress;
+        private JsonObject _desired = [];
+        private bool _enterpriseFields;
+        private bool _existingBle;
+        private JsonElement _fields;
+        private bool _generated;
+        private ImmutableArray<ScimWriteOnlyInput> _generatedPrivate = [];
+        private AttributeGeneration? _generation;
+        private Dictionary<string, ScimResourceRecord>? _membershipTargets;
+        private ScimPatchResult? _patchResult;
+        private bool _preserved;
+        private JsonObject _previous = [];
+        private Dictionary<string, JsonElement> _storedPrivate = [];
+        private ScimUser? _user;
+
+        public UpdateRun(
+            EfScimStore<TContext> store,
+            ScimProvisioningScope scope,
+            ScimResourceTypeDefinition type,
+            string id,
+            ScimWriteGuard? guard,
+            ScimResourceInput? replacement,
+            string operation,
+            ImmutableArray<ScimPatchOperation> publicationPatch,
+            ScimCreateSession session
+        )
+        {
+            _store = store;
+            _scope = scope;
+            _type = type;
+            _id = id;
+            _guard = guard;
+            _replacement = replacement;
+            _operation = operation;
+            _publicationPatch = publicationPatch;
+            _session = session;
+            _evaluator = store.ReferenceEvaluator(scope, type);
+        }
+
+        /// <summary>
+        ///     Loads the current resource and applies the write guard; returns the confirmed representation when a
+        ///     failed precondition belongs to a write this caller already applied.
+        /// </summary>
+        public async Task<ScimResourceSnapshot?> LoadAsync(
+            CancellationToken cancellationToken
+        )
+        {
+            ScimGrantedSnapshot.RequireIdentity(_scope, _type);
+            if (!_publicationPatch.IsDefaultOrEmpty)
+            {
+                ScimSubmittedFields.CheckPatch(_scope, _publicationPatch);
+                _store.AuthorizePatchSelectors(_scope, _type, _id, _publicationPatch, _session);
+            }
+
+            await ScimReferenceSource
+                .EnsureAsync(_store._context, _scope, _session, cancellationToken)
+                .ConfigureAwait(false);
+
+            _current = await _store
+                .RequiredAsync(
+                    _scope,
+                    _type,
+                    _id,
+                    null,
+                    _operation == "patch"
+                        ? ScimDeviceAccessMode.Patch
+                        : ScimDeviceAccessMode.Replace,
+                    cancellationToken)
+                .ConfigureAwait(false);
+
+            return _guard is null
+                ? null
+                : await GuardAsync(_guard, cancellationToken)
+                    .ConfigureAwait(false);
+        }
+
+        /// <summary>Loads the user row, the assigned protected paths and the stored private values.</summary>
+        public async Task LoadProtectedAsync(
+            CancellationToken cancellationToken
+        )
+        {
+            _user = IsUser(_type)
+                ? await _store
+                    .RequiredDetailAsync<ScimUser>(_current.Row, cancellationToken)
+                    .ConfigureAwait(false)
+                : null;
+
+            _assigned = await ScimDeviceCredentialStore
+                .GetAssignedPathsAsync(_store._context, _scope, _type, _id, cancellationToken)
+                .ConfigureAwait(false);
+
+            _storedPrivate = await _store
+                ._private
+                .LoadAsync(_store._context, _scope, _current.Row, _type, cancellationToken)
+                .ConfigureAwait(false);
+
+            _assigned.UnionWith(_storedPrivate.Keys);
+            if (_user?.PasswordVerifier is not null)
+            {
+                _assigned.Add("/password");
+            }
+        }
+
+        /// <summary>
+        ///     Applies the patch or the replacement and derives the desired body, keeping server fields, enterprise
+        ///     endpoints and an existing default Bluetooth address.
+        /// </summary>
+        public async Task<ScimResourceInput> ApplyInputAsync(
+            CancellationToken cancellationToken
+        )
+        {
+            _membershipTargets = _publicationPatch is { IsDefaultOrEmpty: false, Length: > 1 } && IsGroup(_type)
+                ? new Dictionary<string, ScimResourceRecord>(StringComparer.Ordinal)
+                : null;
+
+            // WHY: Elements the channel may neither read nor write do not exist for it, so its PATCH filters and its
+            // replacement work on the resource without them; the stored elements return afterwards.
+            var view = _current.Snapshot with
+            {
+                Resource = ScimChannelElements.WithoutHidden(_scope, _type, _current.Snapshot.Resource),
+            };
+
+            var (input, changes, patchResult) = _replacement is null
+                ? await _store
+                    .ApplyPatchAsync(
+                        _scope,
+                        _type,
+                        _publicationPatch,
+                        view,
+                        _current.Row,
+                        _assigned,
+                        _storedPrivate,
+                        _evaluator,
+                        _membershipTargets,
+                        cancellationToken)
+                    .ConfigureAwait(false)
+                : ApplyReplacement(
+                    _scope,
+                    _type,
+                    _replacement,
+                    view,
+                    _assigned,
+                    _evaluator,
+                    _session.AppliedPutRules);
+
+            (_changes, _patchResult) = (changes, patchResult);
+            (_credentials, _customInputs) = SplitInputs(_type, changes);
+            _desired = CanonicalBody(input.WritableAttributes, _type);
+            _previous = CanonicalBody(_current.Snapshot.Resource, _type);
+            RetainServerFields(_type, _previous, _desired);
+            ScimFieldWriteAuthorization.KeepEqualValues(_scope, _type, _previous, _desired, _evaluator);
+            _channelElements = ScimChannelElements.Retain(_scope, _type, _previous, _desired, _replacement is not null)
+                | ScimChannelElements.KeepEqual(_scope, _type, _previous, _desired, _evaluator);
+
+            ScimCustomCredentialStore.RetainServerExtensions(_type, _desired, _storedPrivate.Keys);
+            _preserved = _scope.MemberCarriers?.Preserve(_previous, _desired) == true;
+            _enterpriseFields = await _store
+                ._devices
+                .AssignEnterpriseEndpointsAsync(
+                    _store._context,
+                    _scope,
+                    _current.Row,
+                    _desired,
+                    _previous,
+                    _patchResult,
+                    cancellationToken)
+                .ConfigureAwait(false);
+
+            _existingBle = _previous[ScimDeviceCredentialStore.BluetoothSchema] is JsonObject;
+            _defaultedAddress = _existingBle && ScimBleAddressDefault.Supply(_type, _desired);
+            _fields = JsonSerializer.SerializeToElement(_desired);
+            var previous = JsonSerializer.SerializeToElement(_previous);
+            ScimFieldWriteAuthorization.ValidateChanges(_scope, _type, previous, _fields, _patchResult, _evaluator);
+
+            await RankAsync(previous, cancellationToken)
+                .ConfigureAwait(false);
+
+            return input;
+        }
+
+        /// <summary>
+        ///     Assigns or validates the server-generated values, supplies a new default Bluetooth address and
+        ///     validates the Entra profile.
+        /// </summary>
+        public async Task AssignServerValuesAsync(
+            CancellationToken cancellationToken
+        )
+        {
+            // WHY: Protection checks read the requested representation; fields is replaced by the server-assigned
+            // one only after the last check.
+            var protection = new ProtectedPaths(
+                _scope,
+                _type,
+                _current.Snapshot.Resource,
+                _fields,
+                _changes,
+                _storedPrivate,
+                _assigned,
+                _patchResult);
+
+            _generation = _store.Generators(_scope, _type, _id, _fields, cancellationToken);
+            var newOwnerPaths = _generation is null
+                ? null
+                : ScimResourceInputValidator.NewServerValuePaths(
+                    _type,
+                    _current.Snapshot.Resource,
+                    _fields,
+                    _patchResult,
+                    _evaluator);
+
+            if (newOwnerPaths is { Count: > 0 }
+                || ScimResourceInputValidator.NeedsServerValues(_type, _fields, protection.Contains))
+            {
+                (_fields, _generatedPrivate, _generated) = await AssignReadOnlyAttributesAsync(
+                        _type,
+                        _fields,
+                        protection.Contains,
+                        _evaluator,
+                        _generation,
+                        fillMissingOnly: true,
+                        newOwnerPaths: newOwnerPaths)
+                    .ConfigureAwait(false);
+
+                if (_generated)
+                {
+                    _desired = ScimJsonValues.Required<JsonObject>(_fields);
+                }
+            }
+            else
+            {
+                ScimResourceInputValidator.ValidateServerValues(_type, _fields, protection.Contains, _evaluator);
+            }
+
+            ScimResourceInputValidator.ValidateManagerIdentity(_fields, _evaluator);
+            if (!_existingBle
+                && ScimBleAddressDefault.Supply(_type, _desired))
+            {
+                _defaultedAddress = true;
+                _fields = JsonSerializer.SerializeToElement(_desired);
+            }
+
+            await ScimEntraRules
+                .ValidateAsync(
+                    _store._context,
+                    _store._entraAuthority,
+                    _scope,
+                    _current.Row,
+                    _fields,
+                    cancellationToken)
+                .ConfigureAwait(false);
+        }
+
+        /// <summary>
+        ///     Stages the credential, device, private and returned protected values and names their paths.
+        /// </summary>
+        public async Task<IReadOnlyList<string>> StageProtectedAsync(
+            CancellationToken cancellationToken
+        )
+        {
+            var device = _type.BaseSchema.Id == ScimDeviceSchemas.Device.Id;
+            _credential = device
+                ? null
+                : await _store
+                    ._credentials
+                    .PrepareAsync(_scope, _type, _credentials, _fields, cancellationToken)
+                    .ConfigureAwait(false);
+
+            if (_credential is not null)
+            {
+                ScimCredentialProcessor.RequireWriteGrant(_scope, _type);
+            }
+
+            var deviceChanges = device
+                ? await _store
+                    ._devices
+                    .StageAsync(
+                        _store._context,
+                        _scope,
+                        _type,
+                        _current.Row,
+                        _fields,
+                        _credentials,
+                        _session,
+                        cancellationToken)
+                    .ConfigureAwait(false)
+                : PasswordChange(
+                    _credential is not null
+                    && (_credential.Verifier is not null || _user?.PasswordVerifier is not null));
+
+            var privateChanges = await StagePrivateAsync(cancellationToken)
+                .ConfigureAwait(false);
+
+            var returnedChanges = await _store
+                ._devices
+                .StageReturnedAsync(
+                    _store._context,
+                    _scope,
+                    _type,
+                    _current.Row,
+                    _desired,
+                    _previous,
+                    _session,
+                    cancellationToken)
+                .ConfigureAwait(false);
+
+            return [.. deviceChanges, .. privateChanges, .. returnedChanges];
+        }
+
+        /// <summary>
+        ///     Returns the unchanged caller representation when nothing changed, otherwise writes the identity and
+        ///     attributes and journals the update.
+        /// </summary>
+        public async Task<ScimResourceSnapshot> FinishAsync(
+            ScimResourceInput input,
+            IReadOnlyList<string> protectedChanges,
+            CancellationToken cancellationToken
+        )
+        {
+            // WHY: A carrier of a mirrored member that moved changes the client's representation, so it advances
+            // the revision like any other change, even when the stored attributes stay the same.
+            var carriersChanged = await _store
+                .StageCarriersAsync(_scope, _session, _current.Row.StorageKey, _desired, false, cancellationToken)
+                .ConfigureAwait(false);
+
+            if (protectedChanges.Count == 0
+                && !carriersChanged
+                && JsonNode.DeepEquals(_previous, _desired))
+            {
+                // WHY: A resent value changes no field but moves its origin to a higher or equal rank.
+                StageResentOrigins();
+
+                return await _store
+                    .ProjectCallerAsync(
+                        _scope,
+                        _type,
+                        _current.Snapshot,
+                        _session.AsyncExecution is not null,
+                        cancellationToken)
+                    .ConfigureAwait(false);
+            }
+
+            var identity = _store.StageUpdatedIdentity(
+                _scope,
+                _type,
+                _current,
+                _user,
+                _fields,
+                _credential,
+                _session);
+
+            await ScimAttributeRepository
+                .StageReplaceAsync(
+                    _store._context,
+                    identity,
+                    _type,
+                    input,
+                    _session,
+                    _scope.ServiceBase,
+                    _scope.EffectiveReferenceTypes,
+                    ScimDeviceCredentialStore.OrdinaryBody(
+                        _type,
+                        _fields,
+                        _generated
+                        || _enterpriseFields
+                        || _defaultedAddress
+                        || _storedPrivate.Count > 0
+                        || _preserved
+                        || _channelElements),
+                    cancellationToken)
+                .ConfigureAwait(false);
+
+            await StageChannelsAsync(identity, protectedChanges, carriersChanged, cancellationToken)
+                .ConfigureAwait(false);
+
+            return await JournalAsync(identity, protectedChanges, cancellationToken)
+                .ConfigureAwait(false);
+        }
+
+        private async Task<ScimResourceSnapshot?> GuardAsync(
+            ScimWriteGuard guard,
+            CancellationToken cancellationToken
+        )
+        {
+            var visible = await _store
+                .ProjectCallerAsync(_scope, _type, _current.Snapshot, false, cancellationToken)
+                .ConfigureAwait(false);
+
+            try
+            {
+                guard(visible);
+
+                return null;
+            }
+            catch (ScimProtocolException error) when (error.Status == ScimHttpStatusCodes.PreconditionFailed
+                && _scope.WriteConfirmation is { Eligible: true } confirmation)
+            {
+                var journal = await _store
+                    ._context
+                    .Set<ScimJournalEntry>()
+                    .AsNoTracking()
+                    .SingleOrDefaultAsync(
+                        entry => entry.StorageKey == _current.Row.StorageKey && entry.Revision == _current.Row.Revision,
+                        cancellationToken)
+                    .ConfigureAwait(false);
+
+                if (!ConfirmsRepeatedWrite(
+                    journal,
+                    confirmation,
+                    _scope,
+                    _type,
+                    _id,
+                    _operation,
+                    _current.Row,
+                    visible))
+                {
+                    throw;
+                }
+
+                return _session.AsyncExecution is null
+                    ? visible
+                    : await _store
+                        .ProjectCallerAsync(_scope, _type, _current.Snapshot, true, cancellationToken)
+                        .ConfigureAwait(false);
+            }
+        }
+
+        private Task<List<string>> StagePrivateAsync(
+            CancellationToken cancellationToken
+        ) => _store._private.StageAsync(
+            _store._context,
+            _scope,
+            _type,
+            _current.Row,
+            _storedPrivate,
+            _customInputs,
+            _current.Snapshot.Resource,
+            _fields,
+            _patchResult,
+            _session,
+            _generatedPrivate,
+            _generation is null
+                ? null
+                : _generation.GeneralAsync,
+            _generation is null
+                ? null
+                : _generation.PrivateAsync,
+            _generation?.WasInvoked == true,
+            cancellationToken);
+
+        /// <summary>
+        ///     Projects the updated resource for its caller and journals the change with its write proof.
+        /// </summary>
+        private async Task<ScimResourceSnapshot> JournalAsync(
+            ScimResourceRecord identity,
+            IReadOnlyList<string> protectedChanges,
+            CancellationToken cancellationToken
+        )
+        {
+            var result = Snapshot(_desired, identity);
+            var callerResult = await _store
+                .ProjectCallerAsync(
+                    _scope,
+                    _type,
+                    result,
+                    _session.AsyncExecution is not null && _scope.WriteConfirmation is null,
+                    cancellationToken)
+                .ConfigureAwait(false);
+
+            await _store
+                .RecordChangeAsync(
+                    _scope,
+                    _type,
+                    identity,
+                    _current.Snapshot,
+                    result,
+                    _operation,
+                    _session,
+                    protectedChanges,
+                    _publicationPatch,
+                    _scope.WriteConfirmation?.Seal(_session.OperationId, callerResult),
+                    _membershipTargets,
+                    _readers,
+                    cancellationToken)
+                .ConfigureAwait(false);
+
+            return _session.AsyncExecution is not null && _scope.WriteConfirmation is not null
+                ? await _store
+                    .ProjectCallerAsync(_scope, _type, result, true, cancellationToken)
+                    .ConfigureAwait(false)
+                : callerResult;
+        }
+    }
+}

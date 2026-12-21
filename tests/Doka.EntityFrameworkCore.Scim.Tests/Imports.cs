@@ -1,0 +1,16 @@
+global using System;
+global using System.Collections.Generic;
+global using System.Globalization;
+global using System.Linq;
+global using System.Text;
+global using System.Text.Json;
+global using System.Threading;
+global using System.Threading.Tasks;
+global using Doka.Scim.Protocol;
+global using Doka.Scim.Protocol.Filters;
+global using Doka.Scim.Protocol.Provisioning;
+global using Doka.Scim.Protocol.Resources;
+global using Microsoft.EntityFrameworkCore;
+global using Xunit;
+global using Doka.Scim;
+global using Doka.EntityFrameworkCore.Scim.Specification;
