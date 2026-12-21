@@ -20,7 +20,7 @@ request is not one transaction.
 ```mermaid
 flowchart TB
     request(["POST /Bulk"]) --> access{"Authenticated and<br/>Bulk granted?"}
-    access -->|no| denied(["401, 404 or 501"])
+    access -->|no| denied(["401, 403, 404 or 501"])
     access -->|yes| parse["Read body within the Bulk byte limit,<br/>parse operations, failOnErrors"]
     parse --> tooLarge{"Over the<br/>operation limit?"}
     tooLarge -->|yes| limit(["413"])
@@ -49,10 +49,14 @@ flowchart TB
 - **Order.** Operations run in request order. A `bulkId` reference pulls its
   producer forward; a reference to an unknown producer, or to one that already
   failed, fails with `invalidValue`.
-- **Pairs.** Two neighboring operations run in parallel only when the host
-  proves them independent through `IScimBulkHostIsolation`, no `failOnErrors`
-  is set, a second admission permit is free and the request is not reserved
-  for serial execution. Otherwise every operation runs alone.
+- **Pairs.** Two neighboring operations run in parallel only when the
+  writer proves them independent through `IScimBulkResourceIsolation`, the
+  host guards its own effects through `IScimBulkHostIsolation`, no
+  `failOnErrors` is set, a second admission permit is free and the request is
+  not reserved for serial execution. The EF store gives that proof only for
+  mapping-free writers on SQLite, MariaDB and MySQL. Otherwise every
+  operation runs alone; see
+  [Bulk dispatch and admission](../hosting.md#bulk-dispatch-and-admission).
 - **Admission.** Every operation takes its own admission permit. When none is
   free, that operation fails with its own error and the walk continues.
 - **State.** A synchronous Bulk request keeps no state in the database beyond

@@ -10,8 +10,9 @@ first integration.
 
 | Document | Purpose |
 | --- | --- |
+| [Set up a first SCIM endpoint](tutorials/first-endpoint.md) | Builds a host with a database, authentication and one channel, sends a first request and connects Entra and Okta. |
 | [Customer JSON and a later CSV with extra fields](guides/customer-imports.md) | Walks through a JSON file as the main source of a customer and a CSV file that patches extra fields. |
-| [Feed users and groups from CSV or JSON files](guides/source-sync.md) | Runs the records of a file as SCIM operations of a configured channel, with keys, removal rule and safeguards. |
+| [Feed users and groups from CSV or JSON files](guides/file-channel.md) | Runs the records of a file as SCIM operations of a configured channel, with keys, removal rule and safeguards. |
 | [REST channel for customer records](guides/rest-channel.md) | Serves users and groups in the customer format with merge patch, problem details, conditional requests and idempotent POST. |
 
 ## How-to guides
@@ -37,18 +38,21 @@ first integration.
 
 | Document | Purpose |
 | --- | --- |
+| [Configuration](reference/configuration.md) | Lists every option type, the service capabilities, the channel configuration and the sample configuration keys with defaults, ranges and checks. |
+| [Extension points](reference/extension-points.md) | Lists every public `IScim*` interface by feature, who implements it and the behavior without it. |
+| [Feature matrix](reference/features.md) | Shows what is on by default, how each capability is switched on or off and what it needs. |
 | [Doka.AspNetCore.Scim](hosting.md) | Describes the HTTP provider: discovery, limits, admission, Bulk, search, validators and hosting checks. |
 | [Resource change history](journal.md) | Describes the change journal, its audit access and the confirmation of conditional writes. |
-| [RFC conformance](conformance/README.md) | Lists every statement of the implemented SCIM RFCs with the tests referenced for it. |
+| [RFC conformance](conformance/README.md) | Lists every statement of the implemented SCIM, SET delivery and REST channel standards with its proof review and the tests referenced for it. |
 
 ## Explanation
 
 | Document | Purpose |
 | --- | --- |
-| [Architecture](architecture.md) | Shows the packages, the division of work between host and provider, the path of a write request, the store unit, the background workers and the data model. |
+| [Architecture](architecture.md) | Shows the packages, the channels and the division of work between host and provider, the path of a write request, the store unit, the background workers and the data model. |
 | [Search and pagination](architecture/search-and-pagination.md) | Shows how a search is admitted, read and paged, and how cursors are built and checked. |
 | [Bulk and asynchronous requests](architecture/bulk-and-async.md) | Shows how Bulk operations are ordered and admitted, and how asynchronous requests are accepted, executed and answered. |
 | [Events and deliveries](architecture/events-and-deliveries.md) | Shows how Security Event Tokens and target deliveries are staged with a write and delivered, retried, blocked and recovered. |
-| [Accounts, imports and file channels](architecture/accounts-and-imports.md) | Shows how source Users become local accounts, and how a file channel writes resources. |
+| [Accounts, imports and file channels](architecture/accounts-and-file-channels.md) | Shows how source Users become local accounts, and how a file channel writes resources. |
 | [Device and EndpointApp services](architecture/device-services.md) | Shows how EndpointApp connections are admitted, how FDO vouchers are transferred and what a Device deletion triggers. |
 | [Architecture decisions](decisions/README.md) | Records the design decisions of the repository with their alternatives and consequences. |

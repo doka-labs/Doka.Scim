@@ -54,7 +54,7 @@ User to an account.
 ```csharp
 builder.Services.AddQuickstartAccounts(connectionString, approvedReadersGroupId);
 builder.Services.AddScimProvider();
-// Register host authentication and the provisioning and discovery access resolvers.
+// Register host authentication and the channels with AddScimChannels.
 var app = builder.Build();
 app.UseAuthentication();
 app.MapGroup("/scim/v2").MapScimProvider(
@@ -62,7 +62,7 @@ app.MapGroup("/scim/v2").MapScimProvider(
 ```
 
 The [reference host](../Doka.Scim.ReferenceHost/README.md) shows the HTTPS issuer,
-audience, client binding and per-schema field grants. For the sample account
+audience, the channel of each client and its per-schema field grants. For the sample account
 handler, map the verified subject to actor `directory-provisioner`, tenant
 `example`, source `directory`. Authorize only the desired operations and fields.
 The executable scenario calls the same central resource service with a trusted
@@ -226,9 +226,9 @@ Its demonstration principal is authorized for ordinary provisioning.
 [Custom resource, PATCH and query](Integrations/DirectoryExamples.Custom.cs) |
 [MariaDB integration tests](../../tests/Doka.EntityFrameworkCore.Scim.MySql.Tests/Accounts/DirectoryExamplesTests.cs)
 
-Ctrl+C during a file import returns exit code 130. To resume an interrupted
-CSV job, rerun it with the same job identifier, row identifiers, file contents
-and import key. Previously committed rows report Replayed.
+Ctrl+C during a file import returns exit code 130. Each record commits on its
+own, so the records written before the interruption stay; run the same file
+again, and the records already applied report `Unchanged`.
 
-An inaccessible input path returns exit code 1. The diagnostic omits the
-filename, job identifier and row identifier.
+An unreadable input file returns exit code 1. The diagnostic omits the file
+name.

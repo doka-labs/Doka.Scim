@@ -8,6 +8,7 @@ Doka.Scim.Protocol parses and validates SCIM requests for clients, importers and
 - Parsing and application of PATCH operations, including value selectors.
 - Parsing and evaluation of SCIM filters.
 - Validation of asynchronous Bulk completion directories.
+- Channel configuration for SCIM, REST and file clients, and a file channel that runs CSV and JSON records as SCIM operations.
 
 ## Compatibility
 

@@ -2,10 +2,20 @@
 
 ## Schema, resource type and capability discovery
 
-When mounting the full provider, `MapScimProvider` checks the registrations
-of `IScimResourceService`, `IScimProvisioningAccessResolver` and
-`IScimDiscoveryAccessResolver` before adding its endpoints. A missing
-registration raises a startup error naming the service and its remedy.
+When mounting the full provider, `MapScimProvider` checks the registration
+of `IScimResourceService` and of the channels configured with
+`AddScimChannels` before adding its endpoints. A missing registration raises
+a startup error naming the service and its remedy. The channels authorize
+every operation and discovery; a registered `IScimProvisioningAccessResolver`
+or `IScimDiscoveryAccessResolver` is optional and may only narrow them
+([D-054](decisions/D-054-route-every-input-channel-through-scim-as-a-configured-client.md)). Settings of a single
+operation that a channel does not carry, such as a `ScimSearchGrant` with its
+search options, `ScimProvisioningAccess.LogicalWrite` or
+`ScimProvisioningAccess.PrivateResponseCache`, come from that resolver; where
+this page names the resolver for them, a host without one keeps the defaults. A request
+whose caller matches more than one channel, matches none, or maps to a
+channel of another kind receives HTTP 403, and the provider logs warning
+event 4040, 4041 or 4042 with the channel ids but no caller data.
 It also checks the host's authentication: the endpoints read the caller from
 `HttpContext.User` and challenge anonymous callers through the host's scheme,
 so `MapScimProvider` requires the authentication services, at least one
@@ -34,9 +44,10 @@ every function active: PATCH, Bulk, filtering, sorting, User password
 assignment and entity tags. The host switches a function off explicitly, as
 described under "Disabled operations on an active endpoint".
 `authenticationSchemes` is a required member of the document and only the
-host knows its schemes, so a resolver that returns no descriptor gets HTTP 404
-with a SCIM error for `/ServiceProviderConfig` while the resource operations
-stay active.
+host knows its schemes, so without a descriptor, neither set as
+`ScimChannelsBuilder.Capabilities` nor returned by a discovery resolver,
+`/ServiceProviderConfig` gets HTTP 404 with a SCIM error while the resource
+operations stay active.
 [RFC 7643 section 5](https://www.rfc-editor.org/rfc/rfc7643.html#section-5),
 [RFC 7644 section 4](https://www.rfc-editor.org/rfc/rfc7644.html#section-4).
 
@@ -166,39 +177,42 @@ The table lists what each entry point requires in addition.
 
 | Entry point | Additional required registrations |
 |---|---|
-| `MapScimIdentities` | `IScimResourceService`, `IScimProvisioningAccessResolver` |
-| `MapScimSearch` | `IScimProvisioningAccessResolver` |
-| `MapScimDiscovery`, `MapScimSchemas` | `IScimDiscoveryAccessResolver` |
-| `MapScimBulk` | `IScimResourceService`, `IScimProvisioningAccessResolver`, `IScimDiscoveryAccessResolver` |
+| `MapScimIdentities` | `IScimResourceService`, the channels of `AddScimChannels` |
+| `MapScimSearch` | the channels of `AddScimChannels` |
+| `MapScimDiscovery`, `MapScimSchemas` | the channels of `AddScimChannels` |
+| `MapScimBulk` | `IScimResourceService`, the channels of `AddScimChannels` |
+| `MapScimRest` | `IScimResourceService`, `IScimIdempotencyStore`, `IDataProtectionProvider`, the channels of `AddScimChannels` |
 | `MapScimAsyncResults` | none while no `IScimAsyncAuthority` is registered |
 | `MapScimSetDelivery` | none while no `IScimSetFeedAuthority` is registered |
 
 Once the host registers an `IScimAsyncAuthority`, `MapScimIdentities`,
 `MapScimBulk` and `MapScimAsyncResults` also require `ScimAsyncOptions`,
 which `AddScimProvider()` registers, `IScimAsyncStore`, `TimeProvider` and
-`IDataProtectionProvider`, and `MapScimAsyncResults` requires
-`IScimProvisioningAccessResolver` for results that carry credentials.
+`IDataProtectionProvider`, and `MapScimAsyncResults` requires the channels
+for results that carry credentials.
 Without the authority the result routes challenge an unauthenticated caller
 with HTTP 401, answer an authenticated caller with HTTP 404, and writes
 execute synchronously. `MapScimSetDelivery` checks the feed binding and its
 stores once an `IScimSetFeedAuthority` is registered and security events are
 not switched off, and answers HTTP 404 otherwise. Search executors, quota storage and cursor
-services depend on the grant the host resolver returns for a request; check
+services depend on the grant the channel and the host resolver return for a request; check
 them for a binding with `ScimSearchHosting.ValidateAsync`, described under
-"Checking configured search bindings".
+"Check configured search bindings".
 
-Register the host authentication scheme and a scoped `IScimDiscoveryAccessResolver`.
-Map the discovery endpoints on the public SCIM base path.
+Register the host authentication scheme and the channels. A scoped
+`IScimDiscoveryAccessResolver` is optional: without it, an authenticated
+caller discovers what its channel grants once `ScimChannelsBuilder.ServiceBase`
+is set, and an anonymous caller gets no discovery view. Map the discovery endpoints on the public SCIM base path.
 
 ```csharp
 builder.Services.AddScoped<IScimDiscoveryAccessResolver, TenantDiscoveryAccessResolver>();
-// The application registers its authentication scheme before building the host.
+// The application registers its authentication scheme and channels before building the host.
 var app = builder.Build();
 app.UseAuthentication();
 app.MapGroup("/scim/v2").MapScimDiscovery();
 ```
 
-The host resolver maps the authenticated principal and requested discovery endpoint to one authorized tenant and provisioning source. It returns a `ScimDiscoveryAccess` with that scope's trusted external base URI, visible schemas, canonical attribute-path grants, installed resource types, and externally shareable capability snapshot. Return null if the mapping is ambiguous or unauthorized.
+The host resolver maps the authenticated principal and requested discovery endpoint to one authorized tenant and provisioning source. A view of another tenant than the caller's channel counts as no view. It returns a `ScimDiscoveryAccess` with that scope's trusted external base URI, visible schemas, canonical attribute-path grants, installed resource types, and externally shareable capability snapshot. Return null if the mapping is ambiguous or unauthorized.
 
 A host serving several tenants can expose a tenant in a route prefix, a
 configured subdomain, or a request header. The host resolves that selector
@@ -221,12 +235,12 @@ and [RFC 9110 section 4.2.4](https://www.rfc-editor.org/rfc/rfc9110.html#section
 For direct mutual TLS, configure the SCIM listener to require a client
 certificate. The host validates the TLS peer and maps the accepted
 credential to an application principal before the SCIM endpoint executes.
-The SCIM resolver then grants that principal its tenant, source and field
-permissions. With TLS termination at a reverse proxy, the backend peer
+The caller match of a channel then maps that principal to its channel with
+the channel's tenant and field permissions. With TLS termination at a reverse proxy, the backend peer
 certificate identifies the proxy. The host needs a separate trusted
 binding for the original provisioning client. [RFC 7644 section 2](https://www.rfc-editor.org/rfc/rfc7644.html#section-2)
 
-By default, the schema and resource type endpoints require authentication. The service configuration endpoint always accepts anonymous requests, because RFC 7643 section 5 asks for public authentication schemes. It still calls the resolver, so supply a valid public scope for that endpoint. The other endpoints have independent `allowAnonymousSchemas` and `allowAnonymousResourceTypes` options. Host-level authorization also applies.
+By default, the schema and resource type endpoints require authentication. The service configuration endpoint always accepts anonymous requests, because RFC 7643 section 5 asks for public authentication schemes. An anonymous caller has no channel, so the endpoint calls the host's discovery resolver; without one it answers HTTP 404. Supply a valid public scope for that endpoint. The other endpoints have independent `allowAnonymousSchemas` and `allowAnonymousResourceTypes` options. Host-level authorization also applies.
 
 Register only resource types actually exposed by the host. A hidden optional extension is omitted from its resource type. A hidden required extension makes the whole resource type ineligible for that caller. Hierarchical field grants apply to both the parent and its members. An explicitly visible attribute descriptor may advertise a write-only field such as the User password.
 
@@ -400,7 +414,7 @@ When following a search cursor, preserve the spelling and values of any
 custom URL parameters. For example, `x=a&X=b` and `x=a&x=b` identify
 different queries.
 
-For an authenticated connection with an explicit resource catalog and a provisioning access resolver, search discovery reflects the collections that connection can actually search. If none qualify, the response reports both pagination methods as unavailable and omits the page-size and cursor defaults.
+For an authenticated connection with an explicit resource catalog, search discovery reflects the collections that connection can actually search. If none qualify, the response reports both pagination methods as unavailable and omits the page-size and cursor defaults.
 
 GET and HEAD return the same discovery status and representation metadata. OPTIONS lists supported methods. Discovery lists ignore pagination and sorting parameters. A supplied filter receives HTTP 403. Responses use `Cache-Control: no-store`.
 
@@ -609,7 +623,7 @@ The server's own request body limit applies before the provider reads a body, an
 
 A successful synchronous PATCH returns HTTP 200 with the updated resource. Set `ScimProvisioningAccess.PreferNoContentForPatch` to answer with HTTP 204, no content and no `Content-Length` header instead. A request that names `attributes` still receives HTTP 200 with the selected representation; `excludedAttributes` alone does not. The `ETag` of a 204 response is the one a GET of the same representation returns.
 
-By default, PUT, PATCH and DELETE do not require `If-Match`, so clients that never send a precondition keep working. Such a client can overwrite a change made after its last read. A request that does carry `If-Match` is still evaluated: a version that no longer matches returns HTTP 412 and changes nothing. [RFC 7644 section 3.14](https://www.rfc-editor.org/rfc/rfc7644.html#section-3.14) Set `ScimProvisioningAccess.RequireIfMatch` to require a version precondition on PUT, PATCH and DELETE of an existing resource. The request must carry `If-Match` with at least one entity tag; a missing header or `If-Match: *` alone, which only asks whether the resource exists, returns HTTP 428 with `Cache-Control: no-store` and no change. Clients that send no precondition cannot write under this policy. It applies to individual HTTP operations, not to the `version` of Bulk operations. [RFC 6585 section 3](https://www.rfc-editor.org/rfc/rfc6585#section-3)
+By default, PUT, PATCH and DELETE do not require `If-Match`, so clients that never send a precondition keep working. Such a client can overwrite a change made after its last read. A request that does carry `If-Match` is still evaluated: a version that no longer matches returns HTTP 412 and changes nothing. [RFC 7644 section 3.14](https://www.rfc-editor.org/rfc/rfc7644.html#section-3.14) Set `RequireIfMatch` on the channel, or `ScimProvisioningAccess.RequireIfMatch` for one operation, to require a version precondition on PUT, PATCH and DELETE of an existing resource. The request must carry `If-Match` with at least one entity tag; a missing header or `If-Match: *` alone, which only asks whether the resource exists, returns HTTP 428 with `Cache-Control: no-store` and no change. Clients that send no precondition cannot write under this policy. It applies to individual HTTP operations, not to the `version` of Bulk operations. [RFC 6585 section 3](https://www.rfc-editor.org/rfc/rfc6585#section-3)
 
 Set `ScimRequestBodyOptions.PatchPathLimits` to a `ScimFilterLimits` instance
 to change the depth, condition count or decoded UTF-8 byte limit of each
@@ -669,7 +683,7 @@ for a request, so they cannot be checked at startup. A grant whose options
 are outside their ranges makes the search answer HTTP 503 with a SCIM error
 that names no option, and the provider logs error event 4014 with the
 resource type. `ScimSearchHosting.ValidateAsync` reports such a binding
-before requests arrive; see "Checking configured search bindings".
+before requests arrive; see "Check configured search bindings".
 
 
 
@@ -735,7 +749,7 @@ On MariaDB and MySQL, two units that write the first group memberships of differ
 
 ### Transaction isolation
 
-Units the provider opens itself run at repeatable read on MariaDB and MySQL and at serializable on SQLite, PostgreSQL and SQL Server. On MariaDB and MySQL the provider locks the rows each of its own decisions depends on before it decides, so its results match those of the serializable engines. Host code that runs inside such a unit, such as resource, membership and create mappings, `BeforeCommit` checks and the release check of `CompactOriginAsync`, reads at the same isolation. On MariaDB and MySQL its ordinary reads return the snapshot the unit took at its first ordinary read and do not keep other writers away until the commit. A host check whose answer must still hold at the commit locks the host rows it depends on, for example with `ForUpdate()` or `ForShare()` of the `Doka.EntityFrameworkCore.MySql` provider, or writes a row that the competing host operation writes as well. With `innodb_snapshot_isolation` on, the default of MariaDB 11.8 and 12.3, a locking read of a row that another transaction changed after the snapshot ends the unit with a serialization failure, which the provider reports like any other conflict. [MariaDB innodb_snapshot_isolation](https://mariadb.com/kb/en/innodb-system-variables/#innodb_snapshot_isolation) [MySQL consistent nonlocking reads](https://dev.mysql.com/doc/refman/8.4/en/innodb-consistent-read.html)
+Units the provider opens itself run at repeatable read on MariaDB and MySQL and at serializable on SQLite, PostgreSQL and SQL Server. On MariaDB and MySQL the provider locks the rows each of its own decisions depends on before it decides, so its results match those of the serializable engines. Host code that runs inside such a unit, such as resource, membership and create mappings and `BeforeCommit` checks, reads at the same isolation. On MariaDB and MySQL its ordinary reads return the snapshot the unit took at its first ordinary read and do not keep other writers away until the commit. A host check whose answer must still hold at the commit locks the host rows it depends on, for example with `ForUpdate()` or `ForShare()` of the `Doka.EntityFrameworkCore.MySql` provider, or writes a row that the competing host operation writes as well. With `innodb_snapshot_isolation` on, the default of MariaDB 11.8 and 12.3, a locking read of a row that another transaction changed after the snapshot ends the unit with a serialization failure, which the provider reports like any other conflict. [MariaDB innodb_snapshot_isolation](https://mariadb.com/kb/en/innodb-system-variables/#innodb_snapshot_isolation) [MySQL consistent nonlocking reads](https://dev.mysql.com/doc/refman/8.4/en/innodb-consistent-read.html)
 
 A failure at or after the commit of a provider write is never repeated, because the first attempt may have committed. The strategy receives the original failure instead of a further attempt. One case is proven instead: when the COMMIT of a resource creation on PostgreSQL reports a serialization failure (SQLSTATE 40001) or a deadlock (40P01) and a fresh read finds none of the identity reservations the creation wrote, nothing was stored. That creation is recorded as `RolledBack` and repeated like a creation rolled back before its commit, by the strategy or by the provider. Any other commit failure, a failed fresh read or a reservation that is found keeps the outcome unknown. A recognized lock conflict there returns HTTP 503 with the detail `The provisioning commit could not be confirmed.`; any other failure is reported as described above, with HTTP 500 and no database text. Reconcile the outcome as described above. A search rate exchange reports the same case as `ScimSearchRateUnavailableException` with `OutcomeUnknown` set.
 
@@ -821,7 +835,7 @@ permissions still apply.
 
 A `ScimProvisioningAccess` without a search grant searches the whole inventory
 of its tenant and source with the default search options. Search authorization
-by the provisioning resolver, field read grants and the search rate limit apply
+by the channel and the provisioning resolver, field read grants and the search rate limit apply
 unchanged. Such an access carries a fixed authorization revision. The host
 therefore cannot end a running cursor by changing a revision, although field
 and object rights are evaluated again for every page. A host whose search
@@ -1116,7 +1130,9 @@ An alternate `IScimSearchConsistency` still has to reapply current independent d
 ## Disabled operations on an active endpoint
 
 Return the same connection-specific `ScimServiceCapabilities` in the
-ServiceProviderConfig resolver that your host uses to describe the operation.
+ServiceProviderConfig resolver that your host uses to describe the operation,
+or set it once as `ScimChannelsBuilder.Capabilities` when no discovery
+resolver is registered.
 After authenticating and authorizing the requested resource, Doka.Scim matches
 the discovery tenant, source and public service base to the operation grant.
 This lets separate connections on a shared host advertise and enforce
@@ -1299,7 +1315,7 @@ without a default keeps the stored value when the body omits the attribute. A
 rule with a default stores that default instead. An omitted attribute with no
 rule is removed, so the policy never turns a PUT into a PATCH.
 
-The rules apply to the caller the access resolver authenticated and to the
+The rules apply to the authenticated caller of the operation and to the
 tenant, source and resource type of the scope that carries the policy. Decide
 this from the authenticated caller. A header, a user agent or a missing
 mapping does not show what a client manages. A policy compiled for another

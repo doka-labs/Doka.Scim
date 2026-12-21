@@ -8,6 +8,7 @@ Doka.EntityFrameworkCore.Scim persists SCIM resources, scoped mappings, history 
 - Transactional mappings that write application effects in the SCIM transaction.
 - A change journal and durable delivery to independent targets.
 - Nested group membership within each tenant and source.
+- The writing channel of each field and a version per channel for resources that several channels write.
 
 ## Compatibility
 

@@ -46,11 +46,17 @@ confirmation proves the effect.
 ## Building a publication
 
 For every feed the host subscribes through `IScimPublicationSubscriptions`, the
-committed-event preparer decides what to publish.
+committed-event preparer decides what to publish. Each feed serves one
+channel bound with `AddFeed`; the feed receives a change only when that
+channel may read a changed field, and only with the paths and fields the
+channel can read
+([D-056](../decisions/D-056-version-each-resource-per-channel.md)).
 
 ```mermaid
 flowchart TB
-    change(["Committed change for one feed"]) --> lifecycle{"Confirmed lifecycle effect,<br/>or active changed with coupling?"}
+    change(["Committed change for one feed"]) --> channel{"Channel of the feed may<br/>read a changed field?"}
+    channel -->|no| skip(["Nothing for this feed"])
+    channel -->|"yes, narrowed to its read grants"| lifecycle{"Confirmed lifecycle effect,<br/>or active changed with coupling?"}
     lifecycle -->|yes| lc["Add prov:activate or prov:deactivate"]
     lifecycle -->|no| kind
     lc --> kind{"Change kind"}

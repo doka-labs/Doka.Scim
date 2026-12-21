@@ -266,7 +266,7 @@ supplement model and its code are removed.
 - [tests/Doka.AspNetCore.Scim.Tests/Channels/ScimChannelKindTests.cs](../../tests/Doka.AspNetCore.Scim.Tests/Channels/ScimChannelKindTests.cs)
 - [tests/Doka.Scim.Protocol.Tests/Channels/ScimChannelStartRuleTests.cs](../../tests/Doka.Scim.Protocol.Tests/Channels/ScimChannelStartRuleTests.cs)
 - [docs/guides/customer-imports.md](../guides/customer-imports.md)
-- [docs/guides/source-sync.md](../guides/source-sync.md)
+- [docs/guides/file-channel.md](../guides/file-channel.md)
 - [docs/guides/rest-channel.md](../guides/rest-channel.md)
 
 ### Sources

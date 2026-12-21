@@ -2,10 +2,11 @@
 
 Use the .NET 10 package `Doka.Scim.Testing` in application integration tests. Start an isolated Kestrel
 instance with `ScimTestHost.StartAsync(configureServices, configurePipeline, cancellationToken)`. The host
-listens on a loopback port over plain HTTP, without TLS. A pipeline that calls `UseScimTransportSecurity()`
-therefore answers every test request with HTTP 403 before authentication; leave that middleware out of the
-test pipeline, or test the production TLS path with a host of your own that listens over HTTPS. Supply the application's own
-authentication, access resolver, database and SCIM route registrations. Allocate a separate database
+listens on a loopback port over plain HTTP, without TLS. Every SCIM endpoint refuses a connection without TLS
+with HTTP 403, also when the pipeline does not call `UseScimTransportSecurity()`. Register
+an `IScimProxyTransportAuthority` in the test services that accepts the loopback connection, or test the
+production TLS path with a host of your own that listens over HTTPS. Supply the application's own
+authentication, channels, optional access resolver, database and SCIM route registrations. Allocate a separate database
 or schema per test. The test owns credentials and the lifetime of externally supplied connections.
 
 `ScimTestRequests.User()` creates a synthetic User with a unique userName. Pass it to

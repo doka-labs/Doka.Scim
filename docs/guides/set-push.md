@@ -2,6 +2,22 @@
 
 > How it works: [Events and deliveries](../architecture/events-and-deliveries.md) shows in diagrams how a change becomes a publication and how push and poll deliver it.
 
+## Bind a feed to a channel
+
+Every feed serves one channel of its tenant. Bind it with
+`channels.AddFeed(feedId, channelId)` in `AddScimChannels`; the host start
+fails for a feed whose channel is unknown or that two channels of one tenant
+claim, and publishing to a feed that no channel of its tenant serves fails with
+an `InvalidOperationException`. A committed change reaches the feed only when the channel may read a
+changed field, the same rule that advances the channel's version
+([D-056](../decisions/D-056-version-each-resource-per-channel.md)). The
+event keeps only the changed paths the channel can read and releases only the
+schemas and fields that both the host's publication target and the channel
+grant. A lifecycle event reaches the feed only when the channel may read the
+activation.
+
+## Publish directly
+
 When using `ScimPublicationState.Full` directly, pass the trusted scope of
 the committed change and the local scope authorized for the receiving feed.
 Their tenant and source IDs must match exactly. A mismatch returns `null`

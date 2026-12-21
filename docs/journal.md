@@ -1,6 +1,6 @@
 # Resource change history
 
-The provider commits each resource change and its history in the same EF transaction. A history entry contains the source, actor, resource, prior and resulting revision, UTC change time, operation identifier and changed attribute paths. Related group and member changes share one operation identifier. Configured account and delivery mappings can record references to their generation and corresponding target work. Target confirmation and delivery retries have their own lifecycle.
+The provider commits each resource change and its history in the same EF transaction. A history entry contains the source, actor (the channel id when no host access resolver names one), resource, prior and resulting revision, UTC change time, operation identifier and changed attribute paths. Related group and member changes share one operation identifier. Configured account and delivery mappings can record references to their generation and corresponding target work. Target confirmation and delivery retries have their own lifecycle.
 
 ## Audit access
 

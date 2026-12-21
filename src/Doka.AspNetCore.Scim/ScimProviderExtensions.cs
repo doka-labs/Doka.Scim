@@ -8,7 +8,7 @@ public static class ScimProviderExtensions
     // current code analyzers, and the public class keeps its name, so these members keep the classic syntax.
 
     /// <summary>
-    ///     Registers what the complete provider needs besides the store and the host's resolvers: data protection
+    ///     Registers what the complete provider needs besides the store and the channels: data protection
     ///     with the services that seal stored credentials, the delivery, journal and status override workers,
     ///     asynchronous execution and security event publication, transport, push and recovery.
     /// </summary>

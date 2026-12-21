@@ -11,7 +11,8 @@ Hosts own the authenticated tenant, provisioning source, object grants and field
 - Database adapters for MariaDB and MySQL, PostgreSQL, SQLite and SQL Server.
 - Nested group membership within each tenant and source through Doka.EntityFrameworkCore.Graph.
 - Device schema extensions, cursor-based pagination and Security Event Tokens.
-- Compatibility profiles per provisioning connection, including Microsoft Entra ID.
+- Configured channels for SCIM, REST, CSV and JSON clients with field rights, ranks and versions per channel.
+- Compatibility profiles per channel, including Microsoft Entra ID and Okta.
 - A testing package that runs application assertions against an isolated loopback host.
 
 ## Contents
@@ -35,8 +36,10 @@ together. The application authenticates the provisioning clients and decides
 which tenant, source and fields each client may read and write.
 
 The provider implements RFC 7642, RFC 7643, RFC 7644, RFC 9865, RFC 9944 and
-RFC 9967; the [conformance view](docs/conformance/README.md) lists every
-statement with the tests that prove it.
+RFC 9967, SET delivery by push and poll (RFC 8935 and RFC 8936), and for the REST
+channel JSON Merge Patch, problem details and the Idempotency-Key header. The
+[conformance view](docs/conformance/README.md) lists every statement of these
+standards with its proof review.
 
 Consider an alternative when the application does not use a relational EF Core
 context. The resource service is an interface, and a host can supply its own
@@ -93,14 +96,15 @@ dotnet add package Doka.EntityFrameworkCore.Scim.MySql
 For the MariaDB example, reference `Doka.AspNetCore.Scim` and
 `Doka.EntityFrameworkCore.Scim.MySql` from the web application.
 Configure the database using the application's ordinary AddDbContext call. Register
-the SCIM store against that context, provide the two access resolvers, and map the
-endpoints below the application's SCIM prefix.
+the SCIM store against that context, declare the channels with their callers,
+operations and field grants, and map the endpoints below the application's SCIM prefix.
 
 ```csharp
 using Doka.AspNetCore.Scim;
 using Doka.AspNetCore.Scim.Hosting;
 using Doka.EntityFrameworkCore.Scim;
 using Doka.EntityFrameworkCore.Scim.MySql;
+using Doka.Scim;
 using Doka.Scim.Protocol.Channels;
 using Doka.Scim.Protocol.Provisioning;
 using Microsoft.EntityFrameworkCore;
@@ -198,7 +202,7 @@ lists what a direct caller supplies.
 ### Import and link accounts
 
 A customer without SCIM can deliver its Users and Groups as CSV or JSON files, and a
-second system can add fields by file next to SCIM; the [file channel](docs/guides/source-sync.md)
+second system can add fields by file next to SCIM; the [file channel](docs/guides/file-channel.md)
 runs every record as a SCIM operation of its configured channel. See
 [customer imports](docs/guides/customer-imports.md) for a JSON main source and a CSV extra source.
 The [account linking guide](docs/guides/account-links.md) describes how the Users of
@@ -222,7 +226,10 @@ runner and an accepted Developer EULA.
 
 ## Documentation
 
-The [documentation overview](docs/README.md) lists every guide, the provider
+Start with the tutorial [Set up a first SCIM endpoint](docs/tutorials/first-endpoint.md).
+The [documentation overview](docs/README.md) lists every guide, the
+[configuration](docs/reference/configuration.md), [extension point](docs/reference/extension-points.md)
+and [feature](docs/reference/features.md) references, the provider
 reference, the RFC conformance view and the
 [architecture decisions](docs/decisions/README.md).
 

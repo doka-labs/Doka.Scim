@@ -1,6 +1,6 @@
 # Feed users and groups from CSV or JSON files
 
-> How it works: [Accounts, imports and file channels](../architecture/accounts-and-imports.md#file-channel) shows in a diagram how a file is resolved, guarded against mass removal and applied.
+> How it works: [Accounts, imports and file channels](../architecture/accounts-and-file-channels.md#file-channel) shows in a diagram how a file is resolved, guarded against mass removal and applied.
 
 Some customers cannot provision over SCIM, and some deliver extra fields next
 to SCIM. Both send a CSV or JSON file. The file channel runs every record of
@@ -139,8 +139,8 @@ var snapshot = new ScimSourceSnapshot(users.Rows, []) { UnreadUsers = users.Unre
 ## Run the file
 
 Run the file in the job's service scope with the identity of its channel. The
-access resolver maps that identity to the inventory of the tenant, as it does
-for any caller.
+caller match of the channel maps that identity to the channel and the inventory
+of its tenant, as it does for any caller.
 
 ```csharp
 var host = new ScimFileRunHost(jobPrincipal, scope.ServiceProvider, catalog, admission);

@@ -5,12 +5,15 @@ inside the provider when a SCIM request arrives. The RFCs describe the
 protocol; this page describes the implementation: which package does what,
 which decisions the host makes, in which order a write is checked, locked,
 stored and answered, and which background services continue the work after
-the response. Topic pages go deeper:
+the response. SCIM over HTTP, the REST channel and file channels are adapters
+of one pipeline in `Doka.Scim.Protocol`, so every channel passes the same field
+rights, ranks, versions, validation, preconditions and events
+([D-057](decisions/D-057-run-every-channel-through-one-scim-pipeline-without-http.md)). Topic pages go deeper:
 
 - [Search and pagination](architecture/search-and-pagination.md)
 - [Bulk and asynchronous requests](architecture/bulk-and-async.md)
 - [Events and deliveries](architecture/events-and-deliveries.md)
-- [Accounts, imports and source sync](architecture/accounts-and-imports.md)
+- [Accounts, imports and file channels](architecture/accounts-and-file-channels.md)
 - [Device and EndpointApp services](architecture/device-services.md)
 
 The reasons behind the design are recorded in the
@@ -55,7 +58,8 @@ caller is or what the caller may see; it enforces what the host tells it.
 flowchart TB
     subgraph host["Host application"]
         auth["Authentication middleware"]
-        access["IScimProvisioningAccessResolver<br/>tenant, source, actor, grants"]
+        channels["AddScimChannels<br/>channels, operations, field grants, ranks"]
+        access["Optional IScimProvisioningAccessResolver<br/>object access, narrower grants"]
         ctx["DbContext, migrations,<br/>connection and execution strategy"]
         dp["Data Protection keys"]
         optional["Optional contracts<br/>audit, shared admission, account binding,<br/>delivery receivers, feeds, incident sink"]
@@ -68,6 +72,7 @@ flowchart TB
     end
     auth --> endpoints
     endpoints --> rules
+    rules -->|maps the caller to| channels
     rules -->|asks| access
     rules --> unit
     unit -->|runs inside| ctx
@@ -79,7 +84,7 @@ flowchart TB
 | Concern | Host | Provider |
 | --- | --- | --- |
 | Identity of the caller | Authenticates the request and sets `HttpContext.User`. | Rejects unauthenticated resource, search, Bulk, result and event requests with the host's challenge and HTTP 401. `/ServiceProviderConfig` is public by default when the discovery resolver releases it; `/Schemas` and `/ResourceTypes` need authentication unless the host allows them anonymously ([D-046](decisions/D-046-publish-service-provider-config-anonymously-and-protect-schemas-and-resource-types.md)). |
-| Tenant, source and rights | `IScimProvisioningAccessResolver` returns the inventory and the object and field grants. | Asks before the write, again before the commit, and again before the response is released. |
+| Tenant and rights | Declares the channels with `AddScimChannels`: per channel the caller match, tenant, operations, field grants and ranks. An optional `IScimProvisioningAccessResolver` decides object access and may only narrow a channel's rights ([D-054](decisions/D-054-route-every-input-channel-through-scim-as-a-configured-client.md)). | Maps every request to exactly one channel, refuses an operation the channel does not list with 403, and authorizes before the write, again before the commit, and again before the response is released. |
 | Storage | Owns the DbContext, its migrations, connection and execution strategy. | Adds its tables to the host model and runs each change as one unit in that context. |
 | Transport | Terminates TLS or vouches for a proxy through `IScimProxyTransportAuthority`. | `UseScimTransportSecurity()` admits only TLS 1.2 or 1.3, or what the proxy authority confirms. |
 | Keys | Configures ASP.NET Core Data Protection. | Protects cursors, async results and other short-lived secrets with it. |
@@ -98,7 +103,7 @@ sequenceDiagram
     participant T as Transport security
     participant H as Host authentication
     participant E as Identity endpoint
-    participant R as Host access resolver
+    participant R as Channel and host resolver
     participant A as Admission
     participant S as EF store unit
     participant DB as Database
@@ -108,7 +113,7 @@ sequenceDiagram
     T->>H: request
     H->>E: authenticated user
     E->>E: operation budget, clean host unit check
-    E->>R: resolve tenant, source and grants
+    E->>R: map the caller to its channel, resolve tenant and grants
     R-->>E: access, or none (404)
     E->>E: preconditions, media type, body limits
     alt Prefer respond-async, or a LongRunning binding
@@ -255,7 +260,7 @@ keys in the database, all with restrict behavior; dashed lines are
 relationships the provider maintains without a foreign key, so the database
 does not protect them against deletion. Every table name carries the host's
 table prefix. Tables for admission, search rate, cursors,
-devices, imports and recovery exist as well and are described on the topic
+REST idempotency keys, devices and recovery exist as well and are described on the topic
 pages.
 
 ```mermaid
@@ -274,6 +279,8 @@ erDiagram
     ScimAccounts ||--o{ ScimAccountRights : "holds"
     ScimAccountLinks ||--o{ ScimAccountRights : "grants"
     ScimAccounts ||--o{ ScimAccountEvents : "projected as"
+    ScimResources ||--o{ ScimFieldOrigins : "records the writer of"
+    ScimResources ||--o{ ScimChannelVersions : "is versioned per channel in"
     ScimDeliveryStreams ||..o{ ScimDeliveryMessages : "orders"
     ScimSecurityEventDeliveries ||..o{ ScimSecurityEventPrerequisites : "waits for"
 ```
@@ -287,6 +294,8 @@ erDiagram
 | `ScimGroupMembers` | Direct group memberships, the edges of the membership graph. |
 | `ScimGroupAffiliations` | Every group a member reaches directly or through nested groups, maintained from the reachability delta of each change. |
 | `ScimJournalEntries` | One entry per committed revision of a resource. |
+| `ScimFieldOrigins` | The channel that wrote the current value of a field, which the rank check and the complete run of an extra file source read ([D-055](decisions/D-055-resolve-concurrent-writers-by-a-configured-rank-per-field.md)). |
+| `ScimChannelVersions` | The version and modification time of a resource as each channel sees it ([D-056](decisions/D-056-version-each-resource-per-channel.md)). |
 | `ScimAccounts`, `ScimAccountLinks`, `ScimAccountRights`, `ScimAccountEvents` | Local application accounts, their links to source Users, the rights derived from group memberships, and each projection. |
 | `ScimDeliveryStreams`, `ScimDeliveryMessages` | Ordered effects for target applications. |
 | `ScimSecurityEventDeliveries`, `ScimSecurityEventPrerequisites` | Security Event Tokens per feed and the events each one has to wait for. |

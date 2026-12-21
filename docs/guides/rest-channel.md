@@ -2,7 +2,7 @@
 
 The REST channel serves the users and groups of a tenant in the customer's
 own record format. Every request runs through the same SCIM operations,
-configured channel, access resolver and field rules as SCIM over HTTP. The
+configured channel, optional access resolver and field rules as SCIM over HTTP. The
 request resolves its channel the same way: the channel whose caller match
 fits the caller decides which operations and fields it may use. That
 channel must be declared with `ScimChannelKind.Rest`; a REST request whose

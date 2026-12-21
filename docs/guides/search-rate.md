@@ -1,6 +1,6 @@
 # Temporal limits on SCIM searches
 
-The HTTP search routes parse the request to determine which budgets apply before running the database search. A SCIM error during input parsing goes through ordinary search admission. For password comparisons, the provider checks the transport and comparison grant before acquiring the applicable budgets. GET, HEAD and POST, root and resource-type routes, cursor and offset pages, count-only requests and retries share the same active ledgers. The trusted access resolver supplies the tenant, source and stable client identity. Credential rotation must preserve that identity.
+The HTTP search routes parse the request to determine which budgets apply before running the database search. A SCIM error during input parsing goes through ordinary search admission. For password comparisons, the provider checks the transport and comparison grant before acquiring the applicable budgets. GET, HEAD and POST, root and resource-type routes, cursor and offset pages, count-only requests and retries share the same active ledgers. The caller's channel, narrowed by a registered access resolver, supplies the tenant, source and stable client identity. Credential rotation must preserve that identity.
 
 `AddScimResourceStore<TContext>` provides the installation coordinator on the application's migrated database. All replicas of one logical installation use the same SCIM table prefix, `Installation` value and policy generation. The host can register a policy at startup with the following code.
 

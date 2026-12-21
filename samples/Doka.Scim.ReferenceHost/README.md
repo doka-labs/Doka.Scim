@@ -24,7 +24,9 @@ Configure that issuer to require a credential appropriate to the client's
 privileges, for example an asymmetric client credential for an unattended
 provisioning service. A valid token signature alone establishes neither the
 client's original authentication method nor the strength of its credential.
-If a custom host enables HTTP Basic, combine it with an independent factor.
+The provider refuses HTTP Basic authentication unless the caller's channel uses the
+Okta profile and sets `AcceptBasicAuthentication`; the reference host sets it for
+no client.
 For interactive password authentication, the identity service can throttle
 failed attempts, temporarily lock accounts or require further verification.
 Apply these controls at the service that actually verifies the credential.

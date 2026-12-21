@@ -41,7 +41,7 @@ static HttpRequestMessage CreateTestRequest()
 
 ### Start an isolated host
 
-Start the application registrations on a fresh loopback port.
+Start the application registrations on a fresh loopback port. The host listens without TLS, which every SCIM endpoint refuses, so the test services also register an `IScimProxyTransportAuthority` that accepts the loopback connection.
 
 ```csharp
 await using var host = await ScimTestHost.StartAsync(

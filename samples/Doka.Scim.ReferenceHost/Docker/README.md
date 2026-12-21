@@ -50,6 +50,11 @@ inspect running containers; use synthetic data for this example.
   with a permitted initial password succeeds. The creation response and an
   explicit password projection omit the value. MariaDB checks its Argon2id
   verifier, initial revision and single journal entry.
+- The Assignment extension publishes its integer `level` to the enabled
+  fixture and is hidden from the Okta fixture. A user created with level 9
+  is not found by `level gt 9`; after a PATCH to 10 the same filter finds
+  exactly that user. A PATCH that also writes the ungranted `office` returns
+  403 and leaves the user unchanged, and the Okta fixture cannot read the user.
 - Two tenants bind different bearer subjects to the same source name and
   create the same userName. Each gets its own ID and a single search result.
   The first tenant discovers and writes Assignment.level, the second

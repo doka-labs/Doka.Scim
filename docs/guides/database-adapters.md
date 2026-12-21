@@ -34,7 +34,7 @@ for example `latin1`. The tables take the collation the server uses for
 `utf8mb4`. Host tables keep the default of the database. A host table with
 a string foreign key to a SCIM table needs the character set and collation
 of the column it references. Declare `HasCharSet("utf8mb4")` on that
-entity, as the account sample does for its delivery witness table.
+entity.
 
 ### Supply an existing MySQL connection
 
@@ -86,6 +86,15 @@ For a host-owned connection, call `options.UseScimPostgreSqlConnection(connectio
 The adapter registers the membership graph and leaves connection disposal to the host.
 The PostgreSQL application role needs permission to create temporary tables in
 its database for graph traversals.
+
+Units run at serializable isolation. PostgreSQL can end one of two concurrent
+resource creations with a serialization failure even when they share no
+resource, because its predicate locks cover whole index pages. When the commit
+of a creation reports a serialization failure or a deadlock and a fresh read
+finds none of the identity reservations the creation wrote, the provider records
+the creation as rolled back and repeats it like any other replayable unit
+([D-010](../decisions/D-010-run-provider-units-through-the-host-execution-strategy.md)).
+Any other commit failure keeps the outcome unknown and is never repeated.
 
 ### Store resource profile strings as bytea
 

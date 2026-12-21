@@ -1,6 +1,6 @@
 # Link users of separate tenants to an application account
 
-> How it works: [Accounts, imports and source sync](../architecture/accounts-and-imports.md#from-source-users-to-a-local-account) shows in diagrams how source Users become one local account, how the status is derived and which states a link passes through.
+> How it works: [Accounts, imports and file channels](../architecture/accounts-and-file-channels.md#from-source-users-to-a-local-account) shows in diagrams how source Users become one local account, how the status is derived and which states a link passes through.
 
 The directory User and its local account have separate identities. The User belongs to a tenant and a source inventory. The target account has a host key and an incarnation identifying this particular account. A host that recycles login names must still distinguish the old account from the new one. Use the host binding to resolve or create an authorized target.
 

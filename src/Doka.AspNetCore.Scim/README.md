@@ -1,11 +1,12 @@
 # Doka.AspNetCore.Scim
 
-Doka.AspNetCore.Scim exposes SCIM provisioning and discovery endpoints below an ASP.NET Core route group. The application supplies authentication, the scoped discovery and resource access resolvers, and the resource service. It extends [Doka.Scim.Protocol](https://www.nuget.org/packages/Doka.Scim.Protocol).
+Doka.AspNetCore.Scim exposes SCIM provisioning and discovery endpoints below an ASP.NET Core route group. The application supplies authentication, the configured channels with their field grants, and the resource service; optional access resolvers may narrow a channel per request. It extends [Doka.Scim.Protocol](https://www.nuget.org/packages/Doka.Scim.Protocol).
 
 ## Features
 
 - Discovery, resource, search, PATCH and Bulk endpoints below one route group.
-- Tenant, source, object and field grants decided by the application per request.
+- Channels that map each caller to a tenant, its operations and its field grants, with optional per-request narrowing by the application.
+- HTTPS required on every route, bearer token checks and HTTP Basic only for an Okta channel that opts in.
 - Admission limits per host with optional waiting.
 - Asynchronous request completion, cursor pagination and Security Event Tokens.
 
@@ -30,6 +31,7 @@ Register the provider with its channels and mount it below the SCIM base path.
 ```csharp
 using Doka.AspNetCore.Scim;
 using Doka.AspNetCore.Scim.Hosting;
+using Doka.Scim;
 using Doka.Scim.Protocol.Channels;
 using Doka.Scim.Protocol.Provisioning;
 

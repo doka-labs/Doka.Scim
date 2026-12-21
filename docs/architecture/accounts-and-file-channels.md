@@ -11,7 +11,7 @@ decisions behind it are
 (channels). The guides
 [Link users of separate tenants to an application account](../guides/account-links.md),
 [Customer JSON and a later CSV with extra fields](../guides/customer-imports.md) and
-[Feed users and groups from CSV or JSON files](../guides/source-sync.md) show the setup.
+[Feed users and groups from CSV or JSON files](../guides/file-channel.md) show the setup.
 
 ## From source Users to a local account
 

@@ -23,14 +23,14 @@ sequenceDiagram
     autonumber
     participant C as SCIM client
     participant E as Search endpoint
-    participant R as Host access resolver
+    participant R as Channel and host resolver
     participant Q as Search rate
     participant A as Admission
     participant K as Cursor service
     participant S as EF search
 
     C->>E: GET /Users?filter=... or POST /.search
-    E->>R: resolve search access per type
+    E->>R: map the caller to its channel, resolve search access per type
     R-->>E: grants, or none (404)
     E->>E: choose pagination method and options
     E->>E: parse filter, sort, count (400 on invalid input, nothing charged)

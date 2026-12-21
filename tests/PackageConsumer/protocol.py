@@ -109,11 +109,10 @@ def compile_host_registration(root, env):
 
 internal static class HostRegistration
 {{
-    internal static void Configure<ApplicationContext, ApplicationResourceAccess, ApplicationDiscoveryAccess>(
+    internal static void Configure<ApplicationContext, ApplicationResourceAccess>(
         WebApplicationBuilder builder, string connectionString)
         where ApplicationContext : DbContext
         where ApplicationResourceAccess : class, IScimProvisioningAccessResolver
-        where ApplicationDiscoveryAccess : class, IScimDiscoveryAccessResolver
     {{
 {textwrap.indent(registration, "        ")}
     }}
@@ -169,7 +168,14 @@ def run_protocol_client(root, feed, env, report):
     if {name for name in names if name.startswith("Doka.")} != {"Doka.Scim", "Doka.Scim.Protocol"}:
         raise ValueError("Unexpected product dependency in the Protocol graph")
 
-    if any("EntityFrameworkCore" in name or "AspNetCore" in name for name in names):
+    # WHY: The shared SCIM pipeline in the protocol package protects cursors, accepted requests and events through
+    # IDataProtectionProvider. Its abstractions package has no dependencies and needs no ASP.NET Core shared
+    # framework, which the runtimeconfig check below still enforces; every other web or EF package stays excluded.
+    if any(
+        ("EntityFrameworkCore" in name or "AspNetCore" in name)
+        and name != "Microsoft.AspNetCore.DataProtection.Abstractions"
+        for name in names
+    ):
         raise ValueError("Protocol transitively requires ASP.NET Core or EF Core")
 
     for name in ["Doka.Scim", "Doka.Scim.Protocol"]:

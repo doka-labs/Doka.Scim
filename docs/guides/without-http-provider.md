@@ -5,6 +5,17 @@ An application, importer or service that calls the EF store or the protocol
 package directly takes over the checks the provider would perform. This guide
 lists what such a caller supplies.
 
+A direct call with a `ScimProvisioningScope` the caller builds runs as no
+channel. The store applies the read and write policies of that scope, but no
+channel operations, field grants or ranks
+([D-055](../decisions/D-055-resolve-concurrent-writers-by-a-configured-rank-per-field.md)),
+and a change advances the version of every channel
+([D-056](../decisions/D-056-version-each-resource-per-channel.md)). Input that
+should pass the rules of a channel runs through an adapter of that channel
+instead: the [file channel](file-channel.md) for CSV and JSON records, the
+[REST channel](rest-channel.md) or SCIM over HTTP
+([D-057](../decisions/D-057-run-every-channel-through-one-scim-pipeline-without-http.md)).
+
 ## Call PatchAsync on the EF store directly
 
 When calling `PatchAsync` directly, pass the caller's read and write policies in
