@@ -1,0 +1,264 @@
+name: doka-scim
+
+# WHY: This file is the one place that pins the database images. Tests and the package consumer checks read the
+#      image of a service as data; each service name is a test target. Pin the multi-platform index digest
+#      so arm64 and amd64 hosts resolve the same image. A service names its image directly: a container then
+#      reports the pinned reference, and no locally built image is left behind.
+#
+# The servers are for running the samples against an existing server and for checking results by hand.
+# Start a server by its service name, for example "docker compose up -d mariadb123"; a bare "up" starts
+# every server. The services have no profiles, so "docker compose down --volumes" removes every container
+# and volume of the project. The tests do not start these services; they start their own servers with
+# Testcontainers. Ports listen on 127.0.0.1 only, and the credentials are local defaults that an
+# environment variable overrides.
+
+services:
+  mariadb1011:
+    image: mariadb:10.11.20@sha256:aed943ea1f5904cc600bc1459fb25fe09b1a4cf76b6c1ef9a65af57a8b9f1738
+    # WHY: Unicode up to emoji must pass through EF Core; another server default would fail checks without a
+    # fault in the code.
+    command: [--character-set-server=utf8mb4, --collation-server=utf8mb4_unicode_ci]
+    environment:
+      MARIADB_DATABASE: "${DOKA_SCIM_DEV_DATABASE:-scim}"
+      MARIADB_USER: "${DOKA_SCIM_DEV_USER:-scim}"
+      MARIADB_PASSWORD: "${DOKA_SCIM_DEV_PASSWORD:-scim-local}"
+      MARIADB_ROOT_PASSWORD: "${DOKA_SCIM_DEV_ROOT_PASSWORD:-scim-local-root}"
+    ports:
+      - "127.0.0.1:${DOKA_SCIM_DEV_MARIADB1011_PORT:-35011}:3306"
+    volumes:
+      - mariadb1011-data:/var/lib/mysql
+    healthcheck:
+      test: [CMD, healthcheck.sh, --connect, --innodb_initialized]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 40s
+
+  mariadb114:
+    image: mariadb:11.4.14@sha256:3142de550b6cd60c30636e2b260eb2f923fe10a5675e88dc86a8ea09eacda8c5
+    # WHY: Unicode up to emoji must pass through EF Core; another server default would fail checks without a
+    # fault in the code.
+    command: [--character-set-server=utf8mb4, --collation-server=utf8mb4_unicode_ci]
+    environment:
+      MARIADB_DATABASE: "${DOKA_SCIM_DEV_DATABASE:-scim}"
+      MARIADB_USER: "${DOKA_SCIM_DEV_USER:-scim}"
+      MARIADB_PASSWORD: "${DOKA_SCIM_DEV_PASSWORD:-scim-local}"
+      MARIADB_ROOT_PASSWORD: "${DOKA_SCIM_DEV_ROOT_PASSWORD:-scim-local-root}"
+    ports:
+      - "127.0.0.1:${DOKA_SCIM_DEV_MARIADB114_PORT:-35114}:3306"
+    volumes:
+      - mariadb114-data:/var/lib/mysql
+    healthcheck:
+      test: [CMD, healthcheck.sh, --connect, --innodb_initialized]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 40s
+
+  mariadb118:
+    image: mariadb:11.8.10@sha256:73c35e8483b56390cc98f8d6d9840244bd03c929aea7109490641b9389a18088
+    # WHY: Unicode up to emoji must pass through EF Core; another server default would fail checks without a
+    # fault in the code.
+    command: [--character-set-server=utf8mb4, --collation-server=utf8mb4_unicode_ci]
+    environment:
+      MARIADB_DATABASE: "${DOKA_SCIM_DEV_DATABASE:-scim}"
+      MARIADB_USER: "${DOKA_SCIM_DEV_USER:-scim}"
+      MARIADB_PASSWORD: "${DOKA_SCIM_DEV_PASSWORD:-scim-local}"
+      MARIADB_ROOT_PASSWORD: "${DOKA_SCIM_DEV_ROOT_PASSWORD:-scim-local-root}"
+    ports:
+      - "127.0.0.1:${DOKA_SCIM_DEV_MARIADB118_PORT:-35118}:3306"
+    volumes:
+      - mariadb118-data:/var/lib/mysql
+    healthcheck:
+      test: [CMD, healthcheck.sh, --connect, --innodb_initialized]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 40s
+
+  mariadb123:
+    image: mariadb:12.3.4@sha256:7a6c5d2070f93bb2b233ca818e46dc5ae2f25dd655f794e5216e36dba2d114a3
+    # WHY: Unicode up to emoji must pass through EF Core; another server default would fail checks without a
+    # fault in the code.
+    command: [--character-set-server=utf8mb4, --collation-server=utf8mb4_unicode_ci]
+    environment:
+      MARIADB_DATABASE: "${DOKA_SCIM_DEV_DATABASE:-scim}"
+      MARIADB_USER: "${DOKA_SCIM_DEV_USER:-scim}"
+      MARIADB_PASSWORD: "${DOKA_SCIM_DEV_PASSWORD:-scim-local}"
+      MARIADB_ROOT_PASSWORD: "${DOKA_SCIM_DEV_ROOT_PASSWORD:-scim-local-root}"
+    ports:
+      - "127.0.0.1:${DOKA_SCIM_DEV_MARIADB123_PORT:-35123}:3306"
+    volumes:
+      - mariadb123-data:/var/lib/mysql
+    healthcheck:
+      test: [CMD, healthcheck.sh, --connect, --innodb_initialized]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 40s
+
+  mysql84:
+    image: mysql:8.4.13@sha256:8c233bad33d520a7aae1c1e619c3a9775f4a1ba2d463d692fada04ec7f40be00
+    command: [--character-set-server=utf8mb4, --collation-server=utf8mb4_unicode_ci]
+    environment:
+      MYSQL_DATABASE: "${DOKA_SCIM_DEV_DATABASE:-scim}"
+      MYSQL_USER: "${DOKA_SCIM_DEV_USER:-scim}"
+      MYSQL_PASSWORD: "${DOKA_SCIM_DEV_PASSWORD:-scim-local}"
+      MYSQL_ROOT_PASSWORD: "${DOKA_SCIM_DEV_ROOT_PASSWORD:-scim-local-root}"
+    ports:
+      - "127.0.0.1:${DOKA_SCIM_DEV_MYSQL84_PORT:-35084}:3306"
+    volumes:
+      - mysql84-data:/var/lib/mysql
+    healthcheck:
+      test: [CMD-SHELL, 'mysqladmin ping --host=127.0.0.1 --user=root --password="$${MYSQL_ROOT_PASSWORD}" --silent']
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 40s
+
+  mysql97:
+    image: mysql:9.7.4@sha256:1f2ca53a9e94ff9f1f313099fa7dc7fb2f72e180ca5b2ef83574031e451bbbf1
+    command: [--character-set-server=utf8mb4, --collation-server=utf8mb4_unicode_ci]
+    environment:
+      MYSQL_DATABASE: "${DOKA_SCIM_DEV_DATABASE:-scim}"
+      MYSQL_USER: "${DOKA_SCIM_DEV_USER:-scim}"
+      MYSQL_PASSWORD: "${DOKA_SCIM_DEV_PASSWORD:-scim-local}"
+      MYSQL_ROOT_PASSWORD: "${DOKA_SCIM_DEV_ROOT_PASSWORD:-scim-local-root}"
+    ports:
+      - "127.0.0.1:${DOKA_SCIM_DEV_MYSQL97_PORT:-35097}:3306"
+    volumes:
+      - mysql97-data:/var/lib/mysql
+    healthcheck:
+      test: [CMD-SHELL, 'mysqladmin ping --host=127.0.0.1 --user=root --password="$${MYSQL_ROOT_PASSWORD}" --silent']
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 40s
+
+  postgres15:
+    image: postgres:15.20-bookworm@sha256:0cb925629e7eb35c77276f3165440d1670c35c2ddbe92b346c579299b75a520f
+    environment:
+      POSTGRES_DB: "${DOKA_SCIM_DEV_DATABASE:-scim}"
+      POSTGRES_USER: "${DOKA_SCIM_DEV_USER:-scim}"
+      POSTGRES_PASSWORD: "${DOKA_SCIM_DEV_PASSWORD:-scim-local}"
+    ports:
+      - "127.0.0.1:${DOKA_SCIM_DEV_POSTGRES15_PORT:-55415}:5432"
+    volumes:
+      - postgres15-data:/var/lib/postgresql/data
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready --username="$${POSTGRES_USER}" --dbname="$${POSTGRES_DB}"']
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 10s
+
+  postgres16:
+    image: postgres:16.16-bookworm@sha256:cd0e9518bda5f2ea667ff84d22795d089720c883f288e215d97ce57437e8ef37
+    environment:
+      POSTGRES_DB: "${DOKA_SCIM_DEV_DATABASE:-scim}"
+      POSTGRES_USER: "${DOKA_SCIM_DEV_USER:-scim}"
+      POSTGRES_PASSWORD: "${DOKA_SCIM_DEV_PASSWORD:-scim-local}"
+    ports:
+      - "127.0.0.1:${DOKA_SCIM_DEV_POSTGRES16_PORT:-55416}:5432"
+    volumes:
+      - postgres16-data:/var/lib/postgresql/data
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready --username="$${POSTGRES_USER}" --dbname="$${POSTGRES_DB}"']
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 10s
+
+  postgres17:
+    image: postgres:17.12-bookworm@sha256:1eff563f6c868b9b433566e9f3cf6e5c79fbd3b95bf70ec7277d376cdbfc50d7
+    environment:
+      POSTGRES_DB: "${DOKA_SCIM_DEV_DATABASE:-scim}"
+      POSTGRES_USER: "${DOKA_SCIM_DEV_USER:-scim}"
+      POSTGRES_PASSWORD: "${DOKA_SCIM_DEV_PASSWORD:-scim-local}"
+    ports:
+      - "127.0.0.1:${DOKA_SCIM_DEV_POSTGRES17_PORT:-55417}:5432"
+    volumes:
+      - postgres17-data:/var/lib/postgresql/data
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready --username="$${POSTGRES_USER}" --dbname="$${POSTGRES_DB}"']
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 10s
+
+  postgres18:
+    image: postgres:18.7-bookworm@sha256:e742a2668255221388004f3a42b6150a2103f5054ab3a4a93ae9e4f01e551c35
+    environment:
+      POSTGRES_DB: "${DOKA_SCIM_DEV_DATABASE:-scim}"
+      POSTGRES_USER: "${DOKA_SCIM_DEV_USER:-scim}"
+      POSTGRES_PASSWORD: "${DOKA_SCIM_DEV_PASSWORD:-scim-local}"
+    ports:
+      - "127.0.0.1:${DOKA_SCIM_DEV_POSTGRES18_PORT:-55418}:5432"
+    volumes:
+      # WHY: PostgreSQL 18 and later images keep their data in a versioned directory below
+      # /var/lib/postgresql.
+      # https://github.com/docker-library/postgres/pull/1259
+      - postgres18-data:/var/lib/postgresql
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready --username="$${POSTGRES_USER}" --dbname="$${POSTGRES_DB}"']
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 10s
+
+  sqlserver2019:
+    image: mcr.microsoft.com/mssql/server:2019-CU32-GDR13-ubuntu-20.04@sha256:debdc21628cddd1a4433371c601c8dee9bad3533ae8b18fe9dc8c5596368b10d
+    # WHY: The image is published for linux/amd64 only.
+    platform: linux/amd64
+    environment:
+      # WHY: Starting SQL Server Developer accepts its license terms; the operator states that explicitly.
+      ACCEPT_EULA: "${DOKA_SCIM_SQLSERVER_ACCEPT_EULA:?Set DOKA_SCIM_SQLSERVER_ACCEPT_EULA=Y to accept the SQL Server license terms}"
+      MSSQL_PID: Developer
+      MSSQL_SA_PASSWORD: "${DOKA_SCIM_DEV_SQLSERVER_PASSWORD:-Scim-local-1}"
+    ports:
+      - "127.0.0.1:${DOKA_SCIM_DEV_SQLSERVER2019_PORT:-51419}:1433"
+    volumes:
+      - sqlserver2019-data:/var/opt/mssql
+
+  sqlserver2022:
+    image: mcr.microsoft.com/mssql/server:2022-CU28-ubuntu-22.04@sha256:4525e3efac9f3e241cb003bb2ff2a82818b502f37e12049d788b1a9fa7e13b7f
+    # WHY: The image is published for linux/amd64 only.
+    platform: linux/amd64
+    environment:
+      # WHY: Starting SQL Server Developer accepts its license terms; the operator states that explicitly.
+      ACCEPT_EULA: "${DOKA_SCIM_SQLSERVER_ACCEPT_EULA:?Set DOKA_SCIM_SQLSERVER_ACCEPT_EULA=Y to accept the SQL Server license terms}"
+      MSSQL_PID: Developer
+      MSSQL_SA_PASSWORD: "${DOKA_SCIM_DEV_SQLSERVER_PASSWORD:-Scim-local-1}"
+    ports:
+      - "127.0.0.1:${DOKA_SCIM_DEV_SQLSERVER2022_PORT:-51422}:1433"
+    volumes:
+      - sqlserver2022-data:/var/opt/mssql
+
+  sqlserver2025:
+    image: mcr.microsoft.com/mssql/server:2025-CU11-ubuntu-24.04@sha256:05644dad1266ca3d445d1e8f6d2ebb9a6a03df9a39376e0f7b48917356dca9d9
+    # WHY: The image is published for linux/amd64 only.
+    platform: linux/amd64
+    environment:
+      # WHY: Starting SQL Server Developer accepts its license terms; the operator states that explicitly.
+      ACCEPT_EULA: "${DOKA_SCIM_SQLSERVER_ACCEPT_EULA:?Set DOKA_SCIM_SQLSERVER_ACCEPT_EULA=Y to accept the SQL Server license terms}"
+      MSSQL_PID: Developer
+      MSSQL_SA_PASSWORD: "${DOKA_SCIM_DEV_SQLSERVER_PASSWORD:-Scim-local-1}"
+    ports:
+      - "127.0.0.1:${DOKA_SCIM_DEV_SQLSERVER2025_PORT:-51425}:1433"
+    volumes:
+      - sqlserver2025-data:/var/opt/mssql
+
+volumes:
+  mariadb1011-data:
+  mariadb114-data:
+  mariadb118-data:
+  mariadb123-data:
+  mysql84-data:
+  mysql97-data:
+  postgres15-data:
+  postgres16-data:
+  postgres17-data:
+  postgres18-data:
+  sqlserver2019-data:
+  sqlserver2022-data:
+  sqlserver2025-data:

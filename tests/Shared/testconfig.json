@@ -1,0 +1,9 @@
+{
+  "platformOptions": {
+    "Coverlet": {
+      "include": "[Doka.AspNetCore.Scim]*,[Doka.EntityFrameworkCore.Scim]*,[Doka.EntityFrameworkCore.Scim.MySql]*,[Doka.EntityFrameworkCore.Scim.PostgreSql]*,[Doka.EntityFrameworkCore.Scim.SqlServer]*,[Doka.EntityFrameworkCore.Scim.Sqlite]*,[Doka.Scim]*,[Doka.Scim.Protocol]*,[Doka.Scim.Testing]*",
+      "excludeByAttribute": "ExcludeFromCodeCoverage,ExcludeFromCodeCoverageAttribute,GeneratedCodeAttribute,CompilerGeneratedAttribute",
+      "format": "cobertura"
+    }
+  }
+}
