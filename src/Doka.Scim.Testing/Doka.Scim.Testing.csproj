@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup Label="Framework references">
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup Label="Project references">
+    <ProjectReference Include="../Doka.AspNetCore.Scim/Doka.AspNetCore.Scim.csproj" />
+  </ItemGroup>
+
+</Project>

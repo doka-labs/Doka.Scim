@@ -1,0 +1,164 @@
+namespace Doka.AspNetCore.Scim.Conditions;
+
+/// <summary>Writes a selected representation as the body and validators of an HTTP response.</summary>
+[PublicAPI]
+public static class ScimRepresentationWriter
+{
+    /// <summary>
+    ///     Writes the authorized representation. A successful PUT response omits HTTP validators by default.
+    /// </summary>
+    /// <param name="representation">The selected representation.</param>
+    /// <param name="http">The request whose response receives the representation.</param>
+    /// <param name="lastModified">The last modification to report, or null.</param>
+    public static Task WriteAsync(
+        this ScimSelectedRepresentation representation,
+        HttpContext http,
+        DateTimeOffset? lastModified = null
+    ) => WriteCoreAsync(representation, http, lastModified, false);
+
+    /// <summary>
+    ///     Writes a successful PUT response after comparing the received, committed and selected representation data.
+    /// </summary>
+    /// <remarks>
+    ///     The store supplies the committed representation bytes. Only identical data qualifies for PUT validator
+    ///     headers.
+    /// </remarks>
+    /// <param name="representation">The selected representation.</param>
+    /// <param name="http">The PUT request whose response receives the representation.</param>
+    /// <param name="received">The received representation bytes.</param>
+    /// <param name="committed">The committed representation bytes the store supplies.</param>
+    /// <param name="lastModified">The last modification to report, or null.</param>
+    public static Task WritePutAsync(
+        this ScimSelectedRepresentation representation,
+        HttpContext http,
+        ReadOnlyMemory<byte> received,
+        ReadOnlyMemory<byte> committed,
+        DateTimeOffset? lastModified = null
+    )
+    {
+        ArgumentNullException.ThrowIfNull(representation);
+        ArgumentNullException.ThrowIfNull(http);
+        if (http.Request.Method != ScimHttpMethods.Put)
+        {
+            throw new InvalidOperationException("The selected method must be PUT.");
+        }
+
+        return WriteCoreAsync(
+            representation,
+            http,
+            lastModified,
+            received.Span.SequenceEqual(committed.Span) && committed.Span.SequenceEqual(representation.Body));
+    }
+
+    internal static Task WriteReadAsync(
+        this ScimSelectedRepresentation representation,
+        HttpContext http,
+        ScimPrivateResponseCache? cache,
+        DateTimeOffset? lastModified = null
+    ) => WriteCoreAsync(representation, http, lastModified, false, cache);
+
+    private static async Task WriteCoreAsync(
+        ScimSelectedRepresentation representation,
+        HttpContext http,
+        DateTimeOffset? lastModified,
+        bool putStoredUntransformed,
+        ScimPrivateResponseCache? cache = null
+    )
+    {
+        ArgumentNullException.ThrowIfNull(representation);
+        ArgumentNullException.ThrowIfNull(http);
+        var response = http.Response;
+        var headers = response.Headers;
+        headers.AppendCommaSeparatedValues(
+            ScimHttpHeaders.Vary,
+            ScimHttpHeaders.Accept,
+            ScimHttpHeaders.AcceptEncoding);
+
+        if (cache is not null
+            && http.Items.ContainsKey(ScimMethodResponse.DefaultCachePolicy)
+            && headers.CacheControl == "no-store")
+        {
+            headers.CacheControl = "private, no-cache, no-transform";
+            var vary = headers
+                .GetCommaSeparatedValues(ScimHttpHeaders.Vary)
+                .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+            var cacheVary = cache.Vary;
+
+            // WHY: The indexable collection is walked by index; the body leaves it unchanged.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var i = 0; i < cacheVary.Length; i++)
+            {
+                var header = cacheVary[i];
+                if (vary.Add(header))
+                {
+                    headers.AppendCommaSeparatedValues(ScimHttpHeaders.Vary, header);
+                }
+            }
+        }
+        else
+        {
+            headers.CacheControl = "no-store, no-transform";
+        }
+
+        if (http.Request.Method != ScimHttpMethods.Put || putStoredUntransformed)
+        {
+            headers.ETag = representation.EntityTag;
+            if (lastModified is { } date)
+            {
+                // WHY: Last-Modified must not be later than the Date of the message; the transport caches its own
+                // Date per second, so the answer sends a Date from the same reading of the clock.
+                // https://www.rfc-editor.org/rfc/rfc9110#section-8.8.2.1
+                var now = (http.RequestServices.GetService<TimeProvider>() ?? TimeProvider.System).GetUtcNow();
+                var typed = response.GetTypedHeaders();
+                typed.Date = now;
+                typed.LastModified = date > now
+                    ? now
+                    : date;
+            }
+        }
+        else
+        {
+            headers.Remove(ScimHttpHeaders.ETag);
+            headers.Remove(ScimHttpHeaders.LastModified);
+        }
+
+        if (response.StatusCode == StatusCodes.Status304NotModified)
+        {
+            return;
+        }
+
+        response.ContentType = representation.MediaType;
+        response.ContentLength = representation.Body.Length;
+
+        // WHY: ASP.NET Core checks Content-Encoding before committing the response. Pin the
+        // selected bytes through middleware, then omit the reserved identity coding on the wire.
+        headers.ContentEncoding = representation.Gzip
+            ? "gzip"
+            : "identity";
+
+        if (!representation.Gzip)
+        {
+            response.OnStarting(
+                static state =>
+                {
+                    var responseHeaders = (IHeaderDictionary)state;
+                    if (responseHeaders.ContentEncoding == "identity")
+                    {
+                        responseHeaders.Remove(ScimHttpHeaders.ContentEncoding);
+                    }
+
+                    return Task.CompletedTask;
+                },
+                headers);
+        }
+
+        if (http.Request.Method != ScimHttpMethods.Head)
+        {
+            await response
+                .Body
+                .WriteAsync(representation.Body.AsMemory(), http.RequestAborted)
+                .ConfigureAwait(false);
+        }
+    }
+}

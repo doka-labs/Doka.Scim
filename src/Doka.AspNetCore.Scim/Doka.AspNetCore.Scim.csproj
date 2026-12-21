@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup Label="Framework references">
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup Label="Project references">
+    <ProjectReference Include="../Doka.Scim.Protocol/Doka.Scim.Protocol.csproj" />
+  </ItemGroup>
+
+  <ItemGroup Label="Partial file nesting">
+    <Compile Update="ScimDiscoveryEndpointExtensions.*.cs">
+      <DependentUpon>ScimDiscoveryEndpointExtensions.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Search/ScimSearchHosting.*.cs">
+      <DependentUpon>ScimSearchHosting.cs</DependentUpon>
+    </Compile>
+  </ItemGroup>
+
+</Project>

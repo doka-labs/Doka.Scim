@@ -1,0 +1,11 @@
+#nullable enable
+Doka.Scim.Testing.ScimTestHost
+Doka.Scim.Testing.ScimTestHost.Client.get -> System.Net.Http.HttpClient!
+Doka.Scim.Testing.ScimTestHost.Dispose() -> void
+Doka.Scim.Testing.ScimTestHost.DisposeAsync() -> System.Threading.Tasks.ValueTask
+Doka.Scim.Testing.ScimTestHost.Services.get -> System.IServiceProvider!
+Doka.Scim.Testing.ScimTestRequests
+static Doka.Scim.Testing.ScimTestHost.StartAsync(System.Action<Microsoft.Extensions.DependencyInjection.IServiceCollection!>! configureServices, System.Action<Microsoft.AspNetCore.Builder.WebApplication!>! configurePipeline, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Doka.Scim.Testing.ScimTestHost!>!
+static Doka.Scim.Testing.ScimTestRequests.Create(System.Net.Http.HttpMethod! method, System.Uri! uri, System.Text.Json.Nodes.JsonObject? document = null) -> System.Net.Http.HttpRequestMessage!
+static Doka.Scim.Testing.ScimTestRequests.ReadAsync(System.Net.Http.HttpResponseMessage! response, System.Net.HttpStatusCode expected, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Text.Json.JsonElement>!
+static Doka.Scim.Testing.ScimTestRequests.User(string? userName = null) -> System.Text.Json.Nodes.JsonObject!
