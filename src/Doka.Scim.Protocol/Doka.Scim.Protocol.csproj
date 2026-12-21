@@ -1,0 +1,119 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup Label="Project references">
+    <ProjectReference Include="../Doka.Scim/Doka.Scim.csproj" />
+  </ItemGroup>
+
+  <ItemGroup Label="Package references">
+    <PackageReference Include="Microsoft.IdentityModel.JsonWebTokens" />
+    <PackageReference Include="Microsoft.Bcl.Cryptography" />
+    <PackageReference Include="Microsoft.AspNetCore.DataProtection.Abstractions" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
+    <PackageReference Include="Microsoft.Extensions.Options" />
+  </ItemGroup>
+
+  <ItemGroup Label="Embedded data">
+    <EmbeddedResource Include="Resources/Registries/iana-locales.txt" LogicalName="Doka.Scim.Protocol.IanaLocales" />
+  </ItemGroup>
+
+  <ItemGroup Label="Partial file nesting">
+    <Compile Update="Async/ScimAsyncBulkRequests.*.cs">
+      <DependentUpon>ScimAsyncBulkRequests.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Async/ScimAsyncExecutor.*.cs">
+      <DependentUpon>ScimAsyncExecutor.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Async/ScimAsyncRequests.*.cs">
+      <DependentUpon>ScimAsyncRequests.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Channels/ScimChannelRegistry.*.cs">
+      <DependentUpon>ScimChannelRegistry.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Resources/ScimResourceInputValidator.*.cs">
+      <DependentUpon>ScimResourceInputValidator.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Bulk/ScimBulkExecutor.*.cs">
+      <DependentUpon>ScimBulkExecutor.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Provisioning/ScimProvisioningScope.*.cs">
+      <DependentUpon>ScimProvisioningScope.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Provisioning/ScimMemberAgreement.*.cs">
+      <DependentUpon>ScimMemberAgreement.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Rest/ScimRestOperation.*.cs">
+      <DependentUpon>ScimRestOperation.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Provisioning/ScimResourceOperation.*.cs">
+      <DependentUpon>ScimResourceOperation.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Provisioning/ScimBulkOperation.*.cs">
+      <DependentUpon>ScimBulkOperation.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Provisioning/ScimMemberRewrite.*.cs">
+      <DependentUpon>ScimMemberRewrite.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Resources/ScimReplacementOwners.*.cs">
+      <DependentUpon>ScimReplacementOwners.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Resources/ScimJsonDuplicateResolution.*.cs">
+      <DependentUpon>ScimJsonDuplicateResolution.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Search/ScimSearchRequest.*.cs">
+      <DependentUpon>ScimSearchRequest.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Events/ScimPublicationState.*.cs">
+      <DependentUpon>ScimPublicationState.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Events/ScimSetFeedService.*.cs">
+      <DependentUpon>ScimSetFeedService.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Events/ScimSetTransmission.*.cs">
+      <DependentUpon>ScimSetTransmission.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Async/ScimSetCodec.*.cs">
+      <DependentUpon>ScimSetCodec.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Discovery/ScimServiceCapabilities.*.cs">
+      <DependentUpon>ScimServiceCapabilities.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Filters/ScimFilterParser.*.cs">
+      <DependentUpon>ScimFilterParser.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Resources/ScimIdentityLocale.*.cs">
+      <DependentUpon>ScimIdentityLocale.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Patch/ScimPatchParser.*.cs">
+      <DependentUpon>ScimPatchParser.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Imports/ScimImportMap.*.cs">
+      <DependentUpon>ScimImportMap.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Imports/ScimFileChannel.*.cs">
+      <DependentUpon>ScimFileChannel.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Mapping/ScimProfileMap.*.cs">
+      <DependentUpon>ScimProfileMap.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Projection/ScimResourceProjection.*.cs">
+      <DependentUpon>ScimResourceProjection.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Patch/ScimPatchApplicator.*.cs">
+      <DependentUpon>ScimPatchApplicator.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Search/ScimSearchCursors.*.cs">
+      <DependentUpon>ScimSearchCursors.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Search/ScimSearchOperation.*.cs">
+      <DependentUpon>ScimSearchOperation.cs</DependentUpon>
+    </Compile>
+    <Compile Update="SearchRate/ScimSearchRateAttempt.*.cs">
+      <DependentUpon>ScimSearchRateAttempt.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Discovery/ScimDiscoveryOperation.*.cs">
+      <DependentUpon>ScimDiscoveryOperation.cs</DependentUpon>
+    </Compile>
+  </ItemGroup>
+
+</Project>

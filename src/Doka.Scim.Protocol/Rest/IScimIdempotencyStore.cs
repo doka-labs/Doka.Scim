@@ -1,0 +1,41 @@
+namespace Doka.Scim.Protocol.Rest;
+
+/// <summary>
+///     Durable reservations of idempotency keys with the fingerprint of the first request and its protected answer.
+/// </summary>
+/// <remarks>
+///     Each call commits on its own, independently of pending host changes. Keys arrive already scoped to the
+///     tenant, source, client and channel.
+/// </remarks>
+[PublicAPI]
+public interface IScimIdempotencyStore
+{
+    /// <summary>
+    ///     Reserves an unseen or expired key for a request with the given fingerprint, or returns the entry that
+    ///     already holds the key.
+    /// </summary>
+    /// <param name="key">The scoped storage key.</param>
+    /// <param name="fingerprint">The fingerprint of the request.</param>
+    /// <param name="expiresAt">The time after which the key counts as unseen.</param>
+    /// <param name="cancellationToken">Cancels the reservation.</param>
+    /// <returns>Null when this call reserved the key; otherwise the entry that holds it.</returns>
+    Task<ScimIdempotencyEntry?> ReserveAsync(
+        string key,
+        byte[] fingerprint,
+        DateTimeOffset expiresAt,
+        CancellationToken cancellationToken
+    );
+
+    /// <summary>Stores the protected answer of the request that reserved the key.</summary>
+    Task CompleteAsync(
+        string key,
+        byte[] answer,
+        CancellationToken cancellationToken
+    );
+
+    /// <summary>Releases a reservation that has no answer, so that a retry runs again.</summary>
+    Task ReleaseAsync(
+        string key,
+        CancellationToken cancellationToken
+    );
+}

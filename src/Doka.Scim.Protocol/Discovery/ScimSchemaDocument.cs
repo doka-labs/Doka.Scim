@@ -1,0 +1,232 @@
+namespace Doka.Scim.Protocol.Discovery;
+
+/// <summary>Produces a SCIM Schema resource for the authorized schema and attribute view.</summary>
+[PublicAPI]
+public static class ScimSchemaDocument
+{
+    /// <summary>
+    ///     Builds a schema resource using its absolute discovery location and the visible attribute paths.
+    /// </summary>
+    public static JsonObject Create(
+        ScimSchemaDefinition schema,
+        Uri location,
+        Func<string, bool> isAttributeVisible
+    )
+    {
+        ArgumentNullException.ThrowIfNull(schema);
+        ArgumentNullException.ThrowIfNull(location);
+        ArgumentNullException.ThrowIfNull(isAttributeVisible);
+
+        return Build(schema, location, isAttributeVisible, static _ => true);
+    }
+
+    internal static JsonObject? CreateAuthorized(
+        ScimSchemaDefinition schema,
+        Uri location,
+        Func<string, bool> isAttributeVisible,
+        Func<string, bool> canReadMetadata
+    )
+    {
+        if (!canReadMetadata(ScimAttributeNames.Schemas)
+            || !canReadMetadata(ScimAttributeNames.Id)
+            || !canReadMetadata(ScimAttributeNames.Attributes))
+        {
+            return null;
+        }
+
+        var document = Build(schema, location, isAttributeVisible, canReadMetadata);
+
+        return schema.Attributes.IsEmpty || document[ScimAttributeNames.Attributes] is JsonArray { Count: > 0 }
+            ? document
+            : null;
+    }
+
+    private static JsonObject Build(
+        ScimSchemaDefinition schema,
+        Uri location,
+        Func<string, bool> isAttributeVisible,
+        Func<string, bool> canReadMetadata
+    )
+    {
+        JsonArray attributes = [];
+        foreach (var attribute in schema.Attributes)
+        {
+            if (Describe(
+                    attribute,
+                    attribute.Name,
+                    isAttributeVisible,
+                    ScimAttributeNames.Attributes,
+                    canReadMetadata) is { } descriptor)
+            {
+                attributes.Add(descriptor);
+            }
+        }
+
+        JsonObject document = new()
+        {
+            [ScimAttributeNames.Schemas] = new JsonArray(ScimSchemaUris.Schema),
+            [ScimAttributeNames.Id] = schema.Id,
+            [ScimAttributeNames.Attributes] = attributes,
+        };
+
+        if (canReadMetadata(ScimAttributeNames.Meta))
+        {
+            JsonObject meta = [];
+            if (canReadMetadata(ScimAttributePaths.MetaResourceType))
+            {
+                meta[ScimAttributeNames.ResourceType] = "Schema";
+            }
+
+            if (canReadMetadata(ScimAttributePaths.MetaLocation))
+            {
+                meta[ScimAttributeNames.Location] = location.AbsoluteUri;
+            }
+
+            if (meta.Count != 0)
+            {
+                document[ScimAttributeNames.Meta] = meta;
+            }
+        }
+
+        if (schema.Name is not null
+            && canReadMetadata(ScimAttributeNames.Name))
+        {
+            document[ScimAttributeNames.Name] = schema.Name;
+        }
+
+        if (schema.Description is not null
+            && canReadMetadata(ScimAttributeNames.Description))
+        {
+            document[ScimAttributeNames.Description] = schema.Description;
+        }
+
+        return document;
+    }
+
+    private static JsonObject? Describe(
+        ScimAttributeDefinition attribute,
+        string path,
+        Func<string, bool> isVisible,
+        string descriptorPath,
+        Func<string, bool> canReadMetadata
+    )
+    {
+        bool Read(
+            string member
+        ) => canReadMetadata(string.Concat(descriptorPath, ".", member));
+
+        if (!isVisible(path)
+            || !Read(ScimAttributeNames.Name)
+            || !Read(ScimAttributeNames.Type)
+            || !Read(ScimAttributeNames.MultiValued)
+            || !Read(ScimAttributeNames.Required)
+            || !Read(ScimAttributeNames.Mutability)
+            || !Read(ScimAttributeNames.Returned)
+            || (attribute.Description is not null && !Read(ScimAttributeNames.Description)))
+        {
+            return null;
+        }
+
+        var caseSensitiveType =
+            attribute.Type is ScimAttributeType.Text or ScimAttributeType.Binary or ScimAttributeType.Reference;
+
+        // WHY: RFC 7643 section 2.3 gives boolean, dateTime, binary and complex values no uniqueness at all.
+        var uniquenessApplies = attribute.Type is ScimAttributeType.Text
+            or ScimAttributeType.Reference
+            or ScimAttributeType.FractionalNumber
+            or ScimAttributeType.WholeNumber;
+
+        var showCaseExact = attribute.CaseExact.HasValue && Read(ScimAttributeNames.CaseExact);
+        var showUniqueness = uniquenessApplies && Read(ScimAttributeNames.Uniqueness);
+        if ((caseSensitiveType && !showCaseExact)
+            || (uniquenessApplies && !showUniqueness)
+            || (attribute.Type == ScimAttributeType.Reference && !Read(ScimAttributeNames.ReferenceTypes)))
+        {
+            return null;
+        }
+
+        JsonObject result = new()
+        {
+            [ScimAttributeNames.Name] = attribute.Name,
+            [ScimAttributeNames.Type] = attribute.Type.GetWireName(),
+            [ScimAttributeNames.MultiValued] = attribute.MultiValued,
+            [ScimAttributeNames.Required] = attribute.Required,
+            [ScimAttributeNames.Mutability] = JsonNamingPolicy.CamelCase.ConvertName(attribute.Mutability.ToString()),
+            [ScimAttributeNames.Returned] = JsonNamingPolicy.CamelCase.ConvertName(attribute.Returned.ToString()),
+        };
+
+        if (showUniqueness)
+        {
+            result[ScimAttributeNames.Uniqueness] =
+                JsonNamingPolicy.CamelCase.ConvertName(attribute.Uniqueness.ToString());
+        }
+
+        if (showCaseExact && attribute.CaseExact is { } caseExact)
+        {
+            result[ScimAttributeNames.CaseExact] = caseExact;
+        }
+
+        if (attribute.Description is not null)
+        {
+            result[ScimAttributeNames.Description] = attribute.Description;
+        }
+
+        if (!attribute.CanonicalValues.IsEmpty
+            && Read(ScimAttributeNames.CanonicalValues))
+        {
+            result[ScimAttributeNames.CanonicalValues] = Strings(attribute.CanonicalValues);
+        }
+
+        if (!attribute.ReferenceTypes.IsEmpty)
+        {
+            result[ScimAttributeNames.ReferenceTypes] = Strings(attribute.ReferenceTypes);
+        }
+
+        return attribute.SubAttributes.IsEmpty
+            ? result
+            : WithChildren(result, attribute, path, isVisible, descriptorPath, canReadMetadata);
+    }
+
+    /// <summary>Adds the visible sub-attribute descriptors to a complex attribute descriptor.</summary>
+    /// <returns>The descriptor, or null when none of its sub-attributes is visible.</returns>
+    private static JsonObject? WithChildren(
+        JsonObject result,
+        ScimAttributeDefinition attribute,
+        string path,
+        Func<string, bool> isVisible,
+        string descriptorPath,
+        Func<string, bool> canReadMetadata
+    )
+    {
+        var childPath = string.Concat(descriptorPath, ".subAttributes");
+        if (!canReadMetadata(childPath))
+        {
+            return attribute.SubAttributes.Any(child => isVisible(string.Concat(path, ".", child.Name)))
+                ? result
+                : null;
+        }
+
+        JsonArray children = [];
+        foreach (var child in attribute.SubAttributes)
+        {
+            if (Describe(child, string.Concat(path, ".", child.Name), isVisible, childPath, canReadMetadata) is
+                { } visible)
+            {
+                children.Add(visible);
+            }
+        }
+
+        if (children.Count == 0)
+        {
+            return null;
+        }
+
+        result[ScimAttributeNames.SubAttributes] = children;
+
+        return result;
+    }
+
+    private static JsonArray Strings(
+        IEnumerable<string> values
+    ) => [.. values];
+}

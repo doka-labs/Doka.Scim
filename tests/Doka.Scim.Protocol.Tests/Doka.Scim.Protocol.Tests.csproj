@@ -1,0 +1,74 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup Label="Project references">
+    <ProjectReference Include="../../src/Doka.Scim.Protocol/Doka.Scim.Protocol.csproj" />
+  </ItemGroup>
+
+  <!-- WHY: Topic partials stay listed under their main file in the IDE; one wildcard per partial family. -->
+  <ItemGroup Label="Partial file nesting">
+    <Compile Update="Bulk/ScimBulkTests.*.cs">
+      <DependentUpon>ScimBulkTests.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Discovery/ScimServiceCapabilitiesTests.*.cs">
+      <DependentUpon>ScimServiceCapabilitiesTests.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Events/ScimKnownEventPayloadTests.*.cs">
+      <DependentUpon>ScimKnownEventPayloadTests.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Events/ScimNoticePathTests.*.cs">
+      <DependentUpon>ScimNoticePathTests.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Events/ScimPublicationDisclosureTests.*.cs">
+      <DependentUpon>ScimPublicationDisclosureTests.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Events/ScimPublicationMemberRemovalTests.*.cs">
+      <DependentUpon>ScimPublicationMemberRemovalTests.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Events/ScimSetEnvelopeTests.*.cs">
+      <DependentUpon>ScimSetEnvelopeTests.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Events/ScimSetNumericDateTests.*.cs">
+      <DependentUpon>ScimSetNumericDateTests.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Filters/ScimFilterEvaluatorTests.*.cs">
+      <DependentUpon>ScimFilterEvaluatorTests.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Imports/ScimImportMapTests.*.cs">
+      <DependentUpon>ScimImportMapTests.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Mapping/ScimCollectionChildMapTests.*.cs">
+      <DependentUpon>ScimCollectionChildMapTests.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Mapping/ScimProfileMapTests.*.cs">
+      <DependentUpon>ScimProfileMapTests.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Patch/ScimPatchApplicatorTests.*.cs">
+      <DependentUpon>ScimPatchApplicatorTests.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Patch/ScimPatchParserTests.*.cs">
+      <DependentUpon>ScimPatchParserTests.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Projection/ScimResourceProjectionTests.*.cs">
+      <DependentUpon>ScimResourceProjectionTests.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Resources/ScimBinaryValueTests.*.cs">
+      <DependentUpon>ScimBinaryValueTests.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Resources/ScimJsonDuplicateResolutionTests.*.cs">
+      <DependentUpon>ScimJsonDuplicateResolutionTests.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Resources/ScimReplacementTests.*.cs">
+      <DependentUpon>ScimReplacementTests.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Resources/ScimResourceInputValidatorTests.*.cs">
+      <DependentUpon>ScimResourceInputValidatorTests.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Resources/ScimServerValueTests.*.cs">
+      <DependentUpon>ScimServerValueTests.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Search/ScimSearchRequestTests.*.cs">
+      <DependentUpon>ScimSearchRequestTests.cs</DependentUpon>
+    </Compile>
+  </ItemGroup>
+
+</Project>

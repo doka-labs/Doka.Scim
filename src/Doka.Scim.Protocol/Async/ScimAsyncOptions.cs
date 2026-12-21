@@ -1,0 +1,89 @@
+namespace Doka.Scim.Protocol.Async;
+
+/// <summary>Configuration for the RFC 9967 asynchronous request and dedicated result contract.</summary>
+[PublicAPI]
+public sealed class ScimAsyncOptions
+{
+    internal string DefaultModeName => Mode switch
+    {
+        ScimAsyncMode.Request => ScimAsyncRequestModes.Request,
+        ScimAsyncMode.LongRunning => ScimAsyncRequestModes.Long,
+        ScimAsyncMode.None => ScimAsyncRequestModes.None,
+        _ => throw new InvalidOperationException("Unknown configured asynchronous request mode."),
+    };
+
+    /// <summary>
+    ///     Accepts asynchronous requests once an <see cref="IScimAsyncAuthority" /> is registered. Set to false to
+    ///     execute every new request synchronously and publish <c>none</c>; accepted operations still complete.
+    /// </summary>
+    public bool Enabled { get; init; } = true;
+
+    /// <summary>Selects the default asynchronous response mode for bindings with no explicit mode.</summary>
+    public ScimAsyncMode Mode { get; init; } = ScimAsyncMode.Request;
+
+    /// <summary>Automatic waiting interval in long mode, measured from request reception.</summary>
+    public TimeSpan LongThreshold { get; init; } = TimeSpan.FromSeconds(5);
+
+    /// <summary>Waiting interval for an explicit asynchronous preference without wait.</summary>
+    public TimeSpan WaitWithoutPreference { get; init; }
+
+    /// <summary>
+    ///     Maximum lifetime of a separately protected sensitive request body from its original acceptance.
+    /// </summary>
+    public TimeSpan SensitiveInputLifetime { get; init; } = TimeSpan.FromHours(24);
+
+    /// <summary>Retention of data-minimized terminal operation evidence from its original completion.</summary>
+    public TimeSpan HistoryLifetime { get; init; } = TimeSpan.FromDays(90);
+
+    /// <summary>Retains completed results from their original UTC completion time.</summary>
+    public TimeSpan ResultLifetime { get; init; } = TimeSpan.FromDays(7);
+
+    /// <summary>Maximum requested synchronous waiting time after durable acceptance.</summary>
+    public TimeSpan MaximumWait { get; init; } = TimeSpan.FromSeconds(30);
+
+    /// <summary>Uses the permanent resource URI for initial acceptance when allowed.</summary>
+    public bool UseResourceLocation { get; init; }
+
+    /// <summary>Conceals the pending state using HTTP 404 rather than 202.</summary>
+    public bool ConcealPending { get; init; }
+
+    /// <summary>Conceals a permanently removed result using HTTP 404 rather than 410.</summary>
+    public bool ConcealRemoved { get; init; }
+
+    /// <summary>
+    ///     Includes the authorized historical resource in a successful completion SET for an individual or Bulk
+    ///     operation.
+    /// </summary>
+    public bool IncludeSuccessBody { get; init; } = true;
+
+    /// <summary>Worker interval for pending work and bounded retention cleanup.</summary>
+    public TimeSpan WorkerInterval { get; init; } = TimeSpan.FromSeconds(1);
+
+    /// <summary>Rejects lifetimes, intervals and modes the worker and the result contract cannot honor.</summary>
+    internal void Validate()
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(HistoryLifetime, TimeSpan.Zero);
+        ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(ResultLifetime, TimeSpan.Zero);
+        ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(WorkerInterval, TimeSpan.Zero);
+        ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(SensitiveInputLifetime, TimeSpan.Zero);
+
+        ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(MaximumWait, TimeSpan.Zero);
+        ArgumentOutOfRangeException.ThrowIfLessThan(LongThreshold, TimeSpan.Zero);
+        ArgumentOutOfRangeException.ThrowIfLessThan(WaitWithoutPreference, TimeSpan.Zero);
+
+        if (!Enum.IsDefined(Mode))
+        {
+            throw new ArgumentOutOfRangeException(nameof(Mode));
+        }
+    }
+
+    internal ScimAsyncMode EffectiveMode(
+        ScimServiceCapabilities? capabilities
+    ) => capabilities?.AsyncRequest switch
+    {
+        ScimAsyncRequestModes.None => ScimAsyncMode.None,
+        ScimAsyncRequestModes.Request => ScimAsyncMode.Request,
+        ScimAsyncRequestModes.Long => ScimAsyncMode.LongRunning,
+        _ => Mode,
+    };
+}
