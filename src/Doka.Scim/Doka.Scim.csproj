@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <PackageLicenseExpression>AGPL-3.0-only AND Unicode-3.0 AND CC-BY-SA-4.0</PackageLicenseExpression>
+  </PropertyGroup>
+
+  <ItemGroup Label="Embedded data">
+    <EmbeddedResource Include="Collation/Folds18.txt" LogicalName="Doka.Scim.Collation.Folds18.txt" />
+    <EmbeddedResource Include="Collation/Weights18.txt" LogicalName="Doka.Scim.Collation.Weights18.txt" />
+    <EmbeddedResource Include="Credentials/Data/Blocklist.b64" LogicalName="Doka.Scim.Credentials.Blocklist" />
+    <EmbeddedResource Include="Precis/Unicode18.txt" LogicalName="Doka.Scim.Precis.Unicode18.txt" />
+    <EmbeddedResource Include="Devices/DirectoryUnicode32.txt" LogicalName="Doka.Scim.Devices.DirectoryUnicode32.txt" />
+  </ItemGroup>
+
+  <ItemGroup Label="Package content">
+    <None Update="Credentials/Data/NOTICE.txt" Pack="true" PackagePath="licenses/Password-blocklist.txt" />
+    <None Update="Precis/Unicode-License.txt" Pack="true" PackagePath="licenses/Unicode-License.txt" />
+  </ItemGroup>
+
+  <ItemGroup Label="Partial file nesting">
+    <Compile Update="Devices/ScimCertificateSubjectName.*.cs">
+      <DependentUpon>ScimCertificateSubjectName.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Devices/ScimDeviceValueValidator.*.cs">
+      <DependentUpon>ScimDeviceValueValidator.cs</DependentUpon>
+    </Compile>
+  </ItemGroup>
+
+</Project>

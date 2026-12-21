@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup Label="Project references">
+    <ProjectReference Include="../../src/Doka.Scim/Doka.Scim.csproj" />
+  </ItemGroup>
+
+  <ItemGroup Label="Embedded data">
+    <EmbeddedResource Include="Collation/Uca18Cases.txt" LogicalName="Doka.Scim.Tests.Collation.Uca18Cases.txt" />
+    <EmbeddedResource Include="Precis/Normalization18.txt" LogicalName="Doka.Scim.Tests.Precis.Normalization18.txt" />
+  </ItemGroup>
+
+  <!-- WHY: Topic partials stay listed under their main file in the IDE; one wildcard per partial family. -->
+  <ItemGroup Label="Partial file nesting">
+    <Compile Update="Devices/ScimDeviceValueValidatorTests.*.cs">
+      <DependentUpon>ScimDeviceValueValidatorTests.cs</DependentUpon>
+    </Compile>
+  </ItemGroup>
+
+</Project>

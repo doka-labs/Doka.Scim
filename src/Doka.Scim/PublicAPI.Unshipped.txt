@@ -1,0 +1,394 @@
+#nullable enable
+Doka.Scim.Discovery.ScimDiscoverySchemas
+Doka.Scim.IScimUserNamePreparation
+Doka.Scim.IScimUserNamePreparation.GetComparisonKey(string! value) -> string!
+Doka.Scim.IScimUserNamePreparation.GetFragmentComparisonKey(string! value) -> string!
+Doka.Scim.ScimAttributeDefinition
+Doka.Scim.ScimAttributeDefinition.CanonicalValues.get -> System.Collections.Immutable.ImmutableArray<string!>
+Doka.Scim.ScimAttributeDefinition.CaseExact.get -> bool?
+Doka.Scim.ScimAttributeDefinition.Description.get -> string?
+Doka.Scim.ScimAttributeDefinition.IsPrivateInput.get -> bool
+Doka.Scim.ScimAttributeDefinition.MultiValued.get -> bool
+Doka.Scim.ScimAttributeDefinition.Mutability.get -> Doka.Scim.ScimMutability
+Doka.Scim.ScimAttributeDefinition.Name.get -> string!
+Doka.Scim.ScimAttributeDefinition.ReferenceTypes.get -> System.Collections.Immutable.ImmutableArray<string!>
+Doka.Scim.ScimAttributeDefinition.Required.get -> bool
+Doka.Scim.ScimAttributeDefinition.RequiresProtectedStorage.get -> bool
+Doka.Scim.ScimAttributeDefinition.Returned.get -> Doka.Scim.ScimReturned
+Doka.Scim.ScimAttributeDefinition.ScimAttributeDefinition(string! name, Doka.Scim.ScimAttributeType type, bool multiValued = false, bool required = false, bool? caseExact = null, Doka.Scim.ScimMutability mutability = Doka.Scim.ScimMutability.ReadWrite, Doka.Scim.ScimReturned returned = Doka.Scim.ScimReturned.Default, Doka.Scim.ScimUniqueness uniqueness = Doka.Scim.ScimUniqueness.None, string? description = null, System.Collections.Generic.IEnumerable<string!>? canonicalValues = null, System.Collections.Generic.IEnumerable<string!>? referenceTypes = null, System.Collections.Generic.IEnumerable<Doka.Scim.ScimAttributeDefinition!>? subAttributes = null, bool requiresProtectedStorage = false) -> void
+Doka.Scim.ScimAttributeDefinition.SubAttributes.get -> System.Collections.Immutable.ImmutableArray<Doka.Scim.ScimAttributeDefinition!>
+Doka.Scim.ScimAttributeDefinition.TryGetSubAttribute(string? name, out Doka.Scim.ScimAttributeDefinition? attribute) -> bool
+Doka.Scim.ScimAttributeDefinition.Type.get -> Doka.Scim.ScimAttributeType
+Doka.Scim.ScimAttributeDefinition.Uniqueness.get -> Doka.Scim.ScimUniqueness
+Doka.Scim.ScimAttributeName
+Doka.Scim.ScimAttributeNameRegistry
+Doka.Scim.ScimAttributeNameRegistry.ScimAttributeNameRegistry(System.Collections.Generic.IEnumerable<string!>! names, bool definesReferenceSubAttribute = false) -> void
+Doka.Scim.ScimAttributeNameRegistry.TryResolve(string? name, out string? canonicalName) -> bool
+Doka.Scim.ScimAttributeType
+Doka.Scim.ScimAttributeType.Binary = 5 -> Doka.Scim.ScimAttributeType
+Doka.Scim.ScimAttributeType.Boolean = 1 -> Doka.Scim.ScimAttributeType
+Doka.Scim.ScimAttributeType.Complex = 7 -> Doka.Scim.ScimAttributeType
+Doka.Scim.ScimAttributeType.DateTime = 4 -> Doka.Scim.ScimAttributeType
+Doka.Scim.ScimAttributeType.FractionalNumber = 2 -> Doka.Scim.ScimAttributeType
+Doka.Scim.ScimAttributeType.Reference = 6 -> Doka.Scim.ScimAttributeType
+Doka.Scim.ScimAttributeType.Text = 0 -> Doka.Scim.ScimAttributeType
+Doka.Scim.ScimAttributeType.WholeNumber = 3 -> Doka.Scim.ScimAttributeType
+Doka.Scim.ScimAttributeTypeExtensions
+Doka.Scim.ScimCertificateSubjectName
+Doka.Scim.ScimCompatibilityProfile
+Doka.Scim.ScimCompatibilityProfile.Default = 0 -> Doka.Scim.ScimCompatibilityProfile
+Doka.Scim.ScimCompatibilityProfile.Entra = 1 -> Doka.Scim.ScimCompatibilityProfile
+Doka.Scim.ScimCompatibilityProfile.Okta = 2 -> Doka.Scim.ScimCompatibilityProfile
+Doka.Scim.ScimDeviceResourceTypes
+Doka.Scim.ScimDeviceSchemas
+Doka.Scim.ScimDeviceValueValidator
+Doka.Scim.ScimIdentityResourceTypes
+Doka.Scim.ScimIdentitySchemas
+Doka.Scim.ScimMutability
+Doka.Scim.ScimMutability.Immutable = 2 -> Doka.Scim.ScimMutability
+Doka.Scim.ScimMutability.ReadOnly = 1 -> Doka.Scim.ScimMutability
+Doka.Scim.ScimMutability.ReadWrite = 0 -> Doka.Scim.ScimMutability
+Doka.Scim.ScimMutability.WriteOnly = 3 -> Doka.Scim.ScimMutability
+Doka.Scim.ScimPasswordBlocklist
+Doka.Scim.ScimPasswordBlocklist.ActivateAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+Doka.Scim.ScimPasswordBlocklist.Allows(System.ReadOnlySpan<byte> prepared, System.Collections.Generic.IEnumerable<string!>! authorizedContext) -> bool
+Doka.Scim.ScimPasswordBlocklist.WaitUntilReadyAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+Doka.Scim.ScimPasswordPreparation
+Doka.Scim.ScimPasswordPreparation.PrepareForAssignment(System.ReadOnlySpan<char> value, int minimumCodePoints = 15, int maximumCodePoints = 1024) -> Doka.Scim.ScimPreparedPassword!
+Doka.Scim.ScimPasswordPreparation.PrepareForComparison(System.ReadOnlySpan<char> value) -> Doka.Scim.ScimPreparedPassword!
+Doka.Scim.ScimPasswordPreparation.ScimPasswordPreparation(bool useQualifiedHostNormalization = false) -> void
+Doka.Scim.ScimPreparedPassword
+Doka.Scim.ScimPreparedPassword.Dispose() -> void
+Doka.Scim.ScimPreparedPassword.GetUtf8Bytes() -> System.ReadOnlySpan<byte>
+Doka.Scim.ScimResourceCatalog
+Doka.Scim.ScimResourceCatalog.ResourceTypes.get -> System.Collections.Immutable.ImmutableArray<Doka.Scim.ScimResourceTypeDefinition!>
+Doka.Scim.ScimResourceCatalog.Schemas.get -> Doka.Scim.ScimSchemaRegistry!
+Doka.Scim.ScimResourceCatalog.ScimResourceCatalog(System.Collections.Generic.IEnumerable<Doka.Scim.ScimResourceTypeDefinition!>! resourceTypes) -> void
+Doka.Scim.ScimResourceTypeDefinition
+Doka.Scim.ScimResourceTypeDefinition.BaseSchema.get -> Doka.Scim.ScimSchemaDefinition!
+Doka.Scim.ScimResourceTypeDefinition.Endpoint.get -> string!
+Doka.Scim.ScimResourceTypeDefinition.Extensions.get -> System.Collections.Immutable.ImmutableArray<Doka.Scim.ScimSchemaExtension!>
+Doka.Scim.ScimResourceTypeDefinition.Name.get -> string!
+Doka.Scim.ScimResourceTypeDefinition.ScimResourceTypeDefinition(string! name, string! endpoint, Doka.Scim.ScimSchemaDefinition! baseSchema, System.Collections.Generic.IEnumerable<Doka.Scim.ScimSchemaExtension!>? extensions = null) -> void
+Doka.Scim.ScimResourceTypeDefinition.TryResolveAttribute(string? schemaId, string! name, string? subAttribute, out Doka.Scim.ScimAttributeDefinition? attribute) -> bool
+Doka.Scim.ScimReturned
+Doka.Scim.ScimReturned.Always = 1 -> Doka.Scim.ScimReturned
+Doka.Scim.ScimReturned.Default = 0 -> Doka.Scim.ScimReturned
+Doka.Scim.ScimReturned.Never = 2 -> Doka.Scim.ScimReturned
+Doka.Scim.ScimReturned.Request = 3 -> Doka.Scim.ScimReturned
+Doka.Scim.ScimSchemaDefinition
+Doka.Scim.ScimSchemaDefinition.AsResourceBase() -> Doka.Scim.ScimSchemaDefinition!
+Doka.Scim.ScimSchemaDefinition.Attributes.get -> System.Collections.Immutable.ImmutableArray<Doka.Scim.ScimAttributeDefinition!>
+Doka.Scim.ScimSchemaDefinition.Description.get -> string?
+Doka.Scim.ScimSchemaDefinition.Id.get -> string!
+Doka.Scim.ScimSchemaDefinition.Name.get -> string?
+Doka.Scim.ScimSchemaDefinition.ScimSchemaDefinition(string! id, string? name, System.Collections.Generic.IEnumerable<Doka.Scim.ScimAttributeDefinition!>! attributes, string? description = null) -> void
+Doka.Scim.ScimSchemaDefinition.TryGetAttribute(string? name, out Doka.Scim.ScimAttributeDefinition? attribute) -> bool
+Doka.Scim.ScimSchemaExtension
+Doka.Scim.ScimSchemaExtension.<Clone>$() -> Doka.Scim.ScimSchemaExtension!
+Doka.Scim.ScimSchemaExtension.Deconstruct(out Doka.Scim.ScimSchemaDefinition! Schema, out bool Required) -> void
+Doka.Scim.ScimSchemaExtension.Equals(Doka.Scim.ScimSchemaExtension? other) -> bool
+Doka.Scim.ScimSchemaExtension.Required.get -> bool
+Doka.Scim.ScimSchemaExtension.Required.init -> void
+Doka.Scim.ScimSchemaExtension.Schema.get -> Doka.Scim.ScimSchemaDefinition!
+Doka.Scim.ScimSchemaExtension.Schema.init -> void
+Doka.Scim.ScimSchemaExtension.ScimSchemaExtension(Doka.Scim.ScimSchemaDefinition! Schema, bool Required) -> void
+Doka.Scim.ScimSchemaRegistry
+Doka.Scim.ScimSchemaRegistry.Schemas.get -> System.Collections.Immutable.ImmutableArray<Doka.Scim.ScimSchemaDefinition!>
+Doka.Scim.ScimSchemaRegistry.ScimSchemaRegistry(System.Collections.Generic.IEnumerable<Doka.Scim.ScimSchemaDefinition!>! schemas) -> void
+Doka.Scim.ScimSchemaRegistry.TryResolveAttribute(string! schemaId, string! name, string? subAttribute, out Doka.Scim.ScimAttributeDefinition? attribute) -> bool
+Doka.Scim.ScimSchemaRegistry.TryResolveSchemaPrefix(string! schemaId, out Doka.Scim.ScimSchemaDefinition? schema) -> bool
+Doka.Scim.ScimStandardSchemas
+Doka.Scim.ScimStringComparison
+Doka.Scim.ScimUniqueness
+Doka.Scim.ScimUniqueness.Global = 2 -> Doka.Scim.ScimUniqueness
+Doka.Scim.ScimUniqueness.None = 0 -> Doka.Scim.ScimUniqueness
+Doka.Scim.ScimUniqueness.Server = 1 -> Doka.Scim.ScimUniqueness
+Doka.Scim.ScimUserNamePreparation
+Doka.Scim.ScimUserNamePreparation.GetComparisonKey(string! value) -> string!
+Doka.Scim.ScimUserNamePreparation.GetFragmentComparisonKey(string! value) -> string!
+Doka.Scim.ScimUserNamePreparation.ScimUserNamePreparation() -> void
+override Doka.Scim.ScimSchemaExtension.Equals(object? obj) -> bool
+override Doka.Scim.ScimSchemaExtension.GetHashCode() -> int
+override Doka.Scim.ScimSchemaExtension.ToString() -> string!
+static Doka.Scim.Discovery.ScimDiscoverySchemas.ResourceType.get -> Doka.Scim.ScimSchemaDefinition!
+static Doka.Scim.Discovery.ScimDiscoverySchemas.Schema.get -> Doka.Scim.ScimSchemaDefinition!
+static Doka.Scim.Discovery.ScimDiscoverySchemas.ServiceProviderConfig.get -> Doka.Scim.ScimSchemaDefinition!
+static Doka.Scim.ScimAttributeName.IsValid(string? name) -> bool
+static Doka.Scim.ScimAttributeTypeExtensions.GetWireName(this Doka.Scim.ScimAttributeType type) -> string!
+Doka.Scim.ScimAttributeTypeExtensions.extension(Doka.Scim.ScimAttributeType)
+Doka.Scim.ScimAttributeTypeExtensions.extension(Doka.Scim.ScimAttributeType).GetWireName() -> string!
+static Doka.Scim.ScimCertificateSubjectName.IsValid(string! value) -> bool
+static Doka.Scim.ScimCertificateSubjectName.MatchesDistinguishedName(string! expected, System.Security.Cryptography.X509Certificates.X500DistinguishedName! actual) -> bool
+static Doka.Scim.ScimDeviceResourceTypes.Device.get -> Doka.Scim.ScimResourceTypeDefinition!
+static Doka.Scim.ScimDeviceResourceTypes.EndpointApp.get -> Doka.Scim.ScimResourceTypeDefinition!
+static Doka.Scim.ScimDeviceSchemas.All.get -> System.Collections.Immutable.ImmutableArray<Doka.Scim.ScimSchemaDefinition!>
+static Doka.Scim.ScimDeviceSchemas.BlePairingMethods.get -> System.Collections.Immutable.ImmutableArray<Doka.Scim.ScimSchemaDefinition!>
+static Doka.Scim.ScimDeviceSchemas.Device.get -> Doka.Scim.ScimSchemaDefinition!
+static Doka.Scim.ScimDeviceSchemas.DeviceExtensions.get -> System.Collections.Immutable.ImmutableArray<Doka.Scim.ScimSchemaDefinition!>
+static Doka.Scim.ScimDeviceSchemas.EndpointApp.get -> Doka.Scim.ScimSchemaDefinition!
+static Doka.Scim.ScimDeviceSchemas.IsExplicitNullMarker(Doka.Scim.ScimSchemaDefinition! schema, Doka.Scim.ScimAttributeDefinition! attribute) -> bool
+static Doka.Scim.ScimDeviceSchemas.TryGetPairingSchema(Doka.Scim.ScimResourceTypeDefinition! type, string? schemaId, out Doka.Scim.ScimSchemaDefinition? parent, out Doka.Scim.ScimSchemaDefinition? pairing) -> bool
+static Doka.Scim.ScimDeviceSchemas.TryGetBlePairingMethod(Doka.Scim.ScimSchemaDefinition! parent, string! schemaId, out Doka.Scim.ScimSchemaDefinition? pairing) -> bool
+static Doka.Scim.ScimDeviceValueValidator.FindInvalidPath(Doka.Scim.ScimSchemaDefinition! schema, System.Text.Json.JsonElement value) -> string?
+static Doka.Scim.ScimDeviceValueValidator.FormatPassKey(int passKey) -> string!
+static Doka.Scim.ScimIdentityResourceTypes.Group.get -> Doka.Scim.ScimResourceTypeDefinition!
+static Doka.Scim.ScimIdentityResourceTypes.User.get -> Doka.Scim.ScimResourceTypeDefinition!
+static Doka.Scim.ScimIdentitySchemas.EnterpriseUser.get -> Doka.Scim.ScimSchemaDefinition!
+static Doka.Scim.ScimIdentitySchemas.Group.get -> Doka.Scim.ScimSchemaDefinition!
+static Doka.Scim.ScimIdentitySchemas.User.get -> Doka.Scim.ScimSchemaDefinition!
+static Doka.Scim.ScimPasswordBlocklist.Default.get -> Doka.Scim.ScimPasswordBlocklist!
+static Doka.Scim.ScimResourceCatalog.Standard.get -> Doka.Scim.ScimResourceCatalog!
+static Doka.Scim.ScimSchemaExtension.operator !=(Doka.Scim.ScimSchemaExtension? left, Doka.Scim.ScimSchemaExtension? right) -> bool
+static Doka.Scim.ScimSchemaExtension.operator ==(Doka.Scim.ScimSchemaExtension? left, Doka.Scim.ScimSchemaExtension? right) -> bool
+static Doka.Scim.ScimStandardSchemas.Registry.get -> Doka.Scim.ScimSchemaRegistry!
+static Doka.Scim.ScimStringComparison.CompareKeys(string! preparedLeft, string! preparedRight) -> int
+static Doka.Scim.ScimStringComparison.GetKey(string! text, bool caseExact) -> string!
+static Doka.Scim.ScimStringComparison.GetSortKey(string! preparedText) -> byte[]!
+
+Doka.Scim.ScimResourceTypeDefinition.Description.get -> string?
+Doka.Scim.ScimResourceTypeDefinition.Description.init -> void
+Doka.Scim.ScimResourceTypeDefinition.Id.get -> string!
+Doka.Scim.ScimResourceTypeDefinition.Id.init -> void
+
+Doka.Scim.ScimReferenceUri
+static Doka.Scim.ScimReferenceUri.TryParse(string? text, out System.Uri? reference) -> bool
+static Doka.Scim.ScimReferenceUri.IsHttpTarget(System.Uri! reference) -> bool
+static Doka.Scim.ScimReferenceUri.Accepts(Doka.Scim.ScimAttributeDefinition! field, string! text) -> bool
+Doka.Scim.ScimAttributeDefinition.BinaryEncoding.get -> Doka.Scim.ScimBinaryEncoding
+Doka.Scim.ScimAttributeDefinition.BinaryEncoding.init -> void
+Doka.Scim.ScimAttributeDefinition.RequiresBinaryPadding.get -> bool
+Doka.Scim.ScimAttributeDefinition.RequiresBinaryPadding.init -> void
+Doka.Scim.ScimBinaryEncoding
+Doka.Scim.ScimBinaryEncoding.Base64 = 0 -> Doka.Scim.ScimBinaryEncoding
+Doka.Scim.ScimBinaryEncoding.Base64Url = 1 -> Doka.Scim.ScimBinaryEncoding
+Doka.Scim.ScimSchemaUris
+const Doka.Scim.ScimSchemaUris.Ble = "urn:ietf:params:scim:schemas:extension:ble:2.0:Device" -> string!
+const Doka.Scim.ScimSchemaUris.Device = "urn:ietf:params:scim:schemas:core:2.0:Device" -> string!
+const Doka.Scim.ScimSchemaUris.Dpp = "urn:ietf:params:scim:schemas:extension:dpp:2.0:Device" -> string!
+const Doka.Scim.ScimSchemaUris.EndpointApp = "urn:ietf:params:scim:schemas:core:2.0:EndpointApp" -> string!
+const Doka.Scim.ScimSchemaUris.EndpointApplications = "urn:ietf:params:scim:schemas:extension:endpointAppsExt:2.0:Device" -> string!
+const Doka.Scim.ScimSchemaUris.EnterpriseUser = "urn:ietf:params:scim:schemas:extension:enterprise:2.0:User" -> string!
+const Doka.Scim.ScimSchemaUris.EthernetMab = "urn:ietf:params:scim:schemas:extension:ethernet-mab:2.0:Device" -> string!
+const Doka.Scim.ScimSchemaUris.FidoDeviceOnboard = "urn:ietf:params:scim:schemas:extension:fido-device-onboard:2.0:Device" -> string!
+const Doka.Scim.ScimSchemaUris.Group = "urn:ietf:params:scim:schemas:core:2.0:Group" -> string!
+const Doka.Scim.ScimSchemaUris.PairingJustWorks = "urn:ietf:params:scim:schemas:extension:pairingJustWorks:2.0:Device" -> string!
+const Doka.Scim.ScimSchemaUris.PairingNull = "urn:ietf:params:scim:schemas:extension:pairingNull:2.0:Device" -> string!
+const Doka.Scim.ScimSchemaUris.PairingOob = "urn:ietf:params:scim:schemas:extension:pairingOOB:2.0:Device" -> string!
+const Doka.Scim.ScimSchemaUris.PairingPassKey = "urn:ietf:params:scim:schemas:extension:pairingPassKey:2.0:Device" -> string!
+const Doka.Scim.ScimSchemaUris.ResourceType = "urn:ietf:params:scim:schemas:core:2.0:ResourceType" -> string!
+const Doka.Scim.ScimSchemaUris.Schema = "urn:ietf:params:scim:schemas:core:2.0:Schema" -> string!
+const Doka.Scim.ScimSchemaUris.ServiceProviderConfig = "urn:ietf:params:scim:schemas:core:2.0:ServiceProviderConfig" -> string!
+const Doka.Scim.ScimSchemaUris.User = "urn:ietf:params:scim:schemas:core:2.0:User" -> string!
+const Doka.Scim.ScimSchemaUris.Zigbee = "urn:ietf:params:scim:schemas:extension:zigbee:2.0:Device" -> string!
+Doka.Scim.ScimAttributeNames
+Doka.Scim.ScimAttributePaths
+const Doka.Scim.ScimAttributeNames.Active = "active" -> string!
+const Doka.Scim.ScimAttributeNames.Addresses = "addresses" -> string!
+const Doka.Scim.ScimAttributeNames.ApplicationName = "applicationName" -> string!
+const Doka.Scim.ScimAttributeNames.ApplicationType = "applicationType" -> string!
+const Doka.Scim.ScimAttributeNames.Applications = "applications" -> string!
+const Doka.Scim.ScimAttributeNames.AsyncRequest = "asyncRequest" -> string!
+const Doka.Scim.ScimAttributeNames.Attributes = "attributes" -> string!
+const Doka.Scim.ScimAttributeNames.AuthenticationSchemes = "authenticationSchemes" -> string!
+const Doka.Scim.ScimAttributeNames.BootstrapKey = "bootstrapKey" -> string!
+const Doka.Scim.ScimAttributeNames.BootstrappingMethod = "bootstrappingMethod" -> string!
+const Doka.Scim.ScimAttributeNames.Bulk = "bulk" -> string!
+const Doka.Scim.ScimAttributeNames.CanonicalValues = "canonicalValues" -> string!
+const Doka.Scim.ScimAttributeNames.CaseExact = "caseExact" -> string!
+const Doka.Scim.ScimAttributeNames.CertificateInfo = "certificateInfo" -> string!
+const Doka.Scim.ScimAttributeNames.ChangePassword = "changePassword" -> string!
+const Doka.Scim.ScimAttributeNames.ClassChannel = "classChannel" -> string!
+const Doka.Scim.ScimAttributeNames.ClientToken = "clientToken" -> string!
+const Doka.Scim.ScimAttributeNames.ConfirmationNumber = "confirmationNumber" -> string!
+const Doka.Scim.ScimAttributeNames.CostCenter = "costCenter" -> string!
+const Doka.Scim.ScimAttributeNames.Country = "country" -> string!
+const Doka.Scim.ScimAttributeNames.Created = "created" -> string!
+const Doka.Scim.ScimAttributeNames.Cursor = "cursor" -> string!
+const Doka.Scim.ScimAttributeNames.CursorTimeout = "cursorTimeout" -> string!
+const Doka.Scim.ScimAttributeNames.DefaultPageSize = "defaultPageSize" -> string!
+const Doka.Scim.ScimAttributeNames.DefaultPaginationMethod = "defaultPaginationMethod" -> string!
+const Doka.Scim.ScimAttributeNames.Department = "department" -> string!
+const Doka.Scim.ScimAttributeNames.Description = "description" -> string!
+const Doka.Scim.ScimAttributeNames.DeviceControlEnterpriseEndpoint = "deviceControlEnterpriseEndpoint" -> string!
+const Doka.Scim.ScimAttributeNames.DeviceEui64Address = "deviceEui64Address" -> string!
+const Doka.Scim.ScimAttributeNames.DeviceMacAddress = "deviceMacAddress" -> string!
+const Doka.Scim.ScimAttributeNames.Display = "display" -> string!
+const Doka.Scim.ScimAttributeNames.DisplayName = "displayName" -> string!
+const Doka.Scim.ScimAttributeNames.Division = "division" -> string!
+const Doka.Scim.ScimAttributeNames.DocumentationUri = "documentationUri" -> string!
+const Doka.Scim.ScimAttributeNames.DppVersion = "dppVersion" -> string!
+const Doka.Scim.ScimAttributeNames.Emails = "emails" -> string!
+const Doka.Scim.ScimAttributeNames.EmployeeNumber = "employeeNumber" -> string!
+const Doka.Scim.ScimAttributeNames.Endpoint = "endpoint" -> string!
+const Doka.Scim.ScimAttributeNames.Entitlements = "entitlements" -> string!
+const Doka.Scim.ScimAttributeNames.Etag = "etag" -> string!
+const Doka.Scim.ScimAttributeNames.EventUris = "eventUris" -> string!
+const Doka.Scim.ScimAttributeNames.ExternalId = "externalId" -> string!
+const Doka.Scim.ScimAttributeNames.FamilyName = "familyName" -> string!
+const Doka.Scim.ScimAttributeNames.FdoVoucher = "fdoVoucher" -> string!
+const Doka.Scim.ScimAttributeNames.Filter = "filter" -> string!
+const Doka.Scim.ScimAttributeNames.Formatted = "formatted" -> string!
+const Doka.Scim.ScimAttributeNames.GivenName = "givenName" -> string!
+const Doka.Scim.ScimAttributeNames.Groups = "groups" -> string!
+const Doka.Scim.ScimAttributeNames.HonorificPrefix = "honorificPrefix" -> string!
+const Doka.Scim.ScimAttributeNames.HonorificSuffix = "honorificSuffix" -> string!
+const Doka.Scim.ScimAttributeNames.Id = "id" -> string!
+const Doka.Scim.ScimAttributeNames.Ims = "ims" -> string!
+const Doka.Scim.ScimAttributeNames.Index = "index" -> string!
+const Doka.Scim.ScimAttributeNames.Irk = "irk" -> string!
+const Doka.Scim.ScimAttributeNames.IsRandom = "isRandom" -> string!
+const Doka.Scim.ScimAttributeNames.Key = "key" -> string!
+const Doka.Scim.ScimAttributeNames.LastModified = "lastModified" -> string!
+const Doka.Scim.ScimAttributeNames.Locale = "locale" -> string!
+const Doka.Scim.ScimAttributeNames.Locality = "locality" -> string!
+const Doka.Scim.ScimAttributeNames.Location = "location" -> string!
+const Doka.Scim.ScimAttributeNames.Manager = "manager" -> string!
+const Doka.Scim.ScimAttributeNames.MaxOperations = "maxOperations" -> string!
+const Doka.Scim.ScimAttributeNames.MaxPageSize = "maxPageSize" -> string!
+const Doka.Scim.ScimAttributeNames.MaxPayloadSize = "maxPayloadSize" -> string!
+const Doka.Scim.ScimAttributeNames.MaxResults = "maxResults" -> string!
+const Doka.Scim.ScimAttributeNames.Members = "members" -> string!
+const Doka.Scim.ScimAttributeNames.Meta = "meta" -> string!
+const Doka.Scim.ScimAttributeNames.MiddleName = "middleName" -> string!
+const Doka.Scim.ScimAttributeNames.MudUrl = "mudUrl" -> string!
+const Doka.Scim.ScimAttributeNames.MultiValued = "multiValued" -> string!
+const Doka.Scim.ScimAttributeNames.Mutability = "mutability" -> string!
+const Doka.Scim.ScimAttributeNames.Name = "name" -> string!
+const Doka.Scim.ScimAttributeNames.NickName = "nickName" -> string!
+const Doka.Scim.ScimAttributeNames.Organization = "organization" -> string!
+const Doka.Scim.ScimAttributeNames.Pagination = "pagination" -> string!
+const Doka.Scim.ScimAttributeNames.PairingMethods = "pairingMethods" -> string!
+const Doka.Scim.ScimAttributeNames.Password = "password" -> string!
+const Doka.Scim.ScimAttributeNames.Patch = "patch" -> string!
+const Doka.Scim.ScimAttributeNames.PhoneNumbers = "phoneNumbers" -> string!
+const Doka.Scim.ScimAttributeNames.Photos = "photos" -> string!
+const Doka.Scim.ScimAttributeNames.PostalCode = "postalCode" -> string!
+const Doka.Scim.ScimAttributeNames.PreferredLanguage = "preferredLanguage" -> string!
+const Doka.Scim.ScimAttributeNames.Primary = "primary" -> string!
+const Doka.Scim.ScimAttributeNames.ProfileUrl = "profileUrl" -> string!
+const Doka.Scim.ScimAttributeNames.RandomNumber = "randomNumber" -> string!
+const Doka.Scim.ScimAttributeNames.Ref = "$ref" -> string!
+const Doka.Scim.ScimAttributeNames.ReferenceTypes = "referenceTypes" -> string!
+const Doka.Scim.ScimAttributeNames.Region = "region" -> string!
+const Doka.Scim.ScimAttributeNames.Required = "required" -> string!
+const Doka.Scim.ScimAttributeNames.ResourceType = "resourceType" -> string!
+const Doka.Scim.ScimAttributeNames.Returned = "returned" -> string!
+const Doka.Scim.ScimAttributeNames.Roles = "roles" -> string!
+const Doka.Scim.ScimAttributeNames.RootCa = "rootCA" -> string!
+const Doka.Scim.ScimAttributeNames.Schema = "schema" -> string!
+const Doka.Scim.ScimAttributeNames.SchemaExtensions = "schemaExtensions" -> string!
+const Doka.Scim.ScimAttributeNames.Schemas = "schemas" -> string!
+const Doka.Scim.ScimAttributeNames.SecurityEvents = "securityEvents" -> string!
+const Doka.Scim.ScimAttributeNames.SeparateBroadcastAddress = "separateBroadcastAddress" -> string!
+const Doka.Scim.ScimAttributeNames.SerialNumber = "serialNumber" -> string!
+const Doka.Scim.ScimAttributeNames.Sort = "sort" -> string!
+const Doka.Scim.ScimAttributeNames.SpecUri = "specUri" -> string!
+const Doka.Scim.ScimAttributeNames.StreetAddress = "streetAddress" -> string!
+const Doka.Scim.ScimAttributeNames.SubAttributes = "subAttributes" -> string!
+const Doka.Scim.ScimAttributeNames.SubjectName = "subjectName" -> string!
+const Doka.Scim.ScimAttributeNames.Supported = "supported" -> string!
+const Doka.Scim.ScimAttributeNames.TelemetryEnterpriseEndpoint = "telemetryEnterpriseEndpoint" -> string!
+const Doka.Scim.ScimAttributeNames.Timezone = "timezone" -> string!
+const Doka.Scim.ScimAttributeNames.Title = "title" -> string!
+const Doka.Scim.ScimAttributeNames.Type = "type" -> string!
+const Doka.Scim.ScimAttributeNames.Uniqueness = "uniqueness" -> string!
+const Doka.Scim.ScimAttributeNames.UserName = "userName" -> string!
+const Doka.Scim.ScimAttributeNames.UserType = "userType" -> string!
+const Doka.Scim.ScimAttributeNames.Value = "value" -> string!
+const Doka.Scim.ScimAttributeNames.Version = "version" -> string!
+const Doka.Scim.ScimAttributeNames.VersionSupport = "versionSupport" -> string!
+const Doka.Scim.ScimAttributeNames.X509Certificates = "x509Certificates" -> string!
+const Doka.Scim.ScimAttributePaths.ApplicationsRef = "applications.$ref" -> string!
+const Doka.Scim.ScimAttributePaths.ApplicationsValue = "applications.value" -> string!
+const Doka.Scim.ScimAttributePaths.AuthenticationSchemesDocumentationUri = "authenticationSchemes.documentationUri" -> string!
+const Doka.Scim.ScimAttributePaths.AuthenticationSchemesPrimary = "authenticationSchemes.primary" -> string!
+const Doka.Scim.ScimAttributePaths.AuthenticationSchemesSpecUri = "authenticationSchemes.specUri" -> string!
+const Doka.Scim.ScimAttributePaths.CertificateInfoRootCa = "certificateInfo.rootCA" -> string!
+const Doka.Scim.ScimAttributePaths.CertificateInfoSubjectName = "certificateInfo.subjectName" -> string!
+const Doka.Scim.ScimAttributePaths.EmailsType = "emails.type" -> string!
+const Doka.Scim.ScimAttributePaths.EmailsValue = "emails.value" -> string!
+const Doka.Scim.ScimAttributePaths.ManagerDisplayName = "manager.displayName" -> string!
+const Doka.Scim.ScimAttributePaths.ManagerRef = "manager.$ref" -> string!
+const Doka.Scim.ScimAttributePaths.ManagerValue = "manager.value" -> string!
+const Doka.Scim.ScimAttributePaths.MembersRef = "members.$ref" -> string!
+const Doka.Scim.ScimAttributePaths.MembersValue = "members.value" -> string!
+const Doka.Scim.ScimAttributePaths.MetaCreated = "meta.created" -> string!
+const Doka.Scim.ScimAttributePaths.MetaLastModified = "meta.lastModified" -> string!
+const Doka.Scim.ScimAttributePaths.MetaLocation = "meta.location" -> string!
+const Doka.Scim.ScimAttributePaths.MetaResourceType = "meta.resourceType" -> string!
+const Doka.Scim.ScimAttributePaths.MetaVersion = "meta.version" -> string!
+const Doka.Scim.ScimAttributePaths.PaginationCursorTimeout = "pagination.cursorTimeout" -> string!
+const Doka.Scim.ScimAttributePaths.PaginationDefaultPageSize = "pagination.defaultPageSize" -> string!
+const Doka.Scim.ScimAttributePaths.PaginationDefaultPaginationMethod = "pagination.defaultPaginationMethod" -> string!
+const Doka.Scim.ScimAttributePaths.PaginationMaxPageSize = "pagination.maxPageSize" -> string!
+const Doka.Scim.ScimAttributePaths.SchemaExtensionsRequired = "schemaExtensions.required" -> string!
+const Doka.Scim.ScimAttributePaths.SchemaExtensionsSchema = "schemaExtensions.schema" -> string!
+const Doka.Scim.ScimAttributePaths.SecurityEventsAsyncRequest = "securityEvents.asyncRequest" -> string!
+const Doka.Scim.ScimAttributePaths.SecurityEventsEventUris = "securityEvents.eventUris" -> string!
+const Doka.Scim.ScimAttributePaths.X509CertificatesValue = "x509Certificates.value" -> string!
+Doka.Scim.ScimAsyncRequestModes
+Doka.Scim.ScimAttributeTypes
+Doka.Scim.ScimAuthenticationSchemeTypes
+Doka.Scim.ScimCanonicalValues
+Doka.Scim.ScimMutabilityValues
+Doka.Scim.ScimPaginationMethods
+Doka.Scim.ScimReferenceTypes
+Doka.Scim.ScimResourceTypeNames
+Doka.Scim.ScimReturnedValues
+Doka.Scim.ScimUniquenessValues
+const Doka.Scim.ScimAsyncRequestModes.Long = "long" -> string!
+const Doka.Scim.ScimAsyncRequestModes.None = "none" -> string!
+const Doka.Scim.ScimAsyncRequestModes.Request = "request" -> string!
+const Doka.Scim.ScimAttributeTypes.Binary = "binary" -> string!
+const Doka.Scim.ScimAttributeTypes.Boolean = "boolean" -> string!
+const Doka.Scim.ScimAttributeTypes.Complex = "complex" -> string!
+const Doka.Scim.ScimAttributeTypes.DateTime = "dateTime" -> string!
+const Doka.Scim.ScimAttributeTypes.Decimal = "decimal" -> string!
+const Doka.Scim.ScimAttributeTypes.Integer = "integer" -> string!
+const Doka.Scim.ScimAttributeTypes.Reference = "reference" -> string!
+const Doka.Scim.ScimAttributeTypes.String = "string" -> string!
+const Doka.Scim.ScimAuthenticationSchemeTypes.HttpBasic = "httpbasic" -> string!
+const Doka.Scim.ScimAuthenticationSchemeTypes.HttpDigest = "httpdigest" -> string!
+const Doka.Scim.ScimAuthenticationSchemeTypes.OAuth = "oauth" -> string!
+const Doka.Scim.ScimAuthenticationSchemeTypes.OAuth2 = "oauth2" -> string!
+const Doka.Scim.ScimAuthenticationSchemeTypes.OAuthBearerToken = "oauthbearertoken" -> string!
+const Doka.Scim.ScimCanonicalValues.Aim = "aim" -> string!
+const Doka.Scim.ScimCanonicalValues.DeviceControl = "deviceControl" -> string!
+const Doka.Scim.ScimCanonicalValues.Direct = "direct" -> string!
+const Doka.Scim.ScimCanonicalValues.Fax = "fax" -> string!
+const Doka.Scim.ScimCanonicalValues.Gtalk = "gtalk" -> string!
+const Doka.Scim.ScimCanonicalValues.Home = "home" -> string!
+const Doka.Scim.ScimCanonicalValues.Icq = "icq" -> string!
+const Doka.Scim.ScimCanonicalValues.Indirect = "indirect" -> string!
+const Doka.Scim.ScimCanonicalValues.Mobile = "mobile" -> string!
+const Doka.Scim.ScimCanonicalValues.Msn = "msn" -> string!
+const Doka.Scim.ScimCanonicalValues.Other = "other" -> string!
+const Doka.Scim.ScimCanonicalValues.Pager = "pager" -> string!
+const Doka.Scim.ScimCanonicalValues.Photo = "photo" -> string!
+const Doka.Scim.ScimCanonicalValues.Qq = "qq" -> string!
+const Doka.Scim.ScimCanonicalValues.Skype = "skype" -> string!
+const Doka.Scim.ScimCanonicalValues.Telemetry = "telemetry" -> string!
+const Doka.Scim.ScimCanonicalValues.Thumbnail = "thumbnail" -> string!
+const Doka.Scim.ScimCanonicalValues.Work = "work" -> string!
+const Doka.Scim.ScimCanonicalValues.Xmpp = "xmpp" -> string!
+const Doka.Scim.ScimCanonicalValues.Yahoo = "yahoo" -> string!
+const Doka.Scim.ScimMutabilityValues.Immutable = "immutable" -> string!
+const Doka.Scim.ScimMutabilityValues.ReadOnly = "readOnly" -> string!
+const Doka.Scim.ScimMutabilityValues.ReadWrite = "readWrite" -> string!
+const Doka.Scim.ScimMutabilityValues.WriteOnly = "writeOnly" -> string!
+const Doka.Scim.ScimPaginationMethods.Cursor = "cursor" -> string!
+const Doka.Scim.ScimPaginationMethods.Index = "index" -> string!
+const Doka.Scim.ScimReferenceTypes.External = "external" -> string!
+const Doka.Scim.ScimReferenceTypes.Uri = "uri" -> string!
+const Doka.Scim.ScimResourceTypeNames.Device = "Device" -> string!
+const Doka.Scim.ScimResourceTypeNames.EndpointApp = "EndpointApp" -> string!
+const Doka.Scim.ScimResourceTypeNames.Group = "Group" -> string!
+const Doka.Scim.ScimResourceTypeNames.User = "User" -> string!
+const Doka.Scim.ScimReturnedValues.Always = "always" -> string!
+const Doka.Scim.ScimReturnedValues.Default = "default" -> string!
+const Doka.Scim.ScimReturnedValues.Never = "never" -> string!
+const Doka.Scim.ScimReturnedValues.Request = "request" -> string!
+const Doka.Scim.ScimUniquenessValues.Global = "global" -> string!
+const Doka.Scim.ScimUniquenessValues.None = "none" -> string!
+const Doka.Scim.ScimUniquenessValues.Server = "server" -> string!
