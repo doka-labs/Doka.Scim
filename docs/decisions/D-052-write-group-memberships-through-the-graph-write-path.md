@@ -171,7 +171,7 @@ preparer or executor is replaced while such a hook is registered.
 - [src/Doka.EntityFrameworkCore.Scim.MySql/ScimMySqlOptionsBuilderExtensions.cs](../../src/Doka.EntityFrameworkCore.Scim.MySql/ScimMySqlOptionsBuilderExtensions.cs)
 - [src/Doka.EntityFrameworkCore.Scim/ScimReservationCommandInterceptor.cs](../../src/Doka.EntityFrameworkCore.Scim/ScimReservationCommandInterceptor.cs)
 - [src/Doka.EntityFrameworkCore.Scim/Provisioning/ScimCreateSession.Validation.cs](../../src/Doka.EntityFrameworkCore.Scim/Provisioning/ScimCreateSession.Validation.cs)
-- [Database adapter guide: membership delta](../guides/database-adapters.md#keep-the-membership-delta-independent-of-the-graph-size)
+- [Database adapter guide: membership delta](../guides/database-adapters.md#keep-the-membership-delta-to-one-save)
 - [tests/Doka.EntityFrameworkCore.Scim.MySql.Tests/MySqlFirstMembershipRaceTests.cs](../../tests/Doka.EntityFrameworkCore.Scim.MySql.Tests/MySqlFirstMembershipRaceTests.cs)
 - [Hosting guide: retrying execution strategies](../hosting.md#retrying-execution-strategies)
 

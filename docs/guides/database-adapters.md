@@ -166,15 +166,20 @@ Hosts supplying EF's internal service provider can call
 configured options before building that provider. This registers the
 database adapter, graph services and SCIM model with the configured prefix.
 
-### Keep the membership delta independent of the graph size
+### Keep the membership delta to one save
 
 A group write hands Graph the edge changes of its save. Graph derives the
-change of the transitive memberships from these edges alone, so its cost does
-not grow with the other memberships of the tenant and source. Graph falls back
-to a comparison of the whole graph instance when it cannot prove that the save
-is the only writer of the membership tables. The result is exact either way;
-only the cost differs, so the fallback shows only in the duration of group
-writes.
+change of the transitive memberships from these edges alone, so the walk does
+not read the other memberships of the tenant and source. The write still grows
+with the tenant: on MariaDB, Graph locks the range of the tenant and source in
+the resource table with a count over all its resources before it writes. On
+MariaDB 12.3 with about 10,000 resources in one tenant, this lock took about
+120 to 160 ms of every group write, and a PUT of a group with 10 members took
+about 220 ms instead of about 46 ms in a tenant with 60 resources. Graph falls
+back to a comparison of the whole graph instance when it cannot prove that the
+save is the only writer of the membership tables. The result is exact either
+way; only the cost differs, so the fallback shows only in the duration of
+group writes.
 
 The proof needs:
 
@@ -192,6 +197,25 @@ The proof needs:
 
 PostgreSQL and SQLite need no additional privilege. See
 [Doka.EntityFrameworkCore.Graph: delta of one save](https://github.com/doka-labs/Doka.EntityFrameworkCore.Graph/blob/v10.1.0/docs/performance/scalability.md#delta-of-one-save).
+
+### Leave Graph's change journal off
+
+Graph offers an optional change journal of its own, separate from the
+[resource change history](../journal.md). Its documentation (Scalability,
+sections "Delta of one save" and "When to enable capture") recommends the
+journal for frequent, local structural deltas that are not one save, and
+states for the delta of one save that no journal and no migration is
+necessary. Doka.Scim writes every group change as one save, so it does not
+enable the journal and needs none.
+
+Do not enable it from the host model. On MariaDB and MySQL, the journal
+installs triggers in the database. The delta of one save requires a database
+without triggers, so every group write would then take the comparison of the
+whole graph instance, and every writer of the graph tables would pay for the
+triggers. Graph also does not accept the SCIM model for the journal on these
+servers: `PreferChangeJournal()` keeps the model without a journal, and
+`UseMariaDbChangeJournal()` rejects it, because the journal requires the
+primary key of the resource table to consist of the tenant and resource keys.
 
 ### Generate the migration
 
