@@ -8,9 +8,11 @@ public abstract class ScimTextOrderConcurrentWriteSpecification<TServer> : ScimD
         TServer server
     ) : base(server) { }
 
+    // WHY: Only PostgreSQL repeats a create that lost a conflict. The other engines may report one writer as busy, and
+    // its repetition then finds the recorded order.
     [Theory]
     [DatabaseLines]
-    public async Task CreateAsync_TwoFirstWritersOfTheCollationOrder_StoresBothResources(
+    public async Task CreateAsync_TwoFirstWritersOfTheCollationOrder_StoresBothOrReportsOneAsBusy(
         int databaseLevel,
         int efLevel
     )
@@ -24,11 +26,29 @@ public abstract class ScimTextOrderConcurrentWriteSpecification<TServer> : ScimD
         var second = lab.Open(ScimTextOrder.UnicodeCollation, starts);
 
         // Act
-        await Task.WhenAll(
-            first.CreateRepeatedlyAsync("a", cancellationToken),
-            second.CreateRepeatedlyAsync("b", cancellationToken));
+        var failures = await Task.WhenAll(
+            TryCreateAsync(first, "a", cancellationToken),
+            TryCreateAsync(second, "b", cancellationToken));
+
+        if (failures[0] is not null)
+        {
+            await first.CreateRepeatedlyAsync("a", cancellationToken);
+        }
+
+        if (failures[1] is not null)
+        {
+            await second.CreateRepeatedlyAsync("b", cancellationToken);
+        }
 
         // Assert
+        var busy = failures
+            .OfType<Exception>()
+            .Select(failure => Assert.IsType<ScimProtocolException>(failure, exactMatch: false))
+            .Select(failure => (failure.Status, failure.Message))
+            .ToArray();
+
+        Assert.True(busy.Length < 2);
+        Assert.All(busy, failure => Assert.Equal((503, "The provisioning inventory is busy."), failure));
         var stored = await first
             .Db
             .Set<ScimResourceRecord>()
