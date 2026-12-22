@@ -100,3 +100,59 @@ public sealed class PostgreSqlScimChannelVersionTests : ScimChannelVersionSpecif
         PostgreSqlServer server
     ) : base(server) { }
 }
+
+public sealed class PostgreSqlScimResourceOperationTests : ScimResourceOperationSpecification<PostgreSqlServer>
+{
+    public PostgreSqlScimResourceOperationTests(
+        PostgreSqlServer server
+    ) : base(server) { }
+}
+
+public sealed class PostgreSqlScimChannelOperationTests : ScimChannelOperationSpecification<PostgreSqlServer>
+{
+    public PostgreSqlScimChannelOperationTests(
+        PostgreSqlServer server
+    ) : base(server) { }
+}
+
+public sealed class PostgreSqlScimBulkOperationTests : ScimBulkOperationSpecification<PostgreSqlServer>
+{
+    public PostgreSqlScimBulkOperationTests(
+        PostgreSqlServer server
+    ) : base(server) { }
+}
+
+public sealed class PostgreSqlScimSetDeliveryOperationTests : ScimSetDeliveryOperationSpecification<PostgreSqlServer>
+{
+    public PostgreSqlScimSetDeliveryOperationTests(
+        PostgreSqlServer server
+    ) : base(server) { }
+}
+
+public sealed class PostgreSqlScimDiscoveryOperationTests : ScimDiscoveryOperationSpecification<PostgreSqlServer>
+{
+    public PostgreSqlScimDiscoveryOperationTests(
+        PostgreSqlServer server
+    ) : base(server) { }
+}
+
+public sealed class PostgreSqlScimAsyncOperationTests : ScimAsyncOperationSpecification<PostgreSqlServer>
+{
+    public PostgreSqlScimAsyncOperationTests(
+        PostgreSqlServer server
+    ) : base(server) { }
+}
+
+public sealed class PostgreSqlScimSearchOperationTests : ScimSearchOperationSpecification<PostgreSqlServer>
+{
+    public PostgreSqlScimSearchOperationTests(
+        PostgreSqlServer server
+    ) : base(server) { }
+}
+
+public sealed class PostgreSqlScimChannelTypeValueTests : ScimChannelTypeValueSpecification<PostgreSqlServer>
+{
+    public PostgreSqlScimChannelTypeValueTests(
+        PostgreSqlServer server
+    ) : base(server) { }
+}

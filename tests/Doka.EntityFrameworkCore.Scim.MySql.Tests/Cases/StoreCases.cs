@@ -105,3 +105,52 @@ public sealed class MySqlScimChannelTypeValueTests : ScimChannelTypeValueSpecifi
         MySqlServer server
     ) : base(server) { }
 }
+
+public sealed class MySqlScimResourceOperationTests : ScimResourceOperationSpecification<MySqlServer>
+{
+    public MySqlScimResourceOperationTests(
+        MySqlServer server
+    ) : base(server) { }
+}
+
+public sealed class MySqlScimChannelOperationTests : ScimChannelOperationSpecification<MySqlServer>
+{
+    public MySqlScimChannelOperationTests(
+        MySqlServer server
+    ) : base(server) { }
+}
+
+public sealed class MySqlScimBulkOperationTests : ScimBulkOperationSpecification<MySqlServer>
+{
+    public MySqlScimBulkOperationTests(
+        MySqlServer server
+    ) : base(server) { }
+}
+
+public sealed class MySqlScimSetDeliveryOperationTests : ScimSetDeliveryOperationSpecification<MySqlServer>
+{
+    public MySqlScimSetDeliveryOperationTests(
+        MySqlServer server
+    ) : base(server) { }
+}
+
+public sealed class MySqlScimDiscoveryOperationTests : ScimDiscoveryOperationSpecification<MySqlServer>
+{
+    public MySqlScimDiscoveryOperationTests(
+        MySqlServer server
+    ) : base(server) { }
+}
+
+public sealed class MySqlScimAsyncOperationTests : ScimAsyncOperationSpecification<MySqlServer>
+{
+    public MySqlScimAsyncOperationTests(
+        MySqlServer server
+    ) : base(server) { }
+}
+
+public sealed class MySqlScimSearchOperationTests : ScimSearchOperationSpecification<MySqlServer>
+{
+    public MySqlScimSearchOperationTests(
+        MySqlServer server
+    ) : base(server) { }
+}

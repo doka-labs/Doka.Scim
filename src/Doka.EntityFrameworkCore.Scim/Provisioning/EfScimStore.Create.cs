@@ -43,7 +43,10 @@ public sealed partial class EfScimStore<TContext>
 
         ValidateExternalId(resource.ExternalId);
         var key = ScimIdentityReservation.KeyFor(scope.TenantId, scope.SourceId, resource.Id);
-        ScimFieldWriteAuthorization.ValidateChanges(scope, type, default, submittedFields);
+
+        // WHY: The members are judged once the store knows the resources they name, inside the unit; checking every
+        // other field here refuses a denied write before a password is hashed.
+        ScimFieldWriteAuthorization.ValidateChanges(scope, type, default, WithoutMembers(type, submittedFields));
         ScimResourceInputValidator.ValidateManagerIdentity(submittedFields, evaluator);
         var (builtinInputs, customInputs) = SplitInputs(type, protectedInputs);
         var device = type.BaseSchema.Id == ScimDeviceSchemas.Device.Id;
@@ -116,7 +119,9 @@ public sealed partial class EfScimStore<TContext>
     )
     {
         var (scope, type, resource, _, submittedFields, protectedInputs, _, evaluator, _, _, credential, _) = plan;
-        ScimFieldWriteAuthorization.ValidateChanges(scope, type, default, submittedFields);
+        await AuthorizeCreateAsync(scope, type, identity, submittedFields, cancellationToken)
+            .ConfigureAwait(false);
+
         if (credential is not null)
         {
             ScimCredentialProcessor.RequireWriteGrant(scope, type);

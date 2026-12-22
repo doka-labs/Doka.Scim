@@ -93,3 +93,66 @@ public sealed class SqlServerScimChannelVersionTests : ScimChannelVersionSpecifi
         SqlServerServer server
     ) : base(server) { }
 }
+
+public sealed class SqlServerScimResourceOperationTests : ScimResourceOperationSpecification<SqlServerServer>
+{
+    public SqlServerScimResourceOperationTests(
+        SqlServerServer server
+    ) : base(server) { }
+}
+
+public sealed class SqlServerScimChannelOperationTests : ScimChannelOperationSpecification<SqlServerServer>
+{
+    public SqlServerScimChannelOperationTests(
+        SqlServerServer server
+    ) : base(server) { }
+}
+
+public sealed class SqlServerScimBulkOperationTests : ScimBulkOperationSpecification<SqlServerServer>
+{
+    public SqlServerScimBulkOperationTests(
+        SqlServerServer server
+    ) : base(server) { }
+}
+
+public sealed class SqlServerScimSetDeliveryOperationTests : ScimSetDeliveryOperationSpecification<SqlServerServer>
+{
+    public SqlServerScimSetDeliveryOperationTests(
+        SqlServerServer server
+    ) : base(server) { }
+}
+
+public sealed class SqlServerScimDiscoveryOperationTests : ScimDiscoveryOperationSpecification<SqlServerServer>
+{
+    public SqlServerScimDiscoveryOperationTests(
+        SqlServerServer server
+    ) : base(server) { }
+}
+
+public sealed class SqlServerScimAsyncOperationTests : ScimAsyncOperationSpecification<SqlServerServer>
+{
+    public SqlServerScimAsyncOperationTests(
+        SqlServerServer server
+    ) : base(server) { }
+}
+
+public sealed class SqlServerScimSearchOperationTests : ScimSearchOperationSpecification<SqlServerServer>
+{
+    public SqlServerScimSearchOperationTests(
+        SqlServerServer server
+    ) : base(server) { }
+}
+
+public sealed class SqlServerScimChannelTypeValueTests : ScimChannelTypeValueSpecification<SqlServerServer>
+{
+    public SqlServerScimChannelTypeValueTests(
+        SqlServerServer server
+    ) : base(server) { }
+}
+
+public sealed class SqlServerScimRestOperationTests : ScimRestOperationSpecification<SqlServerServer>
+{
+    public SqlServerScimRestOperationTests(
+        SqlServerServer server
+    ) : base(server) { }
+}

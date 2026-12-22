@@ -46,6 +46,111 @@ public abstract partial class ScimChannelTypeValueSpecification<TServer>
         Assert.Equal(["User=" + bob], await StoredMembersAsync(host, fields, group, cancellationToken));
     }
 
+    [Theory]
+    [DatabaseLines]
+    public async Task ReplaceAsync_ValueOnlyUserMemberOfAChannelGrantedUserMembers_KeepsTheGroupMembers(
+        int databaseLevel,
+        int efLevel
+    )
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await Server.CreateAsync(databaseLevel, efLevel, cancellationToken);
+        await using var host = await ScimAdapterHost.StartAsync(database, cancellationToken);
+        var fields = MemberFields();
+        var (group, nested, bob) = await MixedGroupAsync(host, fields, cancellationToken);
+
+        // Act
+        await GroupWriteAsync(host, fields, "m", group, $$"""[{"value":"{{bob}}"}]""", cancellationToken);
+
+        // Assert
+        Assert.Equal(
+            new[] { "Group=" + nested, "User=" + bob }.Order(StringComparer.Ordinal),
+            await StoredMembersAsync(host, fields, group, cancellationToken));
+    }
+
+    [Theory]
+    [DatabaseLines]
+    public async Task ReplaceAsync_ValueOnlyGroupMemberFromAChannelGrantedUserMembers_IsDenied(
+        int databaseLevel,
+        int efLevel
+    )
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await Server.CreateAsync(databaseLevel, efLevel, cancellationToken);
+        await using var host = await ScimAdapterHost.StartAsync(database, cancellationToken);
+        var fields = MemberFields();
+        var (group, nested, bob) = await MixedGroupAsync(host, fields, cancellationToken);
+        var other = await GroupWriteAsync(host, fields, "all", null, Members(), cancellationToken);
+
+        // Act
+        var error = await Record.ExceptionAsync(() => GroupWriteAsync(
+            host,
+            fields,
+            "m",
+            group,
+            $$"""[{"value":"{{bob}}"},{"value":"{{nested}}"},{"value":"{{other}}"}]""",
+            cancellationToken));
+
+        // Assert
+        Assert.Equal(
+            403,
+            Assert.IsType<ScimProtocolException>(error)
+                .Status);
+    }
+
+    [Theory]
+    [DatabaseLines]
+    public async Task CreateAsync_ValueOnlyUserMemberFromAChannelGrantedUserMembers_CreatesTheGroup(
+        int databaseLevel,
+        int efLevel
+    )
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await Server.CreateAsync(databaseLevel, efLevel, cancellationToken);
+        await using var host = await ScimAdapterHost.StartAsync(database, cancellationToken);
+        var fields = MemberFields();
+        var (_, _, bob) = await MixedGroupAsync(host, fields, cancellationToken);
+
+        // Act
+        var group = await GroupWriteAsync(host, fields, "m", null, $$"""[{"value":"{{bob}}"}]""", cancellationToken);
+
+        // Assert
+        Assert.Equal(["User=" + bob], await StoredMembersAsync(host, fields, group, cancellationToken));
+    }
+
+    [Theory]
+    [DatabaseLines]
+    public async Task CreateAsync_ValueOnlyGroupMemberFromAChannelGrantedUserMembers_IsDenied(
+        int databaseLevel,
+        int efLevel
+    )
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await Server.CreateAsync(databaseLevel, efLevel, cancellationToken);
+        await using var host = await ScimAdapterHost.StartAsync(database, cancellationToken);
+        var fields = MemberFields();
+        var (_, nested, bob) = await MixedGroupAsync(host, fields, cancellationToken);
+
+        // Act
+        var error = await Record.ExceptionAsync(() => GroupWriteAsync(
+            host,
+            fields,
+            "m",
+            null,
+            $$"""[{"value":"{{bob}}"},{"value":"{{nested}}"}]""",
+            cancellationToken));
+
+        // Assert
+        Assert.Equal(
+            403,
+            Assert.IsType<ScimProtocolException>(error)
+                .Status);
+    }
+
     /// <summary>Channel all reads and writes every field; channel m reads and writes user members of groups.</summary>
     private static ScimTestChannelFields MemberFields() => new ScimTestChannelFields()
         .With("all", ["*"])

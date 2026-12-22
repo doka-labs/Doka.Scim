@@ -202,7 +202,11 @@ public sealed partial class EfScimStore<TContext>
             members?.Supply(_desired);
             _fields = JsonSerializer.SerializeToElement(_desired);
             var previous = JsonSerializer.SerializeToElement(_previous);
-            ScimFieldWriteAuthorization.ValidateChanges(
+
+            // WHY: A grant per type value selects the elements by their type, so the element check needs the
+            // derived member type; only the field check judges the revisions without the derived values.
+            ScimChannelElements.Authorize(_scope, _type, previous, _fields, _evaluator);
+            ScimFieldWriteAuthorization.ValidateFieldChanges(
                 _scope,
                 _type,
                 members?.WithoutDerivedValues(_previous) ?? previous,

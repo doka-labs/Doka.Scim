@@ -31,6 +31,22 @@ public static class ScimFieldWriteAuthorization
         ArgumentNullException.ThrowIfNull(type);
         evaluator ??= new ScimFilterEvaluator(null, scope.ServiceBase, scope.MembershipTypes);
         ScimChannelElements.Authorize(scope, type, before, after, evaluator);
+        ValidateFieldChanges(scope, type, before, after, patch, evaluator);
+    }
+
+    /// <summary>
+    ///     Validates the changed fields against the field grants only; the caller authorizes the elements per type
+    ///     value with <see cref="ScimChannelElements.Authorize" />.
+    /// </summary>
+    internal static void ValidateFieldChanges(
+        ScimProvisioningScope scope,
+        ScimResourceTypeDefinition type,
+        JsonElement before,
+        JsonElement after,
+        ScimPatchResult? patch,
+        ScimFilterEvaluator? evaluator
+    )
+    {
         CheckObject(
             scope,
             type.BaseSchema,
