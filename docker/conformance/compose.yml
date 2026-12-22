@@ -14,15 +14,15 @@ name: doka-scim-conformance-${CONFORMANCE_PROFILE:-standard}
 # "run" starts the services in dependency order: fixture writes the run's CA, certificates, signing keys, database
 # password, host settings and one token per tester and per profile checker into the material volume; db, issuer,
 # receiver and scim start in an internal network without published ports; gate proves TLS, authentication and the
-# field grants; check-profile proves what the profile promises; the three testers run one after another under
+# field grants; check-profile proves what the profile promises; the four testers run one after another under
 # their own tenant; report checks the results, marks the non-passing results listed in known-deviations.json as
 # expected and writes the HTML reports. The standard profile answers
 # synchronously; the extended profile accepts asynchronous requests and pushes the security events of the
 # checker's tenant to the receiver (RFC 8935). The results land in
 # artifacts/conformance/<CONFORMANCE_RUN>/<CONFORMANCE_PROFILE>/. Each profile is its own compose project, so their
 # containers and volumes never mix. Every image is pinned by version and multi-platform digest; the testers are
-# built from fixed commits or hash-pinned wheels. Tester failures do not fail the run; a failed profile check, a
-# missing, stale or empty result, or a secret in a report, does.
+# built from fixed commits, hash-pinned wheels or files. Tester failures do not fail the run; a failed profile
+# check, a missing, stale or empty result, or a secret in a report, does.
 
 x-tester: &tester
   networks: [scim]
@@ -186,6 +186,19 @@ services:
     depends_on:
       scim2-tester: {condition: service_completed_successfully}
 
+  okta-spec-test:
+    <<: *tester
+    build:
+      context: .
+      dockerfile: okta-spec-test.Dockerfile
+    command: [okta-spec-test]
+    volumes:
+      - {type: volume, source: material, target: /tester, read_only: true, volume: {subpath: okta-spec-test}}
+      - ./run-tester.sh:/conformance/run-tester.sh:ro
+      - ../../artifacts/conformance/${CONFORMANCE_RUN:-local}/${CONFORMANCE_PROFILE:-standard}/okta-spec-test:/results
+    depends_on:
+      scim2-test-suite: {condition: service_completed_successfully}
+
   report:
     image: python:3.13.18-slim-trixie@sha256:608ead88b4be5e5f73e861b3fc7cc07076c9565a907051140a252e4d7be36534
     network_mode: none
@@ -199,7 +212,7 @@ services:
       - ./known-deviations.json:/conformance/known-deviations.json:ro
       - ../../artifacts/conformance/${CONFORMANCE_RUN:-local}/${CONFORMANCE_PROFILE:-standard}:/results
     depends_on:
-      scim2-test-suite: {condition: service_completed_successfully}
+      okta-spec-test: {condition: service_completed_successfully}
 
 networks:
   # WHY: No route out of the network: the testers reach only the host, and the run needs no outside service.

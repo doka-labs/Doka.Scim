@@ -1,7 +1,7 @@
 #!/bin/sh
 # Runs one external tester against the reference host and records its outcome for report.py.
 #
-# Usage: run-tester.sh scim-validator | scim2-tester | scim2-test-suite
+# Usage: run-tester.sh scim-validator | scim2-tester | scim2-test-suite | okta-spec-test
 #
 # The tester's own exit code is recorded in status.json next to its raw results, and this script then exits 0:
 # the conformance run is diagnostic, and the report decides from the recorded files whether the run is usable.
@@ -92,6 +92,13 @@ PYTHON
         -commit "$SUITE_COMMIT" >"$results/website.log" 2>&1 || echo "website exit $?" >>"$results/website.log"
     fi
     version="$SUITE_COMMIT"
+    ;;
+  okta-spec-test)
+    export SSL_CERT_FILE="$material/ca.crt"
+    export SCIM_AUTH_TOKEN="$token"
+    python /opt/okta/okta_spec_test.py /opt/okta/spec-test.json "$results/results.jsonl" \
+      >"$results/okta-spec-test.log" 2>&1 || code=$?
+    version="sha256:$OKTA_SPEC_SHA256"
     ;;
   *)
     echo "run-tester: unknown tester $tool" >&2

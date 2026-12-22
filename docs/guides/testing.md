@@ -18,7 +18,7 @@ field ownership and effective rights. Dispose the host with `await using`.
 
 ## External SCIM conformance runs of this repository
 
-Three independent SCIM testers check the repository's reference host from the outside. The run needs a
+Four external SCIM testers check the repository's reference host from the outside. The run needs a
 checkout and Docker with Compose for Linux containers; the host, its MariaDB schema and every tester are built
 in containers. From the repository root:
 
@@ -50,7 +50,7 @@ tester, the profile check, `summary.json` with every non-passing, skipped and un
 | Report | Content |
 |---|---|
 | `scim-compliance.html` | The interactive report of scim2/test-suite: its requirements of RFC 7642, 7643 and 7644 with the RFC text. |
-| `scim-conformance-checks.html` | The profile checks and every check of scim-validator and scim2-tester with its result and RFC reference. |
+| `scim-conformance-checks.html` | The profile checks and every check of scim-validator, scim2-tester and the Okta spec test with its result and, where the tool names one, its RFC reference. |
 
 The release publishes both reports of each profile; the extended ones carry the suffix `-extended`.
 
@@ -66,6 +66,13 @@ ServiceProviderConfig without `securityEvents` as its discovery input, because i
 that RFC 9967 attribute; its own ServiceProviderConfig check still reads the full document, and the report notes
 the change.
 
+The Okta spec test is the SCIM 2.0 test file Okta publishes for the BlazeMeter Runscope service. The run downloads
+the file at build time, checks its SHA-256 and sends its 12 requests with `docker/conformance/okta_spec_test.py`,
+so it needs no account. Its client uses the Okta compatibility profile, because the test looks users up by email
+address through GET; the other testers use no profile. The script creates the one user Okta asks for, leaves out
+the pauses between the requests, and does not run the JavaScript of the Groups request, which only logs. A passing
+run shows that the published test passes; it does not replace a test with an Okta organization.
+
 ### Known deviations
 
 `docker/conformance/known-deviations.json` lists every non-passing result that is expected, so a red check of a
@@ -73,7 +80,7 @@ tester is either explained there or is a defect of Doka.Scim. Each entry names t
 profiles, the expected result (FAIL, WARN or SKIP), a category, the reason, the RFC lines with their exact
 text, further sources with their retrieval date, the decision record where one applies, and the upstream issue
 once it exists. The check ID is the requirement ID for scim-validator (for example `RFC7644-3.14-d7fe9f`), the
-check name for scim2-tester (for example `check_add_attribute[User][locale]`) and the requirement ID for
+check name for scim2-tester (for example `check_add_attribute[User][locale]`), the request note for the Okta spec test and the requirement ID for
 scim2/test-suite (for example `RFC7643-3.1-L940`).
 
 | Category | Meaning |
@@ -123,6 +130,7 @@ Each tool is pinned by version or commit; each image by version and multi-platfo
 | scim2-cli | 0.8.0 | Apache-2.0 | https://github.com/python-scim/scim2-cli |
 | scim2-client | 0.14.1 | Apache-2.0 | https://github.com/python-scim/scim2-client |
 | scim2-models | 0.12.7 | Apache-2.0 | https://github.com/python-scim/scim2-models |
+| Okta SCIM 2.0 spec test | SHA-256 688d2a0528c3 | No license stated; downloaded at build time, not redistributed | https://developer.okta.com/docs/guides/scim-provisioning-integration-prepare/main/ |
 | Python image | python 3.13.18-slim-trixie | PSF-2.0 (Python), Debian package licenses | https://hub.docker.com/_/python |
 | Maven image | maven 3.9.11-eclipse-temurin-25 | Apache-2.0 (Maven), GPL-2.0 with Classpath Exception (Temurin JDK) | https://hub.docker.com/_/maven |
 | Go image | golang 1.27.4-bookworm | BSD-3-Clause | https://hub.docker.com/_/golang |

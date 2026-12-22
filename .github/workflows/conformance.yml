@@ -40,7 +40,7 @@ jobs:
   conformance:
     name: Conformance
     runs-on: ubuntu-26.04
-    # WHY: A bound against hangs; the first local run built every image in about ten minutes and ran the three
+    # WHY: A bound against hangs; the first local run built every image in about ten minutes and ran the
     # testers one after another; the second profile reuses the images.
     timeout-minutes: 90
     outputs:

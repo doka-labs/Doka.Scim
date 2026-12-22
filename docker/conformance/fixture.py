@@ -27,7 +27,11 @@ USER = "urn:ietf:params:scim:schemas:core:2.0:User"
 GROUP = "urn:ietf:params:scim:schemas:core:2.0:Group"
 ENTERPRISE = "urn:ietf:params:scim:schemas:extension:enterprise:2.0:User"
 ASSIGNMENT = "urn:example:scim:schemas:extension:assignment:2.0:User"
-TESTERS = ["scim-validator", "scim2-tester", "scim2-test-suite"]
+TESTERS = ["scim-validator", "scim2-tester", "scim2-test-suite", "okta-spec-test"]
+
+# WHY: Okta's test looks users up by email address through GET, which the host accepts only from a client with the
+# Okta profile (D-004); the other testers check the behavior without a profile.
+COMPATIBILITY = {"okta-spec-test": "Okta"}
 
 # WHY: The profile check writes under its own tenant and reads the result under a second one, so its proof does
 # not depend on what a tester leaves behind.
@@ -122,6 +126,7 @@ def client(subject):
         "Subject": subject,
         "Tenant": subject,
         "Source": subject,
+        "CompatibilityProfile": COMPATIBILITY.get(subject, "Default"),
         "Operations": ["Read", "Search", "Create", "Replace", "Patch", "Delete"],
         "Read": grants(read=True),
         "Write": grants(read=False),

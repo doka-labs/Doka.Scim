@@ -4,10 +4,11 @@ Usage: python report.py <results directory of one profile>
 
 Inputs are the directories that run-tester.sh writes, one per tester, the results of check_profile.py and the
 gate settings of the run. Outputs under html/ are scim-compliance.html, the interactive report that
-scim2/test-suite generates from its own results, and scim-conformance-checks.html, a self-contained table of the
-profile checks and of every scim-validator and scim2-tester check with its result and RFC reference. summary.json
-lists the counts, every non-passing check and every skipped or untested check with its reason; summary.txt, which
-the job prints, holds the counts and names only the deviations that known-deviations.json does not list.
+scim2/test-suite generates from its own results, and scim-conformance-checks.html, a self-contained table of
+the profile checks and of every scim-validator, scim2-tester and Okta spec test check with its result and RFC
+reference. summary.json lists the counts, every non-passing check and every skipped or untested check with its
+reason; summary.txt, which the job prints, holds the counts and names only the deviations that
+known-deviations.json does not list.
 
 known-deviations.json next to this script lists the non-passing results that are expected, each with its reason,
 RFC lines and sources. Both HTML reports show those rows separately as expected; the summary flags every
@@ -37,7 +38,12 @@ TOOLS = {
     "scim-validator": ("scimsandbox/scim-validator", "https://github.com/scimsandbox/scim-validator"),
     "scim2-tester": ("scim2-tester via scim2-cli", "https://github.com/python-scim/scim2-tester"),
     "scim2-test-suite": ("scim2/test-suite", "https://github.com/scim2/test-suite"),
+    "okta-spec-test": ("Okta SCIM 2.0 spec test",
+                       "https://developer.okta.com/docs/guides/scim-provisioning-integration-prepare/main/"),
 }
+
+# WHY: scim2/test-suite brings its own HTML report; the check table shows every other tool.
+TABLE_TOOLS = ("scim-validator", "scim2-tester", "okta-spec-test")
 
 MAX_REPORT_BYTES = 4 * 1024 * 1024
 RFC_SECTION = re.compile(r"RFC\s*(\d{4})\s+Section\s+([0-9.]+)")
@@ -223,6 +229,23 @@ def tester_checks(root):
             "result": TESTER_RESULTS.get(item["outcome"], item["outcome"]),
             "message": short(f"{item['status']}: {item.get('reason') or ''}".rstrip(": "), 300),
             "refs": refs.get(item["title"], []),
+        })
+
+    return checks
+
+
+def okta_checks(root):
+    """Read the JSONL results of okta_spec_test.py into checks; the test names no RFC sections."""
+    path = root / "okta-spec-test" / "results.jsonl"
+    checks = []
+    for line in path.read_text(encoding="utf-8").splitlines() if path.is_file() else []:
+        item = json.loads(line)
+        checks.append({
+            "tool": "okta-spec-test",
+            "check": item["check"],
+            "result": item["result"],
+            "message": short(f"HTTP {item['status']}: " + "; ".join(item["failed"]) if item["failed"] else "", 300),
+            "refs": [],
         })
 
     return checks
@@ -447,7 +470,7 @@ def render_profile(profile_checks):
 def render(runs, checks, meta, profile_checks, deviations):
     """Return the self-contained HTML of the check table."""
     expected, unlisted, stale = deviations
-    tools = ("scim-validator", "scim2-tester")
+    tools = TABLE_TOOLS
     out = ["<!DOCTYPE html>", '<html lang="en"><head><meta charset="utf-8">',
            '<meta name="viewport" content="width=device-width, initial-scale=1">',
            "<title>SCIM conformance checks</title>", f"<style>{STYLE}</style></head><body>",
@@ -536,7 +559,7 @@ def main():
         profile_checks = read_profile_checks(root, settings["nonce"])
         # WHY: Compose mounts every profile at /results, so the directory name does not tell the profile.
         meta["profile"] = profile_checks.get("profile") or meta["profile"]
-        checks = validator_checks(root) + tester_checks(root)
+        checks = validator_checks(root) + tester_checks(root) + okta_checks(root)
         redact(checks, secrets)
         suite = suite_results(root)
         suite_html = root / "scim2-test-suite" / "scim-compliance.html"
@@ -544,7 +567,7 @@ def main():
             raise RunError("scim2/test-suite wrote no JSON report or no HTML report; see its go-test.log")
 
         runs = {}
-        for tool in ("scim-validator", "scim2-tester"):
+        for tool in TABLE_TOOLS:
             own = [check for check in checks if check["tool"] == tool]
             runs[tool] = {"version": statuses[tool]["version"], "exitCode": statuses[tool]["exitCode"],
                           "total": len(own), "counts": count(own), "note": statuses[tool].get("note") or ""}
