@@ -127,5 +127,5 @@ the password preparation in
 
 ### Sources
 
-- [Globalization and ICU - .NET](https://learn.microsoft.com/en-us/dotnet/core/extensions/globalization-icu) (primary source; retrieved 2026-12-15; .NET used ICU on Unix and NLS on Windows, with behavioral differences between them, and supports a globalization invariant mode)
-- [UAX #15, Unicode Normalization Forms](https://www.unicode.org/reports/tr15/) (primary source; retrieved 2026-12-15; NFC and its stability across versions)
+- [Globalization and ICU - .NET](https://learn.microsoft.com/en-us/dotnet/core/extensions/globalization-icu) (primary source; retrieved 2026-12-15). .NET used ICU on Unix and NLS on Windows, with behavioral differences between them, and supports a globalization invariant mode.
+- [UAX #15, Unicode Normalization Forms](https://www.unicode.org/reports/tr15/) (primary source; retrieved 2026-12-15). NFC and its stability across versions.

@@ -281,6 +281,6 @@ describes the configuration.
 
 ### Sources
 
-- [RFC 9944, Device Schema Extensions to the SCIM Model](https://www.rfc-editor.org/rfc/rfc9944.html) (primary source; retrieved 2026-10-24; Device, EndpointApp and pairing schemas, `subjectName` in section 6.3.1 and Table 2, JSON listings and informative appendices)
-- [RFC 4514, LDAP: String Representation of Distinguished Names](https://www.rfc-editor.org/rfc/rfc4514.html) (primary source; retrieved 2026-12-15; text form of a distinguished name)
-- [RFC 4518, LDAP: Internationalized String Preparation](https://www.rfc-editor.org/rfc/rfc4518.html) (primary source; retrieved 2026-12-15; preparation of directory strings for matching)
+- [RFC 9944, Device Schema Extensions to the SCIM Model](https://www.rfc-editor.org/rfc/rfc9944.html) (primary source; retrieved 2026-10-24). Device, EndpointApp and pairing schemas, `subjectName` in section 6.3.1 and Table 2, JSON listings and informative appendices.
+- [RFC 4514, LDAP: String Representation of Distinguished Names](https://www.rfc-editor.org/rfc/rfc4514.html) (primary source; retrieved 2026-12-15). Text form of a distinguished name.
+- [RFC 4518, LDAP: Internationalized String Preparation](https://www.rfc-editor.org/rfc/rfc4518.html) (primary source; retrieved 2026-12-15). Preparation of directory strings for matching.

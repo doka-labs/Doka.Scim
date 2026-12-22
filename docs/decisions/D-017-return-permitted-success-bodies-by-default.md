@@ -151,5 +151,5 @@ is recorded in
 
 ### Sources
 
-- [RFC 7644, section 3.7, Bulk Operations](https://www.rfc-editor.org/rfc/rfc7644.html#section-3.7) (primary source; retrieved 2026-10-24; the server MAY omit the response body for normal completion and MUST include it otherwise)
-- [RFC 9967, section 2.5.1.3, urn:ietf:params:scim:event:misc:asyncresp](https://www.rfc-editor.org/rfc/rfc9967.html#section-2.5.1.3) (primary source; retrieved 2026-10-24; the completion event payload is the same as a single Bulk response operation)
+- [RFC 7644, section 3.7, Bulk Operations](https://www.rfc-editor.org/rfc/rfc7644.html#section-3.7) (primary source; retrieved 2026-10-24). The server MAY omit the response body for normal completion and MUST include it otherwise.
+- [RFC 9967, section 2.5.1.3, urn:ietf:params:scim:event:misc:asyncresp](https://www.rfc-editor.org/rfc/rfc9967.html#section-2.5.1.3) (primary source; retrieved 2026-10-24). The completion event payload is the same as a single Bulk response operation.

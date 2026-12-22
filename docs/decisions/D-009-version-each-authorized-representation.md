@@ -116,5 +116,5 @@ The validator is described in
 
 ### Sources
 
-- [RFC 7644, section 3.14, Versioning Resources](https://www.rfc-editor.org/rfc/rfc7644.html#section-3.14) (primary source; retrieved 2026-10-24; entity tags in the header and in meta.version, conditional retrieval example)
-- [RFC 9110, section 8.8.3, ETag](https://www.rfc-editor.org/rfc/rfc9110.html#section-8.8.3) (primary source; retrieved 2026-12-15; the ETag field carries the current entity tag of the selected representation, an opaque validator that differentiates representations of the same resource)
+- [RFC 7644, section 3.14, Versioning Resources](https://www.rfc-editor.org/rfc/rfc7644.html#section-3.14) (primary source; retrieved 2026-10-24). Entity tags in the header and in meta.version, conditional retrieval example.
+- [RFC 9110, section 8.8.3, ETag](https://www.rfc-editor.org/rfc/rfc9110.html#section-8.8.3) (primary source; retrieved 2026-12-15). The ETag field carries the current entity tag of the selected representation, an opaque validator that differentiates representations of the same resource.

@@ -141,4 +141,4 @@ The RFC statements and their tests are listed in the conformance view for
 
 ### Sources
 
-- [RFC 7644, System for Cross-domain Identity Management: Protocol, section 3.7](https://www.rfc-editor.org/rfc/rfc7644.html#section-3.7) (primary source; retrieved 2026-12-10; allows an optimized sequence only if the client's intent and the stateful result of non-optimized processing are preserved)
+- [RFC 7644, System for Cross-domain Identity Management: Protocol, section 3.7](https://www.rfc-editor.org/rfc/rfc7644.html#section-3.7) (primary source; retrieved 2026-12-10). Allows an optimized sequence only if the client's intent and the stateful result of non-optimized processing are preserved.

@@ -176,8 +176,8 @@ the generator is described in
 
 ### Sources
 
-- [NIST Special Publication 800-63B, part of the SP 800-63-4 Digital Identity Guidelines](https://pages.nist.gov/800-63-4/sp800-63b.html) (primary source; retrieved 2026-12-15; minimum of 15 characters for single-factor passwords, blocklist of commonly used, expected or compromised values, no other composition rules)
-- [RFC 8265, Preparation, Enforcement, and Comparison of Internationalized Strings Representing Usernames and Passwords](https://www.rfc-editor.org/rfc/rfc8265.html) (primary source; retrieved 2026-12-15; OpaqueString profile)
-- [RFC 7643, section 8.7.1, Resource Schema Representation](https://www.rfc-editor.org/rfc/rfc7643.html#section-8.7.1) (primary source; retrieved 2026-12-21; values of the printed schema MAY change where permitted)
-- [RFC Errata Report 9190](https://www.rfc-editor.org/errata/eid9190) (primary source; retrieved 2026-10-25; reported correction of `password.caseExact`)
-- [gchan/password_blocklist at e0ae45e](https://github.com/gchan/password_blocklist/tree/e0ae45e389036dbb7efd3c30b1cf7c52611220ce) (primary source; retrieved 2026-10-30; pinned data snapshot and its CC BY-SA 4.0 attribution)
+- [NIST Special Publication 800-63B, part of the SP 800-63-4 Digital Identity Guidelines](https://pages.nist.gov/800-63-4/sp800-63b.html) (primary source; retrieved 2026-12-15). Minimum of 15 characters for single-factor passwords, blocklist of commonly used, expected or compromised values, no other composition rules.
+- [RFC 8265, Preparation, Enforcement, and Comparison of Internationalized Strings Representing Usernames and Passwords](https://www.rfc-editor.org/rfc/rfc8265.html) (primary source; retrieved 2026-12-15). OpaqueString profile.
+- [RFC 7643, section 8.7.1, Resource Schema Representation](https://www.rfc-editor.org/rfc/rfc7643.html#section-8.7.1) (primary source; retrieved 2026-12-21). Values of the printed schema MAY change where permitted.
+- [RFC Errata Report 9190](https://www.rfc-editor.org/errata/eid9190) (primary source; retrieved 2026-10-25). Reported correction of `password.caseExact`.
+- [gchan/password_blocklist at e0ae45e](https://github.com/gchan/password_blocklist/tree/e0ae45e389036dbb7efd3c30b1cf7c52611220ce) (primary source; retrieved 2026-10-30). Pinned data snapshot and its CC BY-SA 4.0 attribution.

@@ -165,5 +165,5 @@ and [EndpointApp credentials at control and telemetry services](../guides/endpoi
 
 ### Sources
 
-- [RFC 9944, section 8.2, Object Deletion](https://www.rfc-editor.org/rfc/rfc9944.html#section-8.2) (primary source; retrieved 2026-10-24; revocation is up to the server and its back end policy, and it is RECOMMENDED that delete operations trigger a workflow according to local network policy)
-- [RFC 9944, section 8.6, Logging](https://www.rfc-editor.org/rfc/rfc9944.html#section-8.6) (primary source; retrieved 2026-10-24; logs SHOULD be encrypted on disk and in transit)
+- [RFC 9944, section 8.2, Object Deletion](https://www.rfc-editor.org/rfc/rfc9944.html#section-8.2) (primary source; retrieved 2026-10-24). Revocation is up to the server and its back end policy, and it is RECOMMENDED that delete operations trigger a workflow according to local network policy.
+- [RFC 9944, section 8.6, Logging](https://www.rfc-editor.org/rfc/rfc9944.html#section-8.6) (primary source; retrieved 2026-10-24). Logs SHOULD be encrypted on disk and in transit.

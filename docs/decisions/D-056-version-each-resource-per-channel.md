@@ -139,6 +139,6 @@ chosen behavior.
 
 ### Sources
 
-- [RFC 7643 section 3.1](https://www.rfc-editor.org/rfc/rfc7643#section-3.1) (primary source; retrieved 2026-12-19; definitions of `meta.lastModified` and `meta.version`)
-- [RFC 7644 section 2](https://www.rfc-editor.org/rfc/rfc7644#section-2) (primary source; retrieved 2026-12-19; the authorization model is beyond the scope of the specification)
-- [RFC 7644 section 3.14](https://www.rfc-editor.org/rfc/rfc7644#section-3.14) (primary source; retrieved 2026-12-19; versioning with entity tags)
+- [RFC 7643 section 3.1](https://www.rfc-editor.org/rfc/rfc7643#section-3.1) (primary source; retrieved 2026-12-19). Definitions of `meta.lastModified` and `meta.version`.
+- [RFC 7644 section 2](https://www.rfc-editor.org/rfc/rfc7644#section-2) (primary source; retrieved 2026-12-19). The authorization model is beyond the scope of the specification.
+- [RFC 7644 section 3.14](https://www.rfc-editor.org/rfc/rfc7644#section-3.14) (primary source; retrieved 2026-12-19). Versioning with entity tags.

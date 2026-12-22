@@ -128,7 +128,7 @@ The other schema readings are recorded in D-022.
 
 ### Sources
 
-- [RFC 7643, section 3.1, Common Attributes](https://www.rfc-editor.org/rfc/rfc7643.html#section-3.1) (primary source; retrieved 2026-10-24; `id` has `caseExact` true)
-- [RFC 9944, sections 3.1 and 6.2](https://www.rfc-editor.org/rfc/rfc9944.html#section-3.1) (primary source; retrieved 2026-10-24; Device and EndpointApp `groups` have precisely the form of RFC 7643 section 4.1.2)
-- [RFC Errata Report 9292](https://www.rfc-editor.org/errata/eid9292) (primary source; retrieved 2026-12-16; `Group.members.value` should be case exact, reported)
-- [RFC Errata Report 9293](https://www.rfc-editor.org/errata/eid9293) (primary source; retrieved 2026-12-16; `User.groups.value` should be case exact, reported)
+- [RFC 7643, section 3.1, Common Attributes](https://www.rfc-editor.org/rfc/rfc7643.html#section-3.1) (primary source; retrieved 2026-10-24). `id` has `caseExact` true.
+- [RFC 9944, sections 3.1 and 6.2](https://www.rfc-editor.org/rfc/rfc9944.html#section-3.1) (primary source; retrieved 2026-10-24). Device and EndpointApp `groups` have precisely the form of RFC 7643 section 4.1.2.
+- [RFC Errata Report 9292](https://www.rfc-editor.org/errata/eid9292) (primary source; retrieved 2026-12-16). `Group.members.value` should be case exact, reported.
+- [RFC Errata Report 9293](https://www.rfc-editor.org/errata/eid9293) (primary source; retrieved 2026-12-16). `User.groups.value` should be case exact, reported.

@@ -140,5 +140,5 @@ The pagination methods are recorded in
 
 ### Sources
 
-- [RFC 9865, Cursor-Based Pagination of System of Cross-domain Identity Management (SCIM) Resources](https://www.rfc-editor.org/rfc/rfc9865.html) (primary source; retrieved 2026-10-24; opaque cursors and their expiry)
-- [ASP.NET Core Data Protection overview](https://learn.microsoft.com/en-us/aspnet/core/security/data-protection/introduction?view=aspnetcore-10.0) (primary source; retrieved 2026-12-15; cryptographic API to protect data, including key management and rotation)
+- [RFC 9865, Cursor-Based Pagination of System of Cross-domain Identity Management (SCIM) Resources](https://www.rfc-editor.org/rfc/rfc9865.html) (primary source; retrieved 2026-10-24). Opaque cursors and their expiry.
+- [ASP.NET Core Data Protection overview](https://learn.microsoft.com/en-us/aspnet/core/security/data-protection/introduction?view=aspnetcore-10.0) (primary source; retrieved 2026-12-15). Cryptographic API to protect data, including key management and rotation.

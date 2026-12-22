@@ -124,6 +124,6 @@ The compatibility profiles per connection are recorded in
 
 ### Sources
 
-- [RFC 7644, section 3.10, Attribute Notation](https://www.rfc-editor.org/rfc/rfc7644.html#section-3.10) (primary source; retrieved 2026-10-24; the schema URN is a prefix of the attribute name)
-- [RFC 7644, section 3.5.2, Modifying with PATCH](https://www.rfc-editor.org/rfc/rfc7644.html#section-3.5.2) (primary source; retrieved 2026-10-24; PATCH path grammar and the path-less form)
-- [RFC Errata Report 7122](https://www.rfc-editor.org/errata/eid7122) (primary source; retrieved 2026-10-25; held for document update)
+- [RFC 7644, section 3.10, Attribute Notation](https://www.rfc-editor.org/rfc/rfc7644.html#section-3.10) (primary source; retrieved 2026-10-24). The schema URN is a prefix of the attribute name.
+- [RFC 7644, section 3.5.2, Modifying with PATCH](https://www.rfc-editor.org/rfc/rfc7644.html#section-3.5.2) (primary source; retrieved 2026-10-24). PATCH path grammar and the path-less form.
+- [RFC Errata Report 7122](https://www.rfc-editor.org/errata/eid7122) (primary source; retrieved 2026-10-25). Held for document update.

@@ -359,10 +359,10 @@ paths and filters of the same client already use.
 
 ### Sources
 
-- [RFC 7643 section 2](https://www.rfc-editor.org/rfc/rfc7643#section-2) (primary source; retrieved 2026-12-18; attributes and schemas of a resource)
-- [RFC 7643 section 4.1.2](https://www.rfc-editor.org/rfc/rfc7643#section-4.1.2) (primary source; retrieved 2026-12-18; sub-attributes of `emails`)
-- [Okta and SCIM Version 2.0](https://developer.okta.com/docs/api/openapi/okta-scim/guides/scim-20) (primary source; retrieved 2026-12-18; Okta reads a user with GET, changes the attributes and sends the body with PUT)
-- [RFC 7644 section 3.5.2.3](https://www.rfc-editor.org/rfc/rfc7644#section-3.5.2.3) (primary source; retrieved 2026-12-18; a replace whose filter matches no value returns `noTarget`)
-- [RFC 7644 section 3.10](https://www.rfc-editor.org/rfc/rfc7644#section-3.10) (primary source; retrieved 2026-12-18; unqualified attribute names resolve in the core schema, extended attributes are fully qualified)
-- [RFC 7644 section 3.3](https://www.rfc-editor.org/rfc/rfc7644#section-3.3) (primary source; retrieved 2026-12-18; the server is free to alter or ignore POSTed content)
-- [RFC 7644 section 3.12](https://www.rfc-editor.org/rfc/rfc7644#section-3.12) (primary source; retrieved 2026-12-18; error types `invalidSyntax`, `invalidValue` and `invalidFilter`)
+- [RFC 7643 section 2](https://www.rfc-editor.org/rfc/rfc7643#section-2) (primary source; retrieved 2026-12-18). Attributes and schemas of a resource.
+- [RFC 7643 section 4.1.2](https://www.rfc-editor.org/rfc/rfc7643#section-4.1.2) (primary source; retrieved 2026-12-18). Sub-attributes of `emails`.
+- [Okta and SCIM Version 2.0](https://developer.okta.com/docs/api/openapi/okta-scim/guides/scim-20) (primary source; retrieved 2026-12-18). Okta reads a user with GET, changes the attributes and sends the body with PUT.
+- [RFC 7644 section 3.5.2.3](https://www.rfc-editor.org/rfc/rfc7644#section-3.5.2.3) (primary source; retrieved 2026-12-18). A replace whose filter matches no value returns `noTarget`.
+- [RFC 7644 section 3.10](https://www.rfc-editor.org/rfc/rfc7644#section-3.10) (primary source; retrieved 2026-12-18). Unqualified attribute names resolve in the core schema, extended attributes are fully qualified.
+- [RFC 7644 section 3.3](https://www.rfc-editor.org/rfc/rfc7644#section-3.3) (primary source; retrieved 2026-12-18). The server is free to alter or ignore POSTed content.
+- [RFC 7644 section 3.12](https://www.rfc-editor.org/rfc/rfc7644#section-3.12) (primary source; retrieved 2026-12-18). Error types `invalidSyntax`, `invalidValue` and `invalidFilter`.

@@ -179,6 +179,5 @@ sequencing run receives its order in the next run.
 
 ### Sources
 
-- [RFC 8936 section 2.2](https://www.rfc-editor.org/rfc/rfc8936#section-2.2) (primary source; retrieved 2026-12-22; "maxEvents" is "the maximum number of unacknowledged SETs to be returned", and "If more than the maximum number of SETs are available, the SET Transmitter determines which to return first")
-- [RFC 8936 section 2.3](https://www.rfc-editor.org/rfc/rfc8936#section-2.3) (primary source; retrieved 2026-12-22; "moreAvailable" indicates "if more unacknowledged SETs are available to be returned")
-- Otherwise repository evidence only.
+- [RFC 8936 section 2.2](https://www.rfc-editor.org/rfc/rfc8936#section-2.2) (primary source; retrieved 2026-12-22). "maxEvents" is "the maximum number of unacknowledged SETs to be returned", and "If more than the maximum number of SETs are available, the SET Transmitter determines which to return first".
+- [RFC 8936 section 2.3](https://www.rfc-editor.org/rfc/rfc8936#section-2.3) (primary source; retrieved 2026-12-22). "moreAvailable" indicates "if more unacknowledged SETs are available to be returned".

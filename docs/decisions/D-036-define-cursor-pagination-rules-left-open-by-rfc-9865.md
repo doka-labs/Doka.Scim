@@ -252,5 +252,5 @@ protection in
 
 ### Sources
 
-- [RFC 9865, Cursor-Based Pagination of System of Cross-domain Identity Management (SCIM) Resources](https://www.rfc-editor.org/rfc/rfc9865.html) (primary source; retrieved 2026-10-24; `expiredCursor` and `invalidCursor` in section 2.1, `totalResults` and pagination details, invalidation after permission changes, forged cursors and non-disclosing errors in section 5.2)
-- [RFC 7644, section 3.4.2.4, Pagination](https://www.rfc-editor.org/rfc/rfc7644.html#section-3.4.2.4) (primary source; retrieved 2026-10-24; a `startIndex` below 1 is 1, a negative `count` is 0, and `count=0` returns only `totalResults`)
+- [RFC 9865, Cursor-Based Pagination of System of Cross-domain Identity Management (SCIM) Resources](https://www.rfc-editor.org/rfc/rfc9865.html) (primary source; retrieved 2026-10-24). `expiredCursor` and `invalidCursor` in section 2.1, `totalResults` and pagination details, invalidation after permission changes, forged cursors and non-disclosing errors in section 5.2.
+- [RFC 7644, section 3.4.2.4, Pagination](https://www.rfc-editor.org/rfc/rfc7644.html#section-3.4.2.4) (primary source; retrieved 2026-10-24). A `startIndex` below 1 is 1, a negative `count` is 0, and `count=0` returns only `totalResults`.

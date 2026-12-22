@@ -152,5 +152,5 @@ described in [hosting.md, Transport and operation limits](../hosting.md#transpor
 
 ### Sources
 
-- [Microsoft Security Advisory CVE-2026-133296, ASP.NET Core Denial of Service Vulnerability](https://github.com/dotnet/announcements/issues/540) (primary source; retrieved 2026-12-10; states that slow streams could evade the HTTP/2 and HTTP/3 minimum body data rate and lists 10.0.16 as the patched .NET 10 runtime)
-- [RFC 7644, section 3.12, HTTP Status and Error Response Handling](https://www.rfc-editor.org/rfc/rfc7644.html#section-3.12) (primary source; retrieved 2026-10-24; implementers MUST return errors in a JSON body)
+- [Microsoft Security Advisory CVE-2026-133296, ASP.NET Core Denial of Service Vulnerability](https://github.com/dotnet/announcements/issues/540) (primary source; retrieved 2026-12-10). States that slow streams could evade the HTTP/2 and HTTP/3 minimum body data rate and lists 10.0.16 as the patched .NET 10 runtime.
+- [RFC 7644, section 3.12, HTTP Status and Error Response Handling](https://www.rfc-editor.org/rfc/rfc7644.html#section-3.12) (primary source; retrieved 2026-10-24). Implementers MUST return errors in a JSON body.

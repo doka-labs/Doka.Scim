@@ -124,5 +124,5 @@ The search options and their defaults are described in
 
 ### Sources
 
-- [RFC 7644, section 3.4.2.4, Pagination](https://www.rfc-editor.org/rfc/rfc7644.html#section-3.4.2.4) (primary source; retrieved 2026-10-24; defines `startIndex` and `count` as 1-based index pagination)
-- [RFC 9865, Cursor-Based Pagination of System of Cross-domain Identity Management (SCIM) Resources](https://www.rfc-editor.org/rfc/rfc9865.html) (primary source; retrieved 2026-10-24; defines the cursor and its continuation)
+- [RFC 7644, section 3.4.2.4, Pagination](https://www.rfc-editor.org/rfc/rfc7644.html#section-3.4.2.4) (primary source; retrieved 2026-10-24). Defines `startIndex` and `count` as 1-based index pagination.
+- [RFC 9865, Cursor-Based Pagination of System of Cross-domain Identity Management (SCIM) Resources](https://www.rfc-editor.org/rfc/rfc9865.html) (primary source; retrieved 2026-10-24). Defines the cursor and its continuation.

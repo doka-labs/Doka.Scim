@@ -211,7 +211,7 @@ of the Entra profile is recorded in
 
 ### Sources
 
-- [RFC 7644, section 3.5.2.2, Remove Operation](https://www.rfc-editor.org/rfc/rfc7644.html#section-3.5.2.2) (primary source; retrieved 2026-10-24; an unselected remove of a multi-valued attribute removes all values)
-- [RFC 6902, section 4, Operations](https://www.rfc-editor.org/rfc/rfc6902.html#section-4) (primary source; retrieved 2026-12-15; members not defined for an operation are ignored)
-- [Microsoft Learn, Tutorial - Develop a SCIM endpoint for user provisioning to apps from Microsoft Entra ID](https://learn.microsoft.com/en-us/entra/identity/app-provisioning/use-scim-to-provision-users-and-groups) (primary source; retrieved 2026-12-15; documented PATCH requests of Entra provisioning)
-- [Okta, SCIM 2.0 protocol reference](https://developer.okta.com/docs/api/openapi/okta-scim/guides/scim-20/) (primary source; retrieved 2026-12-20; Okta sends `password` in a create user request even when password sync is off, as a placeholder)
+- [RFC 7644, section 3.5.2.2, Remove Operation](https://www.rfc-editor.org/rfc/rfc7644.html#section-3.5.2.2) (primary source; retrieved 2026-10-24). An unselected remove of a multi-valued attribute removes all values.
+- [RFC 6902, section 4, Operations](https://www.rfc-editor.org/rfc/rfc6902.html#section-4) (primary source; retrieved 2026-12-15). Members not defined for an operation are ignored.
+- [Microsoft Learn, Tutorial - Develop a SCIM endpoint for user provisioning to apps from Microsoft Entra ID](https://learn.microsoft.com/en-us/entra/identity/app-provisioning/use-scim-to-provision-users-and-groups) (primary source; retrieved 2026-12-15). Documented PATCH requests of Entra provisioning.
+- [Okta, SCIM 2.0 protocol reference](https://developer.okta.com/docs/api/openapi/okta-scim/guides/scim-20/) (primary source; retrieved 2026-12-20). Okta sends `password` in a create user request even when password sync is off, as a placeholder.

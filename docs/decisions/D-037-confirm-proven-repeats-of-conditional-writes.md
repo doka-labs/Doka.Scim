@@ -192,6 +192,6 @@ Validators per representation are recorded in
 
 ### Sources
 
-- [RFC 9110, section 13.1.1, If-Match](https://www.rfc-editor.org/rfc/rfc9110.html#section-13.1.1) (primary source; retrieved 2026-12-15; an origin server may respond with success when the requested change has already been applied)
-- [RFC 9110, section 9.3.4, PUT](https://www.rfc-editor.org/rfc/rfc9110.html#section-9.3.4) (primary source; retrieved 2026-12-15; an origin server MUST NOT send a validator field in a successful PUT response unless the content was saved without transformation)
-- [RFC 7644, section 3.14, Versioning Resources](https://www.rfc-editor.org/rfc/rfc7644.html#section-3.14) (primary source; retrieved 2026-12-22; "SCIM ETags MUST be specified as an HTTP header")
+- [RFC 9110, section 13.1.1, If-Match](https://www.rfc-editor.org/rfc/rfc9110.html#section-13.1.1) (primary source; retrieved 2026-12-15). An origin server may respond with success when the requested change has already been applied.
+- [RFC 9110, section 9.3.4, PUT](https://www.rfc-editor.org/rfc/rfc9110.html#section-9.3.4) (primary source; retrieved 2026-12-15). An origin server MUST NOT send a validator field in a successful PUT response unless the content was saved without transformation.
+- [RFC 7644, section 3.14, Versioning Resources](https://www.rfc-editor.org/rfc/rfc7644.html#section-3.14) (primary source; retrieved 2026-12-22). "SCIM ETags MUST be specified as an HTTP header".

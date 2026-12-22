@@ -261,11 +261,11 @@ The compatibility profiles per connection are recorded in
 
 ### Sources
 
-- [RFC 7643, System for Cross-domain Identity Management: Core Schema](https://www.rfc-editor.org/rfc/rfc7643.html) (primary source; retrieved 2026-10-24; sections 2.3.1, 2.3.7, 2.4, 4.1.1, 4.1.2 and 7)
-- [RFC 3966, The tel URI for Telephone Numbers](https://www.rfc-editor.org/rfc/rfc3966.html) (primary source; retrieved 2026-12-20; global numbers start with `+`, local numbers need a phone context)
-- [RFC 7644, section 3.5.2.3, Replace Operation](https://www.rfc-editor.org/rfc/rfc7644.html#section-3.5.2.3) (primary source; retrieved 2026-12-22; "all matching record values SHALL be replaced")
-- [RFC 3986, section 6.2.2.1, Case Normalization](https://www.rfc-editor.org/rfc/rfc3986.html#section-6.2.2.1) (primary source; retrieved 2026-12-20; scheme and host are case-insensitive and normalize to lower case)
-- [RFC 5646, Tags for Identifying Languages](https://www.rfc-editor.org/rfc/rfc5646.html) (primary source; retrieved 2026-12-06; syntax in section 2.1, variant and extension rules in sections 2.2.5 and 2.2.6)
-- [RFC 5321, Simple Mail Transfer Protocol](https://www.rfc-editor.org/rfc/rfc5321.html) (primary source; retrieved 2026-12-15; the local part is case sensitive per section 2.4)
-- [Theory and pragmatics of the tz code and data, Names of timezones](https://data.iana.org/time-zones/theory.html#naming) (primary source; retrieved 2026-12-06; naming rules of time zone names)
-- [Microsoft Learn, Tutorial - Develop a SCIM endpoint for user provisioning to apps from Microsoft Entra ID](https://learn.microsoft.com/en-us/entra/identity/app-provisioning/use-scim-to-provision-users-and-groups) (primary source; retrieved 2026-12-15; transformations of data shouldn't happen between data from Microsoft Entra ID and data stored in the SCIM application)
+- [RFC 7643, System for Cross-domain Identity Management: Core Schema](https://www.rfc-editor.org/rfc/rfc7643.html) (primary source; retrieved 2026-10-24). Sections 2.3.1, 2.3.7, 2.4, 4.1.1, 4.1.2 and 7.
+- [RFC 3966, The tel URI for Telephone Numbers](https://www.rfc-editor.org/rfc/rfc3966.html) (primary source; retrieved 2026-12-20). Global numbers start with `+`, local numbers need a phone context.
+- [RFC 7644, section 3.5.2.3, Replace Operation](https://www.rfc-editor.org/rfc/rfc7644.html#section-3.5.2.3) (primary source; retrieved 2026-12-22). "all matching record values SHALL be replaced".
+- [RFC 3986, section 6.2.2.1, Case Normalization](https://www.rfc-editor.org/rfc/rfc3986.html#section-6.2.2.1) (primary source; retrieved 2026-12-20). Scheme and host are case-insensitive and normalize to lower case.
+- [RFC 5646, Tags for Identifying Languages](https://www.rfc-editor.org/rfc/rfc5646.html) (primary source; retrieved 2026-12-06). Syntax in section 2.1, variant and extension rules in sections 2.2.5 and 2.2.6.
+- [RFC 5321, Simple Mail Transfer Protocol](https://www.rfc-editor.org/rfc/rfc5321.html) (primary source; retrieved 2026-12-15). The local part is case sensitive per section 2.4.
+- [Theory and pragmatics of the tz code and data, Names of timezones](https://data.iana.org/time-zones/theory.html#naming) (primary source; retrieved 2026-12-06). Naming rules of time zone names.
+- [Microsoft Learn, Tutorial - Develop a SCIM endpoint for user provisioning to apps from Microsoft Entra ID](https://learn.microsoft.com/en-us/entra/identity/app-provisioning/use-scim-to-provision-users-and-groups) (primary source; retrieved 2026-12-15). Transformations of data shouldn't happen between data from Microsoft Entra ID and data stored in the SCIM application.

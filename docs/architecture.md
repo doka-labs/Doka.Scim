@@ -23,6 +23,8 @@ The reasons behind the design are recorded in the
 
 ```mermaid
 flowchart LR
+    accTitle: Shipped packages
+    accDescr: Each shipped package and the packages it depends on directly. The protocol builds on the core, the ASP.NET Core endpoints on the protocol, the store on the protocol and the membership graph, and the engine adapters on the store, the graph and the EF Core provider of their engine.
     core["Doka.Scim<br/>schemas and resource descriptors"]
     protocol["Doka.Scim.Protocol<br/>parsing, validation, Bulk planning, SET codec"]
     http["Doka.AspNetCore.Scim<br/>endpoints, admission, async, push and poll"]
@@ -56,6 +58,8 @@ caller is or what the caller may see; it enforces what the host tells it.
 
 ```mermaid
 flowchart TB
+    accTitle: Host and provider responsibilities
+    accDescr: The host authenticates callers and owns channels, optional access resolution, the DbContext, Data Protection keys and optional contracts. The provider endpoints validate and admit requests, map callers to channels, run store units inside the host DbContext and call the optional contracts from units and background workers.
     subgraph host["Host application"]
         auth["Authentication middleware"]
         channels["AddScimChannels<br/>channels, operations, field grants, ranks"]
@@ -98,6 +102,8 @@ when the host registered them.
 
 ```mermaid
 sequenceDiagram
+    accTitle: Synchronous write request
+    accDescr: A SCIM client write passes transport security, host authentication, channel and grant resolution and preconditions. An asynchronous request is stored for the worker, a synchronous one passes admission, reauthorization and field grants, runs one store transaction and is authorized again before the response.
     autonumber
     participant C as SCIM client
     participant T as Transport security
@@ -183,6 +189,8 @@ never repeated.
 
 ```mermaid
 flowchart TB
+    accTitle: Store unit of work
+    accDescr: A store call runs under the host execution strategy, begins a transaction, takes row locks in a fixed order, checks the precondition, stages resource, journal, membership, mapping and publication rows and commits. Serialization failures are repeated a bounded number of times and an unknown commit outcome quarantines the session.
     start(["Store call"]) --> strategy["Host execution strategy"]
     strategy --> begin["Begin transaction<br/>MariaDB and MySQL: repeatable read<br/>other engines: serializable"]
     begin --> locks["Take row locks in fixed order:<br/>inventory, Entra binding, membership generation,<br/>catalog witnesses, target resource, accounts"]
@@ -265,6 +273,8 @@ pages.
 
 ```mermaid
 erDiagram
+    accTitle: Core store tables
+    accDescr: The journal inventory holds resources. Each resource is a user or a group with attribute values, uniqueness claims, memberships, affiliations, field origins and channel versions. Accounts carry links, rights and events, and delivery streams and security event deliveries order their messages and prerequisites.
     ScimJournalInventories ||--o{ ScimResources : "holds"
     ScimIdentityReservations ||--o| ScimResources : "reserves the key of"
     ScimResources ||--o| ScimUsers : "is a"

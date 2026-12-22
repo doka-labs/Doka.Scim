@@ -172,4 +172,4 @@ budget.
 
 ### Sources
 
-- [RFC 7644, section 3.7, Bulk Operations](https://www.rfc-editor.org/rfc/rfc7644.html#section-3.7) (primary source; retrieved 2026-10-24; defines Bulk dependencies, results and `failOnErrors` without a scheduling strategy)
+- [RFC 7644, section 3.7, Bulk Operations](https://www.rfc-editor.org/rfc/rfc7644.html#section-3.7) (primary source; retrieved 2026-10-24). Defines Bulk dependencies, results and `failOnErrors` without a scheduling strategy.

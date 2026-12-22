@@ -179,4 +179,4 @@ the protection of other temporary state in
 
 ### Sources
 
-- [RFC 7643, section 4.1.1, Singular Attributes](https://www.rfc-editor.org/rfc/rfc7643.html#section-4.1.1) (primary source; retrieved 2026-10-24; `password` compared by an equality filter)
+- [RFC 7643, section 4.1.1, Singular Attributes](https://www.rfc-editor.org/rfc/rfc7643.html#section-4.1.1) (primary source; retrieved 2026-10-24). `password` compared by an equality filter.

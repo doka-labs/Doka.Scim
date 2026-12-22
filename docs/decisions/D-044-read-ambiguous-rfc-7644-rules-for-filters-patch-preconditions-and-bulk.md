@@ -216,9 +216,9 @@ transformed PUT are recorded in
 
 ### Sources
 
-- [RFC 7644, System for Cross-domain Identity Management: Protocol](https://www.rfc-editor.org/rfc/rfc7644.html) (primary source; retrieved 2026-10-24; sections 3.4.2.2, 3.5.2, 3.7.3 and 3.14)
-- [RFC 7644, section 3.7, Bulk Operations](https://www.rfc-editor.org/rfc/rfc7644.html#section-3.7) (primary source; retrieved 2026-12-21; `failOnErrors` counts accepted errors, remaining operations fail)
-- [RFC 4918, section 11.4, 424 Failed Dependency](https://www.rfc-editor.org/rfc/rfc4918.html#section-11.4) (primary source; retrieved 2026-12-21; 424 for an action that depended on a failed action)
-- [RFC 7643, section 3.1, Common Attributes](https://www.rfc-editor.org/rfc/rfc7643.html#section-3.1) (primary source; retrieved 2026-10-24; `externalId` is issued by the provisioning client)
-- [RFC 9110, section 13.1.1, If-Match](https://www.rfc-editor.org/rfc/rfc9110.html#section-13.1.1) (primary source; retrieved 2026-12-15; strong comparison for `If-Match`)
-- [RFC Errata for RFC 7644](https://www.rfc-editor.org/errata/rfc7644) (primary source; retrieved 2026-10-25; errata 4670, 4690, 7122, 7319, 7322, 7916 and 8097 and their status)
+- [RFC 7644, System for Cross-domain Identity Management: Protocol](https://www.rfc-editor.org/rfc/rfc7644.html) (primary source; retrieved 2026-10-24). Sections 3.4.2.2, 3.5.2, 3.7.3 and 3.14.
+- [RFC 7644, section 3.7, Bulk Operations](https://www.rfc-editor.org/rfc/rfc7644.html#section-3.7) (primary source; retrieved 2026-12-21). `failOnErrors` counts accepted errors, remaining operations fail.
+- [RFC 4918, section 11.4, 424 Failed Dependency](https://www.rfc-editor.org/rfc/rfc4918.html#section-11.4) (primary source; retrieved 2026-12-21). 424 for an action that depended on a failed action.
+- [RFC 7643, section 3.1, Common Attributes](https://www.rfc-editor.org/rfc/rfc7643.html#section-3.1) (primary source; retrieved 2026-10-24). `externalId` is issued by the provisioning client.
+- [RFC 9110, section 13.1.1, If-Match](https://www.rfc-editor.org/rfc/rfc9110.html#section-13.1.1) (primary source; retrieved 2026-12-15). Strong comparison for `If-Match`.
+- [RFC Errata for RFC 7644](https://www.rfc-editor.org/errata/rfc7644) (primary source; retrieved 2026-10-25). Errata 4670, 4690, 7122, 7319, 7322, 7916 and 8097 and their status.

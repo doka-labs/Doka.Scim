@@ -153,6 +153,6 @@ Event validation is recorded in
 
 ### Sources
 
-- [RFC 9967, System for Cross-Domain Identity Management (SCIM) Profile for Security Event Tokens (SETs)](https://www.rfc-editor.org/rfc/rfc9967.html) (primary source; retrieved 2026-10-24; Full and lifecycle events in section 2.4)
-- [RFC 8935, Push-Based Security Event Token (SET) Delivery Using HTTP](https://www.rfc-editor.org/rfc/rfc8935.html) (primary source; retrieved 2026-12-14; acknowledgment by the receiver)
-- [RFC 8936, Poll-Based Security Event Token (SET) Delivery Using HTTP](https://www.rfc-editor.org/rfc/rfc8936.html) (primary source; retrieved 2026-12-14; acknowledgment in poll requests)
+- [RFC 9967, System for Cross-Domain Identity Management (SCIM) Profile for Security Event Tokens (SETs)](https://www.rfc-editor.org/rfc/rfc9967.html) (primary source; retrieved 2026-10-24). Full and lifecycle events in section 2.4.
+- [RFC 8935, Push-Based Security Event Token (SET) Delivery Using HTTP](https://www.rfc-editor.org/rfc/rfc8935.html) (primary source; retrieved 2026-12-14). Acknowledgment by the receiver.
+- [RFC 8936, Poll-Based Security Event Token (SET) Delivery Using HTTP](https://www.rfc-editor.org/rfc/rfc8936.html) (primary source; retrieved 2026-12-14). Acknowledgment in poll requests.

@@ -170,6 +170,6 @@ Editor and the handling of editorial observations.
 
 ### Sources
 
-- [RFC 7644 section 2](https://www.rfc-editor.org/rfc/rfc7644#section-2) (primary source; retrieved 2026-12-19; anonymous requests and the authorization model)
-- [RFC 7644, section 7.6, Anonymous Requests](https://www.rfc-editor.org/rfc/rfc7644.html#section-7.6) (primary source; retrieved 2026-10-24; measures for anonymous requests and the confirmation of anonymously created users)
-- [RFC 2119, Key words for use in RFCs to Indicate Requirement Levels](https://www.rfc-editor.org/rfc/rfc2119.html) (primary source; retrieved 2026-12-16; meaning of SHOULD and MAY)
+- [RFC 7644 section 2](https://www.rfc-editor.org/rfc/rfc7644#section-2) (primary source; retrieved 2026-12-19). Anonymous requests and the authorization model.
+- [RFC 7644, section 7.6, Anonymous Requests](https://www.rfc-editor.org/rfc/rfc7644.html#section-7.6) (primary source; retrieved 2026-10-24). Measures for anonymous requests and the confirmation of anonymously created users.
+- [RFC 2119, Key words for use in RFCs to Indicate Requirement Levels](https://www.rfc-editor.org/rfc/rfc2119.html) (primary source; retrieved 2026-12-16). Meaning of SHOULD and MAY.

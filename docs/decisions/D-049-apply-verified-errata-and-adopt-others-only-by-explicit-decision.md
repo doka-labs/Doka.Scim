@@ -154,11 +154,11 @@ The conformance catalog is recorded in
 
 ### Sources
 
-- [RFC Errata for RFC 7643](https://www.rfc-editor.org/errata/rfc7643) (primary source; retrieved 2026-12-16; status of all errata including 9292 and 9293)
-- [RFC Errata for RFC 7644](https://www.rfc-editor.org/errata/rfc7644) (primary source; retrieved 2026-12-16; status of all errata including 9309 and 9310)
+- [RFC Errata for RFC 7643](https://www.rfc-editor.org/errata/rfc7643) (primary source; retrieved 2026-12-16). Status of all errata including 9292 and 9293.
+- [RFC Errata for RFC 7644](https://www.rfc-editor.org/errata/rfc7644) (primary source; retrieved 2026-12-16). Status of all errata including 9309 and 9310.
 - [RFC Errata for RFC 7642](https://www.rfc-editor.org/errata/rfc7642) (primary source; retrieved 2026-12-16)
 - [RFC Errata for RFC 9865](https://www.rfc-editor.org/errata/rfc9865) (primary source; retrieved 2026-12-16)
-- [RFC Errata for RFC 9967](https://www.rfc-editor.org/errata/rfc9967) (primary source; retrieved 2026-12-16; no errata)
-- [RFC Errata for RFC 9944](https://www.rfc-editor.org/errata/rfc9944) (primary source; retrieved 2026-12-16; no errata)
-- [RFC Errata for RFC 8935](https://www.rfc-editor.org/errata/rfc8935) (primary source; retrieved 2026-12-16; no errata)
-- [RFC Errata for RFC 8936](https://www.rfc-editor.org/errata/rfc8936) (primary source; retrieved 2026-12-16; no errata)
+- [RFC Errata for RFC 9967](https://www.rfc-editor.org/errata/rfc9967) (primary source; retrieved 2026-12-16). No errata.
+- [RFC Errata for RFC 9944](https://www.rfc-editor.org/errata/rfc9944) (primary source; retrieved 2026-12-16). No errata.
+- [RFC Errata for RFC 8935](https://www.rfc-editor.org/errata/rfc8935) (primary source; retrieved 2026-12-16). No errata.
+- [RFC Errata for RFC 8936](https://www.rfc-editor.org/errata/rfc8936) (primary source; retrieved 2026-12-16). No errata.

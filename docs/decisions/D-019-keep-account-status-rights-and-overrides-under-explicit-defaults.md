@@ -185,4 +185,4 @@ same guide.
 
 ### Sources
 
-- [RFC 7643, section 4.1.1, Singular Attributes](https://www.rfc-editor.org/rfc/rfc7643.html#section-4.1.1) (primary source; retrieved 2026-10-24; `active` is the administrative status of the User, with its meaning left to the provider)
+- [RFC 7643, section 4.1.1, Singular Attributes](https://www.rfc-editor.org/rfc/rfc7643.html#section-4.1.1) (primary source; retrieved 2026-10-24). `active` is the administrative status of the User, with its meaning left to the provider.

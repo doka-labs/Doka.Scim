@@ -314,16 +314,16 @@ supplement model and its code are removed.
 
 ### Sources
 
-- [RFC 7643 section 3.1](https://www.rfc-editor.org/rfc/rfc7643#section-3.1) (primary source; retrieved 2026-12-19; `externalId` is issued by the provisioning client and scoped to its domain)
-- [RFC 7643 section 6](https://www.rfc-editor.org/rfc/rfc7643#section-6) (primary source; retrieved 2026-10-24; a resource MUST include a required schema extension and its required attributes)
-- [RFC 7644 section 3.12](https://www.rfc-editor.org/rfc/rfc7644#section-3.12) (primary source; retrieved 2026-12-19; 403 means the operation is not permitted based on the supplied authorization)
-- [RFC 7644 section 3.5.1](https://www.rfc-editor.org/rfc/rfc7644#section-3.5.1) (primary source; retrieved 2026-12-19; a PUT may consider which attributes a client has access to)
-- [RFC 7644 section 4](https://www.rfc-editor.org/rfc/rfc7644#section-4) (primary source; retrieved 2026-12-21; `/Schemas` returns all supported schemas)
-- [RFC 7644 section 2](https://www.rfc-editor.org/rfc/rfc7644#section-2) (primary source; retrieved 2026-12-21; the authorization model is beyond the scope of the specification)
-- [Microsoft Entra: how application provisioning works](https://learn.microsoft.com/en-us/entra/identity/app-provisioning/how-provisioning-works) (primary source; retrieved 2026-12-21; soft deletion and unassignment send `active` false, a hard deletion follows after 30 days)
-- [Okta SCIM 2.0 guide](https://developer.okta.com/docs/api/openapi/okta-scim/guides/scim-20) (primary source; retrieved 2026-12-21; Okta deactivates users and sends no DELETE for them)
-- [RFC 9068](https://www.rfc-editor.org/rfc/rfc9068.html) (primary source; retrieved 2026-12-19; access tokens carry `client_id`)
-- [Microsoft identity platform access token claims](https://learn.microsoft.com/entra/identity-platform/access-token-claims-reference) (primary source; retrieved 2026-12-19; `appid` in v1.0 and `azp` in v2.0 tokens)
-- [RFC 7396](https://www.rfc-editor.org/rfc/rfc7396) (primary source; retrieved 2026-12-18; merge patch semantics)
-- [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) (primary source; retrieved 2026-12-18; problem details)
-- [The Idempotency-Key HTTP Header Field, draft 09](https://datatracker.ietf.org/doc/draft-ietf-httpapi-idempotency-key-header/09/) (primary source; retrieved 2026-12-18; an Internet-Draft, not an RFC)
+- [RFC 7643 section 3.1](https://www.rfc-editor.org/rfc/rfc7643#section-3.1) (primary source; retrieved 2026-12-19). `externalId` is issued by the provisioning client and scoped to its domain.
+- [RFC 7643 section 6](https://www.rfc-editor.org/rfc/rfc7643#section-6) (primary source; retrieved 2026-10-24). A resource MUST include a required schema extension and its required attributes.
+- [RFC 7644 section 3.12](https://www.rfc-editor.org/rfc/rfc7644#section-3.12) (primary source; retrieved 2026-12-19). 403 means the operation is not permitted based on the supplied authorization.
+- [RFC 7644 section 3.5.1](https://www.rfc-editor.org/rfc/rfc7644#section-3.5.1) (primary source; retrieved 2026-12-19). A PUT may consider which attributes a client has access to.
+- [RFC 7644 section 4](https://www.rfc-editor.org/rfc/rfc7644#section-4) (primary source; retrieved 2026-12-21). `/Schemas` returns all supported schemas.
+- [RFC 7644 section 2](https://www.rfc-editor.org/rfc/rfc7644#section-2) (primary source; retrieved 2026-12-21). The authorization model is beyond the scope of the specification.
+- [Microsoft Entra: how application provisioning works](https://learn.microsoft.com/en-us/entra/identity/app-provisioning/how-provisioning-works) (primary source; retrieved 2026-12-21). Soft deletion and unassignment send `active` false, a hard deletion follows after 30 days.
+- [Okta SCIM 2.0 guide](https://developer.okta.com/docs/api/openapi/okta-scim/guides/scim-20) (primary source; retrieved 2026-12-21). Okta deactivates users and sends no DELETE for them.
+- [RFC 9068](https://www.rfc-editor.org/rfc/rfc9068.html) (primary source; retrieved 2026-12-19). Access tokens carry `client_id`.
+- [Microsoft identity platform access token claims](https://learn.microsoft.com/entra/identity-platform/access-token-claims-reference) (primary source; retrieved 2026-12-19). `appid` in v1.0 and `azp` in v2.0 tokens.
+- [RFC 7396](https://www.rfc-editor.org/rfc/rfc7396) (primary source; retrieved 2026-12-18). Merge patch semantics.
+- [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) (primary source; retrieved 2026-12-18). Problem details.
+- [The Idempotency-Key HTTP Header Field, draft 09](https://datatracker.ietf.org/doc/draft-ietf-httpapi-idempotency-key-header/09/) (primary source; retrieved 2026-12-18). An Internet-Draft, not an RFC.

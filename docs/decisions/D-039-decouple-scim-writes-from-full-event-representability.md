@@ -157,4 +157,4 @@ in [D-028](D-028-sign-and-verify-security-events-with-strict-profiles.md).
 
 ### Sources
 
-- [RFC 9967, System for Cross-Domain Identity Management (SCIM) Profile for Security Event Tokens (SETs)](https://www.rfc-editor.org/rfc/rfc9967.html) (primary source; retrieved 2026-10-24; Full and Notice provisioning events)
+- [RFC 9967, System for Cross-Domain Identity Management (SCIM) Profile for Security Event Tokens (SETs)](https://www.rfc-editor.org/rfc/rfc9967.html) (primary source; retrieved 2026-10-24). Full and Notice provisioning events.

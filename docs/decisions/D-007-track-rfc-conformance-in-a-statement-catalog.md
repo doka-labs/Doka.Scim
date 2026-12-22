@@ -162,4 +162,4 @@ amends this record with that rule.
 
 ### Sources
 
-- [RFC 7644, System for Cross-domain Identity Management: Protocol, plain text](https://www.rfc-editor.org/rfc/rfc7644.txt) (primary source; retrieved 2026-12-10; the retrieved text has the SHA-256 digest recorded in `conformance/rfc7644.json`)
+- [RFC 7644, System for Cross-domain Identity Management: Protocol, plain text](https://www.rfc-editor.org/rfc/rfc7644.txt) (primary source; retrieved 2026-12-10). The retrieved text has the SHA-256 digest recorded in `conformance/rfc7644.json`.

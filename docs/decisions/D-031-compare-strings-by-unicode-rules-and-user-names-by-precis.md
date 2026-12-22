@@ -162,8 +162,8 @@ The case characteristics of the individual attributes are recorded in
 
 ### Sources
 
-- [RFC 8265, Preparation, Enforcement, and Comparison of Internationalized Strings Representing Usernames and Passwords](https://www.rfc-editor.org/rfc/rfc8265.html) (primary source; retrieved 2026-12-15; UsernameCaseMapped profile)
-- [RFC 7613, Preparation, Enforcement, and Comparison of Internationalized Strings Representing Usernames and Passwords](https://www.rfc-editor.org/rfc/rfc7613.txt) (primary source; retrieved 2026-12-21; userparts in section 3.1, case mapping in section 3.2.2)
-- [The Unicode Standard, Version 18.0.0, Chapter 3, Conformance](https://www.unicode.org/versions/latest/core-spec/chapter-3/) (primary source; retrieved 2026-12-15; D145 canonical caseless matching)
-- [UTS #10, Unicode Collation Algorithm](https://www.unicode.org/reports/tr10/) (primary source; retrieved 2026-12-15; DUCET and the identical level)
-- [RFC 7644, section 3.4.2.2, Filtering](https://www.rfc-editor.org/rfc/rfc7644.html#section-3.4.2.2) (primary source; retrieved 2026-10-24; `co`, `sw`, `ew` and ordering of strings)
+- [RFC 8265, Preparation, Enforcement, and Comparison of Internationalized Strings Representing Usernames and Passwords](https://www.rfc-editor.org/rfc/rfc8265.html) (primary source; retrieved 2026-12-15). UsernameCaseMapped profile.
+- [RFC 7613, Preparation, Enforcement, and Comparison of Internationalized Strings Representing Usernames and Passwords](https://www.rfc-editor.org/rfc/rfc7613.txt) (primary source; retrieved 2026-12-21). Userparts in section 3.1, case mapping in section 3.2.2.
+- [The Unicode Standard, Version 18.0.0, Chapter 3, Conformance](https://www.unicode.org/versions/latest/core-spec/chapter-3/) (primary source; retrieved 2026-12-15). D145 canonical caseless matching.
+- [UTS #10, Unicode Collation Algorithm](https://www.unicode.org/reports/tr10/) (primary source; retrieved 2026-12-15). DUCET and the identical level.
+- [RFC 7644, section 3.4.2.2, Filtering](https://www.rfc-editor.org/rfc/rfc7644.html#section-3.4.2.2) (primary source; retrieved 2026-10-24). `co`, `sw`, `ew` and ordering of strings.

@@ -200,8 +200,8 @@ The media types of all these responses follow
 
 ### Sources
 
-- [RFC 7644, section 3.12, HTTP Status and Error Response Handling](https://www.rfc-editor.org/rfc/rfc7644.html#section-3.12) (primary source; retrieved 2026-10-24; the SCIM error body and its status codes)
-- [RFC 7644, section 4, Service Provider Configuration Endpoints](https://www.rfc-editor.org/rfc/rfc7644.html#section-4) (primary source; retrieved 2026-10-24; query parameters on discovery SHALL be ignored, a filter SHOULD receive HTTP 403)
-- [RFC 7644, section 3.13, SCIM Protocol Versioning](https://www.rfc-editor.org/rfc/rfc7644.html#section-3.13) (primary source; retrieved 2026-10-24; without a version segment the provider SHOULD use the most recent version)
-- [RFC 9110, section 15.5.6, 405 Method Not Allowed](https://www.rfc-editor.org/rfc/rfc9110.html#section-15.5.6) (primary source; retrieved 2026-12-15; the origin server MUST generate an `Allow` header field)
-- [RFC 9110, section 15.6.2, 501 Not Implemented](https://www.rfc-editor.org/rfc/rfc9110.html#section-15.6.2) (primary source; retrieved 2026-12-15; the appropriate response when the server does not recognize the request method)
+- [RFC 7644, section 3.12, HTTP Status and Error Response Handling](https://www.rfc-editor.org/rfc/rfc7644.html#section-3.12) (primary source; retrieved 2026-10-24). The SCIM error body and its status codes.
+- [RFC 7644, section 4, Service Provider Configuration Endpoints](https://www.rfc-editor.org/rfc/rfc7644.html#section-4) (primary source; retrieved 2026-10-24). Query parameters on discovery SHALL be ignored, a filter SHOULD receive HTTP 403.
+- [RFC 7644, section 3.13, SCIM Protocol Versioning](https://www.rfc-editor.org/rfc/rfc7644.html#section-3.13) (primary source; retrieved 2026-10-24). Without a version segment the provider SHOULD use the most recent version.
+- [RFC 9110, section 15.5.6, 405 Method Not Allowed](https://www.rfc-editor.org/rfc/rfc9110.html#section-15.5.6) (primary source; retrieved 2026-12-15). The origin server MUST generate an `Allow` header field.
+- [RFC 9110, section 15.6.2, 501 Not Implemented](https://www.rfc-editor.org/rfc/rfc9110.html#section-15.6.2) (primary source; retrieved 2026-12-15). The appropriate response when the server does not recognize the request method.

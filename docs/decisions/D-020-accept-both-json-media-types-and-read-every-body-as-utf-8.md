@@ -167,7 +167,7 @@ The media type decides the HTTP validator of a response, as recorded in
 
 ### Sources
 
-- [RFC 7644, section 3.8, Data Input/Output Formats](https://www.rfc-editor.org/rfc/rfc7644.html#section-3.8) (primary source; retrieved 2026-10-24; MUST support `application/scim+json`, SHOULD support `application/json`, default `application/scim+json`)
-- [RFC 7644, section 8.1, Media Type Registration](https://www.rfc-editor.org/rfc/rfc7644.html#section-8.1) (primary source; retrieved 2026-10-24; no parameters for `application/scim+json`, older clients use `application/json`)
-- [RFC 8259, section 8.1, Character Encoding](https://www.rfc-editor.org/rfc/rfc8259.html#section-8.1) (primary source; retrieved 2026-12-15; UTF-8 between systems, a parser MAY ignore a byte order mark)
-- [RFC 8259, section 11, IANA Considerations](https://www.rfc-editor.org/rfc/rfc8259.html#section-11) (primary source; retrieved 2026-12-15; no charset parameter is defined and adding one has no effect on compliant recipients)
+- [RFC 7644, section 3.8, Data Input/Output Formats](https://www.rfc-editor.org/rfc/rfc7644.html#section-3.8) (primary source; retrieved 2026-10-24). MUST support `application/scim+json`, SHOULD support `application/json`, default `application/scim+json`.
+- [RFC 7644, section 8.1, Media Type Registration](https://www.rfc-editor.org/rfc/rfc7644.html#section-8.1) (primary source; retrieved 2026-10-24). No parameters for `application/scim+json`, older clients use `application/json`.
+- [RFC 8259, section 8.1, Character Encoding](https://www.rfc-editor.org/rfc/rfc8259.html#section-8.1) (primary source; retrieved 2026-12-15). UTF-8 between systems, a parser MAY ignore a byte order mark.
+- [RFC 8259, section 11, IANA Considerations](https://www.rfc-editor.org/rfc/rfc8259.html#section-11) (primary source; retrieved 2026-12-15). No charset parameter is defined and adding one has no effect on compliant recipients.

@@ -155,9 +155,9 @@ elements without a type share one rank. A multi-valued attribute without a
 
 ### Sources
 
-- [Okta: Prioritize profile sources](https://help.okta.com/en-us/Content/Topics/users-groups-profiles/usgp-prioritize-profile-source.htm) (primary source; retrieved 2026-12-19; attribute-level sourcing by source priority)
-- [Okta: Define the attribute profile source](https://help.okta.com/en-us/content/topics/users-groups-profiles/usgp-define-attribute-profile-source.htm) (primary source; retrieved 2026-12-19; per-attribute override of the source)
-- [Microsoft Entra Connect: Understanding Declarative Provisioning](https://learn.microsoft.com/en-us/entra/identity/hybrid/connect/concept-azure-ad-connect-sync-declarative-provisioning) (primary source; retrieved 2026-12-19; precedence decides which rule contributes an attribute)
-- [RFC 7644 section 3.5.1](https://www.rfc-editor.org/rfc/rfc7644#section-3.5.1) (primary source; retrieved 2026-12-19; provided values replace existing values)
-- [RFC 7644 section 3.12](https://www.rfc-editor.org/rfc/rfc7644#section-3.12) (primary source; retrieved 2026-12-19; meanings of 403 and 409)
-- [RFC 7644 section 3.14](https://www.rfc-editor.org/rfc/rfc7644#section-3.14) (primary source; retrieved 2026-12-19; `If-Match` prevents overwriting a newer state)
+- [Okta: Prioritize profile sources](https://help.okta.com/en-us/Content/Topics/users-groups-profiles/usgp-prioritize-profile-source.htm) (primary source; retrieved 2026-12-19). Attribute-level sourcing by source priority.
+- [Okta: Define the attribute profile source](https://help.okta.com/en-us/content/topics/users-groups-profiles/usgp-define-attribute-profile-source.htm) (primary source; retrieved 2026-12-19). Per-attribute override of the source.
+- [Microsoft Entra Connect: Understanding Declarative Provisioning](https://learn.microsoft.com/en-us/entra/identity/hybrid/connect/concept-azure-ad-connect-sync-declarative-provisioning) (primary source; retrieved 2026-12-19). Precedence decides which rule contributes an attribute.
+- [RFC 7644 section 3.5.1](https://www.rfc-editor.org/rfc/rfc7644#section-3.5.1) (primary source; retrieved 2026-12-19). Provided values replace existing values.
+- [RFC 7644 section 3.12](https://www.rfc-editor.org/rfc/rfc7644#section-3.12) (primary source; retrieved 2026-12-19). Meanings of 403 and 409.
+- [RFC 7644 section 3.14](https://www.rfc-editor.org/rfc/rfc7644#section-3.14) (primary source; retrieved 2026-12-19). `If-Match` prevents overwriting a newer state.

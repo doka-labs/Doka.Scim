@@ -243,6 +243,6 @@ with the password and user name decisions.
 
 ### Sources
 
-- [RFC 7643, System for Cross-domain Identity Management: Core Schema](https://www.rfc-editor.org/rfc/rfc7643.html) (primary source; retrieved 2026-10-24; sections 2.1, 2.3.6, 2.3.7, 2.4, 6, 7 and 8.7)
-- [RFC Errata for RFC 7643](https://www.rfc-editor.org/errata/rfc7643) (primary source; retrieved 2026-10-25; errata 6000, 6001 and 8358 and their status)
-- [RFC 7643 Erratum 8475](https://www.rfc-editor.org/errata/eid8475) (primary source; retrieved 2026-12-21; verified 2025-10-28; ResourceType name and endpoint case exact with uniqueness server)
+- [RFC 7643, System for Cross-domain Identity Management: Core Schema](https://www.rfc-editor.org/rfc/rfc7643.html) (primary source; retrieved 2026-10-24). Sections 2.1, 2.3.6, 2.3.7, 2.4, 6, 7 and 8.7.
+- [RFC Errata for RFC 7643](https://www.rfc-editor.org/errata/rfc7643) (primary source; retrieved 2026-10-25). Errata 6000, 6001 and 8358 and their status.
+- [RFC 7643 Erratum 8475](https://www.rfc-editor.org/errata/eid8475) (primary source; retrieved 2026-12-21). Verified 2025-10-28; ResourceType name and endpoint case exact with uniqueness server.

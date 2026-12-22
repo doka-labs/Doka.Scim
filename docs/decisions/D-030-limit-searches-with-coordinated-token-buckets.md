@@ -169,6 +169,6 @@ password search decisions.
 
 ### Sources
 
-- [RFC 9865, section 5.3, Availability](https://www.rfc-editor.org/rfc/rfc9865.html#section-5.3) (primary source; retrieved 2026-10-24; recommends rate limiting the volume and cadence of cursor requests following RFC 6585)
-- [RFC 6585, section 4, 429 Too Many Requests](https://www.rfc-editor.org/rfc/rfc6585.html#section-4) (primary source; retrieved 2026-12-15; status for a client that sent too many requests)
-- [ASP.NET Core rate limiting middleware](https://learn.microsoft.com/en-us/aspnet/core/performance/rate-limit?view=aspnetcore-10.0) (primary source; retrieved 2026-12-15; token bucket, fixed and sliding window limiters and partitioned limiters)
+- [RFC 9865, section 5.3, Availability](https://www.rfc-editor.org/rfc/rfc9865.html#section-5.3) (primary source; retrieved 2026-10-24). Recommends rate limiting the volume and cadence of cursor requests following RFC 6585.
+- [RFC 6585, section 4, 429 Too Many Requests](https://www.rfc-editor.org/rfc/rfc6585.html#section-4) (primary source; retrieved 2026-12-15). Status for a client that sent too many requests.
+- [ASP.NET Core rate limiting middleware](https://learn.microsoft.com/en-us/aspnet/core/performance/rate-limit?view=aspnetcore-10.0) (primary source; retrieved 2026-12-15). Token bucket, fixed and sliding window limiters and partitioned limiters.

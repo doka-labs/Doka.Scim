@@ -138,5 +138,5 @@ catalog structure; this record replaces its rule for open statements.
 
 ### Sources
 
-- [RFC 8935](https://www.rfc-editor.org/rfc/rfc8935) (primary source; retrieved 2026-12-19; push delivery of security event tokens)
-- [RFC 8936](https://www.rfc-editor.org/rfc/rfc8936) (primary source; retrieved 2026-12-19; poll delivery of security event tokens)
+- [RFC 8935](https://www.rfc-editor.org/rfc/rfc8935) (primary source; retrieved 2026-12-19). Push delivery of security event tokens.
+- [RFC 8936](https://www.rfc-editor.org/rfc/rfc8936) (primary source; retrieved 2026-12-19). Poll delivery of security event tokens.

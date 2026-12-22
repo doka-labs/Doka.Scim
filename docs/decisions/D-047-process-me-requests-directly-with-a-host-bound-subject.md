@@ -170,5 +170,5 @@ Subject bindings are described in
 
 ### Sources
 
-- [RFC 7644, section 3.11, "/Me" Authenticated Subject Alias](https://www.rfc-editor.org/rfc/rfc7644.html#section-3.11) (primary source; retrieved 2026-10-24; 501, 308 or direct processing with the permanent location in `Location` in any response)
-- [RFC 7644, section 3.7.3, Response and Error Handling](https://www.rfc-editor.org/rfc/rfc7644.html#section-3.7.3) (primary source; retrieved 2026-10-24; a Bulk result outside the 200 range MUST include its response body)
+- [RFC 7644, section 3.11, "/Me" Authenticated Subject Alias](https://www.rfc-editor.org/rfc/rfc7644.html#section-3.11) (primary source; retrieved 2026-10-24). 501, 308 or direct processing with the permanent location in `Location` in any response.
+- [RFC 7644, section 3.7.3, Response and Error Handling](https://www.rfc-editor.org/rfc/rfc7644.html#section-3.7.3) (primary source; retrieved 2026-10-24). A Bulk result outside the 200 range MUST include its response body.

@@ -181,6 +181,6 @@ implementation in favor of the database-independent path.
 
 ### Sources
 
-- [RFC 9106, Argon2 Memory-Hard Function for Password Hashing and Proof-of-Work Applications](https://www.rfc-editor.org/rfc/rfc9106.html) (primary source; retrieved 2026-12-15; Argon2id version 19, recommended options of 2 GiB and of 64 MiB with t=3 and p=4)
-- [OWASP Password Storage Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html) (primary source; retrieved 2026-12-15; Argon2id with 19 MiB, two iterations and one degree of parallelism as minimum configuration)
-- [RFC 2104, HMAC: Keyed-Hashing for Message Authentication](https://www.rfc-editor.org/rfc/rfc2104.html) (primary source; retrieved 2026-12-15; HMAC construction)
+- [RFC 9106, Argon2 Memory-Hard Function for Password Hashing and Proof-of-Work Applications](https://www.rfc-editor.org/rfc/rfc9106.html) (primary source; retrieved 2026-12-15). Argon2id version 19, recommended options of 2 GiB and of 64 MiB with t=3 and p=4.
+- [OWASP Password Storage Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html) (primary source; retrieved 2026-12-15). Argon2id with 19 MiB, two iterations and one degree of parallelism as minimum configuration.
+- [RFC 2104, HMAC: Keyed-Hashing for Message Authentication](https://www.rfc-editor.org/rfc/rfc2104.html) (primary source; retrieved 2026-12-15). HMAC construction.

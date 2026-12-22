@@ -151,5 +151,5 @@ The search grants are described in
 
 ### Sources
 
-- [RFC 7644, section 3.4.2, Query Resources](https://www.rfc-editor.org/rfc/rfc7644.html#section-3.4.2) (primary source; retrieved 2026-10-24; listing and filtering of resources)
-- [RFC 9865, section 5.2](https://www.rfc-editor.org/rfc/rfc9865.html#section-5.2) (primary source; retrieved 2026-10-24; providers SHOULD invalidate an actor's cursors after a change in permissions)
+- [RFC 7644, section 3.4.2, Query Resources](https://www.rfc-editor.org/rfc/rfc7644.html#section-3.4.2) (primary source; retrieved 2026-10-24). Listing and filtering of resources.
+- [RFC 9865, section 5.2](https://www.rfc-editor.org/rfc/rfc9865.html#section-5.2) (primary source; retrieved 2026-10-24). Providers SHOULD invalidate an actor's cursors after a change in permissions.

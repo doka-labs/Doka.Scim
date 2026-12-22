@@ -233,8 +233,8 @@ and [hosting.md, Device and EndpointApp delegations](../hosting.md#device-and-en
 
 ### Sources
 
-- [RFC 9944, section 6.3.1, certificateInfo](https://www.rfc-editor.org/rfc/rfc9944.html#section-6.3.1) (primary source; retrieved 2026-10-24; reverse lookup for a dNSName and authorization conflicts left to the server)
-- [RFC 9944, section 7.6.1, Endpoint Applications Extension Schema](https://www.rfc-editor.org/rfc/rfc9944.html#section-7.6.1) (primary source; retrieved 2026-10-24; the uniqueness of the enterprise endpoint URLs is enforced by the enterprise)
-- [RFC 9944, section 8, Security Considerations](https://www.rfc-editor.org/rfc/rfc9944.html#section-8) (primary source; retrieved 2026-10-24; reads SHOULD be limited to creators and those they authorize, and updates follow the same policy)
-- [RFC 9944, section 7.4, FIDO Device Onboard Extension](https://www.rfc-editor.org/rfc/rfc9944.html#section-7.4) (primary source; retrieved 2026-10-24; the server processes the voucher directly or forwards it to an owner process)
-- [RFC 8767, Serving Stale Data to Improve DNS Resiliency](https://www.rfc-editor.org/rfc/rfc8767.html) (primary source; retrieved 2026-12-15; serve-stale measured from expiry after a failed refresh)
+- [RFC 9944, section 6.3.1, certificateInfo](https://www.rfc-editor.org/rfc/rfc9944.html#section-6.3.1) (primary source; retrieved 2026-10-24). Reverse lookup for a dNSName and authorization conflicts left to the server.
+- [RFC 9944, section 7.6.1, Endpoint Applications Extension Schema](https://www.rfc-editor.org/rfc/rfc9944.html#section-7.6.1) (primary source; retrieved 2026-10-24). The uniqueness of the enterprise endpoint URLs is enforced by the enterprise.
+- [RFC 9944, section 8, Security Considerations](https://www.rfc-editor.org/rfc/rfc9944.html#section-8) (primary source; retrieved 2026-10-24). Reads SHOULD be limited to creators and those they authorize, and updates follow the same policy.
+- [RFC 9944, section 7.4, FIDO Device Onboard Extension](https://www.rfc-editor.org/rfc/rfc9944.html#section-7.4) (primary source; retrieved 2026-10-24). The server processes the voucher directly or forwards it to an owner process.
+- [RFC 8767, Serving Stale Data to Improve DNS Resiliency](https://www.rfc-editor.org/rfc/rfc8767.html) (primary source; retrieved 2026-12-15). Serve-stale measured from expiry after a failed refresh.

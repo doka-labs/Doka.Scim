@@ -175,7 +175,7 @@ recorded in
 
 ### Sources
 
-- [RFC 9967, System for Cross-Domain Identity Management (SCIM) Profile for Security Event Tokens (SETs)](https://www.rfc-editor.org/rfc/rfc9967.html) (primary source; retrieved 2026-10-24; event URIs and payloads)
-- [RFC 8417, Security Event Token (SET)](https://www.rfc-editor.org/rfc/rfc8417.html) (primary source; retrieved 2026-12-15; a token can carry several event descriptions)
-- [RFC 8935, Push-Based Security Event Token (SET) Delivery Using HTTP](https://www.rfc-editor.org/rfc/rfc8935.html) (primary source; retrieved 2026-12-14; error responses such as `invalid_request`)
-- [RFC 8936, Poll-Based Security Event Token (SET) Delivery Using HTTP](https://www.rfc-editor.org/rfc/rfc8936.html) (primary source; retrieved 2026-12-14; `setErrs` in poll requests)
+- [RFC 9967, System for Cross-Domain Identity Management (SCIM) Profile for Security Event Tokens (SETs)](https://www.rfc-editor.org/rfc/rfc9967.html) (primary source; retrieved 2026-10-24). Event URIs and payloads.
+- [RFC 8417, Security Event Token (SET)](https://www.rfc-editor.org/rfc/rfc8417.html) (primary source; retrieved 2026-12-15). A token can carry several event descriptions.
+- [RFC 8935, Push-Based Security Event Token (SET) Delivery Using HTTP](https://www.rfc-editor.org/rfc/rfc8935.html) (primary source; retrieved 2026-12-14). Error responses such as `invalid_request`.
+- [RFC 8936, Poll-Based Security Event Token (SET) Delivery Using HTTP](https://www.rfc-editor.org/rfc/rfc8936.html) (primary source; retrieved 2026-12-14). `setErrs` in poll requests.

@@ -163,6 +163,6 @@ The options are described in [hosting.md](../hosting.md).
 
 ### Sources
 
-- [RFC 7644, section 4, Service Provider Configuration Endpoints](https://www.rfc-editor.org/rfc/rfc7644.html#section-4) (primary source; retrieved 2026-10-24; the three discovery endpoints)
-- [RFC 7644, section 2.2, Anonymous Requests](https://www.rfc-editor.org/rfc/rfc7644.html#section-2.2) (primary source; retrieved 2026-10-24; deployments MAY accept anonymous requests)
-- [RFC 7643, section 5, Service Provider Configuration Schema](https://www.rfc-editor.org/rfc/rfc7643.html#section-5) (primary source; retrieved 2026-10-24; `authenticationSchemes` SHOULD be publicly accessible without prior authentication)
+- [RFC 7644, section 4, Service Provider Configuration Endpoints](https://www.rfc-editor.org/rfc/rfc7644.html#section-4) (primary source; retrieved 2026-10-24). The three discovery endpoints.
+- [RFC 7644, section 2.2, Anonymous Requests](https://www.rfc-editor.org/rfc/rfc7644.html#section-2.2) (primary source; retrieved 2026-10-24). Deployments MAY accept anonymous requests.
+- [RFC 7643, section 5, Service Provider Configuration Schema](https://www.rfc-editor.org/rfc/rfc7643.html#section-5) (primary source; retrieved 2026-10-24). `authenticationSchemes` SHOULD be publicly accessible without prior authentication.

@@ -177,7 +177,7 @@ preparer or executor is replaced while such a hook is registered.
 
 ### Sources
 
-- [Doka.EntityFrameworkCore.Graph 10.0.1](https://www.nuget.org/packages/Doka.EntityFrameworkCore.Graph/10.0.1) (primary source; retrieved 2026-12-16; release with the sort length fix)
-- [Doka.EntityFrameworkCore.Graph provider setup: concurrent groups of different instances on MariaDB and MySQL](https://github.com/doka-labs/Doka.EntityFrameworkCore.Graph/blob/v10.0.1/docs/guides/provider-setup.md#concurrent-groups-of-different-instances-on-mariadb-and-mysql) (primary source; retrieved 2026-12-16; deadlock of first edges and the repetition of the unit)
-- [Doka.EntityFrameworkCore.Graph 10.1.0](https://www.nuget.org/packages/Doka.EntityFrameworkCore.Graph/10.1.0) (primary source; retrieved 2026-12-17; delta of one save and save-command hook)
-- [Doka.EntityFrameworkCore.Graph scalability: delta of one save](https://github.com/doka-labs/Doka.EntityFrameworkCore.Graph/blob/v10.1.0/docs/performance/scalability.md#delta-of-one-save) (primary source; retrieved 2026-12-17; prerequisites and fallback of the delta)
+- [Doka.EntityFrameworkCore.Graph 10.0.1](https://www.nuget.org/packages/Doka.EntityFrameworkCore.Graph/10.0.1) (primary source; retrieved 2026-12-16). Release with the sort length fix.
+- [Doka.EntityFrameworkCore.Graph provider setup: concurrent groups of different instances on MariaDB and MySQL](https://github.com/doka-labs/Doka.EntityFrameworkCore.Graph/blob/v10.0.1/docs/guides/provider-setup.md#concurrent-groups-of-different-instances-on-mariadb-and-mysql) (primary source; retrieved 2026-12-16). Deadlock of first edges and the repetition of the unit.
+- [Doka.EntityFrameworkCore.Graph 10.1.0](https://www.nuget.org/packages/Doka.EntityFrameworkCore.Graph/10.1.0) (primary source; retrieved 2026-12-17). Delta of one save and save-command hook.
+- [Doka.EntityFrameworkCore.Graph scalability: delta of one save](https://github.com/doka-labs/Doka.EntityFrameworkCore.Graph/blob/v10.1.0/docs/performance/scalability.md#delta-of-one-save) (primary source; retrieved 2026-12-17). Prerequisites and fallback of the delta.
