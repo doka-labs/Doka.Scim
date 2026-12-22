@@ -161,25 +161,16 @@ public sealed partial class ScimSetDeliveryTests
             cancellationToken);
     }
 
-    private static async Task<ReplicaOutcome> ReplicateAsync(
-        SetHost host,
-        string feedId,
-        CancellationToken cancellationToken
+    /// <summary>Verifies the SETs of one poll page into the outcome and returns their ids to acknowledge.</summary>
+    private static async Task<string[]> ReadReplicaPageAsync(
+        JsonElement page,
+        ScimSetFeedGrant grant,
+        ReplicaOutcome outcome,
+        Dictionary<string, JsonElement> events
     )
     {
-        var type = s_labeledUser;
-        var outcome = new ReplicaOutcome();
-        var grant = await host.GrantAsync(feedId, ScimSetFeedOperation.Poll, cancellationToken);
-        using var response = await host.PostJsonAsync(
-            "/Events/" + feedId + "/Poll",
-            """{"maxEvents":5,"returnImmediately":true}""",
-            cancellationToken);
-
-        response.EnsureSuccessStatusCode();
-        using var page = JsonDocument.Parse(await response.Content.ReadAsByteArrayAsync(cancellationToken));
-        var events = new Dictionary<string, JsonElement>(StringComparer.Ordinal);
+        List<string> ids = [];
         foreach (var item in page
-            .RootElement
             .GetProperty("sets")
             .EnumerateObject())
         {
@@ -191,6 +182,7 @@ public sealed partial class ScimSetDeliveryTests
                 eventPolicy: new ScimSetEventPolicy { RequiresTransaction = true });
 
             outcome.Items.Add((item.Name, claims));
+            ids.Add(item.Name);
             events.Add(
                 claims
                     .GetProperty("events")
@@ -199,6 +191,38 @@ public sealed partial class ScimSetDeliveryTests
                     .Name,
                 claims);
         }
+
+        return ids.ToArray();
+    }
+
+    private static async Task<ReplicaOutcome> ReplicateAsync(
+        SetHost host,
+        string feedId,
+        CancellationToken cancellationToken
+    )
+    {
+        var type = s_labeledUser;
+        var outcome = new ReplicaOutcome();
+        var grant = await host.GrantAsync(feedId, ScimSetFeedOperation.Poll, cancellationToken);
+        var events = new Dictionary<string, JsonElement>(StringComparer.Ordinal);
+        string[] acknowledged = [];
+
+        // WHY: A later event of the user follows only once the poller acknowledged the earlier one, as in push.
+        do
+        {
+            var request = JsonSerializer.Serialize(
+                new
+                {
+                    ack = acknowledged,
+                    maxEvents = 5,
+                    returnImmediately = true,
+                });
+
+            using var response = await host.PostJsonAsync("/Events/" + feedId + "/Poll", request, cancellationToken);
+            response.EnsureSuccessStatusCode();
+            using var page = JsonDocument.Parse(await response.Content.ReadAsByteArrayAsync(cancellationToken));
+            acknowledged = await ReadReplicaPageAsync(page.RootElement, grant, outcome, events);
+        } while (acknowledged.Length != 0);
 
         await using var connection = new SqliteConnection("Data Source=:memory:");
         await connection.OpenAsync(cancellationToken);

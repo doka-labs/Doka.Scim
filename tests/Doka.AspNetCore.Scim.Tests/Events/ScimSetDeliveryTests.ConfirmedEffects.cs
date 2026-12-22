@@ -234,7 +234,7 @@ public sealed partial class ScimSetDeliveryTests
         var feed = (await host.GrantAsync("account", ScimSetFeedOperation.Publish, cancellationToken)).Feed;
 
         // Act
-        var delivered = await host.Sets.DeliverAsync(feed, 10, IScimSetStore.DefaultMaximumBytes, cancellationToken);
+        var delivered = await ScimSetFeedDrain.DeliverAllAsync(host.Sets, feed, cancellationToken);
         await host.Sets.ConfirmAsync(
             feed,
             new ScimSetPoll(0, true, [ledger.First, ledger.Second], ImmutableDictionary<string, string>.Empty),
@@ -244,7 +244,7 @@ public sealed partial class ScimSetDeliveryTests
         var original = await host.Feeds.RecoverAsync(host.Actor, "account", false, ledger.First, cancellationToken);
 
         // Assert
-        Assert.Equal(2, delivered.Items.Count);
+        Assert.Equal(2, delivered.Count);
         Assert.Equal(2, purged);
         Assert.Null(original);
     }

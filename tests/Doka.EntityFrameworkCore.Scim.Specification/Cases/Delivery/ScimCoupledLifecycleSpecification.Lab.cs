@@ -166,14 +166,18 @@ public abstract partial class ScimCoupledLifecycleSpecification<TServer>
                     _cancellationToken)).Items;
         }
 
-        /// <summary>Recovers every delivered SET through the feed service and verifies its signature.</summary>
+        /// <summary>Delivers and acknowledges every SET, recovers each through the feed service and verifies its
+        /// signature.</summary>
         internal async Task<IReadOnlyList<(string ItemId, JsonElement Claims)>> RecoverAllAsync()
         {
             await using var reader = CreateScope();
             var delivery = reader.ServiceProvider.GetRequiredService<ScimSetFeedService>();
             var caller = new ClaimsPrincipal(new ClaimsIdentity("fixture"));
             var recovered = new List<(string, JsonElement)>();
-            foreach (var item in await DeliverAsync())
+            foreach (var item in await ScimSetFeedDrain.DeliverAllAsync(
+                reader.ServiceProvider.GetRequiredService<IScimSetStore>(),
+                ScimCoupledLifecycleValues.LifecycleLab.Feed,
+                _cancellationToken))
             {
                 var original =
                     await delivery.RecoverAsync(

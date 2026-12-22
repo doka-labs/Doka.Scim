@@ -2,7 +2,25 @@ namespace Doka.EntityFrameworkCore.Scim;
 
 internal sealed partial class EfScimSetStore<TContext>
 {
-    private static string DisclosureKey(
+    public Task<bool> ResumeAsync(
+        ScimSetFeed feed,
+        string eventId,
+        Func<ScimSetFeed, string, CancellationToken, Task<Guid?>> verify,
+        CancellationToken cancellationToken
+    )
+    {
+        ArgumentNullException.ThrowIfNull(verify);
+
+        // WHY: A row a push attempt stopped keeps its push budget and replay rules, so only the push resume clears it.
+        return new EfScimPushStore<TContext>(_db, _owner, _clock).ResumeCoreAsync(
+            feed,
+            eventId,
+            static row => row.Outcome is not null,
+            token => verify(feed, eventId, token),
+            cancellationToken);
+    }
+
+    internal static string DisclosureKey(
         ScimSetFeed feed
     ) => ScimIdentityReservation.KeyFor(
         "SET-disclosure",
@@ -11,7 +29,10 @@ internal sealed partial class EfScimSetStore<TContext>
             : "revision",
         feed.DisclosureRevision ?? string.Empty);
 
-    private Task<(List<T> Items, bool MoreAvailable)> ReadPageAsync<T>(
+    /// <summary>
+    /// Reads one page of the items that push could also hand out, in feed order, and marks their first attempt.
+    /// </summary>
+    private async Task<(List<T> Items, bool MoreAvailable)> ReadPageAsync<T>(
         ScimSetFeed feed,
         int maximum,
         int maximumBytes,
@@ -26,40 +47,46 @@ internal sealed partial class EfScimSetStore<TContext>
         var scope = FeedKey(feed, false);
         var disclosure = DisclosureKey(feed);
 
-        return _owner.RunMutationAsync(
-            feed.Scope,
-            async _ =>
-            {
-                var available = _db
-                    .Set<ScimSetDelivery>()
-                    .Where(row => row.Feed == scope
-                        && row.Acknowledged == null
-                        && row.Ended == null
-                        && row.Lease == null
-                        && !row.ReceiverError
-                        && row.Content != null
-                        && row.DisclosureKey == disclosure);
+        // WHY: A page holds the same rules as a push lease, so the committed items are numbered first.
+        await SequenceFeedAsync(_owner, _db, feed, scope, cancellationToken)
+            .ConfigureAwait(false);
 
-                var page = new PageRead<T>(maximum, maximumBytes, open);
-                await page
-                    .ReadAsync(available, cancellationToken)
-                    .ConfigureAwait(false);
-
-                var attempted = page.Attempted;
-                if (attempted.Count != 0)
+        return await _owner
+            .RunMutationAsync(
+                feed.Scope,
+                async _ =>
                 {
-                    await available
-                        .Where(entry => attempted.Contains(entry.Key))
-                        .ExecuteUpdateAsync(
-                            setters => setters.SetProperty(entry => entry.Attempted, true),
-                            cancellationToken)
-                        .ConfigureAwait(false);
-                }
+                    IQueryable<ScimSetDelivery> Available(
+                        IReadOnlyCollection<string> unseen
+                    ) => Eligible(_db, scope, false, disclosure, unseen)
+                        .Where(row => row.Lease == null
+                            && !row.ReceiverError
+                            && row.Content != null
+                            && row.DisclosureKey == disclosure
+                            && !unseen.Contains(row.Key));
 
-                return (page.Results, page.More);
-            },
-            null,
-            cancellationToken);
+                    var page = new PageRead<T>(maximum, maximumBytes, open);
+                    await page
+                        .ReadAsync(Available, cancellationToken)
+                        .ConfigureAwait(false);
+
+                    var attempted = page.Attempted;
+                    if (attempted.Count != 0)
+                    {
+                        await _db
+                            .Set<ScimSetDelivery>()
+                            .Where(entry => entry.Feed == scope && attempted.Contains(entry.Key))
+                            .ExecuteUpdateAsync(
+                                setters => setters.SetProperty(entry => entry.Attempted, true),
+                                cancellationToken)
+                            .ConfigureAwait(false);
+                    }
+
+                    return (page.Results, page.More);
+                },
+                null,
+                cancellationToken)
+            .ConfigureAwait(false);
     }
 
     /// <summary>Returns how many leading candidates fit the byte budget; the first candidate always fits.</summary>
@@ -201,21 +228,30 @@ internal sealed partial class EfScimSetStore<TContext>
 
         if (rejected.Count > 0)
         {
+            // WHY: Each reported error counts as an attempt, so the repair evidence of every resume gets its own key.
             await pending
                 .Where(row => rejected.Contains(row.Key) && row.Ended == null)
-                .ExecuteUpdateAsync(setters => setters.SetProperty(row => row.ReceiverError, true), cancellationToken)
+                .ExecuteUpdateAsync(
+                    setters => setters
+                        .SetProperty(row => row.ReceiverError, true)
+                        .SetProperty(row => row.Attempt, row => row.Attempt + 1),
+                    cancellationToken)
                 .ConfigureAwait(false);
         }
     }
 
-    /// <summary>Reads one page of available events in creation order within the item and byte budgets and collects
+    /// <summary>Reads one page of available events in feed order within the item and byte budgets and collects
     /// the events whose first attempt must be recorded.</summary>
     private sealed class PageRead<T>
         where T : class
     {
+        private readonly HashSet<string> _added = new(StringComparer.Ordinal);
         private readonly int _maximum;
         private readonly int _maximumBytes;
         private readonly Func<ScimSetItem, T?> _open;
+
+        // WHY: Events the receiver cannot open neither join the page nor hold later events of their subject back.
+        private readonly List<string> _unseen = [];
         private long _total = 31;
 
         internal PageRead(
@@ -236,23 +272,22 @@ internal sealed partial class EfScimSetStore<TContext>
         internal bool More { get; private set; }
 
         internal async Task ReadAsync(
-            IQueryable<ScimSetDelivery> available,
+            Func<IReadOnlyCollection<string>, IQueryable<ScimSetDelivery>> available,
             CancellationToken cancellationToken
         )
         {
-            var query = available;
+            long after = 0;
             while (!More)
             {
-                // WHY: Publications can share their creation time; the stage keeps the order they were staged in.
-                var candidates = await query
-                    .OrderBy(row => row.Created)
-                    .ThenBy(row => row.Stage)
-                    .ThenBy(row => row.Key)
+                var unseen = _unseen.ToArray();
+                var from = after;
+                var candidates = await available(unseen)
+                    .Where(row => row.DispatchOrder > from)
+                    .OrderBy(row => row.DispatchOrder)
                     .Take(32)
                     .Select(row => new PageCandidate(
                         row.Key,
-                        row.Created,
-                        row.Stage,
+                        row.DispatchOrder ?? 0,
                         EF.Property<byte[]>(row, nameof(ScimSetDelivery.Content))
                             .Length))
                     .ToArrayAsync(cancellationToken)
@@ -269,13 +304,12 @@ internal sealed partial class EfScimSetStore<TContext>
                     .Select(candidate => candidate.Key)
                     .ToArray();
 
-                var batch = await available
+                var batch = await available(unseen)
                     .Where(row => keys.Contains(row.Key))
-                    .OrderBy(row => row.Created)
-                    .ThenBy(row => row.Stage)
-                    .ThenBy(row => row.Key)
+                    .OrderBy(row => row.DispatchOrder)
                     .Select(row => new PageRow(
                         row.Key,
+                        row.DispatchOrder ?? 0,
                         row.Id,
                         EF.Property<byte[]>(row, nameof(ScimSetDelivery.Content)),
                         row.TransportSize,
@@ -283,23 +317,30 @@ internal sealed partial class EfScimSetStore<TContext>
                     .ToArrayAsync(cancellationToken)
                     .ConfigureAwait(false);
 
-                Add(batch);
-                var last = candidates[count - 1];
-                query = available.Where(row => row.Created > last.Created
-                    || (row.Created == last.Created
-                        && (row.Stage > last.Stage || (row.Stage == last.Stage && row.Key.CompareTo(last.Key) > 0))));
+                // WHY: An event the receiver cannot open releases later events of its subject that this read already
+                // passed, so the read continues right after the first such event.
+                after = Add(batch) ?? candidates[count - 1].Order;
             }
         }
 
-        private void Add(
+        /// <summary>Adds the opened rows and returns the order of the first row found unseen, if any.</summary>
+        private long? Add(
             PageRow[] batch
         )
         {
+            long? unseen = null;
             foreach (var row in batch)
             {
+                if (_added.Contains(row.Key))
+                {
+                    continue;
+                }
+
                 var item = _open(new ScimSetItem(row.Id, row.Content));
                 if (item is null)
                 {
+                    _unseen.Add(row.Key);
+                    unseen ??= row.Order;
                     continue;
                 }
 
@@ -312,22 +353,26 @@ internal sealed partial class EfScimSetStore<TContext>
                 {
                     More = true;
 
-                    return;
+                    return unseen;
                 }
 
                 _total += size;
                 Results.Add(item);
+                _added.Add(row.Key);
                 if (!row.Attempted)
                 {
                     Attempted.Add(row.Key);
                 }
             }
+
+            return unseen;
         }
     }
 
     /// <summary>The stored fields of one available event that a page read opens.</summary>
     private sealed record PageRow(
         string Key,
+        long Order,
         string Id,
         byte[] Content,
         int TransportSize,

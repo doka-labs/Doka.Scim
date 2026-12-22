@@ -1,7 +1,7 @@
 ---
 id: D-012
 status: implemented
-date: 2026-12-17
+date: 2026-12-21
 decision-makers: ["Dominic Kalkbrenner"]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
@@ -51,9 +51,10 @@ stable.
 
 - Good, because publishers of one feed commit independently.
 - Good, because the order of a feed is assigned once, under one coordination
-  row, before a push worker or an order proof reads the feed.
-- Bad, because an item is not numbered until a worker or proof sequences the
-  feed, so a reader must not expect a number right after publishing.
+  row, before a push worker, a poll page or an order proof reads the feed.
+- Bad, because an item is not numbered until a worker, a poll or a proof
+  sequences the feed, so a reader must not expect a number right after
+  publishing.
 - Bad, because publications of different processes that share a creation time
   are concurrent and their mutual order is left to the item key.
 
@@ -69,6 +70,30 @@ stable.
 - Performed 2026-12-15: eight writes at the same host clock time are published
   in the order of the writes; with a stage per unit instead of per process the
   test fails three times.
+- Performed 2026-12-21: a poll page holds back an event whose prerequisite
+  is not acknowledged, the later event of a subject behind an unacknowledged
+  event or a blocked publication, and returns the earlier revision of a
+  resource first when the later revision carries the earlier time
+  (`ScimPushOrderingSpecification.PollOrdering`). A receiver error reported in
+  a poll is resumed with repair evidence and polled again, also a second time;
+  an event a push attempt stopped is left to the push resume. Run on SQLite,
+  MariaDB 12.3 and PostgreSQL. Counter-probes: polling without the shared
+  eligibility, without the prerequisite, subject or blocked-publication hold,
+  without sequencing, in creation order instead of feed order, without
+  counting a reported error as an attempt, and without the poll resume or its
+  push-outcome refusal each fail three times.
+- Performed 2026-12-21: an event of an older disclosure revision or one the
+  receiver cannot open does not hold back a later event of its subject, while
+  a hidden event between two visible ones still leaves the later one behind the
+  first, and a prerequisite still holds
+  (`ScimPushOrderingSpecification.PollVisibility`). `moreAvailable` is true for a
+  further eligible event beyond `maxEvents` and false when only held or unseen
+  events remain. A reported poll error counts as an attempt
+  (`ResumeAsync_SecondReportedErrorOfOnePolledEvent_ResumesItAgain`). Run on
+  SQLite, MariaDB 12.3 and PostgreSQL. Counter-probes: ordering against other
+  disclosure revisions, holding behind unseen events, reading on without
+  revisiting passed events, and signalling no further event each fail three
+  times.
 
 ## Pros and Cons of the Options
 
@@ -76,7 +101,8 @@ stable.
 
 - Good, because publishing takes no feed-wide lock.
 - Good, because sequencing is replayable and only fills missing orders.
-- Bad, because an extra unit runs before each push lease and order proof.
+- Bad, because an extra unit runs before each push lease, poll page and order
+  proof.
 
 ### Number items while publishing under a feed lock
 
@@ -89,11 +115,19 @@ stable.
 A publisher stores its items without a dispatch order and with a stage that
 rises with every publication of the process, so the items of one unit keep
 their order and a unit that starts after another one sorts behind it. Before
-leasing a push attempt or applying an order proof, `SequenceAsync` locks the
-order row of the feed in `ScimCoordinationLocks`, reads the committed items
-without an order by creation time, stage and key, keeps the revisions of each
-resource in revision order among the positions they take, and writes the next
-orders. Poll pages read in the same order. A publication that commits after a
+leasing a push attempt, reading a poll page or applying an order proof,
+`SequenceAsync` locks the order row of the feed in
+`ScimCoordinationLocks`, reads the committed items without an order by
+creation time, stage and key, keeps the revisions of each resource in revision
+order among the positions they take, and writes the next orders. Poll pages
+read in the same order and hand out only the items a push lease could take,
+without serializing the whole feed. A page orders only the events its
+receiver can see: an event of another disclosure revision, or one the receiver
+cannot open, neither joins the page nor holds later events of its subject back.
+`moreAvailable` reports a further eligible event beyond the page; held and
+unseen events do not count (RFC 8936 sections 2.2 and 2.3). A poll error the
+receiver reports in `setErrs` counts as an attempt, as a failed push attempt
+does. A publication that commits after a
 sequencing run receives its order in the next run.
 
 ### Re-evaluation Triggers
@@ -114,14 +148,25 @@ sequencing run receives its order in the next run.
 - 2026-12-17: Accepted by Dominic Kalkbrenner in the review of the decision records.
 - 2026-12-17: Status changed from accepted to implemented.
 - 2026-12-17: Implementation confirmed by the checks under Confirmation in the test suites run on 2026-12-17.
+- 2026-12-21: Poll pages had been read by creation time without the push
+  eligibility, contrary to the sentence on poll pages. The owner chose the push
+  rules for poll; poll pages now share the eligibility and the feed order, and
+  the confirmation names the poll tests.
+- 2026-12-21: Events a poll receiver cannot see leave its sequence, and
+  `moreAvailable` counts only eligible events. The owner accepted that a
+  reported poll error counts as an attempt.
 
 ### Implementation References
 
 - [Sequencing](../../src/Doka.EntityFrameworkCore.Scim/Events/EfScimSetStore.Sequencing.cs)
+- [Eligibility of push and poll](../../src/Doka.EntityFrameworkCore.Scim/Events/EfScimSetStore.Eligibility.cs)
+- [Poll pages](../../src/Doka.EntityFrameworkCore.Scim/Events/EfScimSetStore.Pages.cs)
 - [Publication stage](../../src/Doka.EntityFrameworkCore.Scim/Events/ScimPublicationStage.cs)
 - [Staging of outgoing items](../../src/Doka.EntityFrameworkCore.Scim/Events/EfScimSetStore.Publication.cs)
 - [SET push guide](../guides/set-push.md)
 
 ### Sources
 
-- No external sources; repository evidence only.
+- [RFC 8936 section 2.2](https://www.rfc-editor.org/rfc/rfc8936#section-2.2) (primary source; retrieved 2026-12-21; "maxEvents" is "the maximum number of unacknowledged SETs to be returned", and "If more than the maximum number of SETs are available, the SET Transmitter determines which to return first")
+- [RFC 8936 section 2.3](https://www.rfc-editor.org/rfc/rfc8936#section-2.3) (primary source; retrieved 2026-12-21; "moreAvailable" indicates "if more unacknowledged SETs are available to be returned")
+- Otherwise repository evidence only.

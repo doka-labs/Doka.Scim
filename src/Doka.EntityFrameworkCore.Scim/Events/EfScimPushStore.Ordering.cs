@@ -43,6 +43,31 @@ internal sealed partial class EfScimPushStore<TContext>
     {
         ArgumentNullException.ThrowIfNull(verify);
         policy.Validate();
+
+        return ResumeCoreAsync(
+            feed,
+            eventId,
+            row => policy.MaximumAttempts <= row.Attempt
+                || (row.FirstAttempt is { } first
+                    && policy.RetryBudget <= _clock.GetUtcNow() - new DateTimeOffset(first, TimeSpan.Zero))
+                || (row.Outcome == (int)ScimPushResult.Unknown && !policy.ReplayUnknownOutcome)
+                || (row.RetryAfter == DateTimeOffset.MaxValue.UtcTicks && policy.HonorRetryAfter),
+            token => verify(feed, eventId, policy.Revision, token),
+            cancellationToken);
+    }
+
+    /// <summary>
+    /// Clears the receiver error of one open, unleased original after the verified repair evidence is recorded; push
+    /// and poll share it and only the push budget differs.
+    /// </summary>
+    internal Task<bool> ResumeCoreAsync(
+        ScimSetFeed feed,
+        string eventId,
+        Func<ScimSetDelivery, bool> refuses,
+        Func<CancellationToken, Task<Guid?>> verify,
+        CancellationToken cancellationToken
+    )
+    {
         var binding = EfScimSetStore<TContext>.FeedKey(feed, false);
         var key = ScimIdentityReservation.KeyFor(binding, feed.Issuer, eventId);
 
@@ -62,16 +87,12 @@ internal sealed partial class EfScimPushStore<TContext>
                     || row.Lease is not null
                     || row.Id != eventId
                     || row.Content is null
-                    || policy.MaximumAttempts <= row.Attempt
-                    || (row.FirstAttempt is { } first
-                        && policy.RetryBudget <= _clock.GetUtcNow() - new DateTimeOffset(first, TimeSpan.Zero))
-                    || (row.Outcome == (int)ScimPushResult.Unknown && !policy.ReplayUnknownOutcome)
-                    || (row.RetryAfter == DateTimeOffset.MaxValue.UtcTicks && policy.HonorRetryAfter))
+                    || refuses(row))
                 {
                     return false;
                 }
 
-                var proof = await verify(feed, eventId, policy.Revision, cancellationToken)
+                var proof = await verify(cancellationToken)
                     .ConfigureAwait(false);
 
                 if (proof is not { } id

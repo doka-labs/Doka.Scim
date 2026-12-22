@@ -234,17 +234,19 @@ public abstract partial class ScimChannelFeedSpecification<TServer>
                 .CountAsync(row => row.Agreement == Subscription.Agreement(feedId), _cancellationToken);
         }
 
-        /// <summary>Recovers the SETs that the feed holds, in order, and returns their verified claims.</summary>
+        /// <summary>
+        /// Delivers and acknowledges the SETs that the feed holds, in order, and returns their verified claims.
+        /// </summary>
         internal async Task<IReadOnlyList<JsonElement>> EventsAsync(
             string feedId
         )
         {
             await using var scope = _provider.CreateAsyncScope();
             var feed = Subscription.Feed(feedId);
-            var items = (await scope
-                .ServiceProvider
-                .GetRequiredService<IScimSetStore>()
-                .DeliverAsync(feed, 50, IScimSetStore.DefaultMaximumBytes, _cancellationToken)).Items;
+            var items = await ScimSetFeedDrain.DeliverAllAsync(
+                scope.ServiceProvider.GetRequiredService<IScimSetStore>(),
+                feed,
+                _cancellationToken);
 
             var service = scope.ServiceProvider.GetRequiredService<ScimSetFeedService>();
             var caller = new ClaimsPrincipal(new ClaimsIdentity("fixture"));

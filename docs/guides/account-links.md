@@ -124,13 +124,15 @@ tracking entities when the failed operation began rejects further SCIM
 writes after host mapping started. This rollback covers effects enlisted
 in the same transaction.
 
-Concurrent writes from separate tenants can contend on one local
-account. When MariaDB selects a deadlock victim and the store confirms
-rollback, the store reports SCIM status 503. For a retry of the affected
-group replacement, use a fresh context and reapply the original version
-precondition if supplied. The competing source may already have committed
-its contribution. The account mapping recomputes the target rights from the
-current contributions.
+Concurrent group writes from separate tenants can contend on one linked
+account. One write wins; this is a deliberate limit
+([D-054](../decisions/D-054-route-every-input-channel-through-scim-as-a-configured-client.md)).
+The other write is rolled back, and the store reports SCIM status 503 "The
+provisioning inventory is busy.", whether the database ended it as a
+deadlock victim, a serialization failure or a stale account version. For a retry of the affected group replacement, use a fresh
+context and reapply the original version precondition if supplied. The
+competing source may already have committed its contribution. The account
+mapping recomputes the target rights from the current contributions.
 
 ## Profile ownership and local edits
 

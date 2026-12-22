@@ -149,18 +149,33 @@ sequenceDiagram
     R->>P: ack and setErrs of the previous page, maxEvents
     P->>S: mark acknowledged, or receiver error for setErrs
     loop until tokens exist or PollTimeout
-        P->>S: read page
+        P->>S: sequence the feed, read the eligible rows
     end
-    S-->>P: tokens not acknowledged, not ended, not held
+    S-->>P: eligible tokens in feed order
     P-->>R: sets
 ```
 
-A poll page is read in creation time, stage and key order. Unlike push, the
-poll path currently does not check prerequisites, does not hold back later
-events of a subject behind an unacknowledged or blocked one, and does not apply
-the per-resource revision order of the sequencing step. A token that a poller
-reported in `setErrs` stays held until it is recovered through the push
-recovery operation.
+A poll page follows the same rules as a push lease. It numbers the committed
+rows first, hands out only eligible rows in dispatch order, and therefore keeps
+the per-resource revision order of the sequencing step. A poll feed is never
+serialized as a whole, so later rows wait only behind earlier rows of their
+own subject; a row without a subject waits behind every earlier open row. An
+event the poller has received but not yet acknowledged holds back the later
+events of its subject until the `ack` arrives. Only the events the receiver
+can see form its sequence: an event of an older disclosure revision, or one
+the receiver cannot open, is neither handed out nor holds later events of its
+subject back. A prerequisite holds as on
+push: a group event that adds a member waits for the acknowledged creation of
+that member in the same feed, so a feed without user events, such as a group
+notice feed, needs an order proof from the host (`ApplyOrderProofAsync`).
+
+`moreAvailable` is true only when a further eligible event exists beyond the
+`maxEvents` or byte limit of the page; held and unseen events do not count.
+
+A token that a poller reported in `setErrs` counts as one more attempt and
+stays held, together with the later rows of its subject, until the host
+resumes it with repair evidence through `IScimSetStore.ResumeAsync`; the next
+poll then hands it out again.
 
 ## States of a SET row
 
@@ -177,7 +192,7 @@ stateDiagram-v2
     Leased --> Acknowledged: 202 with an empty body from the receiver
     Leased --> Ordered: transient or replayable outcome, retry later
     Leased --> ReceiverError: rejected, blocked or budget exhausted
-    ReceiverError --> Ordered: resumed with repair evidence
+    ReceiverError --> Ordered: resumed with repair evidence (push or poll)
     Ordered --> Acknowledged: ack in a poll request
     Ordered --> ReceiverError: setErrs in a poll request
     Ordered --> Ended: feed terminated

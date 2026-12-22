@@ -50,6 +50,17 @@ public interface IScimSetStore
     );
 
     /// <summary>
+    ///     Resumes a polled original that the receiver reported as an error, once a trusted repair returns its
+    ///     evidence; the next poll hands it out again in its feed order.
+    /// </summary>
+    Task<bool> ResumeAsync(
+        ScimSetFeed feed,
+        string eventId,
+        Func<ScimSetFeed, string, CancellationToken, Task<Guid?>> verify,
+        CancellationToken cancellationToken
+    );
+
+    /// <summary>
     ///     Opens an inbound or outbound token under its original binding, respecting its first-ack recovery deadline.
     /// </summary>
     Task<ScimSetItem?> RecoverAsync(

@@ -95,10 +95,10 @@ public sealed partial class ScimSetDeliveryTests
 
         // Act
         await PatchDisplayNameAsync(host, id, cancellationToken);
-        var delivered = await host.Sets.DeliverAsync(feed, 10, IScimSetStore.DefaultMaximumBytes, cancellationToken);
+        var delivered = await ScimSetFeedDrain.DeliverAllAsync(host.Sets, feed, cancellationToken);
 
         // Assert
-        Assert.Equal(3, delivered.Items.Count);
+        Assert.Equal(3, delivered.Count);
     }
 
     [Theory]
@@ -172,11 +172,11 @@ public sealed partial class ScimSetDeliveryTests
         // Act
         await host.Resources.PatchAsync(s_source, type, id, changeStatus, null, cancellationToken);
         var active = await ReadTargetActiveAsync(host, cancellationToken);
-        var delivered = await host.Sets.DeliverAsync(feed, 10, IScimSetStore.DefaultMaximumBytes, cancellationToken);
+        var delivered = await ScimSetFeedDrain.DeliverAllAsync(host.Sets, feed, cancellationToken);
 
         // Assert
         Assert.False(active);
-        Assert.Equal(5, delivered.Items.Count);
+        Assert.Equal(5, delivered.Count);
     }
 
     private static async Task<string> ArrangeActiveMemberAsync(
@@ -223,11 +223,7 @@ public sealed partial class ScimSetDeliveryTests
     {
         var grant = await host.GrantAsync(feedId, ScimSetFeedOperation.Poll, cancellationToken);
         List<JsonElement> published = [];
-        foreach (var item in (await host.Sets.DeliverAsync(
-            grant.Feed,
-            10,
-            IScimSetStore.DefaultMaximumBytes,
-            cancellationToken)).Items)
+        foreach (var item in await ScimSetFeedDrain.DeliverAllAsync(host.Sets, grant.Feed, cancellationToken))
         {
             var original = await host.OriginalAsync(feedId, item.Id, cancellationToken);
             published.Add(await ClaimsAsync(original, grant.VerificationKey));

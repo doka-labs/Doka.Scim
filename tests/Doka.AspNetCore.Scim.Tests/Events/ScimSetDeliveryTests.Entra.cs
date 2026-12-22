@@ -233,11 +233,7 @@ public sealed partial class ScimSetDeliveryTests
         var feed = await host.GrantAsync(feedId, ScimSetFeedOperation.Poll, cancellationToken);
         var blocks = await host.Sets.BlocksAsync(feed.Feed, 10, null, cancellationToken);
         List<JsonElement> events = [];
-        foreach (var item in (await host.Sets.DeliverAsync(
-            feed.Feed,
-            10,
-            IScimSetStore.DefaultMaximumBytes,
-            cancellationToken)).Items)
+        foreach (var item in await ScimSetFeedDrain.DeliverAllAsync(host.Sets, feed.Feed, cancellationToken))
         {
             var original = await host.OriginalAsync(feedId, item.Id, cancellationToken);
             var claims = await ClaimsAsync(original, feed.VerificationKey);

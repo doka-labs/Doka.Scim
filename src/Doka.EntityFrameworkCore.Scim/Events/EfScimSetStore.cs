@@ -410,8 +410,7 @@ internal sealed partial class EfScimSetStore<TContext> : IScimSetStore, IScimLif
 
     private sealed record PageCandidate(
         string Key,
-        long Created,
-        long Stage,
+        long Order,
         int Bytes
     );
 

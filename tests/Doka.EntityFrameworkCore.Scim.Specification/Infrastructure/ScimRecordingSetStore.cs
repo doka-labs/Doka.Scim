@@ -68,6 +68,13 @@ internal sealed class ScimRecordingSetStore : IScimSetStore
         CancellationToken cancellationToken
     ) => _inner.ConfirmAsync(feed, poll, cancellationToken);
 
+    public Task<bool> ResumeAsync(
+        ScimSetFeed feed,
+        string eventId,
+        Func<ScimSetFeed, string, CancellationToken, Task<Guid?>> verify,
+        CancellationToken cancellationToken
+    ) => _inner.ResumeAsync(feed, eventId, verify, cancellationToken);
+
     public Task<ScimSetItem?> RecoverAsync(
         ScimSetFeed feed,
         bool incoming,

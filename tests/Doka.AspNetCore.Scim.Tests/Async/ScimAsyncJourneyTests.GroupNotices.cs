@@ -16,10 +16,10 @@ public sealed partial class ScimAsyncJourneyTests
         var store = di.ServiceProvider.GetRequiredService<IScimSetStore>();
 
         // Act
-        var page = await store.DeliverAsync(grant.Feed, 10, IScimSetStore.DefaultMaximumBytes, cancellationToken);
+        var page = await ScimSetFeedDrain.DeliverAllAsync(store, grant.Feed, cancellationToken);
 
         // Assert
-        Assert.Equal(2, page.Items.Count);
+        Assert.Equal(2, page.Count);
     }
 
     [Fact]
@@ -194,10 +194,55 @@ public sealed partial class ScimAsyncJourneyTests
             cancellationToken);
 
         RequireOutcome(HttpStatusCode.OK, patch.StatusCode);
+        await ProveNoticeMembersAsync(target, ids, cancellationToken);
 
         // WHY: The fluent chain stays an explicit materialization instead of a spread.
         // ReSharper disable once UseCollectionExpression
         return new NoticedGroup(target, ids.ToArray());
+    }
+
+    /// <summary>
+    /// Applies the host's order proof for the members of both group notices. The notice feed carries no user
+    /// creations, so a notice that adds members waits for that proof, on poll as on push.
+    /// </summary>
+    private async Task ProveNoticeMembersAsync(
+        string target,
+        List<string> members,
+        CancellationToken cancellationToken
+    )
+    {
+        await using var di = App.Services.CreateAsyncScope();
+        var grant = await ResolveGroupNoticeFeedAsync(cancellationToken);
+        var subject = "/" + target;
+        var notices = await di
+            .ServiceProvider
+            .GetRequiredService<Host>()
+            .Set<ScimSetDelivery>()
+            .Where(row => EF.Property<string?>(row, "SubjectUri") == subject)
+            .Select(row => EF.Property<string>(row, "Id"))
+            .ToListAsync(cancellationToken);
+
+        var pushes = di.ServiceProvider.GetRequiredService<IScimPushStore>();
+        var evidence = new ScimPushOrderEvidence
+        {
+            EvidenceId = Guid.NewGuid(),
+            Satisfied = new ScimPushPrerequisites { Resources = members.ToArray() },
+        };
+
+        var proved = 0;
+        foreach (var notice in notices)
+        {
+            if (await pushes.ApplyOrderProofAsync(
+                grant.Feed,
+                notice,
+                (_, _, _) => Task.FromResult<ScimPushOrderEvidence?>(evidence),
+                cancellationToken))
+            {
+                proved++;
+            }
+        }
+
+        RequireOutcome(2, proved);
     }
 
     private async Task<ScimSetFeedGrant> ResolveGroupNoticeFeedAsync(
@@ -219,9 +264,9 @@ public sealed partial class ScimAsyncJourneyTests
         var grant = await ResolveGroupNoticeFeedAsync(cancellationToken);
         var store = di.ServiceProvider.GetRequiredService<IScimSetStore>();
         var service = di.ServiceProvider.GetRequiredService<ScimSetFeedService>();
-        var page = await store.DeliverAsync(grant.Feed, 10, IScimSetStore.DefaultMaximumBytes, cancellationToken);
+        var page = await ScimSetFeedDrain.DeliverAllAsync(store, grant.Feed, cancellationToken);
         List<GroupNotice> notices = [];
-        foreach (var item in page.Items)
+        foreach (var item in page)
         {
             var signed = await service.RecoverAsync(actor, "group-notices", false, item.Id, cancellationToken)
                 ?? throw new InvalidOperationException("A delivered group notice could not be recovered.");

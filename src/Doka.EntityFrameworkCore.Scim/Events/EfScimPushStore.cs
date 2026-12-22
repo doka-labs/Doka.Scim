@@ -291,59 +291,13 @@ internal sealed partial class EfScimPushStore<TContext> : IScimPushStore
     private IQueryable<ScimSetDelivery> Eligible(
         string feed,
         bool serialize
-    )
-    {
-        var all = _db.Set<ScimSetDelivery>();
-        var missing = _db
-            .Set<ScimSetDependency>()
-            .Where(edge => edge.Evidence == null
-                && !all.Any(receipt => receipt.Feed == feed
-                    && receipt.Acknowledged != null
-                    && receipt.Ended == null
-                    && (receipt.Key == edge.Required || receipt.CreationProof == edge.Required)));
+    ) => EfScimSetStore<TContext>.Eligible(_db, feed, serialize);
 
-        return all.Where(row => row.Feed == feed
-            && row.Acknowledged == null
-            && row.Ended == null
-            && row.DispatchOrder != null
-            && !missing.Any(edge => edge.Dependent == row.DependencyKey)
-            && !all.Any(prior => prior.Feed == feed
-                && prior.Key != row.Key
-                && prior.Acknowledged == null
-                && (prior.Ended == null
-                    || !_db
-                        .Set<ScimSetDependency>()
-                        .Any(evidence => evidence.Dependent == (prior.DependencyKey ?? prior.Key)
-                            && evidence.Required == ClosedGap
-                            && evidence.Evidence != null))
-                && (serialize
-                    || row.SubjectUri == null
-                    || prior.SubjectUri == null
-                    || prior.SubjectUri == row.SubjectUri)
-                && prior.DispatchOrder < row.DispatchOrder));
-    }
-
-    /// <summary>Numbers the committed items of the feed in a unit of its own.</summary>
-    /// <remarks>
-    /// The numbering reads the feed, so it runs before the unit that reads the feed order; that unit then still takes
-    /// its locks before its first ordinary read. The numbering only fills missing orders, so a run that loses a
-    /// serialization conflict to a concurrent change of an item runs again.
-    /// </remarks>
     private Task<bool> SequenceAsync(
         ScimSetFeed feed,
         string binding,
         CancellationToken cancellationToken
-    ) => _owner.RunReplayableMutationAsync(
-        feed.Scope,
-        async _ =>
-        {
-            await EfScimSetStore<TContext>
-                .SequenceAsync(_db, binding, cancellationToken)
-                .ConfigureAwait(false);
-
-            return true;
-        },
-        cancellationToken);
+    ) => EfScimSetStore<TContext>.SequenceFeedAsync(_owner, _db, feed, binding, cancellationToken);
 
     private void Approve(
         ScimCreateSession session,

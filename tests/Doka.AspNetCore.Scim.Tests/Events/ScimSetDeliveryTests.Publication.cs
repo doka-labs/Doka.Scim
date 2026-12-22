@@ -53,16 +53,16 @@ public sealed partial class ScimSetDeliveryTests
         var both = await host.GrantAsync("combined", ScimSetFeedOperation.Poll, cancellationToken);
 
         // Act
-        var page = await host.Sets.DeliverAsync(both.Feed, 5, IScimSetStore.DefaultMaximumBytes, cancellationToken);
+        var page = await ScimSetFeedDrain.DeliverAllAsync(host.Sets, both.Feed, cancellationToken);
         var delivered = new List<(string Id, JsonElement Claims)>();
-        foreach (var item in page.Items)
+        foreach (var item in page)
         {
             var original = await host.OriginalAsync("combined", item.Id, cancellationToken);
             delivered.Add((item.Id, await ClaimsAsync(original, both.VerificationKey)));
         }
 
         // Assert
-        Assert.Equal(2, page.Items.Count);
+        Assert.Equal(2, page.Count);
         var transactions = new HashSet<string>(StringComparer.Ordinal);
         var deliveredEvents = new HashSet<string>(StringComparer.Ordinal);
         Assert.All(
@@ -238,14 +238,10 @@ public sealed partial class ScimSetDeliveryTests
         var first = await recovery.ResumeAsync(host.Actor, "full-only", true, cancellationToken);
         var second = await recovery.ResumeAsync(host.Actor, "full-only", true, cancellationToken);
         var blocks = await host.Sets.BlocksAsync(fullFeed.Feed, 5, null, cancellationToken);
-        var resumes = await host.Sets.DeliverAsync(
-            fullFeed.Feed,
-            5,
-            IScimSetStore.DefaultMaximumBytes,
-            cancellationToken);
+        var resumes = await ScimSetFeedDrain.DeliverAllAsync(host.Sets, fullFeed.Feed, cancellationToken);
 
         List<JsonElement> historical = [];
-        foreach (var original in resumes.Items)
+        foreach (var original in resumes)
         {
             var bytes = await host.OriginalAsync("full-only", original.Id, cancellationToken);
             var claims = await ClaimsAsync(bytes, fullFeed.VerificationKey);
@@ -261,7 +257,7 @@ public sealed partial class ScimSetDeliveryTests
         Assert.Equal(1, first);
         Assert.Equal(0, second);
         Assert.Empty(blocks);
-        Assert.Equal(2, resumes.Items.Count);
+        Assert.Equal(2, resumes.Count);
         var eventSeconds = (block.Occurred.UtcTicks - DateTimeOffset.UnixEpoch.UtcTicks)
             / (decimal)TimeSpan.TicksPerSecond;
 

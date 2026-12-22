@@ -1,5 +1,4 @@
 using System.Collections.Immutable;
-using System.Text.Json.Nodes;
 using Doka.Scim.Protocol.Async;
 using Doka.Scim.Protocol.Patch;
 
@@ -69,15 +68,11 @@ public sealed partial class ScimSetDeliveryTests
             cancellationToken);
 
         // Assert
-        var page = await host.Sets.DeliverAsync(
-            replaced.FullOnly.Feed,
-            5,
-            IScimSetStore.DefaultMaximumBytes,
-            cancellationToken);
+        var page = await ScimSetFeedDrain.DeliverAllAsync(host.Sets, replaced.FullOnly.Feed, cancellationToken);
 
-        Assert.Equal(3, page.Items.Count);
+        Assert.Equal(3, page.Count);
         var actions = new Dictionary<string, JsonElement>(StringComparer.Ordinal);
-        foreach (var item in page.Items)
+        foreach (var item in page)
         {
             var original = await host.OriginalAsync("full-only", item.Id, cancellationToken);
             var claims = await ClaimsAsync(original, replaced.FullOnly.VerificationKey, replaced.FullOnly.EventPolicy);
@@ -137,14 +132,10 @@ public sealed partial class ScimSetDeliveryTests
             cancellationToken);
 
         // Assert
-        var page = await host.Sets.DeliverAsync(
-            replaced.Combined.Feed,
-            5,
-            IScimSetStore.DefaultMaximumBytes,
-            cancellationToken);
+        var page = await ScimSetFeedDrain.DeliverAllAsync(host.Sets, replaced.Combined.Feed, cancellationToken);
 
         var notices = 0;
-        foreach (var item in page.Items)
+        foreach (var item in page)
         {
             var original = await host.OriginalAsync("combined", item.Id, cancellationToken);
             var claims = await ClaimsAsync(original, replaced.Combined.VerificationKey);

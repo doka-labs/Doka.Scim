@@ -119,6 +119,12 @@ The provisions of this decision are:
   records, and the linked tenants whose users link to the same accounts. A
   group mapping names the tenant of its group. A tenant links at most one
   live user to an account; a second link of that tenant receives 409.
+- Concurrent group writes of two tenants that change the same linked account
+  keep one winner. The other write is rolled back and receives 503 "The
+  provisioning inventory is busy."; it retries with a fresh context, and the
+  account mapping then recomputes the rights from the current contributions.
+  Letting both writes succeed at once would need a lock on the account across
+  tenants, which this record does not provide.
 - A configured takeover links a user that was never linked to the account
   of a user with the same key in a listed inventory and ends the old link in
   the same operation. The key resolves through the normal search with `eq`,
@@ -186,6 +192,14 @@ Checks performed by the test suites:
 - `ScimAccountProjectionHostConcurrentWriteSpecification` keeps one live
   link per tenant when two Users of that tenant link at the same time
   (`PostUser_ConcurrentUsersOfOneTenantForOneAccount_KeepsOneLiveLinkOfTheTenant`).
+- `ScimAccountProjectionHostConcurrentWriteSpecification` races group
+  replacements of the tenants `tenant` and `partner` on one linked account:
+  one succeeds (`PutGroup_ConcurrentReplacementsFromTwoSources_LetOneSucceed`),
+  the other receives 503
+  (`PutGroup_ConcurrentReplacementsFromTwoSources_AnswerTheOtherWithARetryableScimError`),
+  and its retry succeeds and records both rights
+  (`PutGroup_RetriedLoser_RecordsBothRightsAndGrantsTheReader`). The class is
+  part of the MariaDB, MySQL, PostgreSQL and SQL Server suites.
 - `ScimAccountProjectionSpecification.Takeover` hands an account to a new
   User across tenants and within one tenant in one operation
   (`CreateUserAsync_KeyOfALinkedUser_TakesTheAccountOverAndEndsTheOldLink`,
@@ -271,6 +285,9 @@ supplement model and its code are removed.
 - 2026-12-21: Discovery answers per channel. The record justifies this
   reading of RFC 7644 section 4 and names its tests.
 - 2026-12-21: The scope names the discovery each channel sees.
+- 2026-12-21: The owner kept one winner for concurrent group writes of two
+  tenants on one linked account; the record states the 503 for the other write
+  as a deliberate limit and names its tests.
 
 ### Implementation References
 

@@ -205,7 +205,7 @@ public abstract partial class ScimPushOrderingSpecification<TServer>
             await Store.StageAsync(
                 ScimPushOrderingValues.PushLab.Current,
                 false,
-                new ScimSetItem("LATER", [41]),
+                new ScimSetItem("LATER", [41], SubjectUri: "/Devices/41"),
                 Digest,
                 _cancellationToken);
         }

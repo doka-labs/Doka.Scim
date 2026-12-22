@@ -23,7 +23,11 @@ public abstract partial class ScimPushOrderingSpecification<TServer>
         await AddPublicationsAsync(
             scope.ServiceProvider.GetRequiredService<ScimAdapterContext>(),
             feed,
-            [("first-revision", "1", 1, now), ("second-revision", "1", 2, now - 1000), ("other", "9", 1, now - 500)],
+            [
+                ("first-revision", "1", 1, now, null),
+                ("second-revision", "1", 2, now - 1000, null),
+                ("other", "9", 1, now - 500, null),
+            ],
             cancellationToken);
 
         // Act
@@ -45,11 +49,14 @@ public abstract partial class ScimPushOrderingSpecification<TServer>
         Assert.Equal(["first-revision", "other", "second-revision"], orders);
     }
 
-    /// <summary>Adds committed, unnumbered publications of User resources to the feed in an approved unit.</summary>
+    /// <summary>
+    /// Adds committed, unnumbered publications of User resources to the feed in an approved unit; a publication
+    /// without content is blocked.
+    /// </summary>
     private static async Task AddPublicationsAsync(
         ScimAdapterContext context,
         ScimSetFeed feed,
-        (string Id, string Subject, long Revision, long Created)[] publications,
+        (string Id, string Subject, long Revision, long Created, byte[]? Content)[] publications,
         CancellationToken cancellationToken
     )
     {
@@ -60,7 +67,7 @@ public abstract partial class ScimPushOrderingSpecification<TServer>
         {
             await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
             session.Bind(transaction);
-            foreach (var (id, subject, revision, created) in publications)
+            foreach (var (id, subject, revision, created, content) in publications)
             {
                 session.Approve(
                     context.Add(
@@ -70,13 +77,14 @@ public abstract partial class ScimPushOrderingSpecification<TServer>
                             Feed = scope,
                             Id = id,
                             Digest = string.Empty,
+                            Content = content,
                             Created = created,
                             ResourceType = "User",
                             SubjectUri = "/Users/" + subject,
                             Revision = revision,
                             Subject = subject,
                             Method = "PATCH",
-                            DisclosureKey = "default",
+                            DisclosureKey = EfScimSetStore<ScimAdapterContext>.DisclosureKey(feed),
                             Stage = 1,
                         }));
             }

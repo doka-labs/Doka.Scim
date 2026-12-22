@@ -50,7 +50,10 @@ internal static class ScimPushOrderingValues
             RemovesFromFeed = true,
         };
 
-        internal static readonly ScimSetItem Received = new("later", [42]);
+        // WHY: Poll holds an item without a subject behind every earlier open item; the lab item First stays open.
+        internal static readonly ScimSetItem Received = new("later", [42], SubjectUri: "/Devices/42");
+
+        internal static readonly Guid RepairEvidence = new("0f7e3b9a-4c21-4d8e-a6b5-91c2d3e4f5a6");
 
         internal static ScimSetPoll Acknowledgment { get; } = ScimSetPoll.Read(
             JsonSerializer.SerializeToUtf8Bytes(

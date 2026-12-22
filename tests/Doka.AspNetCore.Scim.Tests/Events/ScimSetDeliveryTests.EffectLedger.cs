@@ -1,4 +1,3 @@
-using System.Collections.Immutable;
 using System.IO;
 using Doka.Scim.Protocol.Async;
 using Microsoft.Data.Sqlite;
@@ -210,11 +209,7 @@ public sealed partial class ScimSetDeliveryTests
         {
             var feed = (await _host.GrantAsync("account", ScimSetFeedOperation.Publish, cancellationToken)).Feed;
             _publishedFeed = feed;
-            await _host.Sets.DeliverAsync(feed, 10, IScimSetStore.DefaultMaximumBytes, cancellationToken);
-            await _host.Sets.ConfirmAsync(
-                feed,
-                new ScimSetPoll(0, true, [First, Second], ImmutableDictionary<string, string>.Empty),
-                cancellationToken);
+            await ScimSetFeedDrain.DeliverAllAsync(_host.Sets, feed, cancellationToken);
 
             await _host.Sets.PurgeAsync(TimeSpan.Zero, 10, cancellationToken);
         }
