@@ -144,8 +144,15 @@ public sealed class SqlServerServer : IScimConcurrentWriteServer, IAsyncDisposab
                 .Build();
 
             await container.StartAsync(cancellationToken);
+            // WHY: Each readiness attempt needs a limit, because an attempt against a starting server may never be
+            // answered; the next attempt then finds the started server.
+            var attempt = new SqlConnectionStringBuilder(Connection(container, "master"))
+            {
+                ConnectTimeout = 15,
+            }.ConnectionString;
+
             await DatabaseContainer.WaitUntilReadyAsync(
-                () => new SqlConnection(Connection(container, "master")),
+                () => new SqlConnection(attempt),
                 cancellationToken);
 
             return _container = container;
@@ -183,6 +190,12 @@ public sealed class SqlServerServer : IScimConcurrentWriteServer, IAsyncDisposab
         // WHY: Every test case has its own database; pooled connections would keep each of them open on the one
         // server after the case ended.
         Pooling = false,
+
+        // WHY: SqlClient opens only as many unpooled connections at once as the host has processors and counts the
+        // wait for a free slot against the timeout, so parallel cases can exceed its default 15 seconds; zero waits
+        // without a limit.
+        // https://learn.microsoft.com/dotnet/api/microsoft.data.sqlclient.sqlconnectionstringbuilder.connecttimeout
+        ConnectTimeout = 0,
     }.ConnectionString;
 }
 
