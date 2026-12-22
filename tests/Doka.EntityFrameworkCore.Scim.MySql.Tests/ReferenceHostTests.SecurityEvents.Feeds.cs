@@ -70,10 +70,14 @@ public sealed partial class ReferenceHostTests
             ("Bearer " + FeedToken, "application/secevent+jwt"),
             (received.Authorization, received.ContentType));
 
-        Assert.True(
+        Assert.Contains(
+            "id",
             claims
                 .GetProperty("events")
-                .TryGetProperty(ScimEventUris.CreateNotice, out _));
+                .GetProperty(ScimEventUris.CreateNotice)
+                .GetProperty("attributes")
+                .EnumerateArray()
+                .Select(name => name.GetString()));
 
         Assert.Equal(
             "/Users/" + id,

@@ -143,14 +143,16 @@ public sealed partial class ScimAsyncJourneyTests
                 .GetProperty("version")
                 .GetString());
 
+        string[] expected = name == "prov:create:notice"
+            ? ["id", "userName"]
+            : ["userName"];
+
         Assert.Equal(
-            "userName",
-            Assert
-                .Single(
-                    item
-                        .GetProperty("attributes")
-                        .EnumerateArray())
-                .GetString());
+            expected,
+            item
+                .GetProperty("attributes")
+                .EnumerateArray()
+                .Select(attribute => attribute.GetString()));
 
         Assert.False(item.TryGetProperty("data", out _));
     }

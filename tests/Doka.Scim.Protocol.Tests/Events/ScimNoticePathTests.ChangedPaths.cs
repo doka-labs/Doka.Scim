@@ -24,13 +24,33 @@ public sealed partial class ScimNoticePathTests
     {
         // Arrange
         var paths = Paths(path);
-        var events = Events(method, action, paths);
+        var events = Events(
+            method,
+            action,
+            method == "POST"
+                ? ["id", .. paths]
+                : paths);
 
         // Act
         var provisioned = ScimSecurityEvents.Provisioning(method, paths, Full(method));
 
         // Assert
         Assert.True(JsonNode.DeepEquals(events, provisioned));
+    }
+
+    [Fact]
+    public void Provisioning_CreateNoticeThatAlreadyNamesTheId_NamesItOnce()
+    {
+        // Act
+        var events = ScimSecurityEvents.Provisioning("POST", ["userName", "id"], null);
+
+        // Assert
+        var expected = new JsonObject
+        {
+            [Prefix + "create:notice"] = new JsonObject { ["attributes"] = new JsonArray("userName", "id") },
+        };
+
+        Assert.True(JsonNode.DeepEquals(expected, events));
     }
 
     [Theory]

@@ -60,6 +60,17 @@ public static class ScimSecurityEvents
                 nameof(authorizedProcessedData));
     }
 
+    // WHY: RFC 9967 section 2.4.1 shares the id the service provider assigned with every create event, and figure 5
+    // lists it in the notice. The id is no requested change, so no changed path names it.
+    // https://www.rfc-editor.org/rfc/rfc9967.html#section-2.4.1
+    private static IReadOnlyList<string> NoticePaths(
+        string method,
+        IReadOnlyList<string> changedPaths
+    ) => method != ScimHttpMethods.Post
+        || changedPaths.Contains(ScimAttributeNames.Id, StringComparer.OrdinalIgnoreCase)
+            ? changedPaths
+            : [ScimAttributeNames.Id, .. changedPaths];
+
     internal static JsonObject? TryProvisioning(
         string method,
         IReadOnlyList<string>? authorizedChangedPaths,
@@ -79,7 +90,7 @@ public static class ScimSecurityEvents
         var events = new JsonObject();
         if (authorizedChangedPaths is not null)
         {
-            var attributes = JsonSerializer.SerializeToElement(authorizedChangedPaths);
+            var attributes = JsonSerializer.SerializeToElement(NoticePaths(method, authorizedChangedPaths));
             if (!ScimNoticeAttributes.Valid(attributes, eventPolicy))
             {
                 return null;
