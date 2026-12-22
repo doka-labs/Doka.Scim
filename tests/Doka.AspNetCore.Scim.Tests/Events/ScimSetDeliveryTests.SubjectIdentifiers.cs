@@ -1,4 +1,3 @@
-using System.Text.Json.Nodes;
 using Doka.Scim.Protocol.Async;
 
 namespace Doka.AspNetCore.Scim.Tests.Events;

@@ -1,5 +1,3 @@
-using System.Net.Http.Headers;
-
 namespace Doka.AspNetCore.Scim.Tests.Provisioning;
 
 public sealed partial class ScimIdentityJourneyTests

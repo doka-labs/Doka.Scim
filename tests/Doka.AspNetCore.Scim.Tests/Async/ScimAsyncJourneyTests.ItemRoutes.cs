@@ -1,5 +1,3 @@
-using System.Globalization;
-
 namespace Doka.AspNetCore.Scim.Tests.Async;
 
 public sealed partial class ScimAsyncJourneyTests

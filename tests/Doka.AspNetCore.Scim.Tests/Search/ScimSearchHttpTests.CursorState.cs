@@ -1,4 +1,3 @@
-using System.Net.Http.Headers;
 using Microsoft.AspNetCore.DataProtection;
 
 namespace Doka.AspNetCore.Scim.Tests.Search;

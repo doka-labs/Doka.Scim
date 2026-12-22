@@ -1,7 +1,6 @@
 using System.Collections.Immutable;
 using Doka.Scim.Protocol.Async;
 using Doka.Scim.Protocol.Patch;
-using Microsoft.IdentityModel.Tokens;
 
 namespace Doka.AspNetCore.Scim.Tests.Events;
 

@@ -1,6 +1,5 @@
 using System.Text;
 using System.Text.Json;
-using System.Text.Json.Nodes;
 using Doka.Scim.Protocol.Channels;
 using Doka.Scim.Protocol.Events;
 using Doka.Scim.Protocol.Patch;

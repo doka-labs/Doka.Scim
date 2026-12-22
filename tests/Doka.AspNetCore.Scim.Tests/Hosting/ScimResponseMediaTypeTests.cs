@@ -1,5 +1,3 @@
-using System.Globalization;
-
 namespace Doka.AspNetCore.Scim.Tests.Hosting;
 
 public sealed class ScimResponseMediaTypeTests

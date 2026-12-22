@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.IO;
 using Doka.Scim.Protocol.Admission;
 

@@ -1,5 +1,3 @@
-using System.Buffers.Text;
-
 namespace Doka.Scim.Protocol.Resources;
 
 internal static class ScimBinaryValue

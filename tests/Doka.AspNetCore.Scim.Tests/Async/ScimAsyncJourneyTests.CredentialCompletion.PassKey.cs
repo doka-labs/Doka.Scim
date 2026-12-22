@@ -1,5 +1,4 @@
 using Doka.Scim.Protocol.Async;
-using Microsoft.IdentityModel.Tokens;
 
 namespace Doka.AspNetCore.Scim.Tests.Async;
 

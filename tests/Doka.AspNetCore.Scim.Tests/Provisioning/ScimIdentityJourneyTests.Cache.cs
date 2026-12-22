@@ -1,4 +1,3 @@
-using System.Globalization;
 using Doka.AspNetCore.Scim.Credentials;
 using Microsoft.AspNetCore.DataProtection;
 

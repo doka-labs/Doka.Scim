@@ -1,4 +1,3 @@
-using System.Globalization;
 using Doka.Scim.Protocol.Async;
 using Microsoft.AspNetCore.DataProtection;
 

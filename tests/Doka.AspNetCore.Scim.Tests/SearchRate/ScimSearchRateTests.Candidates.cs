@@ -1,4 +1,3 @@
-using Doka.AspNetCore.Scim.Search;
 using Microsoft.Data.Sqlite;
 
 namespace Doka.AspNetCore.Scim.Tests.SearchRate;

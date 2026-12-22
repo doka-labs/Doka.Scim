@@ -1,4 +1,3 @@
-using System.Net.Http.Headers;
 using System.Threading.Channels;
 using Doka.AspNetCore.Scim.Async;
 using Doka.AspNetCore.Scim.Bulk;

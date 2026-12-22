@@ -1,4 +1,3 @@
-using System.Globalization;
 using Doka.AspNetCore.Scim.Search;
 using Doka.Scim.Protocol.Bulk;
 using Microsoft.AspNetCore.Http.Metadata;

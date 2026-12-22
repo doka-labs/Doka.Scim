@@ -1,5 +1,3 @@
-using System.IO;
-
 namespace Doka.Scim.ReferenceHost;
 
 // WHY: The Entity Framework tools create the factory at design time.

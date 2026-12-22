@@ -1,6 +1,5 @@
 using System.IO;
 using System.IO.Compression;
-using System.Net.Http.Headers;
 using Doka.Scim.Protocol.Bulk;
 
 namespace Doka.AspNetCore.Scim.Tests.Bulk;

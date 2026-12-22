@@ -1,4 +1,3 @@
-using System.Globalization;
 using Doka.AspNetCore.Scim.Admission;
 using Doka.AspNetCore.Scim.Tests.Hosting;
 using Doka.Scim.Protocol.Admission;

@@ -1,6 +1,4 @@
 using System.Collections.Immutable;
-using System.Net.Http.Headers;
-using System.Text.Json.Nodes;
 using Doka.Scim.Protocol.Patch;
 
 namespace Doka.AspNetCore.Scim.Tests.Search;

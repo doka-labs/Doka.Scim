@@ -10,6 +10,5 @@ global using Doka.EntityFrameworkCore.Scim.Specification;
 global using Doka.Scim.TestInfrastructure;
 global using Microsoft.Data.SqlClient;
 global using Microsoft.EntityFrameworkCore;
-global using Microsoft.Extensions.DependencyInjection;
 global using Testcontainers.MsSql;
 global using Xunit;

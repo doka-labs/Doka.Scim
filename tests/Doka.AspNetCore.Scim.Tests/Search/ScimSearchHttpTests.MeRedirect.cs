@@ -1,5 +1,3 @@
-using System.Text.Json.Nodes;
-
 namespace Doka.AspNetCore.Scim.Tests.Search;
 
 public sealed partial class ScimSearchHttpTests

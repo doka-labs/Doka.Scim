@@ -1,4 +1,3 @@
-using System.Net.Http.Headers;
 using Doka.AspNetCore.Scim.Tests.Hosting;
 using Microsoft.AspNetCore.Http;
 

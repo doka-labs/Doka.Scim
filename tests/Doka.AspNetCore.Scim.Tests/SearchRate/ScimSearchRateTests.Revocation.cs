@@ -1,5 +1,3 @@
-using Doka.AspNetCore.Scim.Search;
-
 namespace Doka.AspNetCore.Scim.Tests.SearchRate;
 
 public sealed partial class ScimSearchRateTests

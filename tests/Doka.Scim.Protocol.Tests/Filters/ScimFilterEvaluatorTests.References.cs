@@ -1,4 +1,3 @@
-using System.Linq;
 using Doka.Scim.Protocol.Filters;
 using Doka.Scim.Protocol.Provisioning;
 

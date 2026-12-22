@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.IO;
 using System.Security.Cryptography.X509Certificates;
 using Doka.AspNetCore.Scim.Async;

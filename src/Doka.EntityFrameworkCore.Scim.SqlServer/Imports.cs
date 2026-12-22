@@ -4,7 +4,7 @@ global using System.Linq;
 global using System.Threading;
 global using System.Threading.Tasks;
 global using Doka.EntityFrameworkCore.Graph;
+global using JetBrains.Annotations;
 global using Microsoft.EntityFrameworkCore;
 global using Microsoft.EntityFrameworkCore.Infrastructure;
 global using Microsoft.EntityFrameworkCore.Storage;
-global using JetBrains.Annotations;

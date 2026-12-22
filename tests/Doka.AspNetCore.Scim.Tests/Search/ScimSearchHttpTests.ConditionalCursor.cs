@@ -1,5 +1,3 @@
-using System.Net.Http.Headers;
-
 namespace Doka.AspNetCore.Scim.Tests.Search;
 
 public sealed partial class ScimSearchHttpTests

@@ -1,4 +1,3 @@
-using System.Globalization;
 using Doka.Scim.Protocol.Async;
 
 namespace Doka.AspNetCore.Scim.Tests.Async;

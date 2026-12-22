@@ -1,4 +1,3 @@
-using Doka.AspNetCore.Scim.Search;
 using Microsoft.AspNetCore.DataProtection;
 
 namespace Doka.AspNetCore.Scim.Tests.Search;

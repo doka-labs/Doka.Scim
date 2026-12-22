@@ -1,5 +1,3 @@
-using System.Text.Unicode;
-
 namespace Doka.Scim.Protocol.Resources;
 
 internal static class ScimJsonInput

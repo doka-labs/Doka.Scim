@@ -1,4 +1,3 @@
-using Doka.AspNetCore.Scim.Search;
 using Doka.Scim.Protocol.Admission;
 using Microsoft.Data.Sqlite;
 

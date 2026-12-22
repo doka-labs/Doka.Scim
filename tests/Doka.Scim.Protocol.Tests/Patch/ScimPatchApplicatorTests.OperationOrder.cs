@@ -1,4 +1,3 @@
-using System.Linq;
 using System.Text.Json;
 using Doka.Scim.Protocol.Filters;
 using Doka.Scim.Protocol.Patch;

@@ -1,7 +1,4 @@
-using System.Collections.Immutable;
-using System.Linq;
 using System.Text.Json;
-using System.Text.Json.Nodes;
 using Doka.Scim.Protocol.Events;
 using Doka.Scim.Protocol.Filters;
 using Doka.Scim.Protocol.Patch;
