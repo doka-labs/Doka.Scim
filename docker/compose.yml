@@ -14,7 +14,7 @@ name: doka-scim
 
 services:
   mariadb1011:
-    image: mariadb:10.11.20@sha256:aed943ea1f5904cc600bc1459fb25fe09b1a4cf76b6c1ef9a65af57a8b9f1738
+    image: mariadb:10.11.20@sha256:c337adf7a93246ddfda55015e45c8c7a0c7cb04674e4fcde7f8c471dd4f1cf71
     # WHY: Unicode up to emoji must pass through EF Core; another server default would fail checks without a
     # fault in the code.
     command: [--character-set-server=utf8mb4, --collation-server=utf8mb4_unicode_ci]
@@ -35,7 +35,7 @@ services:
       start_period: 40s
 
   mariadb114:
-    image: mariadb:11.4.14@sha256:3142de550b6cd60c30636e2b260eb2f923fe10a5675e88dc86a8ea09eacda8c5
+    image: mariadb:11.4.14@sha256:a106fece95d9c406df814614fb6c7922df0687a04b38810c794223e12758eca0
     # WHY: Unicode up to emoji must pass through EF Core; another server default would fail checks without a
     # fault in the code.
     command: [--character-set-server=utf8mb4, --collation-server=utf8mb4_unicode_ci]
@@ -56,7 +56,7 @@ services:
       start_period: 40s
 
   mariadb118:
-    image: mariadb:11.8.10@sha256:73c35e8483b56390cc98f8d6d9840244bd03c929aea7109490641b9389a18088
+    image: mariadb:11.8.10@sha256:2b25eed044d8a905fc485627cd479a424b44561ae5f5a39b63cc3e89edbb20d8
     # WHY: Unicode up to emoji must pass through EF Core; another server default would fail checks without a
     # fault in the code.
     command: [--character-set-server=utf8mb4, --collation-server=utf8mb4_unicode_ci]
@@ -77,7 +77,7 @@ services:
       start_period: 40s
 
   mariadb123:
-    image: mariadb:12.3.4@sha256:7a6c5d2070f93bb2b233ca818e46dc5ae2f25dd655f794e5216e36dba2d114a3
+    image: mariadb:12.3.4@sha256:b34e1f2b9d369e43e98f3345357ad009bbbe05ccba97c83f1ee616b6f614d021
     # WHY: Unicode up to emoji must pass through EF Core; another server default would fail checks without a
     # fault in the code.
     command: [--character-set-server=utf8mb4, --collation-server=utf8mb4_unicode_ci]
@@ -98,7 +98,7 @@ services:
       start_period: 40s
 
   mysql84:
-    image: mysql:8.4.13@sha256:8c233bad33d520a7aae1c1e619c3a9775f4a1ba2d463d692fada04ec7f40be00
+    image: mysql:8.4.13@sha256:2eefa37102820b382a2655dd5f0d3c237dc9e7101881cf8606f0552b134676ac
     command: [--character-set-server=utf8mb4, --collation-server=utf8mb4_unicode_ci]
     environment:
       MYSQL_DATABASE: "${DOKA_SCIM_DEV_DATABASE:-scim}"
@@ -117,7 +117,7 @@ services:
       start_period: 40s
 
   mysql97:
-    image: mysql:9.7.4@sha256:1f2ca53a9e94ff9f1f313099fa7dc7fb2f72e180ca5b2ef83574031e451bbbf1
+    image: mysql:9.7.4@sha256:2649e23cc0ddb47550b1d4159662390e43a2326a190ae40365479ef94bded9c0
     command: [--character-set-server=utf8mb4, --collation-server=utf8mb4_unicode_ci]
     environment:
       MYSQL_DATABASE: "${DOKA_SCIM_DEV_DATABASE:-scim}"
@@ -136,7 +136,7 @@ services:
       start_period: 40s
 
   postgres15:
-    image: postgres:15.20-bookworm@sha256:0cb925629e7eb35c77276f3165440d1670c35c2ddbe92b346c579299b75a520f
+    image: postgres:15.20-bookworm@sha256:d779f60c7ab018259d986f11f14f5ab741e76f94d2d8781019d1b946bb4bd4f7
     environment:
       POSTGRES_DB: "${DOKA_SCIM_DEV_DATABASE:-scim}"
       POSTGRES_USER: "${DOKA_SCIM_DEV_USER:-scim}"
@@ -153,7 +153,7 @@ services:
       start_period: 10s
 
   postgres16:
-    image: postgres:16.16-bookworm@sha256:cd0e9518bda5f2ea667ff84d22795d089720c883f288e215d97ce57437e8ef37
+    image: postgres:16.16-bookworm@sha256:13549a9e842d6c688c77087e518976f54fa998fb961eeb642e9f86ff0af27caa
     environment:
       POSTGRES_DB: "${DOKA_SCIM_DEV_DATABASE:-scim}"
       POSTGRES_USER: "${DOKA_SCIM_DEV_USER:-scim}"
@@ -170,7 +170,7 @@ services:
       start_period: 10s
 
   postgres17:
-    image: postgres:17.12-bookworm@sha256:1eff563f6c868b9b433566e9f3cf6e5c79fbd3b95bf70ec7277d376cdbfc50d7
+    image: postgres:17.12-bookworm@sha256:b05ed042e6779f57c6a9b67eb475035c254a7ac8b6dfb1280491aa5bd83da3b8
     environment:
       POSTGRES_DB: "${DOKA_SCIM_DEV_DATABASE:-scim}"
       POSTGRES_USER: "${DOKA_SCIM_DEV_USER:-scim}"
@@ -187,7 +187,7 @@ services:
       start_period: 10s
 
   postgres18:
-    image: postgres:18.7-bookworm@sha256:e742a2668255221388004f3a42b6150a2103f5054ab3a4a93ae9e4f01e551c35
+    image: postgres:18.7-bookworm@sha256:d010eedf02d9fddccef1645e12d6ea4154b2b412606e130bc2149740613fcbc0
     environment:
       POSTGRES_DB: "${DOKA_SCIM_DEV_DATABASE:-scim}"
       POSTGRES_USER: "${DOKA_SCIM_DEV_USER:-scim}"
@@ -227,12 +227,14 @@ services:
       start_period: 10s
 
   sqlserver2019:
-    image: mcr.microsoft.com/mssql/server:2019-CU32-GDR13-ubuntu-20.04@sha256:debdc21628cddd1a4433371c601c8dee9bad3533ae8b18fe9dc8c5596368b10d
+    image: mcr.microsoft.com/mssql/server:2019-CU32-GDR14-ubuntu-20.04@sha256:e3c2c8911e8f28802fc739927755be889bb28576442a639275f2cf6c4a3dce5e
     # WHY: The image is published for linux/amd64 only.
     platform: linux/amd64
     environment:
       # WHY: Starting SQL Server Developer accepts its license terms; the operator states that explicitly.
-      ACCEPT_EULA: "${DOKA_SCIM_SQLSERVER_ACCEPT_EULA:?Set DOKA_SCIM_SQLSERVER_ACCEPT_EULA=Y to accept the SQL Server license terms}"
+      # WHY: SQL Server starts only with ACCEPT_EULA=Y, so the license is never accepted by default. A required
+      # variable would stop every command on this file, also the conformance run that extends mariadb123.
+      ACCEPT_EULA: "${DOKA_SCIM_SQLSERVER_ACCEPT_EULA:-}"
       MSSQL_PID: Developer
       MSSQL_SA_PASSWORD: "${DOKA_SCIM_DEV_SQLSERVER_PASSWORD:-Scim-local-1}"
     ports:
@@ -241,12 +243,14 @@ services:
       - sqlserver2019-data:/var/opt/mssql
 
   sqlserver2022:
-    image: mcr.microsoft.com/mssql/server:2022-CU28-ubuntu-22.04@sha256:4525e3efac9f3e241cb003bb2ff2a82818b502f37e12049d788b1a9fa7e13b7f
+    image: mcr.microsoft.com/mssql/server:2022-CU28-GDR1-ubuntu-22.04@sha256:aa8b3d8c1fcfbc2613c30c9f47df4cdb83cca7d1af3793809be23d9268dc8aff
     # WHY: The image is published for linux/amd64 only.
     platform: linux/amd64
     environment:
       # WHY: Starting SQL Server Developer accepts its license terms; the operator states that explicitly.
-      ACCEPT_EULA: "${DOKA_SCIM_SQLSERVER_ACCEPT_EULA:?Set DOKA_SCIM_SQLSERVER_ACCEPT_EULA=Y to accept the SQL Server license terms}"
+      # WHY: SQL Server starts only with ACCEPT_EULA=Y, so the license is never accepted by default. A required
+      # variable would stop every command on this file, also the conformance run that extends mariadb123.
+      ACCEPT_EULA: "${DOKA_SCIM_SQLSERVER_ACCEPT_EULA:-}"
       MSSQL_PID: Developer
       MSSQL_SA_PASSWORD: "${DOKA_SCIM_DEV_SQLSERVER_PASSWORD:-Scim-local-1}"
     ports:
@@ -255,12 +259,14 @@ services:
       - sqlserver2022-data:/var/opt/mssql
 
   sqlserver2025:
-    image: mcr.microsoft.com/mssql/server:2025-CU11-ubuntu-24.04@sha256:05644dad1266ca3d445d1e8f6d2ebb9a6a03df9a39376e0f7b48917356dca9d9
+    image: mcr.microsoft.com/mssql/server:2025-CU11-GDR1-ubuntu-24.04@sha256:8b39805405ae65bd6342cc9e848ee8fe33f7af819b85899654610c368ebfb901
     # WHY: The image is published for linux/amd64 only.
     platform: linux/amd64
     environment:
       # WHY: Starting SQL Server Developer accepts its license terms; the operator states that explicitly.
-      ACCEPT_EULA: "${DOKA_SCIM_SQLSERVER_ACCEPT_EULA:?Set DOKA_SCIM_SQLSERVER_ACCEPT_EULA=Y to accept the SQL Server license terms}"
+      # WHY: SQL Server starts only with ACCEPT_EULA=Y, so the license is never accepted by default. A required
+      # variable would stop every command on this file, also the conformance run that extends mariadb123.
+      ACCEPT_EULA: "${DOKA_SCIM_SQLSERVER_ACCEPT_EULA:-}"
       MSSQL_PID: Developer
       MSSQL_SA_PASSWORD: "${DOKA_SCIM_DEV_SQLSERVER_PASSWORD:-Scim-local-1}"
     ports:

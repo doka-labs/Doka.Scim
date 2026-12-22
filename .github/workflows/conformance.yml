@@ -56,16 +56,6 @@ jobs:
         with:
           persist-credentials: false
 
-      # WHY: The conformance database is the mariadb123 test target; both files must name the same pinned image.
-      - name: Compare the MariaDB image with the test targets
-        run: |
-          target="$(sed -n '/^  mariadb123:/,/^  [a-z]/s/^    image: //p' docker/compose.yml)"
-          conformance="$(sed -n 's/^FROM \(mariadb:[^ ]*\) AS database$/\1/p' docker/conformance/host.Dockerfile)"
-          if [ -z "$target" ] || [ "$target" != "$conformance" ]; then
-            echo "::error::docker/conformance/host.Dockerfile uses '$conformance', docker/compose.yml mariadb123 '$target'."
-            exit 1
-          fi
-
       # WHY: Each profile is its own compose project; both run even when the first one fails, so the job
       # summary and the raw results show both, and the step fails afterwards.
       - name: Run the testers against both profiles of the reference host

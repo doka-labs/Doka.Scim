@@ -26,6 +26,9 @@ services:
       - ./playground.py:/playground/playground.py:ro
       - ./output:/output
 
+  schema:
+    extends: {file: ../../docker/conformance/compose.yml, service: schema}
+
   db:
     extends: {file: ../../docker/conformance/compose.yml, service: db}
     # WHY: The data outlives a restart; "down --volumes" resets it together with the material.
@@ -78,4 +81,5 @@ networks:
 volumes:
   material:
   database:
+  schema:
   keys:

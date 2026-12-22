@@ -64,6 +64,11 @@ jobs:
           packed="$(dotnet msbuild src/Doka.Scim/Doka.Scim.csproj -getProperty:PackageVersion "${arguments[@]}")"
           echo "version=$packed" >> "$GITHUB_OUTPUT"
 
+      # WHY: The consumer installs dotnet-ef only from the packed feed and the restored package folder; restoring
+      # the tool manifest puts the pinned dotnet-ef there, which the solution restore does not.
+      - name: Restore the pinned .NET tools
+        run: dotnet tool restore
+
       # WHY: The consumer restores exactly these packages into a fresh host with its own package cache and runs it
       # against an isolated SQLite database, outside the repository's MSBuild graph.
       - name: Consume the packed packages

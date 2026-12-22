@@ -24,7 +24,30 @@ from isolated_database import database, profile
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[1]
 SCIM_VERSION = "10.0.0-qualification"
-EF_VERSION = "10.0.16"
+
+
+def ef_version():
+    """Return the EF Core version of the repository build; the tool manifest must pin dotnet-ef to the same version.
+
+    WHY: The consumer installs dotnet-ef only from the restored package folder, which holds the version of the tool
+    manifest, and references the EF Core packages of the repository build.
+    """
+
+    props = ET.parse(REPO / "Directory.Packages.props")
+    version = next(
+        item.get("Version")
+        for item in props.iter("PackageVersion")
+        if item.get("Include") == "Microsoft.EntityFrameworkCore.Design"
+    )
+
+    tool = json.loads((REPO / "dotnet-tools.json").read_bytes())["tools"]["dotnet-ef"]["version"]
+    if tool != version:
+        raise ValueError(f"dotnet-tools.json pins dotnet-ef {tool}, Directory.Packages.props EF Core {version}.")
+
+    return version
+
+
+EF_VERSION = ef_version()
 PREFIXES = ("", "ScimProvider_", "MyApp_", "InstanceA_")
 
 

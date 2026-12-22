@@ -43,30 +43,42 @@ services:
       - ./fixture.py:/conformance/fixture.py:ro
       - ../../samples/Doka.Scim.ReferenceHost/Docker:/repository/samples/Doka.Scim.ReferenceHost/Docker:ro
 
-  db:
+  # WHY: Copies the schema script of the build into the volume the database initializes from.
+  schema:
     build:
       context: ../..
       dockerfile: docker/conformance/host.Dockerfile
-      target: database
-    command:
+      target: schema
+    network_mode: none
+    volumes:
+      - schema:/schema
+
+  # WHY: The database is the mariadb123 test target, so its image stays pinned in docker/compose.yml alone; the
+  #      keys below replace what a local test server sets differently.
+  db:
+    extends: {file: ../compose.yml, service: mariadb123}
+    command: !override
       - --character-set-server=utf8mb4
       - --collation-server=utf8mb4_unicode_ci
       - --ssl-ca=/tls/ca.crt
       - --ssl-cert=/tls/db.crt
       - --ssl-key=/tls/db.key
       - --require-secure-transport=ON
-    environment:
+    environment: !override
       MARIADB_DATABASE: scim
       MARIADB_USER: fixture
       MARIADB_PASSWORD_FILE: /tls/password
       MARIADB_RANDOM_ROOT_PASSWORD: "1"
+    ports: !reset []
     tmpfs: [/var/lib/mysql]
     networks: [scim]
-    volumes:
+    volumes: !override
       - {type: volume, source: material, target: /tls, read_only: true, volume: {subpath: database}}
+      - {type: volume, source: schema, target: /docker-entrypoint-initdb.d, read_only: true}
     depends_on:
       fixture: {condition: service_completed_successfully}
-    healthcheck:
+      schema: {condition: service_completed_successfully}
+    healthcheck: !override
       test: [CMD, healthcheck.sh, --connect, --innodb_initialized]
       interval: 2s
       timeout: 5s
@@ -196,3 +208,4 @@ networks:
 
 volumes:
   material:
+  schema:

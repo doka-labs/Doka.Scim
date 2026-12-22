@@ -26,9 +26,9 @@ PROJECT = HERE.parent
 ROOT = PROJECT.parents[1]
 
 # WHY: Images are pinned by digest, so a run never pulls a changed image under the same tag.
-DB = "mariadb@sha256:7a6c5d2070f93bb2b233ca818e46dc5ae2f25dd655f794e5216e36dba2d114a3"
-DOTNET = "mcr.microsoft.com/dotnet/sdk@sha256:aff8e56307cc2389d1b07d60a2d9512402361d445be6e24630e1edf89ae50bcd"
-PYTHON = "python@sha256:9ef1a599f863231c3d91e941389bfdc4a2d6070557243d54df1a4e57015b960e"
+DB = "mariadb@sha256:b34e1f2b9d369e43e98f3345357ad009bbbe05ccba97c83f1ee616b6f614d021"
+DOTNET = "mcr.microsoft.com/dotnet/sdk@sha256:75e4e163eab3277548a21815b44d3ac4aef3ecfd86150ab7543ba9074555dc2e"
+PYTHON = "python@sha256:2dafa4c95926379dcc636436837cce19e084c7c42cf65f141e011529febca06e"
 USER = "urn:ietf:params:scim:schemas:core:2.0:User:"
 GROUP = "urn:ietf:params:scim:schemas:core:2.0:Group:"
 ASSIGNMENT = "urn:example:scim:schemas:extension:assignment:2.0:User:"

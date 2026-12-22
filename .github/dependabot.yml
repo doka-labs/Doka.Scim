@@ -7,7 +7,13 @@ updates:
     # WHY: The database images in docker/compose.yml are digest-pinned, so a fixed image
     # reaches the tests only through a proposed new digest. Each engine line is a deliberate test target;
     # only patches within a line are proposed.
-    directory: /docker
+    # WHY: Every compose file pins its images by digest: the database lines in /docker, the tester images of the
+    # conformance run and the playground. Dependabot reads only files named like compose.yml.
+    # https://github.com/dependabot/dependabot-core/blob/main/docker/lib/dependabot/docker_compose/file_fetcher.rb
+    directories:
+      - /docker
+      - /docker/conformance
+      - /samples/Doka.Scim.Playground
     schedule:
       interval: monthly
       time: "06:00"
@@ -35,6 +41,28 @@ updates:
       - dependency-name: mcr.microsoft.com/mssql/server
         update-types:
           - version-update:semver-major
+    open-pull-requests-limit: 1
+    commit-message:
+      prefix: chore
+      include: scope
+  - package-ecosystem: docker
+    target-branch: main
+    # WHY: The conformance images are built from Dockerfiles, which only the docker ecosystem reads.
+    directory: /docker/conformance
+    schedule:
+      interval: monthly
+      time: "06:00"
+      timezone: Europe/Berlin
+    groups:
+      conformance-images:
+        patterns:
+          - "*"
+    ignore:
+      # WHY: The SDK and runtime images follow global.json and the EF Core packages of the repository.
+      - dependency-name: mcr.microsoft.com/dotnet/*
+        update-types:
+          - version-update:semver-major
+          - version-update:semver-minor
     open-pull-requests-limit: 1
     commit-message:
       prefix: chore
