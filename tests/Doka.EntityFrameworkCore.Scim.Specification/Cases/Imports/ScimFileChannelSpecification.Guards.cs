@@ -382,7 +382,9 @@ public abstract partial class ScimFileChannelSpecification<TServer>
         TestContext.Current.CancellationToken);
 
     /// <summary>Fails the search of the channel identity with the given one-based number with the status.</summary>
-    /// <remarks>Each operation authorizes the channel identity twice: when it starts and again before it reads.</remarks>
+    /// <remarks>
+    ///     Each operation authorizes the channel identity twice: when it starts and again before it reads.
+    /// </remarks>
     private static Func<ScimProvisioningOperation, CancellationToken, Task> FailSearch(
         int failed,
         int status

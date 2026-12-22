@@ -84,6 +84,18 @@ The provisions of this decision are:
 - Bulk results: every operation reports a string `status`; a failure carries
   a separate SCIM error under `response`. A completion event uses the same
   single operation form.
+- `failOnErrors` 0 sets no threshold, like an absent member, so every
+  operation runs. RFC 7644 section 3.7 counts the errors accepted before
+  termination, and the example in section 3.7.3 stops after one error with
+  `failOnErrors` 1. A threshold of 0 would then stop before any error,
+  which no request can mean.
+- Once the threshold is reached, every remaining operation is reported with
+  status 424, no `scimType` and the detail that the threshold was reached.
+  It is not run. Section 3.7 fails the remaining operations, while the
+  example in section 3.7.3 omits them. The provider reports them, so every
+  operation of the request has a result. RFC 4918 defines 424 for an action
+  that depended on a failed action.
+- Synchronous and asynchronous Bulk apply both rules alike.
 - `externalId`: the provider enforces no uniqueness; duplicates stay
   searchable as several results, isolated per tenant and source.
 
@@ -96,6 +108,8 @@ The provisions of this decision are:
   section 3.7.3 does not find those members.
 - Bad, because the readings are Doka interpretations; a later erratum may
   choose differently and require a change.
+- Bad, because a client that sends `failOnErrors` 0 to stop at the first
+  error gets every operation run.
 
 ### Confirmation
 
@@ -124,6 +138,13 @@ Checks already performed by the test suites:
 - `ScimPatchParserTests` rejects `remove` with `"path": null` with
   `noTarget`. `ScimPrimitivePatchSelectorHttpTests` applies a primitive
   selector without any agreement.
+
+- `ScimBulkJourneyTests.ErrorThreshold` runs every operation with
+  `failOnErrors` 0 and answers 424 to the operation after the threshold 1.
+- `ScimAsyncJourneyTests.BulkOriginalIndex` runs every part with
+  `failOnErrors` 0 and completes the parts after the threshold 1 with 424.
+- `ScimBulkTests.Execution` reports 424 without running an unrelated
+  operation after the threshold.
 
 ## Pros and Cons of the Options
 
@@ -178,6 +199,8 @@ transformed PUT are recorded in
   D-027 now decides. The code and its test are pending.
 - 2026-12-21: The noTarget answer for a null path and the primitive selector
   without agreement are implemented with their tests.
+- 2026-12-21: The record states that failOnErrors 0 sets no threshold and
+  that skipped operations receive 424. The confirmation names their tests.
 
 ### Implementation References
 
@@ -186,10 +209,16 @@ transformed PUT are recorded in
 - [tests/Doka.AspNetCore.Scim.Tests/Conditions/ScimConditionTests.cs](../../tests/Doka.AspNetCore.Scim.Tests/Conditions/ScimConditionTests.cs)
 - [tests/Doka.Scim.Protocol.Tests/Events/ScimCompletionShapeTests.cs](../../tests/Doka.Scim.Protocol.Tests/Events/ScimCompletionShapeTests.cs)
 - [tests/Doka.AspNetCore.Scim.Tests/Provisioning/ScimPrimitivePatchSelectorHttpTests.cs](../../tests/Doka.AspNetCore.Scim.Tests/Provisioning/ScimPrimitivePatchSelectorHttpTests.cs)
+- [src/Doka.Scim.Protocol/Bulk/ScimBulkExecutor.Run.cs](../../src/Doka.Scim.Protocol/Bulk/ScimBulkExecutor.Run.cs)
+- [src/Doka.Scim.Protocol/Async/ScimAsyncExecutor.Execution.cs](../../src/Doka.Scim.Protocol/Async/ScimAsyncExecutor.Execution.cs)
+- [tests/Doka.AspNetCore.Scim.Tests/Bulk/ScimBulkJourneyTests.ErrorThreshold.cs](../../tests/Doka.AspNetCore.Scim.Tests/Bulk/ScimBulkJourneyTests.ErrorThreshold.cs)
+- [tests/Doka.AspNetCore.Scim.Tests/Async/ScimAsyncJourneyTests.BulkOriginalIndex.cs](../../tests/Doka.AspNetCore.Scim.Tests/Async/ScimAsyncJourneyTests.BulkOriginalIndex.cs)
 
 ### Sources
 
 - [RFC 7644, System for Cross-domain Identity Management: Protocol](https://www.rfc-editor.org/rfc/rfc7644.html) (primary source; retrieved 2026-10-24; sections 3.4.2.2, 3.5.2, 3.7.3 and 3.14)
+- [RFC 7644, section 3.7, Bulk Operations](https://www.rfc-editor.org/rfc/rfc7644.html#section-3.7) (primary source; retrieved 2026-12-21; `failOnErrors` counts accepted errors, remaining operations fail)
+- [RFC 4918, section 11.4, 424 Failed Dependency](https://www.rfc-editor.org/rfc/rfc4918.html#section-11.4) (primary source; retrieved 2026-12-21; 424 for an action that depended on a failed action)
 - [RFC 7643, section 3.1, Common Attributes](https://www.rfc-editor.org/rfc/rfc7643.html#section-3.1) (primary source; retrieved 2026-10-24; `externalId` is issued by the provisioning client)
 - [RFC 9110, section 13.1.1, If-Match](https://www.rfc-editor.org/rfc/rfc9110.html#section-13.1.1) (primary source; retrieved 2026-12-15; strong comparison for `If-Match`)
 - [RFC Errata for RFC 7644](https://www.rfc-editor.org/errata/rfc7644) (primary source; retrieved 2026-10-25; errata 4670, 4690, 7122, 7319, 7322, 7916 and 8097 and their status)

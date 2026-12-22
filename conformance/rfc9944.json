@@ -1333,7 +1333,7 @@
           "lines": [506, 506],
           "strength": "descriptive",
           "role": "provider",
-          "statement": "Table row for EndpointApp.certificateInfo.subjectName: multiValued=false, required=true, caseExact=true, mutability=readWrite, returned=default, uniqueness=none.",
+          "statement": "EndpointApp.certificateInfo.subjectName follows the prose of section 6.3.1: multiValued=false, required=false, caseExact=false, mutability=readWrite, returned=default, uniqueness=none.",
           "applies": true,
           "tests": [
             "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.GetSchema_CoreDeviceAttribute_PublishesGroupAndCertificateCharacteristics",
@@ -1345,7 +1345,7 @@
             "date": "2026-12-21",
             "verdict": "proven"
           },
-          "note": "The prose of section 6.3.1 calls subjectName not required and not case sensitive; the provider follows the prose and publishes and applies required false and caseExact false (D-025)."
+          "note": "Table 2 and the JSON schema mark subjectName required=true and caseExact=true, while the prose of section 6.3.1 calls it not required and not case sensitive. The RFC contradicts itself here; D-025 names both passages and chooses the prose, as D-058 case 1 allows. The provider does not follow the table row and publishes and applies required false and caseExact false."
         },
         {
           "id": "rfc9944-6.3.1-15",

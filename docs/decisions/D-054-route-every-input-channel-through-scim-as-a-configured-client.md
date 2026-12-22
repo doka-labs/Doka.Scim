@@ -5,7 +5,7 @@ date: 2026-12-21
 decision-makers: ["Dominic Kalkbrenner"]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
-scope: "How SCIM, REST, CSV and JSON channels of one tenant reach the users and groups of that tenant"
+scope: "How SCIM, REST, CSV and JSON channels of one tenant reach the users and groups of that tenant, and what discovery each channel sees"
 supersedes: []
 superseded-by: []
 amends: ["D-019"]
@@ -72,6 +72,16 @@ The provisions of this decision are:
 - The configuration lists the allowed operations: read and search, POST, PUT,
   PATCH, DELETE and Bulk. Another operation receives 403. A PATCH on a user
   that does not exist receives 404.
+- Discovery answers per channel. `/Schemas` and `/ResourceTypes` list only
+  the resource types, schemas and attributes the channel may read.
+  `/ServiceProviderConfig` reports `bulk` and `patch` as unsupported when the
+  channel lacks that operation.
+- RFC 7644 section 4 asks `/Schemas` to return all supported schemas.
+  Section 2 leaves the authorization model of the provider out of scope.
+  The provider reads "supported" as supported for the requesting channel,
+  the explicit choice that
+  [D-058](D-058-never-let-a-record-replace-a-specification-duty.md) lets a
+  record settle.
 - A field the channel may only read accepts an equal value and refuses a
   different value with 403. Equality follows the characteristics of the
   attribute, such as `caseExact`. A field the channel cannot see is ignored
@@ -128,10 +138,14 @@ The provisions of this decision are:
   configuration.
 - Good, because every reader of a field receives the one current value.
 - Good, because the configuration shows which channel sees and writes what.
+- Good, because the discovery of a channel names only what the channel may
+  use.
 - Bad, because the private supplement model, its tables and its tests are
   removed or rebuilt.
 - Bad, because a host that relied on code delegates for field rights moves
   them into configuration.
+- Bad, because two channels of one host receive different discovery
+  documents from the same endpoint.
 - Neutral, because conflicting writers follow
   [D-055](D-055-resolve-concurrent-writers-by-a-configured-rank-per-field.md),
   and versions follow
@@ -186,6 +200,12 @@ Checks performed by the test suites:
 - `ScimFileChannelSpecification.ExtraClearing` shows the main and the extra
   file channel of one tenant changing the same User
   (`RunAsync_ExtraSourceCompleteFile_KeepsTheFieldsTheMainSourceWrote`).
+- `ScimChannelFieldTests` lists only the granted type and its schema to a
+  restricted channel. The full channel of the same host receives every
+  mounted type and schema.
+- `ScimChannelFieldTests` hides an unreadable attribute in a schema. It
+  reports `bulk` and `patch` as unsupported for a channel without them and
+  as supported for a channel with them.
 
 ## Pros and Cons of the Options
 
@@ -248,6 +268,9 @@ supplement model and its code are removed.
   replaced. The customer import guide joins the implementation references.
 - 2026-12-21: Implementation confirmed by the checks under Confirmation in the
   test suites run on 2026-12-21.
+- 2026-12-21: Discovery answers per channel. The record justifies this
+  reading of RFC 7644 section 4 and names its tests.
+- 2026-12-21: The scope names the discovery each channel sees.
 
 ### Implementation References
 
@@ -264,6 +287,9 @@ supplement model and its code are removed.
 - [tests/Doka.EntityFrameworkCore.Scim.Specification/Cases/Channels/ScimChannelOperationSpecification.cs](../../tests/Doka.EntityFrameworkCore.Scim.Specification/Cases/Channels/ScimChannelOperationSpecification.cs)
 - [tests/Doka.EntityFrameworkCore.Scim.Specification/Cases/Imports/ScimFileChannelSpecification.cs](../../tests/Doka.EntityFrameworkCore.Scim.Specification/Cases/Imports/ScimFileChannelSpecification.cs)
 - [tests/Doka.AspNetCore.Scim.Tests/Channels/ScimChannelKindTests.cs](../../tests/Doka.AspNetCore.Scim.Tests/Channels/ScimChannelKindTests.cs)
+- [src/Doka.Scim.Protocol/Channels/ScimChannelDiscoveryResolver.cs](../../src/Doka.Scim.Protocol/Channels/ScimChannelDiscoveryResolver.cs)
+- [src/Doka.Scim.Protocol/Discovery/ScimDiscoveryAccess.cs](../../src/Doka.Scim.Protocol/Discovery/ScimDiscoveryAccess.cs)
+- [tests/Doka.AspNetCore.Scim.Tests/Channels/ScimChannelFieldTests.cs](../../tests/Doka.AspNetCore.Scim.Tests/Channels/ScimChannelFieldTests.cs)
 - [tests/Doka.Scim.Protocol.Tests/Channels/ScimChannelStartRuleTests.cs](../../tests/Doka.Scim.Protocol.Tests/Channels/ScimChannelStartRuleTests.cs)
 - [docs/guides/customer-imports.md](../guides/customer-imports.md)
 - [docs/guides/file-channel.md](../guides/file-channel.md)
@@ -275,6 +301,8 @@ supplement model and its code are removed.
 - [RFC 7643 section 6](https://www.rfc-editor.org/rfc/rfc7643#section-6) (primary source; retrieved 2026-10-24; a resource MUST include a required schema extension and its required attributes)
 - [RFC 7644 section 3.12](https://www.rfc-editor.org/rfc/rfc7644#section-3.12) (primary source; retrieved 2026-12-19; 403 means the operation is not permitted based on the supplied authorization)
 - [RFC 7644 section 3.5.1](https://www.rfc-editor.org/rfc/rfc7644#section-3.5.1) (primary source; retrieved 2026-12-19; a PUT may consider which attributes a client has access to)
+- [RFC 7644 section 4](https://www.rfc-editor.org/rfc/rfc7644#section-4) (primary source; retrieved 2026-12-21; `/Schemas` returns all supported schemas)
+- [RFC 7644 section 2](https://www.rfc-editor.org/rfc/rfc7644#section-2) (primary source; retrieved 2026-12-21; the authorization model is beyond the scope of the specification)
 - [Microsoft Entra: how application provisioning works](https://learn.microsoft.com/en-us/entra/identity/app-provisioning/how-provisioning-works) (primary source; retrieved 2026-12-21; soft deletion and unassignment send `active` false, a hard deletion follows after 30 days)
 - [Okta SCIM 2.0 guide](https://developer.okta.com/docs/api/openapi/okta-scim/guides/scim-20) (primary source; retrieved 2026-12-21; Okta deactivates users and sends no DELETE for them)
 - [RFC 9068](https://www.rfc-editor.org/rfc/rfc9068.html) (primary source; retrieved 2026-12-19; access tokens carry `client_id`)

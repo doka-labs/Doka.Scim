@@ -20,7 +20,9 @@ public sealed partial class ScimSetDeliveryTests
                 ScimIdentityResourceTypes.User,
                 UserInput(
                     FormattableString.Invariant(
-                        $$"""{"schemas":["urn:ietf:params:scim:schemas:core:2.0:User"],"userName":"order{{index}}"}""")),
+                        $$"""
+                        {"schemas":["urn:ietf:params:scim:schemas:core:2.0:User"],"userName":"order{{index}}"}
+                        """)),
                 cancellationToken);
 
             written.Add("/Users/" + ResourceId(created.Resource));

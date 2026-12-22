@@ -113,7 +113,9 @@ public abstract partial class ScimChannelFeedSpecification<TServer>
         /// <summary>Couples a change of the activation to a lifecycle SET in every following publication.</summary>
         internal void CoupleActivation() => _subscription.CoupleActive = true;
 
-        /// <summary>Requires a Full event of every following change before its commit, without a notice fallback.</summary>
+        /// <summary>
+        ///     Requires a Full event of every following change before its commit, without a notice fallback.
+        /// </summary>
         internal void RequireFullEvents() => _subscription.StrictFull = true;
 
         /// <summary>Publishes every following change as a notice of its changed attributes only.</summary>

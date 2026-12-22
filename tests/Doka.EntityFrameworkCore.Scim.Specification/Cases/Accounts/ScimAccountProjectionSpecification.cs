@@ -14,7 +14,9 @@ public abstract partial class ScimAccountProjectionSpecification<TServer> : Scim
     private static ScimProvisioningScope Hr => new("tenant", "hr", "admin");
     private static ScimProvisioningScope Csv => new("partner", "csv", "admin");
 
-    /// <summary>Gets the HR source of the partner tenant, a separate inventory with the source name of the home.</summary>
+    /// <summary>
+    ///     Gets the HR source of the partner tenant, a separate inventory with the source name of the home.
+    /// </summary>
     private static ScimProvisioningScope PartnerHr => new("partner", "hr", "admin");
 
     private static ScimAccountIdentity Account => new("local-account", "incarnation-1");

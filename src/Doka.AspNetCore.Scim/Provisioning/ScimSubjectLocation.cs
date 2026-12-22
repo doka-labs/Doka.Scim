@@ -12,7 +12,9 @@ internal sealed class ScimSubjectLocation
 
     private string Value { get; }
 
-    /// <summary>Keeps the location of the subject's bound resource once the operation has checked the binding.</summary>
+    /// <summary>
+    ///     Keeps the location of the subject's bound resource once the operation has checked the binding.
+    /// </summary>
     internal static void Capture(
         HttpContext http,
         string location

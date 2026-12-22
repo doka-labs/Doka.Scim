@@ -309,7 +309,9 @@ public sealed partial class ScimFileChannel
         /// <summary>Gets the resource id of every key with exactly one resource, including created ones.</summary>
         internal Dictionary<string, string> Ids { get; } = new(StringComparer.Ordinal);
 
-        /// <summary>Gets the PATCH paths of the fields this channel wrote, per resource id, for a complete run.</summary>
+        /// <summary>
+        ///     Gets the PATCH paths of the fields this channel wrote, per resource id, for a complete run.
+        /// </summary>
         internal Dictionary<string, ImmutableArray<string>> Origins { get; } = new(StringComparer.Ordinal);
 
         /// <summary>Gets the outcome of every key whose search failed.</summary>

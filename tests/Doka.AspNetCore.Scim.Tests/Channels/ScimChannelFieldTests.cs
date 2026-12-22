@@ -4,6 +4,8 @@ namespace Doka.AspNetCore.Scim.Tests.Channels;
 
 public sealed class ScimChannelFieldTests
 {
+    private static readonly ScimResourceTypeDefinition s_staff = new("Staff", "/Staff", ScimIdentitySchemas.User);
+
     [Fact]
     public async Task Bulk_DifferentValueOfAReadOnlyField_Returns403ForThatOperation()
     {
@@ -125,40 +127,69 @@ public sealed class ScimChannelFieldTests
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
-        var staff = new ScimResourceTypeDefinition("Staff", "/Staff", ScimIdentitySchemas.User);
-        var policy = new ScimProviderTestPolicy
-        {
-            MountedTypes = [ScimIdentityResourceTypes.User, staff],
-            ExtraChannels = _ =>
-            [
-                new ScimChannel(
-                    ScimChannelHttp.Restricted,
-                    ScimChannelKind.Scim,
-                    ScimTestChannels.All,
-                    [],
-                    [ScimTestChannels.Full(ScimIdentityResourceTypes.User)])
-                {
-                    TenantId = ScimProviderTestPolicy.TenantId,
-                },
-            ],
-            ChannelOf = _ => ScimChannelHttp.Restricted,
-        };
-
+        var policy = UserOnlyPolicy(s_staff);
         await using var host = await ScimProviderTestHost.StartAsync(policy, cancellationToken);
 
         // Act
         var list = await host.ReadAsync(HttpMethod.Get, "/ResourceTypes", HttpStatusCode.OK, cancellationToken);
 
         // Assert
+        Assert.Equal(["User"], Names(list, "name"));
+    }
+
+    [Fact]
+    public async Task ResourceTypes_FullChannelOfTheSameHost_ListsEveryMountedType()
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var policy = UserOnlyPolicy(s_staff);
+        await using var host = await ScimProviderTestHost.StartAsync(policy, cancellationToken);
+        policy.ChannelOf = null;
+
+        // Act
+        var list = await host.ReadAsync(HttpMethod.Get, "/ResourceTypes", HttpStatusCode.OK, cancellationToken);
+
+        // Assert
         Assert.Equal(
-            ["User"],
-            list
-                .GetProperty("Resources")
-                .EnumerateArray()
-                .Select(type => type
-                    .GetProperty("name")
-                    .GetString())
+            ["Staff", "User"],
+            Names(list, "name")
+                .Order(StringComparer.Ordinal)
                 .ToList());
+    }
+
+    [Fact]
+    public async Task Schemas_ChannelWithoutTheGroupType_ListsOnlyTheSchemaOfItsType()
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var policy = UserOnlyPolicy(ScimIdentityResourceTypes.Group);
+        await using var host = await ScimProviderTestHost.StartAsync(policy, cancellationToken);
+
+        // Act
+        var list = await host.ReadAsync(HttpMethod.Get, "/Schemas", HttpStatusCode.OK, cancellationToken);
+
+        // Assert
+        var ids = Names(list, "id");
+        Assert.Contains(ScimIdentitySchemas.User.Id, ids);
+        Assert.DoesNotContain(ScimIdentitySchemas.Group.Id, ids);
+    }
+
+    [Fact]
+    public async Task Schemas_FullChannelOfTheSameHost_ListsTheGroupSchema()
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var policy = UserOnlyPolicy(ScimIdentityResourceTypes.Group);
+        await using var host = await ScimProviderTestHost.StartAsync(policy, cancellationToken);
+        policy.ChannelOf = null;
+
+        // Act
+        var list = await host.ReadAsync(HttpMethod.Get, "/Schemas", HttpStatusCode.OK, cancellationToken);
+
+        // Assert
+        var ids = Names(list, "id");
+        Assert.Contains(ScimIdentitySchemas.User.Id, ids);
+        Assert.Contains(ScimIdentitySchemas.Group.Id, ids);
     }
 
     [Theory]
@@ -208,6 +239,40 @@ public sealed class ScimChannelFieldTests
         // Assert
         Assert.True(Supported(configuration, Capability(listed)));
     }
+
+    /// <summary>
+    ///     Mounts the user type and the other type, and runs every caller as a channel granted only users.
+    /// </summary>
+    private static ScimProviderTestPolicy UserOnlyPolicy(
+        ScimResourceTypeDefinition other
+    ) => new()
+    {
+        MountedTypes = [ScimIdentityResourceTypes.User, other],
+        ExtraChannels = _ =>
+        [
+            new ScimChannel(
+                ScimChannelHttp.Restricted,
+                ScimChannelKind.Scim,
+                ScimTestChannels.All,
+                [],
+                [ScimTestChannels.Full(ScimIdentityResourceTypes.User)])
+            {
+                TenantId = ScimProviderTestPolicy.TenantId,
+            },
+        ],
+        ChannelOf = _ => ScimChannelHttp.Restricted,
+    };
+
+    private static List<string?> Names(
+        JsonElement list,
+        string member
+    ) => list
+        .GetProperty("Resources")
+        .EnumerateArray()
+        .Select(item => item
+            .GetProperty(member)
+            .GetString())
+        .ToList();
 
     private static Task<JsonElement> Patch(
         ScimProviderTestHost host,

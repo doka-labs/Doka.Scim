@@ -37,7 +37,9 @@ internal sealed partial class ScimFeatureActivation
     /// <summary>The delivery worker of this process dispatches the registered delivery targets.</summary>
     internal bool DispatchesDeliveries => DeliveryWorkerOptions is { Enabled: true };
 
-    /// <summary>Asynchronous execution runs: the worker completes accepted operations and serves their results.</summary>
+    /// <summary>
+    ///     Asynchronous execution runs: the worker completes accepted operations and serves their results.
+    /// </summary>
     internal bool AsyncRuns => AsyncOptions is not null && Has<IScimAsyncAuthority>();
 
     /// <summary>New requests may be accepted for asynchronous execution.</summary>
@@ -51,7 +53,9 @@ internal sealed partial class ScimFeatureActivation
 
     internal bool Recovers => Delivers && Has<IScimPublicationCorrectionAuthority>();
 
-    /// <summary>Stored tokens can exist, so retention keeps removing them even while the host switched SET off.</summary>
+    /// <summary>
+    ///     Stored tokens can exist, so retention keeps removing them even while the host switched SET off.
+    /// </summary>
     internal bool RetainsEvents => EventOptions is not null
         && (Has<IScimPublicationSubscriptions>() || Has<IScimSetFeedAuthority>());
 

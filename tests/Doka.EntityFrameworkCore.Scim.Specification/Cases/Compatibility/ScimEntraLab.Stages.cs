@@ -353,7 +353,9 @@ internal sealed partial class ScimEntraLab
                     new ScimSearchGrant(null, "test-policy")));
         }
 
-        /// <summary>Gets the profile of the channel each caller runs as: the Entra callers use the Entra channel.</summary>
+        /// <summary>
+        ///     Gets the profile of the channel each caller runs as: the Entra callers use the Entra channel.
+        /// </summary>
         internal static ScimCompatibilityProfile ProfileOf(
             ClaimsPrincipal caller
         ) => s_entraCallers.Contains(caller.Identity?.Name ?? string.Empty)

@@ -55,7 +55,9 @@ public abstract partial class ScimMembershipSpecification<TServer>
             && text.Contains("NOT EXISTS", StringComparison.Ordinal)
             && !text.Contains("information_schema", StringComparison.OrdinalIgnoreCase));
 
-    /// <summary>Records the texts of the database commands between <see cref="Start" /> and <see cref="Stop" />.</summary>
+    /// <summary>
+    ///     Records the texts of the database commands between <see cref="Start" /> and <see cref="Stop" />.
+    /// </summary>
     private sealed class CommandTexts : DbCommandInterceptor
     {
         private readonly ConcurrentQueue<string> _texts = new();

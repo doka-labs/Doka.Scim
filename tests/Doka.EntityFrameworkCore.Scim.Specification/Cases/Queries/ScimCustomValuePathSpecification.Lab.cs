@@ -87,7 +87,9 @@ public abstract partial class ScimCustomValuePathSpecification<TServer>
             return lab;
         }
 
-        /// <summary>Adds a user whose primary job comes first and whose second job only carries the hidden code.</summary>
+        /// <summary>
+        ///     Adds a user whose primary job comes first and whose second job only carries the hidden code.
+        /// </summary>
         internal Task ArrangeReorderedAsync() => AddAsync(
             ScimCustomValuePathValues.JobsLab.CurrentScope,
             "visible-second",

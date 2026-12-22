@@ -131,9 +131,10 @@ internal static class ScimSearchArms
     {
         var work = new Stack<(ScimFilter Node, bool Exit, ScimAttributeDefinition? MetaScope)>();
         var results = new Stack<Expression>();
-        work.Push(
-            (ScimPrimaryFilter.Rewrite(filter.Request.Filter ?? throw new InvalidOperationException("A filtered search arm carries its filter."), filter.Request.ResourceType),
-                false, null));
+        var root = filter.Request.Filter
+            ?? throw new InvalidOperationException("A filtered search arm carries its filter.");
+
+        work.Push((ScimPrimaryFilter.Rewrite(root, filter.Request.ResourceType), false, null));
 
         var type = filter.Request.ResourceType;
         while (work.TryPop(out var entry))

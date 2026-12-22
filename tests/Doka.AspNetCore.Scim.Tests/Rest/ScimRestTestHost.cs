@@ -118,7 +118,9 @@ internal sealed class ScimRestTestHost : IAsyncDisposable
         string? child = null
     ) => new(source, new ScimFilterPath(schema, attribute, child));
 
-    /// <summary>Sends a request whose body is the given bytes, in no particular encoding, and returns its status.</summary>
+    /// <summary>
+    ///     Sends a request whose body is the given bytes, in no particular encoding, and returns its status.
+    /// </summary>
     internal async Task<HttpStatusCode> SendBytesAsync(
         HttpMethod method,
         string path,

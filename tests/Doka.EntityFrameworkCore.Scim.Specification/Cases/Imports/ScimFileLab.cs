@@ -184,7 +184,9 @@ internal sealed class ScimFileLab : IAsyncDisposable
     /// <summary>Gets or sets whether the host offers the field origins that the store records.</summary>
     internal bool RecordsOrigins { get; set; } = true;
 
-    /// <summary>Gets or sets the authorization of a creation, counted from one, at which every run is cancelled.</summary>
+    /// <summary>
+    ///     Gets or sets the authorization of a creation, counted from one, at which every run is cancelled.
+    /// </summary>
     internal int? StopAtCreation { get; set; }
 
     public async ValueTask DisposeAsync()
@@ -302,7 +304,9 @@ internal sealed class ScimFileLab : IAsyncDisposable
             .ToArray();
     }
 
-    /// <summary>Adds the channels and the access of their identity to a scope, and can hide the origin lookup.</summary>
+    /// <summary>
+    ///     Adds the channels and the access of their identity to a scope, and can hide the origin lookup.
+    /// </summary>
     private sealed class Services : IServiceProvider
     {
         private readonly ScimFileLab _lab;

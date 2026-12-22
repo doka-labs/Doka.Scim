@@ -26,7 +26,9 @@ internal static partial class ScimRestOperation
             .ConfigureAwait(false),
     };
 
-    /// <summary>Answers a method the channel does not implement with 405 and the methods the caller may apply.</summary>
+    /// <summary>
+    ///     Answers a method the channel does not implement with 405 and the methods the caller may apply.
+    /// </summary>
     /// <remarks>https://www.rfc-editor.org/rfc/rfc9110#section-15.5.6</remarks>
     private static async Task<ScimRestOutcome> NotAllowedAsync(
         ScimRestRequest request,

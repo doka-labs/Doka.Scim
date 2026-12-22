@@ -85,6 +85,7 @@ public sealed partial class ScimBulkJourneyTests
     }
 
     [Theory]
+    [InlineData("0", "201", 1)]
     [InlineData("1", "424", 0)]
     [InlineData("2147483648", "201", 1)]
     [InlineData("99999999999999999999999999999999999999", "201", 1)]

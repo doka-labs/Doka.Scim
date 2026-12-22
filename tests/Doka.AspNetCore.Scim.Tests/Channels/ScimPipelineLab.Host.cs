@@ -54,7 +54,9 @@ internal sealed partial class ScimPipelineLab
             new ScimFilterPath(null, "externalId", null)),
         null);
 
-    /// <summary>The clock, the admission coordinator and the host's unit of work that every channel meets alike.</summary>
+    /// <summary>
+    ///     The clock, the admission coordinator and the host's unit of work that every channel meets alike.
+    /// </summary>
     private sealed class HostUnits : IStartupFilter
     {
         internal ScimJumpClock Clock { get; } = new();
@@ -83,7 +85,9 @@ internal sealed partial class ScimPipelineLab
             .AddSingleton<IScimAdmissionCoordinator>(Admission)
             .AddSingleton<IStartupFilter>(this);
 
-        /// <summary>Leaves an unsaved change in the host's data context of the scope when the lab asks for one.</summary>
+        /// <summary>
+        ///     Leaves an unsaved change in the host's data context of the scope when the lab asks for one.
+        /// </summary>
         /// <remarks>
         ///     WHY: An open transaction of the host would also hold the SQLite file against the key searches of REST
         ///     and of the file run; an unsaved change meets the same refusal without a lock.

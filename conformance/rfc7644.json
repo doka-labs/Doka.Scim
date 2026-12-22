@@ -5285,12 +5285,15 @@
             "Doka.AspNetCore.Scim.Tests.SchemaDiscoveryTests.GetSchema_IdentifierInOtherCaseOrWithoutGrant_Returns404WithoutContentLocation",
             "Doka.AspNetCore.Scim.Tests.Provisioning.ScimIdentityJourneyTests.GetSchemas_LifecycleMount_ListsResourceSchemasWithoutProtocolMessages",
             "Doka.AspNetCore.Scim.Tests.Provisioning.ScimIdentityJourneyTests.GetSchema_ResourceSchemaOnTheLifecycleMount_ReturnsIt",
-            "Doka.AspNetCore.Scim.Tests.Provisioning.ScimIdentityJourneyTests.GetSchema_ProtocolMessageSchema_Returns404"
+            "Doka.AspNetCore.Scim.Tests.Provisioning.ScimIdentityJourneyTests.GetSchema_ProtocolMessageSchema_Returns404",
+            "Doka.AspNetCore.Scim.Tests.Channels.ScimChannelFieldTests.Schemas_ChannelWithoutTheGroupType_ListsOnlyTheSchemaOfItsType",
+            "Doka.AspNetCore.Scim.Tests.Channels.ScimChannelFieldTests.Schemas_FullChannelOfTheSameHost_ListsTheGroupSchema"
           ],
           "review": {
             "date": "2026-12-21",
             "verdict": "proven"
-          }
+          },
+          "note": "All supported schemas are read as the schemas the provider supports for the requesting channel. Section 2 leaves the authorization model out of scope, the choice D-058 case 2 lets a record settle, so a channel sees only the schemas of its granted resource types and fields (D-054)."
         },
         {
           "id": "rfc7644-4-03",

@@ -101,7 +101,9 @@ public abstract partial class ScimAccountProjectionHostSpecification<TServer> : 
         /// <summary>Gets or sets the step that runs after the host applied a projection that links a user.</summary>
         public Func<CancellationToken, Task>? BeforeLinkSave { get; set; }
 
-        /// <summary>Gets or sets whether every user resolves to an account of its own instead of the shared one.</summary>
+        /// <summary>
+        ///     Gets or sets whether every user resolves to an account of its own instead of the shared one.
+        /// </summary>
         public bool AccountPerUser { get; init; }
 
         public Task<ScimAccountIdentity?> ResolveAsync(

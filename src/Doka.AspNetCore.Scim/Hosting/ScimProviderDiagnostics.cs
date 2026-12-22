@@ -8,7 +8,9 @@ public static class ScimProviderDiagnostics
     ///     Describes asynchronous requests and each part of security event handling as active, explicitly disabled
     ///     or missing a prerequisite, with the reason and the remedy. Resolves no host contract.
     /// </summary>
-    /// <exception cref="ArgumentOutOfRangeException">Registered options hold a value the provider cannot honor.</exception>
+    /// <exception cref="ArgumentOutOfRangeException">
+    ///     Registered options hold a value the provider cannot honor.
+    /// </exception>
     public static IReadOnlyList<ScimFeatureDiagnostic> Inspect(
         IServiceProvider services
     )

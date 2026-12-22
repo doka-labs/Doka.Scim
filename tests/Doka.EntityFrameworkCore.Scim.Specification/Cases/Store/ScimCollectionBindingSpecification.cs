@@ -355,7 +355,9 @@ public abstract partial class ScimCollectionBindingSpecification<TServer> : Scim
             });
         }
 
-        /// <summary>Creates the only resource of the moving inventory at the left endpoint and returns its id.</summary>
+        /// <summary>
+        ///     Creates the only resource of the moving inventory at the left endpoint and returns its id.
+        /// </summary>
         internal async Task<string> CreateOnlyAsync(
             CancellationToken cancellationToken
         ) => (await CreateAsync(

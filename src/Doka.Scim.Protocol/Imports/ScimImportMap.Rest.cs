@@ -269,8 +269,12 @@ public sealed partial class ScimImportMap
         && (binding.Parent == binding.Target
             || canReadField(binding.Schema.Id, binding.Parent.Name + "." + binding.Target.Name));
 
-    /// <summary>Refuses a member of a complex value that is not null and names no sub-attribute of the target.</summary>
-    /// <remarks>WHY: The SCIM layer ignores an unknown sub-attribute, so the record would drop the member silently.</remarks>
+    /// <summary>
+    ///     Refuses a member of a complex value that is not null and names no sub-attribute of the target.
+    /// </summary>
+    /// <remarks>
+    ///     WHY: The SCIM layer ignores an unknown sub-attribute, so the record would drop the member silently.
+    /// </remarks>
     private static void RequireSubAttributes(
         ScimAttributeDefinition target,
         JsonElement value

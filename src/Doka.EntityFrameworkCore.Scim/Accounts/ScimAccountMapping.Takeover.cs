@@ -2,7 +2,9 @@ namespace Doka.EntityFrameworkCore.Scim;
 
 public sealed partial class ScimAccountMapping<TContext>
 {
-    /// <summary>Gets the search that resolves the takeover key, or null when the policy configures no takeover.</summary>
+    /// <summary>
+    ///     Gets the search that resolves the takeover key, or null when the policy configures no takeover.
+    /// </summary>
     internal IScimIdentitySearch? Search { get; init; }
 
     /// <summary>
