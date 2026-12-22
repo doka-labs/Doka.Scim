@@ -1,7 +1,7 @@
 # scimsandbox/scim-validator at a fixed commit with every Maven dependency resolved at build time, so the run
 # works offline inside the internal network.
 
-FROM maven:3.9.11-eclipse-temurin-25@sha256:407c4423cec0cf2981055bc2c6c0dc211d9605b6669279b95997f2d1c7e91e2c
+FROM maven:3.9-eclipse-temurin-26@sha256:b2c1ad85954592f9928e84327c65201f308ad9b5d8ed7d5b823717c97bf23fbb
 ARG VALIDATOR_COMMIT=0f626c5a42d8b32ab0e063930248e0973050b38e
 WORKDIR /validator
 RUN git init --quiet . \
