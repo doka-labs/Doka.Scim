@@ -1,7 +1,7 @@
 ---
 id: D-004
 status: implemented
-date: 2026-12-22
+date: 2026-12-23
 decision-makers: ["Dominic Kalkbrenner"]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
@@ -72,12 +72,21 @@ The provisions of this decision are:
     D-023;
   - a PATCH remove of `members` with a `value` list removes only the listed
     members;
-  - `active` also accepts the strings `"True"` and `"False"`.
+  - `active` also accepts the strings `"True"` and `"False"`;
+  - a GET filter may compare `userName` and the value of `emails` with `eq`,
+    although RFC 7644 section 7.5.2 recommends to refuse personal data there;
+  - a search filter may compare a sub-attribute with `eq` after a value path,
+    as in `emails[type eq "work"].value eq "ada@example.org"`. The filter
+    grammar of RFC 7644 section 3.4.2.2 does not allow this form. It means the
+    same as `emails[type eq "work" and value eq "ada@example.org"]`.
 - `Entra` also binds the connection ID that the Entra inventory rules use.
     Those rules constrain data only after explicit activation.
-- `Okta` deviates in one named point, only for its channel: a `password` in
+- `Okta` deviates in two named points, only for its channel. A `password` in
   a creation request is ignored and not stored. Okta documents this value as
-  a placeholder that it sends even without password sync. The other Okta
+  a placeholder that it sends even without password sync. A GET filter may
+  compare `userName` and the value of `emails` with `eq`, as for `Entra`.
+  [D-040](D-040-share-audit-transport-and-transfer-duties-with-the-host.md)
+  defines the personal data that stays refused in a URL. The other Okta
   conventions are recorded in
   [D-027](D-027-limit-client-conventions-to-named-profiles-and-agreements.md).
 
@@ -132,6 +141,11 @@ Checks already performed by the test suites:
   there.
 - `ScimIdentityJourneyTests.OktaPassword` ignores the creation password on an
   Okta connection and stores it on a connection without the profile.
+- `ScimIdentityJourneyTests.UriLookup` finds a user by address through GET on
+  Entra and Okta connections and refuses it on a connection without a profile.
+- `ScimIdentityJourneyTests.UriLookup` and `ScimFilterElementComparisonTests`
+  accept the comparison after a value path only for Entra. Other profiles
+  answer HTTP 400 `invalidFilter`, and Entra gets no other operator there.
 
 - `ScimChannelProfileTests` serves an Entra channel and a channel without a
   profile on one host. Only the Entra channel keeps the email spelling,
@@ -203,6 +217,10 @@ listed in the conformance view for
   profile parameter is removed, and the chosen option names the channel.
 - 2026-12-22: D-023 now canonicalizes the phone number value instead of adding
   a `display`; the Entra profile keeps that value as sent.
+- 2026-12-23: The Entra and Okta profiles accept the documented user lookup
+  with an email address in a GET filter.
+- 2026-12-23: The Entra profile accepts the documented comparison after a value
+  path in a search filter.
 
 ### Implementation References
 
@@ -217,12 +235,15 @@ listed in the conformance view for
 - [tests/Doka.Scim.Protocol.Tests/Patch](../../tests/Doka.Scim.Protocol.Tests/Patch)
 - [tests/Doka.AspNetCore.Scim.Tests/Provisioning/ScimIdentityJourneyTests.CanonicalValues.cs](../../tests/Doka.AspNetCore.Scim.Tests/Provisioning/ScimIdentityJourneyTests.CanonicalValues.cs)
 - [tests/Doka.AspNetCore.Scim.Tests/Provisioning/ScimIdentityJourneyTests.OktaPassword.cs](../../tests/Doka.AspNetCore.Scim.Tests/Provisioning/ScimIdentityJourneyTests.OktaPassword.cs)
+- [src/Doka.Scim.Protocol/Search/ScimSearchPrivacy.cs](../../src/Doka.Scim.Protocol/Search/ScimSearchPrivacy.cs)
+- [tests/Doka.AspNetCore.Scim.Tests/Provisioning/ScimIdentityJourneyTests.UriLookup.cs](../../tests/Doka.AspNetCore.Scim.Tests/Provisioning/ScimIdentityJourneyTests.UriLookup.cs)
 - [src/Doka.Scim.Protocol/Channels/ScimChannel.cs](../../src/Doka.Scim.Protocol/Channels/ScimChannel.cs)
 - [tests/Doka.AspNetCore.Scim.Tests/Channels/ScimChannelProfileTests.cs](../../tests/Doka.AspNetCore.Scim.Tests/Channels/ScimChannelProfileTests.cs)
 
 ### Sources
 
 - [RFC 7643, System for Cross-domain Identity Management: Core Schema, section 4.1.2](https://www.rfc-editor.org/rfc/rfc7643.html#section-4.1.2) (primary source; retrieved 2026-12-10). States that email values SHOULD be canonicalized by the service provider.
-- [Tutorial - Develop a SCIM endpoint for user provisioning to apps from Microsoft Entra ID](https://learn.microsoft.com/en-us/entra/identity/app-provisioning/use-scim-to-provision-users-and-groups) (primary source; retrieved 2026-12-10). Asks that values be stored in the format they were sent and that data not be transformed.
+- [Tutorial - Develop a SCIM endpoint for user provisioning to apps from Microsoft Entra ID](https://learn.microsoft.com/en-us/entra/identity/app-provisioning/use-scim-to-provision-users-and-groups) (primary source; retrieved 2026-12-10). Asks that values be stored in the format they were sent and that data not be transformed. A GET to `/Users` must allow for `emails[type eq "work"].value eq "user@contoso.com"` when users are matched by email address (retrieved 2026-12-22).
 - [Known issues with SCIM 2.0 protocol compliance, Microsoft Entra ID](https://learn.microsoft.com/en-us/entra/identity/app-provisioning/application-provisioning-config-problem-scim-compatibility) (primary source; retrieved 2026-12-20). Without the compliance flag Entra sends `active` as the string `"False"` and removes members by `value` instead of a filter.
-- [Okta, SCIM 2.0 protocol reference](https://developer.okta.com/docs/api/openapi/okta-scim/guides/scim-20/) (primary source; retrieved 2026-12-20). Okta sends `password` in a create user request even without password sync, as a placeholder whose value is not relevant.
+- [Okta, SCIM 2.0 protocol reference](https://developer.okta.com/docs/api/openapi/okta-scim/guides/scim-20/) (primary source; retrieved 2026-12-20). Okta sends `password` in a create user request even without password sync, as a placeholder whose value is not relevant. It documents the user lookup as a GET with a `userName` filter.
+- [RFC 7644, section 7.5.2, Disclosure of Sensitive Information in URIs](https://www.rfc-editor.org/rfc/rfc7644.html#section-7.5.2) (primary source; retrieved 2026-12-22). Servers SHOULD answer GET filters with sensitive or confidential personal information with HTTP 403.

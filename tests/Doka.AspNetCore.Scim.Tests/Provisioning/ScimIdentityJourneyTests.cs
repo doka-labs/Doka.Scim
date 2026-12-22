@@ -1236,6 +1236,7 @@ public sealed partial class ScimIdentityJourneyTests : IAsyncLifetime
         internal Action<string?>? BeforeReadGrant { get; set; }
         internal bool AllowDisplayName { get; set; } = true;
         internal string[]? Related { get; set; }
+        internal Func<ScimFilterPath, JsonElement, bool>? RestrictsUriFilter { get; set; }
         internal bool HideBleAddressMode { get; set; }
 
         /// <summary>Lets the caller read the Bluetooth address mode but not write it.</summary>
@@ -1409,12 +1410,14 @@ public sealed partial class ScimIdentityJourneyTests : IAsyncLifetime
                 schema => CanReadJourneySchema(name, schema),
                 (schema, field) => CanReadJourneyField(name, resourceId, schema, field),
                 (schema, field) => CanWriteJourneyField(name, schema, field),
-                name is "employee-key" or "binary" or "cache" or "cache-no-store" or "features" or "escaped"
+                RestrictsUriFilter is not null
+                || name is "employee-key" or "binary" or "cache" or "cache-no-store" or "features" or "escaped"
                     ? new ScimSearchGrant(null, "independent")
                     {
                         ManagerDisplayTargets = name == "cache"
                             ? AllSearchManagers
                             : LimitedSearchManagers,
+                        RestrictsUriFilter = RestrictsUriFilter,
                     }
                     : null)
             {

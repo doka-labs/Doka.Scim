@@ -67,7 +67,7 @@ public sealed partial class ScimSearchRequest
         OverriddenUriFilter = overriddenUriFilter;
         if (Scalar(fields, ScimMessageMembers.Filter) is { } text)
         {
-            Filter = ParseFilter(text, options.FilterLimits);
+            Filter = ParseFilter(text, options);
         }
 
         fields.Remove(ScimMessageMembers.Cursor);
@@ -338,10 +338,16 @@ public sealed partial class ScimSearchRequest
 
     private static ScimFilter ParseFilter(
         string text,
-        ScimFilterLimits limits
+        ScimSearchOptions options
     )
     {
-        if (ScimFilterParser.TryParse(text, out var filter, out var error, limits))
+        var limits = options.FilterLimits;
+        if (ScimFilterParser.TryParse(
+                text,
+                limits,
+                options.AcceptElementComparison,
+                out var filter,
+                out var error))
         {
             return filter;
         }

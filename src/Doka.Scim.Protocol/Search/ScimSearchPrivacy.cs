@@ -5,7 +5,8 @@ internal static class ScimSearchPrivacy
     internal static bool ContainsSensitiveValue(
         ScimFilter filter,
         ScimResourceTypeDefinition type,
-        ScimSearchGrant grant
+        ScimSearchGrant grant,
+        ScimCompatibilityProfile profile
     )
     {
         foreach (var (atom, path) in ScimSearchComparisonPaths.Enumerate(filter))
@@ -35,7 +36,7 @@ internal static class ScimSearchPrivacy
                                 root,
                                 value,
                                 atom.Literal)))
-                    || Personal(type, root, field, atom)))
+                    || (Personal(type, root, field, atom) && !ClientLookup(profile, root, field, atom))))
             {
                 return true;
             }
@@ -71,6 +72,23 @@ internal static class ScimSearchPrivacy
 
         return schema is not null && restricts(new ScimFilterPath(schema.Id, root.Name, child), literal);
     }
+
+    // WHY: Entra and Okta document a GET with the email address of the user as their lookup before a creation. The
+    // refusal RFC 7644 section 7.5.2 recommends would stop their provisioning, so a channel of their profile may send
+    // this one comparison in the URI.
+    // https://www.rfc-editor.org/rfc/rfc7644.html#section-7.5.2
+    // https://developer.okta.com/docs/api/openapi/okta-scim/guides/scim-20/
+    // https://learn.microsoft.com/en-us/entra/identity/app-provisioning/use-scim-to-provision-users-and-groups
+    private static bool ClientLookup(
+        ScimCompatibilityProfile profile,
+        ScimAttributeDefinition root,
+        ScimAttributeDefinition field,
+        ScimAttributeFilter atom
+    ) => profile is ScimCompatibilityProfile.Entra or ScimCompatibilityProfile.Okta
+        && atom.Operation == ScimFilterOperator.Equal
+        && (root.Name == ScimAttributeNames.UserName
+            || (root.Name == ScimAttributeNames.Emails
+                && (field == root || field.Name == ScimAttributeNames.Value)));
 
     private static bool Personal(
         ScimResourceTypeDefinition type,

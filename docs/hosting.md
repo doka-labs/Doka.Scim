@@ -540,6 +540,11 @@ sub-attributes of `name` and `addresses` other than `type` and `primary`, and a
 `userName` that contains `@`. A GET with such a filter returns HTTP 403 with
 `scimType` `sensitive`; see
 [D-040](decisions/D-040-share-audit-transport-and-transfer-duties-with-the-host.md).
+A channel with the Entra or Okta compatibility profile may compare `userName`
+and the value of `emails` with `eq` in a GET filter, because both clients look
+up a user that way before they create it. The address is then part of the URL,
+so the host removes or protects the query string in its request logs, traces
+and proxies. All other personal data stays refused in a URL there as well.
 An extension attribute is not known to hold personal data; a host that stores
 an address there lets `ScimSearchGrant.RestrictsUriFilter` return true for it,
 so the same rule applies.

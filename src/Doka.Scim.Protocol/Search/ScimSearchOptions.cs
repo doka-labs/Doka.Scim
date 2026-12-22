@@ -36,6 +36,12 @@ public sealed record ScimSearchOptions
     /// <summary>Filter complexity budgets.</summary>
     public ScimFilterLimits FilterLimits { get; init; } = new();
 
+    /// <summary>
+    ///     Accepts a comparison after a value path, such as <c>emails[type eq "work"].value eq "x"</c>. Only the
+    ///     compatibility profile of the channel sets it.
+    /// </summary>
+    internal bool AcceptElementComparison { get; init; }
+
     /// <summary>Specific fields eligible for a negotiated body override.</summary>
     public IReadOnlySet<string> BodyPrecedenceFields { get; init; } =
         new HashSet<string>(StringComparer.OrdinalIgnoreCase);

@@ -1,7 +1,7 @@
 ---
 id: D-040
 status: implemented
-date: 2026-12-22
+date: 2026-12-23
 decision-makers: ["Dominic Kalkbrenner"]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
@@ -119,6 +119,12 @@ The provisions of this decision are:
   and a host marks further attributes, such as extension attributes that hold
   addresses, through `ScimSearchGrant.RestrictsUriFilter`. This is the choice
   RFC 7644 section 7.5.2 leaves to the provider.
+- A channel with the Entra or Okta profile may compare `userName` and the
+  value of `emails` with `eq` in a GET filter. Entra documents a lookup by
+  either attribute, Okta by a unique attribute with `userName` as its
+  example. [D-004](D-004-select-client-conventions-per-connection.md) records
+  this compatibility. Every other personal comparison stays refused there,
+  and `RestrictsUriFilter` can refuse the lookup as well.
 - Provider inventory, publisher delivery, receiver application and relying
   party caching are separate responsibilities. The maximum cache period, its
   anchor and its refresh and error rules belong to the actual host or relying
@@ -133,8 +139,8 @@ The provisions of this decision are:
 - Good, because hosts can terminate TLS where they already do and integrate
   the consent model they already have.
 - Good, because every disclosure is still checked against current grants.
-- Good, because personal data in a search filter never appears in a URL, where
-  logs and proxies would keep it.
+- Good, because a search filter with personal data in a URL is refused by
+  default, so clients have no reason to put it where logs and proxies keep it.
 - Bad, because the host must provide and protect an audit consumer to keep
   access records beyond the journal.
 - Bad, because the provider cannot verify the TLS configuration of a proxy or
@@ -146,6 +152,8 @@ The provisions of this decision are:
   grants, and the provider cannot guarantee how long a recipient keeps data.
 - Bad, because a client that filters by an email-shaped user name through GET
   receives HTTP 403 and has to use POST search.
+- Bad, because the lookup of an Entra or Okta channel leaves email addresses in
+  URLs. The host must protect or shorten the URLs in its logs and proxies.
 
 ### Confirmation
 
@@ -179,6 +187,9 @@ contains none.
   `ScimSearchHttpTests.BodyPrecedence` refuses the same personal filters and
   host-restricted attributes in a URL without echoing the literal and accepts
   them in the body of a POST search.
+- `ScimIdentityJourneyTests.UriLookup` finds a user by address through GET on
+  Entra and Okta channels. It refuses the lookup on a channel without a
+  profile, every further personal comparison, and a lookup the host restricts.
 
 ## Pros and Cons of the Options
 
@@ -261,6 +272,8 @@ recorded in
 - 2026-12-22: The record names which User attributes count as personal data
   in a GET filter under RFC 7644 section 7.5.2, including a user name with
   `@`, and the tests that prove the refusal and the POST alternative.
+- 2026-12-23: Channels with the Entra or Okta profile may look up a user by
+  `userName` or email value through GET. Tests prove the lookup and its limits.
 
 ### Implementation References
 
@@ -272,6 +285,7 @@ recorded in
 - [tests/Doka.AspNetCore.Scim.Tests/Hosting/ScimTransportSecurityTests.cs](../../tests/Doka.AspNetCore.Scim.Tests/Hosting/ScimTransportSecurityTests.cs)
 - [src/Doka.Scim.Protocol/Search/ScimSearchPrivacy.cs](../../src/Doka.Scim.Protocol/Search/ScimSearchPrivacy.cs)
 - [tests/Doka.AspNetCore.Scim.Tests/Search/ScimSearchHttpTests.UriPrivacy.cs](../../tests/Doka.AspNetCore.Scim.Tests/Search/ScimSearchHttpTests.UriPrivacy.cs)
+- [tests/Doka.AspNetCore.Scim.Tests/Provisioning/ScimIdentityJourneyTests.UriLookup.cs](../../tests/Doka.AspNetCore.Scim.Tests/Provisioning/ScimIdentityJourneyTests.UriLookup.cs)
 
 ### Sources
 

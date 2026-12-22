@@ -133,6 +133,11 @@ internal static partial class ScimSearchOperation
             .ConfigureAwait(false);
 
         var (options, policy, cursorAvailable) = grants.ResolveOptions(service);
+        options = options with
+        {
+            AcceptElementComparison = primary.Access.CompatibilityProfile == ScimCompatibilityProfile.Entra,
+        };
+
         var (read, tokenBudget) = await grants
             .ReadSearchAsync(options, cancellationToken)
             .ConfigureAwait(false);

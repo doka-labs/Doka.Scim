@@ -211,7 +211,7 @@ public sealed partial class ScimSearchRequest
                     ScimHttpStatusCodes.BadRequest,
                     ScimErrorKeywords.InvalidFilter,
                     "The search path is invalid.");
-            case ScimMessageMembers.Filter: return ParseFilter(urlValue, options.FilterLimits);
+            case ScimMessageMembers.Filter: return ParseFilter(urlValue, options);
         }
 
         return null;

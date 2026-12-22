@@ -4,6 +4,7 @@ public static partial class ScimFilterParser
 {
     private sealed class Reader
     {
+        private readonly bool _elementComparison;
         private readonly ScimFilterLimits _limits;
         private readonly Stack<Frame> _parents = new();
         private readonly string _text;
@@ -12,11 +13,13 @@ public static partial class ScimFilterParser
 
         public Reader(
             string text,
-            ScimFilterLimits limits
+            ScimFilterLimits limits,
+            bool elementComparison
         )
         {
             _text = text;
             _limits = limits;
+            _elementComparison = elementComparison;
         }
 
         private ReadOnlySpan<char> Remaining => _text.AsSpan(_position);
@@ -95,6 +98,11 @@ public static partial class ScimFilterParser
                     var inner = frame.Finish();
                     if (frame.Path is not null)
                     {
+                        if (!ReadElementComparison(frame.Path, ref inner, out error))
+                        {
+                            return false;
+                        }
+
                         inner = new ScimValuePathFilter(frame.Path, inner);
                     }
                     else if (frame.Negated)
@@ -119,6 +127,43 @@ public static partial class ScimFilterParser
 
                 needsOperand = true;
             }
+        }
+
+        // WHY: The filter grammar of RFC 7644 ends a value path at its bracket; only a PATCH path may name a
+        // sub-attribute after it. Microsoft documents the comparison after the bracket as the query of an Entra
+        // connection that matches users by email address, so it is read as one more condition on the same element.
+        // https://www.rfc-editor.org/rfc/rfc7644.html#section-3.4.2.2
+        // https://learn.microsoft.com/en-us/entra/identity/app-provisioning/use-scim-to-provision-users-and-groups
+        private bool ReadElementComparison(
+            ScimFilterPath element,
+            ref ScimFilter selector,
+            out ScimFilterError error
+        )
+        {
+            // WHY: The caller reports this error when a later part of the filter is malformed.
+            error = ScimFilterError.InvalidFilter;
+            if (!_elementComparison
+                || !Consume("."))
+            {
+                return true;
+            }
+
+            if (element.SubAttribute is not null
+                || !ReadPath(out var path)
+                || path is not { Schema: null, SubAttribute: null }
+                || !ReadPredicate(path, out var comparison, out error))
+            {
+                return false;
+            }
+
+            if (comparison.Operation != ScimFilterOperator.Equal)
+            {
+                return false;
+            }
+
+            selector = new ScimLogicalFilter(selector, comparison, true);
+
+            return true;
         }
 
         private bool TryOpenGroup(

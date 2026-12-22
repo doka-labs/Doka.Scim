@@ -205,7 +205,11 @@ internal static partial class ScimSearchOperation
         {
             var expression = request.OverriddenUriFilter ?? request.Filter;
             if (expression is not null
-                && ordered.Any(item => ScimSearchPrivacy.ContainsSensitiveValue(expression, item.Type, item.Grant)))
+                && ordered.Any(item => ScimSearchPrivacy.ContainsSensitiveValue(
+                    expression,
+                    item.Type,
+                    item.Grant,
+                    item.Access.CompatibilityProfile)))
             {
                 sensitiveUri = true;
                 rejectedUriCandidates = uriFilterCount

@@ -15,11 +15,28 @@ public static partial class ScimFilterParser
     )
     {
         ArgumentNullException.ThrowIfNull(text);
-        limits ??= s_defaults;
+
+        return TryParse(text, limits ?? s_defaults, false, out filter, out error);
+    }
+
+    /// <summary>
+    ///     Parses a complete decoded filter. With <paramref name="elementComparison" /> it also accepts
+    ///     <c>emails[type eq "work"].value eq "x"</c> and returns the filter of
+    ///     <c>emails[type eq "work" and value eq "x"]</c>.
+    /// </summary>
+    internal static bool TryParse(
+        string text,
+        ScimFilterLimits limits,
+        bool elementComparison,
+        [NotNullWhen(true)] out ScimFilter? filter,
+        out ScimFilterError error
+    )
+    {
         filter = null;
         error = CheckTextBudget(text, limits);
 
-        return error == ScimFilterError.None && new Reader(text, limits).Parse(out filter, out error);
+        return error == ScimFilterError.None
+            && new Reader(text, limits, elementComparison).Parse(out filter, out error);
     }
 
     /// <summary>Checks UTF-8 bytes before applying grammar or decoding inner JSON literals.</summary>
