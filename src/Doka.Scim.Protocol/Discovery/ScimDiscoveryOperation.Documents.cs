@@ -21,11 +21,19 @@ internal static partial class ScimDiscoveryOperation
             return null;
         }
 
-        return ScimSchemaDocument.CreateAuthorized(
+        var document = ScimSchemaDocument.CreateAuthorized(
             schema,
             Location(access, ScimDiscoveryEndpoint.Schemas, schema.Id),
             path => access.CanReadAttribute(schema, path),
             path => access.CanReadAttribute(ScimDiscoverySchemas.Schema, path));
+
+        if (document is not null
+            && schema.Id == ScimIdentitySchemas.Group.Id)
+        {
+            ScimSchemaDocument.NameMemberTypes(document, access.ResourceTypes);
+        }
+
+        return document;
     }
 
     private static IEnumerable<JsonObject> ResourceTypes(

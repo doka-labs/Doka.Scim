@@ -262,6 +262,10 @@ public sealed partial class SchemaDiscoveryTests : IAsyncLifetime
         private static readonly ScimServiceCapabilities s_enhanced = Enhanced("request");
         private static readonly ScimServiceCapabilities s_long = Enhanced("long");
 
+        private static ScimDiscoveryAccess MemberTypes(
+            params ScimResourceTypeDefinition[] types
+        ) => new("tenant-a", "memberships", s_serviceBase, _ => true, (_, _) => true, resourceTypes: types);
+
         public ValueTask<ScimDiscoveryAccess?> ResolveAsync(
             ClaimsPrincipal caller,
             ScimDiscoveryEndpoint endpoint,
@@ -459,6 +463,12 @@ public sealed partial class SchemaDiscoveryTests : IAsyncLifetime
                 schema => schema.Id == ScimIdentitySchemas.Group.Id,
                 (_, _) => true,
                 resourceTypes: [ScimIdentityResourceTypes.Group]),
+            "member-identities" => MemberTypes(ScimIdentityResourceTypes.User, ScimIdentityResourceTypes.Group),
+            "member-devices" => MemberTypes(
+                ScimIdentityResourceTypes.User,
+                ScimIdentityResourceTypes.Group,
+                ScimDeviceResourceTypes.Device,
+                ScimDeviceResourceTypes.EndpointApp),
             "enterprise" => new ScimDiscoveryAccess(
                 "tenant-a",
                 "staff",

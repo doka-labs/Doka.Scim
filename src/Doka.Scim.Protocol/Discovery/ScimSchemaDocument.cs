@@ -41,6 +41,54 @@ public static class ScimSchemaDocument
             : null;
     }
 
+    /// <summary>
+    ///     Names the served resource types a group accepts as members in the member type and reference descriptors.
+    /// </summary>
+    /// <remarks>Without a served member type the document keeps the types its definition declares.</remarks>
+    internal static void NameMemberTypes(
+        JsonObject document,
+        ImmutableArray<ScimResourceTypeDefinition> served
+    )
+    {
+        var names = served
+            .Where(type => ScimMembershipTarget.FieldForSchema(type.BaseSchema.Id) is not null)
+            .Select(type => type.Name)
+            .ToArray();
+
+        if (names.Length == 0
+            || Descriptor(document[ScimAttributeNames.Attributes], ScimAttributeNames.Members) is not { } members)
+        {
+            return;
+        }
+
+        var children = members[ScimAttributeNames.SubAttributes];
+        Rename(children, ScimAttributeNames.Ref, ScimAttributeNames.ReferenceTypes, names);
+        Rename(children, ScimAttributeNames.Type, ScimAttributeNames.CanonicalValues, names);
+    }
+
+    private static void Rename(
+        JsonNode? descriptors,
+        string attribute,
+        string characteristic,
+        string[] names
+    )
+    {
+        if (Descriptor(descriptors, attribute) is { } descriptor
+            && descriptor.ContainsKey(characteristic))
+        {
+            descriptor[characteristic] = Strings(names);
+        }
+    }
+
+    private static JsonObject? Descriptor(
+        JsonNode? descriptors,
+        string attribute
+    ) => (descriptors as JsonArray)
+        ?.OfType<JsonObject>()
+        .FirstOrDefault(item => item[ScimAttributeNames.Name]
+                ?.GetValue<string>()
+            == attribute);
+
     private static JsonObject Build(
         ScimSchemaDefinition schema,
         Uri location,

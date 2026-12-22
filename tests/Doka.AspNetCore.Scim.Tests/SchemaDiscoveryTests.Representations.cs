@@ -879,11 +879,12 @@ public sealed partial class SchemaDiscoveryTests
         .EnumerateArray()
         .Single(item => Text(item, "name") == name);
 
-    // WHY: The memberships grant is the one that publishes the Group schema; the enterprise grant sees every other one.
+    // WHY: The member-identities grant serves the User and Group types a group names; the enterprise grant serves
+    // every other schema.
     private static string RepresentationGrant(
         string schemaId
     ) => schemaId == GroupSchemaId
-        ? "memberships"
+        ? "member-identities"
         : "enterprise";
 
     private static JsonElement RepresentedDescriptor(

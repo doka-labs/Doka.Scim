@@ -697,40 +697,6 @@
     },
     {
       "tester": "scim-validator",
-      "check": "RFC7643-7-imp-859ff2",
-      "profiles": [
-        "standard",
-        "extended"
-      ],
-      "result": "FAIL",
-      "category": "tester-assumption",
-      "reason": "The check accepts only 'external', 'uri' and the resource types of /ResourceTypes as referenceTypes. The Group schema names Device and EndpointApp as member types, which RFC 9944 defines as SCIM resource types; RFC 7643 lists 'a SCIM resource type' without limiting it to the mounted ones.",
-      "rfc": [
-        {
-          "document": "RFC 7643",
-          "section": "7",
-          "lines": "1833-1843",
-          "quote": "referenceTypes A multi-valued array of JSON strings that indicate the SCIM resource types that may be referenced. Valid values are as follows: + A SCIM resource type (e.g., \"User\" or \"Group\"), + \"external\" - indicating that the resource is an external resource (e.g., a photo), or + \"uri\" - indicating that the reference is to a service endpoint or an identifier (e.g., a schema URN).",
-          "url": "https://www.rfc-editor.org/rfc/rfc7643.txt"
-        }
-      ],
-      "sources": [
-        {
-          "title": "scim-validator Rfc7643SchemaCharacteristicsImplicitSpec",
-          "url": "https://github.com/scimsandbox/scim-validator/blob/0f626c5a42d8b32ab0e063930248e0973050b38e/src/main/groovy/de/palsoftware/scim/validator/specs/Rfc7643SchemaCharacteristicsImplicitSpec.groovy",
-          "retrieved": "2026-12-22"
-        },
-        {
-          "title": "RFC 9944, Device schema (Group members)",
-          "url": "https://www.rfc-editor.org/rfc/rfc9944.txt",
-          "retrieved": "2026-12-22"
-        }
-      ],
-      "adr": null,
-      "issue": null
-    },
-    {
-      "tester": "scim-validator",
       "check": "RFC7643-5-ea5a12",
       "profiles": [
         "standard",

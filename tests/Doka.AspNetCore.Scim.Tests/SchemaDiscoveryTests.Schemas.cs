@@ -241,6 +241,38 @@ public sealed partial class SchemaDiscoveryTests
     }
 
     [Theory]
+    [InlineData("member-identities", new[] { "User", "Group" })]
+    [InlineData("member-devices", new[] { "User", "Group", "Device", "EndpointApp" })]
+    public async Task GetSchema_GroupSchema_NamesOnlyTheServedMemberTypes(
+        string grant,
+        string[] expected
+    )
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+
+        // Act
+        using var response = await GetAsync("Schemas/" + ScimIdentitySchemas.Group.Id, grant, cancellationToken);
+        using var body = await BodyAsync(response, cancellationToken);
+
+        // Assert
+        var members = AssertSingleNamed(body.RootElement.GetProperty("attributes"), "members")
+            .GetProperty("subAttributes");
+
+        Assert.Equal(expected, Names(AssertSingleNamed(members, "$ref"), "referenceTypes"));
+        Assert.Equal(expected, Names(AssertSingleNamed(members, "type"), "canonicalValues"));
+
+        static string?[] Names(
+            JsonElement descriptor,
+            string characteristic
+        ) => descriptor
+            .GetProperty(characteristic)
+            .EnumerateArray()
+            .Select(name => name.GetString())
+            .ToArray();
+    }
+
+    [Theory]
     [InlineData("accounts")]
     [InlineData("no-grant")]
     public async Task GetSchema_GroupSchemaWithoutMembershipGrant_Returns404DespiteSourceQuery(
