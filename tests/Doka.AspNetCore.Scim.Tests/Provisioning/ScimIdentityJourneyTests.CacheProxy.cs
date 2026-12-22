@@ -769,9 +769,12 @@ public sealed partial class ScimIdentityJourneyTests
 
                     return new NetworkStream(socket, ownsSocket: true);
                 }
+
+                // WHY: Until nginx listens, a connect fails with ENOENT or ECONNREFUSED. .NET reports ENOENT as
+                // AddressNotAvailable on every Unix system (SocketErrorPal.Unix.cs in dotnet/runtime), and the socket
+                // file can appear between the failed connect and this filter, so the error code decides.
                 catch (SocketException error) when (!File.Exists(_socketName)
-                    || error.SocketErrorCode == SocketError.ConnectionRefused
-                    || (OperatingSystem.IsMacOS() && error.SocketErrorCode == SocketError.AddressNotAvailable))
+                    || error.SocketErrorCode is SocketError.ConnectionRefused or SocketError.AddressNotAvailable)
                 {
                     socket.Dispose();
                     await Task.Delay(20, cancellationToken);

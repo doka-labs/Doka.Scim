@@ -13,6 +13,7 @@ internal sealed record TestMethod(
 /// <summary>Reads the test methods of the built test assemblies from their metadata and portable PDBs.</summary>
 internal static class TestMethodInventory
 {
+    private const string DeterministicRoot = "/_/";
     private const string SpecificationLibrary = "Doka.EntityFrameworkCore.Scim.Specification";
 
     internal static string SharedLibrary => SpecificationLibrary;
@@ -30,6 +31,15 @@ internal static class TestMethodInventory
 
         return methods;
     }
+
+    // WHY: A ContinuousIntegrationBuild writes deterministic source paths into the PDB, so the repository root
+    // appears there as "/_/" and the document path below it is already relative to the repository.
+    // https://learn.microsoft.com/dotnet/core/project-sdk/msbuild-props#continuousintegrationbuild
+    internal static string RepositoryPath(
+        string document
+    ) => (document.StartsWith(DeterministicRoot, StringComparison.Ordinal)
+        ? document[DeterministicRoot.Length..]
+        : Path.GetRelativePath(ConformanceCatalog.RepositoryRoot, document)).Replace('\\', '/');
 
     // WHY: Every test project builds into artifacts/bin/<project>/<configuration>, the layout of this repository.
     // The catalog reads the same configuration it was built in.
@@ -209,13 +219,10 @@ internal static class TestMethodInventory
                 continue;
             }
 
-            var document = pdb.GetString(
-                pdb.GetDocument(point.Document)
-                    .Name);
-
-            return Path
-                .GetRelativePath(ConformanceCatalog.RepositoryRoot, document)
-                .Replace('\\', '/');
+            return RepositoryPath(
+                pdb.GetString(
+                    pdb.GetDocument(point.Document)
+                        .Name));
         }
 
         return null;
