@@ -1,5 +1,10 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
+  <PropertyGroup>
+    <PackageTags>aspnetcore;scim;scim2;rfc7643;rfc7644;identity;provisioning</PackageTags>
+    <Description>SCIM 2.0 provisioning and discovery endpoints for ASP.NET Core.</Description>
+  </PropertyGroup>
+
   <ItemGroup Label="Framework references">
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
   </ItemGroup>

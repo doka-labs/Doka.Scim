@@ -1,5 +1,10 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
+  <PropertyGroup>
+    <PackageTags>entity-framework-core;entityframeworkcore;efcore;ef;orm;scim;identity;provisioning;mysql;mariadb</PackageTags>
+    <Description>MariaDB and MySQL integration for SCIM storage through the Doka EF Core provider.</Description>
+  </PropertyGroup>
+
   <ItemGroup Label="Project references">
     <ProjectReference Include="../Doka.EntityFrameworkCore.Scim/Doka.EntityFrameworkCore.Scim.csproj" />
   </ItemGroup>

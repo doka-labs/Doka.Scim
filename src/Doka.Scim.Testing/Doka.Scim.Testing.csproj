@@ -1,5 +1,10 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
+  <PropertyGroup>
+    <PackageTags>scim;scim2;testing;integration-testing;aspnetcore</PackageTags>
+    <Description>Synthetic SCIM requests and an isolated Kestrel test host for SCIM integration tests.</Description>
+  </PropertyGroup>
+
   <ItemGroup Label="Framework references">
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
   </ItemGroup>

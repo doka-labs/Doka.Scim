@@ -1,0 +1,18 @@
+<Project>
+  <!--
+    WHY: These packages grant internals to the packages that depend on them, so mixed versions would fail at run time.
+    NuGet pack writes project references as minimum versions; the exact pin keeps the packages of one release together.
+  -->
+  <Target Name="PinInternalPackageDependencies"
+          AfterTargets="_GetProjectReferenceVersions"
+          Condition="'$(IsPackable)' != 'false'">
+    <ItemGroup>
+      <_ProjectReferencesWithVersions
+        Condition="'%(_ProjectReferencesWithVersions.Filename)' == 'Doka.Scim'
+                   or '%(_ProjectReferencesWithVersions.Filename)' == 'Doka.Scim.Protocol'
+                   or '%(_ProjectReferencesWithVersions.Filename)' == 'Doka.EntityFrameworkCore.Scim'">
+        <ProjectVersion>[%(_ProjectReferencesWithVersions.ProjectVersion)]</ProjectVersion>
+      </_ProjectReferencesWithVersions>
+    </ItemGroup>
+  </Target>
+</Project>

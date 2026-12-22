@@ -1,5 +1,10 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
+  <PropertyGroup>
+    <PackageTags>scim;scim2;rfc7643;rfc7644;identity;provisioning</PackageTags>
+    <Description>SCIM 2.0 parsing and validation of resources, PATCH requests and filters without an HTTP dependency.</Description>
+  </PropertyGroup>
+
   <ItemGroup Label="Project references">
     <ProjectReference Include="../Doka.Scim/Doka.Scim.csproj" />
   </ItemGroup>

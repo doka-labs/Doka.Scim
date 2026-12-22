@@ -1,5 +1,10 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
+  <PropertyGroup>
+    <PackageTags>entity-framework-core;entityframeworkcore;efcore;ef;orm;scim;identity;provisioning</PackageTags>
+    <Description>SCIM resource, mapping and history storage in the application's own Entity Framework Core DbContext.</Description>
+  </PropertyGroup>
+
   <ItemGroup Label="Project references">
     <ProjectReference Include="../Doka.Scim.Protocol/Doka.Scim.Protocol.csproj" />
   </ItemGroup>
