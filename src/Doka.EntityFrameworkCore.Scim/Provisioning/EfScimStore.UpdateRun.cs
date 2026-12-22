@@ -195,13 +195,20 @@ public sealed partial class EfScimStore<TContext>
 
             _existingBle = _previous[ScimDeviceCredentialStore.BluetoothSchema] is JsonObject;
             _defaultedAddress = _existingBle && ScimBleAddressDefault.Supply(_type, _desired);
-            await ScimMemberCompletion
-                .SupplyAsync(_store._context, _scope, _type, _current.Row, _desired, cancellationToken)
+            var members = await ScimMemberCompletion
+                .ResolveAsync(_store._context, _scope, _type, _current.Row, [_previous, _desired], cancellationToken)
                 .ConfigureAwait(false);
 
+            members?.Supply(_desired);
             _fields = JsonSerializer.SerializeToElement(_desired);
             var previous = JsonSerializer.SerializeToElement(_previous);
-            ScimFieldWriteAuthorization.ValidateChanges(_scope, _type, previous, _fields, _patchResult, _evaluator);
+            ScimFieldWriteAuthorization.ValidateChanges(
+                _scope,
+                _type,
+                members?.WithoutDerivedValues(_previous) ?? previous,
+                members?.WithoutDerivedValues(_desired) ?? _fields,
+                _patchResult,
+                _evaluator);
 
             await RankAsync(previous, cancellationToken)
                 .ConfigureAwait(false);

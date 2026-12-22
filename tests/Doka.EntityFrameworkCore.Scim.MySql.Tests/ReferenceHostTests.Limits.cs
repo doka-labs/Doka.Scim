@@ -79,7 +79,7 @@ public sealed partial class ReferenceHostTests
     }
 
     [Fact]
-    public async Task GetUsers_CountAtAndAboveTheConfiguredMaximumPageSize_ServesTheMaximumAndRejectsMore()
+    public async Task GetUsers_CountAboveTheConfiguredMaximumPageSize_IsCappedWithoutACursorAndInvalidWithOne()
     {
         // Arrange
         var cancellationToken = TestCancellationToken;
@@ -100,15 +100,31 @@ public sealed partial class ReferenceHostTests
         using var response = await host.SendAsync(HttpMethod.Get, "Users?count=2", "reader", cancellationToken);
         using var page = await ReferenceHost.ParseAsync(response, cancellationToken);
         using var above = await host.SendAsync(HttpMethod.Get, "Users?count=3", "reader", cancellationToken);
+        using var capped = await ReferenceHost.ParseAsync(above, cancellationToken);
+        using var cursor = await host.SendAsync(HttpMethod.Get, "Users?count=3&cursor=", "reader", cancellationToken);
+        using var error = await ReferenceHost.ParseAsync(cursor, cancellationToken);
 
         // Assert
-        Assert.Equal((HttpStatusCode.OK, HttpStatusCode.BadRequest), (response.StatusCode, above.StatusCode));
         Assert.Equal(
-            2,
-            page
+            (HttpStatusCode.OK, HttpStatusCode.OK, HttpStatusCode.BadRequest),
+            (response.StatusCode, above.StatusCode, cursor.StatusCode));
+
+        Assert.Equal(
+            (2, 2),
+            (page
                 .RootElement
                 .GetProperty("Resources")
-                .GetArrayLength());
+                .GetArrayLength(), capped
+                .RootElement
+                .GetProperty("Resources")
+                .GetArrayLength()));
+
+        Assert.Equal(
+            "invalidCount",
+            error
+                .RootElement
+                .GetProperty("scimType")
+                .GetString());
     }
 
     private static int Number(
