@@ -76,6 +76,52 @@ public sealed class ScimStringComparisonTests
         Assert.True(order < 0);
     }
 
+    [Theory]
+    [InlineData("B", "a")]
+    [InlineData("1", "12")]
+    [InlineData("", "\0")]
+    [InlineData("\u007F", "\u0080")]
+    [InlineData("\u07FF", "\u0800")]
+    [InlineData("\uD7FF", "\uE000")]
+    [InlineData("\uFFFF", "\U00010000")]
+    [InlineData("a", "a\0")]
+    public void CompareKeys_CodePointOrder_OrdersByScalarValue(
+        string lower,
+        string higher
+    )
+    {
+        // Act
+        var order = ScimStringComparison.CompareKeys(lower, higher, ScimTextOrder.CodePoint);
+
+        // Assert
+        Assert.True(order < 0);
+    }
+
+    [Theory]
+    [InlineData("a", "B")]
+    [InlineData("a", "A")]
+    public void CompareKeys_UnicodeCollationOrder_OrdersCaseOnlyBetweenEqualLetters(
+        string lower,
+        string higher
+    )
+    {
+        // Act
+        var order = ScimStringComparison.CompareKeys(lower, higher, ScimTextOrder.UnicodeCollation);
+
+        // Assert
+        Assert.True(order < 0);
+    }
+
+    [Fact]
+    public void GetSortKey_UndefinedOrder_ThrowsArgumentOutOfRangeException()
+    {
+        // Act
+        var error = Record.Exception(() => ScimStringComparison.GetSortKey("a", (ScimTextOrder)7));
+
+        // Assert
+        Assert.IsType<ArgumentOutOfRangeException>(error);
+    }
+
     [Fact]
     public void CompareKeys_SameText_ReturnsZero()
     {

@@ -10,7 +10,11 @@ internal sealed partial class ScimIdentitySearchRun
     public ScimSearchRows ComposeQuery()
     {
         _order = SelectOrder();
-        _after = ScimSearchBoundary.Parse(_request.After, _order, _version && _metadata.Count > 0);
+        _after = ScimSearchBoundary.Parse(
+            _request.After,
+            _order,
+            _version && _metadata.Count > 0,
+            _textOrder);
         var predicate = ScimSearchArms.Create(
             _branches.Where(arm => !_excluded.Contains(arm.Key)),
             _names,
@@ -179,7 +183,7 @@ internal sealed partial class ScimIdentitySearchRun
     {
         if (_metadata.Count > 0)
         {
-            rows = ScimSearchMetadata.WithKeys(rows, _metadata, _version);
+            rows = ScimSearchMetadata.WithKeys(rows, _metadata, _version, _textOrder);
         }
 
         if (_constants.Count > 0)

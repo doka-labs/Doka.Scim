@@ -28,12 +28,15 @@ internal static class ScimMembershipSearchQuery
 
         var baseUri = scope.ServiceBase?.AbsoluteUri ?? string.Empty;
         var baseMatch = ScimIdentitySearchKeys.Match(baseUri);
-        var edges = request.ResourceType.BaseSchema.Id == ScimIdentitySchemas.Group.Id
-            ? MemberEdges(context, targets, digest, ScimMembershipTypeKeys.IsExact(request.ResourceType))
-            : GroupEdges(context, targets, digest, baseMatch);
-
+        var order = ScimTextOrderOptions.Of(context);
         var schema = request.ResourceType.BaseSchema.Id;
         var relationship = ScimMembershipTarget.FieldForSchema(schema) ?? throw ScimSearchFields.Unsupported();
+        var exactValue = IsExact(request.ResourceType, relationship, ScimAttributeNames.Value);
+        var exactType = IsExact(request.ResourceType, relationship, ScimAttributeNames.Type);
+        var edges = schema == ScimIdentitySchemas.Group.Id
+            ? MemberEdges(context, targets, digest, exactValue, exactType)
+            : GroupEdges(context, targets, digest, baseMatch, exactValue, exactType, order);
+
         var valueVisible = request.CanReadField(schema, relationship + ".value");
         var typeVisible = request.CanReadField(schema, relationship + ".type");
         var displayVisible = request.CanReadField(schema, relationship + ".display");
@@ -68,13 +71,20 @@ internal static class ScimMembershipSearchQuery
 
         request.ResourceType.TryResolveAttribute(null, relationship, ScimAttributeNames.Ref, out var reference);
 
-        return Project(edges, scope, baseUri, relationship == ScimAttributeNames.Groups, reference);
+        return Project(edges, scope, baseUri, relationship == ScimAttributeNames.Groups, reference, order);
     }
+
+    private static bool IsExact(
+        ScimResourceTypeDefinition type,
+        string relationship,
+        string leaf
+    ) => type.TryResolveAttribute(null, relationship, leaf, out var field) && field.CaseExact == true;
 
     private static IQueryable<Edge> MemberEdges(
         DbContext context,
         IQueryable<ScimResourceRecord> targets,
         string digest,
+        bool exactValue,
         bool exact
     )
     {
@@ -90,10 +100,17 @@ internal static class ScimMembershipSearchQuery
                 Position = edge.Position,
                 ValueMatch = edge.Value == null
                     ? null
-                    : target.MembershipValueMatch,
+                    : exactValue
+                        ? target.IdMatch
+                        : target.MembershipValueMatch,
                 ValueSort = edge.Value == null
                     ? null
-                    : target.MembershipValueSort,
+                    : exactValue
+                        ? target.IdSort
+                        : target.MembershipValueSort,
+                ValueBucket = exactValue
+                    ? target.IdBucket
+                    : target.MembershipValueBucket,
                 DisplayMatch = edge.DisplayMatch,
                 DisplaySort = edge.DisplaySort,
                 TypeMatch = exact
@@ -114,13 +131,16 @@ internal static class ScimMembershipSearchQuery
         DbContext context,
         IQueryable<ScimResourceRecord> targets,
         string digest,
-        string baseMatch
+        string baseMatch,
+        bool exactValue,
+        bool exactType,
+        ScimTextOrder order
     )
     {
         var direct = ScimIdentitySearchKeys.Match(ScimCanonicalValues.Direct);
         var indirect = ScimIdentitySearchKeys.Match(ScimCanonicalValues.Indirect);
-        var directSort = ScimIdentitySearchKeys.Sort(ScimCanonicalValues.Direct);
-        var indirectSort = ScimIdentitySearchKeys.Sort(ScimCanonicalValues.Indirect);
+        var directSort = ScimIdentitySearchKeys.Sort(ScimCanonicalValues.Direct, exactType, order);
+        var indirectSort = ScimIdentitySearchKeys.Sort(ScimCanonicalValues.Indirect, exactType, order);
         long directBucket = ScimIdentitySearchKeys.Bucket(directSort),
             indirectBucket = ScimIdentitySearchKeys.Bucket(indirectSort);
 
@@ -134,8 +154,15 @@ internal static class ScimMembershipSearchQuery
                 OwnerKey = edge.MemberKey,
                 Target = target,
                 Position = 0,
-                ValueMatch = target.MembershipValueMatch,
-                ValueSort = target.MembershipValueSort,
+                ValueMatch = exactValue
+                    ? target.IdMatch
+                    : target.MembershipValueMatch,
+                ValueSort = exactValue
+                    ? target.IdSort
+                    : target.MembershipValueSort,
+                ValueBucket = exactValue
+                    ? target.IdBucket
+                    : target.MembershipValueBucket,
                 DisplayMatch = target.DisplayMatch,
                 DisplaySort = target.DisplaySort,
                 TypeMatch = edge.Direct
@@ -157,7 +184,8 @@ internal static class ScimMembershipSearchQuery
         ScimProvisioningScope scope,
         string baseUri,
         bool inverse,
-        ScimAttributeDefinition? reference
+        ScimAttributeDefinition? reference,
+        ScimTextOrder order
     )
     {
         // WHY: Both directions have a validated local target. Their comparison prefix belongs to the source.
@@ -167,8 +195,8 @@ internal static class ScimMembershipSearchQuery
 
         var canonicalKey = ScimIdentitySearchKeys.Match(canonical);
         var prefix = ScimUriSortParts.FromText(canonical);
-        var canonicalBucket = ScimIdentitySearchKeys.Bucket(prefix.Primary);
-        var selectors = new ReferenceSelectors(canonicalKey, prefix, canonicalBucket, baseUri);
+        var canonicalBucket = ScimIdentitySearchKeys.Bucket(prefix.Leading(order));
+        var selectors = new ReferenceSelectors(canonicalKey, prefix, canonicalBucket, baseUri, order);
         foreach (var type in scope.MembershipTypes)
         {
             if (reference?.ReferenceTypes.Contains(type.Name) == true
@@ -204,6 +232,7 @@ internal static class ScimMembershipSearchQuery
         public int Position { get; init; }
         public string? ValueMatch { get; init; }
         public string? ValueSort { get; init; }
+        public long ValueBucket { get; init; }
         public string? DisplayMatch { get; init; }
         public string? DisplaySort { get; init; }
         public string? TypeMatch { get; init; }
@@ -219,13 +248,17 @@ internal static class ScimMembershipSearchQuery
     /// </summary>
     private sealed class ReferenceSelectors
     {
+        private readonly ScimTextOrder _order;
+
         public ReferenceSelectors(
             string canonicalKey,
             ScimUriSortParts prefix,
             long canonicalBucket,
-            string baseUri
+            string baseUri,
+            ScimTextOrder order
         )
         {
+            _order = order;
             Fragment = edge => edge.Fragment;
             Match = edge => edge.Fragment == null
                 ? null
@@ -236,6 +269,15 @@ internal static class ScimMembershipSearchQuery
                 : baseUri == string.Empty
                     ? edge.Target.MembershipPathBucket
                     : canonicalBucket;
+
+            if (order == ScimTextOrder.CodePoint)
+            {
+                Sort = edge => edge.Fragment == null
+                    ? null
+                    : prefix.Original + edge.Target.MembershipPathScalars + ScimUriSortParts.Terminator;
+
+                return;
+            }
 
             Sort = edge => edge.Fragment == null
                 ? null
@@ -250,7 +292,7 @@ internal static class ScimMembershipSearchQuery
                 + "0000"
                 + prefix.Normalized
                 + edge.Target.MembershipPathScalars
-                + "000000"
+                + ScimUriSortParts.Terminator
                 + prefix.Original
                 + edge.Target.MembershipPathScalars;
         }
@@ -317,10 +359,21 @@ internal static class ScimMembershipSearchQuery
             var secondary = old.Secondary.Length;
             var tertiary = old.Tertiary.Length;
             var scalars = old.Original.Length;
+            Expression<Func<Edge, string?>> codePoints = edge => edge.Fragment == null
+                ? null
+                : string.Concat(
+                    current.Original,
+                    EF
+                        .Property<string>(edge.Target, nameof(ScimResourceRecord.MembershipPathScalars))
+                        .Substring(scalars),
+                    ScimUriSortParts.Terminator);
+
             Sort = ForEndpoint(
                 Sort,
                 endpointKey,
-                edge => edge.Fragment == null
+                _order == ScimTextOrder.CodePoint
+                    ? codePoints
+                    : edge => edge.Fragment == null
                     ? null
                     : current.Primary
                     + EF
@@ -341,7 +394,7 @@ internal static class ScimMembershipSearchQuery
                     + EF
                         .Property<string>(edge.Target, nameof(ScimResourceRecord.MembershipPathScalars))
                         .Substring(scalars)
-                    + "000000"
+                    + ScimUriSortParts.Terminator
                     + current.Original
                     + EF
                         .Property<string>(edge.Target, nameof(ScimResourceRecord.MembershipPathScalars))
@@ -349,7 +402,7 @@ internal static class ScimMembershipSearchQuery
 
             if (baseUri.Length == 0)
             {
-                var currentBucket = ScimIdentitySearchKeys.Bucket(current.Primary);
+                var currentBucket = ScimIdentitySearchKeys.Bucket(current.Leading(_order));
                 Bucket = ForEndpoint(
                     Bucket,
                     endpointKey,
@@ -369,7 +422,7 @@ internal static class ScimMembershipSearchQuery
                     Position = edge.Position,
                     ValueSortBucket = edge.ValueMatch == null
                         ? long.MinValue
-                        : edge.Target.MembershipValueBucket,
+                        : edge.ValueBucket,
                     TypeSortBucket = edge.TypeBucket,
                     DisplaySortBucket = edge.DisplayBucket,
                     ReferenceSortBucket = leading,

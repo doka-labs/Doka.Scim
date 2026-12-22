@@ -72,12 +72,17 @@ internal static class ScimSearchMetadata
     }
 
     private static Expression<Func<ScimSearchRow, string>> OrderKey(
-        string prefix
+        string prefix,
+        ScimTextOrder order
     )
     {
         // WHY: The URI slash has no DUCET contraction with the following ASCII suffix.
         // Joining corresponding levels preserves primary-before-secondary order across resource types.
         var parts = ScimUriSortParts.FromText(prefix);
+        if (order == ScimTextOrder.CodePoint)
+        {
+            return row => parts.Original + row.Resource.MembershipPathScalars + ScimUriSortParts.Terminator;
+        }
 
         return row => parts.Primary
             + row.Resource.MembershipPathPrimary
@@ -90,7 +95,7 @@ internal static class ScimSearchMetadata
             + "0000"
             + parts.Normalized
             + row.Resource.MembershipPathScalars
-            + "000000"
+            + ScimUriSortParts.Terminator
             + parts.Original
             + row.Resource.MembershipPathScalars;
     }
@@ -101,7 +106,8 @@ internal static class ScimSearchMetadata
         ScimAttributeFilter atom,
         string collation,
         ParameterExpression row,
-        ScimSearchVersionCandidates versionCandidates
+        ScimSearchVersionCandidates versionCandidates,
+        ScimTextOrder order
     )
     {
         var version = string.Equals(
@@ -162,7 +168,7 @@ internal static class ScimSearchMetadata
 
         if (version)
         {
-            var predicate = ScimVersionOrder.Bind(atom, expected, collation, row);
+            var predicate = ScimVersionOrder.Bind(atom, expected, collation, row, order);
             if (predicate is not ConstantExpression)
             {
                 versionCandidates.UsesWireVersion = true;
@@ -186,12 +192,12 @@ internal static class ScimSearchMetadata
         }
 
         var key = ordered
-            ? ScimIdentitySearchKeys.Sort(expected)
+            ? ScimIdentitySearchKeys.Sort(expected, true, order)
             : ScimIdentitySearchKeys.Match(expected);
 
         var start = ScimIdentitySearchKeys.Match(prefix);
         var column = ordered
-            ? OrderKey(prefix)
+            ? OrderKey(prefix, order)
             : item => start + item.Resource.MembershipPathMatch;
 
         return Expression.Invoke(
@@ -202,7 +208,8 @@ internal static class ScimSearchMetadata
     internal static IQueryable<ScimSearchRow> WithKeys(
         IQueryable<ScimSearchRow> rows,
         IReadOnlyDictionary<string, string> prefixes,
-        bool version
+        bool version,
+        ScimTextOrder order
     )
     {
         var row = Expression.Parameter(typeof(ScimSearchRow), "row");
@@ -221,13 +228,13 @@ internal static class ScimSearchMetadata
         foreach (var pair in prefixes)
         {
             var match = Expression.Equal(type, Expression.Constant(pair.Key));
-            key = Expression.Condition(match, Expression.Invoke(OrderKey(pair.Value), row), key);
+            key = Expression.Condition(match, Expression.Invoke(OrderKey(pair.Value, order), row), key);
             bucket = Expression.Condition(
                 match,
                 Expression.Constant(
                     ScimIdentitySearchKeys.Bucket(
                         ScimUriSortParts.FromText(pair.Value)
-                            .Primary)),
+                            .Leading(order))),
                 bucket);
         }
 

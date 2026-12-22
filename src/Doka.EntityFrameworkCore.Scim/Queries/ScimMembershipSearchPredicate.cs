@@ -275,7 +275,10 @@ internal sealed class ScimMembershipSearchPredicate
 
         var canonical = Canonical(atom.Literal.GetRequiredString(), field, fragment);
         var key = ordered
-            ? ScimIdentitySearchKeys.Sort(canonical)
+            ? ScimIdentitySearchKeys.Sort(
+                canonical,
+                field.CaseExact == true,
+                ScimTextOrderOptions.Of(_context))
             : ScimIdentitySearchKeys.Match(canonical);
 
         return Expression.Invoke(ScimSqlStringComparison.Bind(op, key, _collation), value);

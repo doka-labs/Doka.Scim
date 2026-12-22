@@ -13,14 +13,18 @@ public sealed partial class ScimGroupMemberRecord
     internal long DisplayBucket { get; set; }
     internal long TypeBucket { get; set; }
 
-    internal void PrepareExactType()
+    internal void PrepareExactType(
+        ScimTextOrder order
+    )
     {
         ExactTypeMatch = ScimIdentitySearchKeys.Match(Type);
-        ExactTypeSort = ScimIdentitySearchKeys.Sort(Type);
+        ExactTypeSort = ScimIdentitySearchKeys.Sort(Type, true, order);
         ExactTypeBucket = ScimIdentitySearchKeys.Bucket(ExactTypeSort);
     }
 
-    internal void PrepareSearch()
+    internal void PrepareSearch(
+        ScimTextOrder order
+    )
     {
         var display = Display is null
             ? null
@@ -36,7 +40,7 @@ public sealed partial class ScimGroupMemberRecord
         TypeSort = ScimIdentitySearchKeys.Sort(type);
         DisplayBucket = ScimIdentitySearchKeys.Bucket(DisplaySort);
         TypeBucket = ScimIdentitySearchKeys.Bucket(TypeSort);
-        PrepareExactType();
+        PrepareExactType(order);
         ReferenceFragment = ScimIdentitySearchKeys.Match(Reference);
     }
 }

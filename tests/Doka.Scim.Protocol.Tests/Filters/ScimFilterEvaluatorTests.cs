@@ -313,6 +313,27 @@ public sealed partial class ScimFilterEvaluatorTests
         Assert.True(matched);
     }
 
+    [Theory]
+    [InlineData("exact gt \"B\"", """{"exact":"a"}""", ScimTextOrder.CodePoint)]
+    [InlineData("exact lt \"B\"", """{"exact":"a"}""", ScimTextOrder.UnicodeCollation)]
+    [InlineData("text lt \"B\"", """{"text":"a"}""", ScimTextOrder.CodePoint)]
+    [InlineData("text lt \"B\"", """{"text":"a"}""", ScimTextOrder.UnicodeCollation)]
+    public void Bind_RangeFilterInAConfiguredTextOrder_MatchesByThatOrderOnlyForCaseExactText(
+        string filter,
+        string json,
+        ScimTextOrder order
+    )
+    {
+        // Arrange
+        var evaluator = new ScimFilterEvaluator(textOrder: order);
+
+        // Act
+        var matched = Evaluate(filter, json, s_type, evaluator: evaluator);
+
+        // Assert
+        Assert.True(matched);
+    }
+
     [Fact]
     public void Bind_CaseInsensitiveTextCanonicallyEquivalentToTheLiteral_DoesNotMatchGreaterThan()
     {

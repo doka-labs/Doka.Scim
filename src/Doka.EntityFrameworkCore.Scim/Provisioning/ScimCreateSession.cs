@@ -22,6 +22,11 @@ internal sealed partial class ScimCreateSession : IResettableService
 
     internal bool RolledBack { get; set; }
 
+    /// <summary>
+    ///     Names the transaction that holds the stored text order and found it equal to the configured one.
+    /// </summary>
+    internal Guid? TextOrderTransaction { get; set; }
+
     internal HashSet<string> ReservationKeys { get; } = new(StringComparer.Ordinal);
 
     internal List<ScimAttributeClaim> AttributeClaims { get; } = [];
@@ -318,6 +323,7 @@ internal sealed partial class ScimCreateSession : IResettableService
         PrivateAttributeClaims.Clear();
         NameClaim = null;
         HostMappingStarted = false;
+        TextOrderTransaction = null;
         _canSave = false;
         _canEnd = false;
         _approved.Clear();

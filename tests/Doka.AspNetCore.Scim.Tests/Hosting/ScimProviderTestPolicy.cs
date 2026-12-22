@@ -60,6 +60,9 @@ internal sealed class ScimProviderTestPolicy
     /// <summary>Additional registrations of the host, such as its option instances.</summary>
     internal Action<IServiceCollection>? ConfigureServices { get; init; }
 
+    /// <summary>The order of case-exact strings the host configures; null leaves the default.</summary>
+    internal ScimTextOrder? TextOrder { get; init; }
+
     internal HashSet<string> ProvisionedTypes { get; } = new(StringComparer.Ordinal)
     {
         "User",

@@ -139,3 +139,17 @@ public sealed class MySqlScimSearchCaseTests : ScimSearchCaseSpecification<MySql
         MySqlServer server
     ) : base(server) { }
 }
+
+public sealed class MySqlScimTextOrderTests : ScimTextOrderSpecification<MySqlServer>
+{
+    public MySqlScimTextOrderTests(
+        MySqlServer server
+    ) : base(server) { }
+}
+
+public sealed class MySqlScimTextOrderConcurrentWriteTests : ScimTextOrderConcurrentWriteSpecification<MySqlServer>
+{
+    public MySqlScimTextOrderConcurrentWriteTests(
+        MySqlServer server
+    ) : base(server) { }
+}

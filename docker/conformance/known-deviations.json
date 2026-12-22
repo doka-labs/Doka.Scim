@@ -866,35 +866,6 @@
     },
     {
       "tester": "scim-validator",
-      "check": "RFC7644-3.4.2.3-64672f",
-      "profiles": [
-        "standard",
-        "extended"
-      ],
-      "result": "FAIL",
-      "category": "tester-assumption",
-      "reason": "For the caseExact attribute externalId the check expects code point order (B, C, a). RFC 7644 asks for a 'case-sensitive Unicode alphabetic sort order' without naming an algorithm; the provider sorts by the Unicode Collation Algorithm with case as a tie breaker, which gives a, B, C.",
-      "rfc": [
-        {
-          "document": "RFC 7644",
-          "section": "3.4.2.3",
-          "lines": "1319-1326",
-          "quote": "SHALL default to ascending. String type attributes are case insensitive by default, unless the attribute type is defined as a case-exact string. \"sortOrder\" MUST sort according to the attribute type; i.e., for case-insensitive attributes, sort the result using case-insensitive Unicode alphabetic sort order with no specific locale implied, and for case-exact attribute types, sort the result using case-sensitive Unicode alphabetic sort order.",
-          "url": "https://www.rfc-editor.org/rfc/rfc7644.txt"
-        }
-      ],
-      "sources": [
-        {
-          "title": "scim-validator Rfc7644SortingPaginationSpec",
-          "url": "https://github.com/scimsandbox/scim-validator/blob/0f626c5a42d8b32ab0e063930248e0973050b38e/src/main/groovy/de/palsoftware/scim/validator/specs/Rfc7644SortingPaginationSpec.groovy",
-          "retrieved": "2026-12-22"
-        }
-      ],
-      "adr": "D-031",
-      "issue": null
-    },
-    {
-      "tester": "scim-validator",
       "check": "RFC7644-3.14-d7fe9f",
       "profiles": [
         "standard",

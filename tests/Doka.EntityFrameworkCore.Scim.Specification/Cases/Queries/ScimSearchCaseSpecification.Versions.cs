@@ -101,7 +101,7 @@ public abstract partial class ScimSearchCaseSpecification<TServer>
 
         Assert.Equal(
             tags
-                .Order(Comparer<string>.Create(ScimStringComparison.CompareKeys))
+                .Order(StringComparer.Ordinal)
                 .ToArray(),
             tags);
     }

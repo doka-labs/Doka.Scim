@@ -270,6 +270,9 @@ public sealed partial class EfScimStore<TContext>
                                 .EnsureTypeAsync(_context, scope, type, cancellationToken)
                                 .ConfigureAwait(false);
 
+                            await RequireTextOrderAsync(session, cancellationToken)
+                                .ConfigureAwait(false);
+
                             var identity = create.Reserve(session);
                             if (subjectDigest is not null)
                             {

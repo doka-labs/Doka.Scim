@@ -8,6 +8,16 @@ internal sealed record ScimUriSortParts(
     string Original
 )
 {
+    /// <summary>Ends the scalar values of a key, in a joined key as in every other one.</summary>
+    internal const string Terminator = "00";
+
+    /// <summary>Gets the first part of a joined key, which decides its bucket.</summary>
+    internal string Leading(
+        ScimTextOrder order
+    ) => order == ScimTextOrder.CodePoint
+        ? Original
+        : Primary;
+
     internal static ScimUriSortParts FromText(
         string text
     )
@@ -38,6 +48,6 @@ internal sealed record ScimUriSortParts(
             throw new InvalidOperationException("The collation key lacks its required level separator.");
         }
 
-        return new ScimUriSortParts(Read(2), Read(2), Read(2), Read(3), Convert.ToHexString(bytes.AsSpan(start)));
+        return new ScimUriSortParts(Read(2), Read(2), Read(2), Read(1), Convert.ToHexString(bytes.AsSpan(start)));
     }
 }

@@ -1009,7 +1009,6 @@ Doka.Scim.Protocol.Events.ScimPublicationMode.Notice = 0 -> Doka.Scim.Protocol.E
 Doka.Scim.Protocol.Events.ScimPublicationState
 Doka.Scim.Protocol.Events.ScimPublicationState.ChangedActive() -> bool?
 Doka.Scim.Protocol.Events.ScimPublicationState.Full(Doka.Scim.Protocol.Events.ScimPublicationChange! change, Doka.Scim.Protocol.Provisioning.ScimProvisioningScope! recipient, Doka.Scim.Protocol.Projection.ScimResourceProjection! projection, System.Func<string!, bool>! allowsPath) -> System.Text.Json.Nodes.JsonObject?
-Doka.Scim.Protocol.Events.ScimPublicationState.ScimPublicationState(Doka.Scim.Protocol.Provisioning.ScimResourceSnapshot? before, Doka.Scim.Protocol.Provisioning.ScimResourceSnapshot? after, System.Collections.Immutable.ImmutableArray<Doka.Scim.Protocol.Patch.ScimPatchOperation!> patch, System.Collections.Generic.IReadOnlyList<string!>! protectedChanges) -> void
 Doka.Scim.Protocol.Events.ScimPushAttempt
 Doka.Scim.Protocol.Events.ScimPushAttempt.<Clone>$() -> Doka.Scim.Protocol.Events.ScimPushAttempt!
 Doka.Scim.Protocol.Events.ScimPushAttempt.Deadline.get -> System.DateTimeOffset
@@ -1226,7 +1225,6 @@ Doka.Scim.Protocol.Filters.ScimFilterError.TextLimit = 4 -> Doka.Scim.Protocol.F
 Doka.Scim.Protocol.Filters.ScimFilterEvaluator
 Doka.Scim.Protocol.Filters.ScimFilterEvaluator.AreEqual(Doka.Scim.ScimAttributeDefinition! target, System.Text.Json.JsonElement left, System.Text.Json.JsonElement right) -> bool
 Doka.Scim.Protocol.Filters.ScimFilterEvaluator.Bind(Doka.Scim.Protocol.Filters.ScimFilter! predicate, Doka.Scim.ScimResourceTypeDefinition! type, bool multiResourceSearch = false) -> System.Func<System.Text.Json.JsonElement, bool>!
-Doka.Scim.Protocol.Filters.ScimFilterEvaluator.ScimFilterEvaluator(Doka.Scim.IScimUserNamePreparation? userNames = null, System.Uri? serviceBase = null, System.Collections.Generic.IEnumerable<Doka.Scim.ScimResourceTypeDefinition!>? referenceTypes = null) -> void
 Doka.Scim.Protocol.Filters.ScimFilterLimits
 Doka.Scim.Protocol.Filters.ScimFilterLimits.MaximumConditions.get -> int
 Doka.Scim.Protocol.Filters.ScimFilterLimits.MaximumDepth.get -> int
@@ -3537,3 +3535,5 @@ Doka.Scim.Protocol.Discovery.ScimHelpSection
 Doka.Scim.Protocol.Discovery.ScimHelpSection.ScimHelpSection(string! title, string! text) -> void
 Doka.Scim.Protocol.Discovery.ScimHelpSection.Text.get -> string!
 Doka.Scim.Protocol.Discovery.ScimHelpSection.Title.get -> string!
+Doka.Scim.Protocol.Events.ScimPublicationState.ScimPublicationState(Doka.Scim.Protocol.Provisioning.ScimResourceSnapshot? before, Doka.Scim.Protocol.Provisioning.ScimResourceSnapshot? after, System.Collections.Immutable.ImmutableArray<Doka.Scim.Protocol.Patch.ScimPatchOperation!> patch, System.Collections.Generic.IReadOnlyList<string!>! protectedChanges, Doka.Scim.ScimTextOrder textOrder = Doka.Scim.ScimTextOrder.CodePoint) -> void
+Doka.Scim.Protocol.Filters.ScimFilterEvaluator.ScimFilterEvaluator(Doka.Scim.IScimUserNamePreparation? userNames = null, System.Uri? serviceBase = null, System.Collections.Generic.IEnumerable<Doka.Scim.ScimResourceTypeDefinition!>? referenceTypes = null, Doka.Scim.ScimTextOrder textOrder = Doka.Scim.ScimTextOrder.CodePoint) -> void

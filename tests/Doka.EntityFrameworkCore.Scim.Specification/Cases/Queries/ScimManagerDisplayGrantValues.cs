@@ -33,7 +33,7 @@ internal static class ScimManagerDisplayGrantValues
             referenceTypes: [User, ScimIdentityResourceTypes.Group]);
 
         internal static readonly
-            Dictionary<bool, Func<IEnumerable<KeyValuePair<string, string>>, Comparer<string>,
+            Dictionary<bool, Func<IEnumerable<KeyValuePair<string, string>>, IComparer<string>,
                 IOrderedEnumerable<KeyValuePair<string, string>>>> VersionOrders = new()
             {
                 [false] = (versions, comparer) => versions.OrderBy(item => item.Value, comparer),

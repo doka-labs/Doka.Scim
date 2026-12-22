@@ -11,16 +11,18 @@ public sealed class ScimFilterEvaluator
     private readonly ScimScalarComparison _scalars;
 
     /// <summary>
-    ///     Creates the evaluator with shared identifier preparation and the trusted SCIM URI resolution base.
+    ///     Creates the evaluator with shared identifier preparation, the trusted SCIM URI resolution base and the
+    ///     order of case-exact strings.
     /// </summary>
     public ScimFilterEvaluator(
         IScimUserNamePreparation? userNames = null,
         Uri? serviceBase = null,
-        IEnumerable<ScimResourceTypeDefinition>? referenceTypes = null
+        IEnumerable<ScimResourceTypeDefinition>? referenceTypes = null,
+        ScimTextOrder textOrder = ScimTextOrder.CodePoint
     )
     {
         _references = new ScimReferenceComparison(serviceBase, referenceTypes);
-        _scalars = new ScimScalarComparison(userNames ?? new ScimUserNamePreparation(), _references);
+        _scalars = new ScimScalarComparison(userNames ?? new ScimUserNamePreparation(), _references, textOrder);
     }
 
     internal ScimReferenceComparison References => _references;

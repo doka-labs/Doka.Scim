@@ -34,7 +34,8 @@ public sealed partial class ScimPublicationState
 
         private ScimFilterEvaluator Evaluator => field ??= new ScimFilterEvaluator(
             serviceBase: _recipient.ServiceBase,
-            referenceTypes: _recipient.MembershipTypes);
+            referenceTypes: _recipient.MembershipTypes,
+            textOrder: _state._textOrder);
 
         internal JsonObject Authorized(
             JsonElement resource

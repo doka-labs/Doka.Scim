@@ -210,7 +210,7 @@ public sealed partial class EfScimStore<TContext>
             .CurrentValue = checked(current.Row.Revision + 1);
 
         ScimChannelState.AdvanceBase(scope, entry);
-        ScimIdentitySearchKeys.Apply(identity, scope);
+        ScimIdentitySearchKeys.Apply(identity, scope, ScimTextOrderOptions.Of(_context));
         _context.ChangeTracker.DetectChanges();
         session.Approve(entry);
         if (user is null)

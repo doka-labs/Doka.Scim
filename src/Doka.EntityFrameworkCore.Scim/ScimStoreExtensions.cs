@@ -50,6 +50,45 @@ public static class ScimStoreExtensions
         return builder;
     }
 
+    /// <summary>Selects the order of case-exact strings while preserving the strongly typed options builder.</summary>
+    /// <inheritdoc cref="UseScimTextOrder(DbContextOptionsBuilder, ScimTextOrder)" />
+    public static DbContextOptionsBuilder<TContext> UseScimTextOrder<TContext>(
+        this DbContextOptionsBuilder<TContext> builder,
+        ScimTextOrder order
+    )
+        where TContext : DbContext
+    {
+        ArgumentNullException.ThrowIfNull(builder);
+        ((DbContextOptionsBuilder)builder).UseScimTextOrder(order);
+
+        return builder;
+    }
+
+    /// <summary>Selects how the store sorts and range-compares case-exact strings and references.</summary>
+    /// <remarks>
+    ///     The first write fixes the order for the whole database. Another order needs
+    ///     <see cref="EfScimStore{TContext}.RebuildTextOrderAsync" />; until then searches and writes answer HTTP 503.
+    /// </remarks>
+    /// <param name="builder">The options builder of the application's context.</param>
+    /// <param name="order">The order; a context without this call uses <see cref="ScimTextOrder.CodePoint" />.</param>
+    /// <returns>The same options builder.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">The order is not a declared value.</exception>
+    public static DbContextOptionsBuilder UseScimTextOrder(
+        this DbContextOptionsBuilder builder,
+        ScimTextOrder order
+    )
+    {
+        ArgumentNullException.ThrowIfNull(builder);
+        if (!Enum.IsDefined(order))
+        {
+            throw new ArgumentOutOfRangeException(nameof(order));
+        }
+
+        ((IDbContextOptionsBuilderInfrastructure)builder).AddOrUpdateExtension(new ScimTextOrderOptions(order));
+
+        return builder;
+    }
+
     /// <summary>
     ///     Resolves the shared-context SCIM write service against the application's scoped context and name
     ///     preparation.

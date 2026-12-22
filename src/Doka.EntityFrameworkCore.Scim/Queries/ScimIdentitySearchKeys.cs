@@ -4,18 +4,16 @@ internal static class ScimIdentitySearchKeys
 {
     internal static void Apply(
         ScimResourceRecord row,
-        ScimProvisioningScope scope
+        ScimProvisioningScope scope,
+        ScimTextOrder order
     )
     {
         row.InventoryKey = Inventory(scope);
         row.InventoryDigest = ScimIdentityReservation.KeyFor(scope.TenantId, scope.SourceId, string.Empty);
         row.PrepareMembershipKeys();
         row.IdMatch = Match(row.Id);
-        row.IdSort = Sort(row.Id);
-        row.IdBucket = Bucket(row.IdSort);
         row.ExternalMatch = Match(row.ExternalId);
-        row.ExternalSort = Sort(row.ExternalId);
-        row.ExternalBucket = Bucket(row.ExternalSort);
+        row.PrepareTextOrder(order);
         row.PrepareManagerDisplayJsonSuffix();
         var display = row.DisplayName is null
             ? null
@@ -69,6 +67,48 @@ internal static class ScimIdentitySearchKeys
     ) => value is null
         ? null
         : Convert.ToHexString(ScimStringComparison.GetSortKey(value));
+
+    /// <summary>Builds the order key of a value whose declared case rule decides whether the order applies.</summary>
+    [return: NotNullIfNotNull(nameof(value))]
+    internal static string? Sort(
+        string? value,
+        bool caseExact,
+        ScimTextOrder order
+    ) => value is null
+        ? null
+        : Convert.ToHexString(
+            ScimStringComparison.GetSortKey(
+                value,
+                caseExact
+                    ? order
+                    : ScimTextOrder.UnicodeCollation));
+
+    /// <summary>Builds the order key of a case-exact value from its scalar match key.</summary>
+    [return: NotNullIfNotNull(nameof(match))]
+    internal static string? SortMatched(
+        string? match,
+        ScimTextOrder order
+    )
+    {
+        if (match is null)
+        {
+            return null;
+        }
+
+        const int width = 7;
+        var text = new StringBuilder(match.Length / width);
+        for (var start = 0; start < match.Length; start += width)
+        {
+            var scalar = int.Parse(
+                match.AsSpan(start + 1, width - 1),
+                NumberStyles.AllowHexSpecifier,
+                CultureInfo.InvariantCulture);
+
+            text.Append(new Rune(scalar).ToString());
+        }
+
+        return Sort(text.ToString(), true, order);
+    }
 
     internal static long Bucket(
         string? sort

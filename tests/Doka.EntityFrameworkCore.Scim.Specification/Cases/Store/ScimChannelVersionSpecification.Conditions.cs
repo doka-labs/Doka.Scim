@@ -324,7 +324,7 @@ public abstract partial class ScimChannelVersionSpecification<TServer>
 
         Assert.Equal(
             versions
-                .Order(Comparer<string>.Create(ScimStringComparison.CompareKeys))
+                .Order(StringComparer.Ordinal)
                 .ToArray(),
             versions);
     }

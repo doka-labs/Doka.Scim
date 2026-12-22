@@ -242,3 +242,49 @@ If the host uses a compiled model, configure its design-time context with
 the same SCIM database adapter and table prefix as at runtime. After each
 model change, scaffold and apply the host migration and regenerate the
 compiled model with `dotnet ef dbcontext optimize` before serving requests.
+
+## Select the order of case-exact strings
+
+RFC 7644 asks for a "case-sensitive Unicode alphabetic sort order" for
+`caseExact: true` attributes and names no algorithm. The store offers two
+orders for them:
+
+| Order | Example | Definition |
+| --- | --- | --- |
+| `ScimTextOrder.CodePoint` (default) | `A B C a b` | Unicode code point |
+| `ScimTextOrder.UnicodeCollation` | `a A b B C` | Unicode Collation Algorithm (UTS #10), default table |
+
+Select the second order on the context options, next to the adapter:
+
+```csharp
+services.AddDbContext<ApplicationContext>(options =>
+{
+    options.UseScimPostgreSql(connectionString, tablePrefix: "MyApp_");
+    options.UseScimTextOrder(ScimTextOrder.UnicodeCollation);
+});
+```
+
+The order applies to sorting and to the filter operators `gt`, `ge`, `lt` and
+`le`, on `caseExact: true` strings and references only. Strings with
+`caseExact: false`, such as `userName`, always use the Unicode Collation
+Algorithm.
+
+The stored sort keys depend on the order, so it is valid for the whole
+database. The database records the order; without a record it is the code point
+order. A host configured for another order receives HTTP 503 on searches and
+writes instead of wrongly sorted results.
+
+To change the order of a database that already holds resources, stop the hosts
+of the previous order, configure the new one and call the store once from a
+host administration service:
+
+```csharp
+long rewritten = await store.RebuildTextOrderAsync(catalog, cancellationToken);
+```
+
+`store` is the `EfScimStore<TContext>` of the configured context and `catalog`
+declares every stored resource type. The call rewrites the keys of all tenants
+in one transaction, so its duration and its locks grow with the database. It
+returns the number of rewritten resources, and zero when the order already
+matches. Cursors issued in the previous order answer HTTP 400 `invalidCursor`
+afterwards.

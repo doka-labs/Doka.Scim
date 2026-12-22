@@ -24,6 +24,7 @@ internal sealed partial class ScimCreateSession
         or ScimDeviceGrantChange
         or ScimDeviceGrantGeneration
         or ScimUniquePolicy
+        or ScimTextOrderRecord
         or ScimAttributeClaim
         or ScimIndexKeyEnvelope
         or ScimReferenceSource

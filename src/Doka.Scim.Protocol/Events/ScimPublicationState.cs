@@ -10,6 +10,7 @@ public sealed partial class ScimPublicationState
     private readonly ScimResourceSnapshot? _before;
     private readonly ImmutableArray<ScimPatchOperation> _patch;
     private readonly IReadOnlyList<string> _protectedChanges;
+    private readonly ScimTextOrder _textOrder;
 
     /// <summary>
     ///     Evaluates whether the processed method has a complete, authorized Full representation for this recipient.
@@ -18,7 +19,8 @@ public sealed partial class ScimPublicationState
         ScimResourceSnapshot? before,
         ScimResourceSnapshot? after,
         ImmutableArray<ScimPatchOperation> patch,
-        IReadOnlyList<string> protectedChanges
+        IReadOnlyList<string> protectedChanges,
+        ScimTextOrder textOrder = ScimTextOrder.CodePoint
     )
     {
         ArgumentNullException.ThrowIfNull(protectedChanges);
@@ -26,6 +28,7 @@ public sealed partial class ScimPublicationState
         _after = after;
         _patch = patch;
         _protectedChanges = protectedChanges;
+        _textOrder = textOrder;
     }
 
     /// <summary>
@@ -89,7 +92,7 @@ public sealed partial class ScimPublicationState
             }
         }
 
-        return new ScimPublicationState(_before, _after, kept.ToImmutable(), _protectedChanges);
+        return new ScimPublicationState(_before, _after, kept.ToImmutable(), _protectedChanges, _textOrder);
     }
 
     private static bool Readable(

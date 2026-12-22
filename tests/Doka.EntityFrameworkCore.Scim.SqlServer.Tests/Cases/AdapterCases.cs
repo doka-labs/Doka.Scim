@@ -125,3 +125,18 @@ public sealed class SqlServerScimSearchCaseTests : ScimSearchCaseSpecification<S
         SqlServerServer server
     ) : base(server) { }
 }
+
+public sealed class SqlServerScimTextOrderTests : ScimTextOrderSpecification<SqlServerServer>
+{
+    public SqlServerScimTextOrderTests(
+        SqlServerServer server
+    ) : base(server) { }
+}
+
+public sealed class SqlServerScimTextOrderConcurrentWriteTests
+    : ScimTextOrderConcurrentWriteSpecification<SqlServerServer>
+{
+    public SqlServerScimTextOrderConcurrentWriteTests(
+        SqlServerServer server
+    ) : base(server) { }
+}

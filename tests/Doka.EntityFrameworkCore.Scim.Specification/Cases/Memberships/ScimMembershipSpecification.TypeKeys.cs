@@ -46,7 +46,7 @@ public abstract partial class ScimMembershipSpecification<TServer>
         await using var lab = await MemberTypeLab.StartAsync(database);
         await lab.ArrangeTypeKeysAsync();
         var ordered = new[] { ("Badge", lab.StaffGroup), ("badge", lab.GuestGroup) }
-            .OrderBy(pair => pair.Item1, Comparer<string>.Create(ScimStringComparison.CompareKeys))
+            .OrderBy(pair => pair.Item1, StringComparer.Ordinal)
             .ToArray();
 
         // Act
@@ -71,7 +71,7 @@ public abstract partial class ScimMembershipSpecification<TServer>
         await using var lab = await MemberTypeLab.StartAsync(database);
         await lab.ArrangeTypeKeysAsync();
         var ordered = new[] { ("Badge", lab.StaffGroup), ("badge", lab.GuestGroup) }
-            .OrderBy(pair => pair.Item1, Comparer<string>.Create(ScimStringComparison.CompareKeys))
+            .OrderBy(pair => pair.Item1, StringComparer.Ordinal)
             .ToArray();
 
         // Act
@@ -115,7 +115,7 @@ public abstract partial class ScimMembershipSpecification<TServer>
         await using var lab = await MemberTypeLab.StartAsync(database);
         await lab.ArrangeTypeKeysAsync();
         var ordered = new[] { ("Badge", lab.StaffGroup), ("badge", lab.GuestGroup) }
-            .OrderBy(pair => pair.Item1, Comparer<string>.Create(ScimStringComparison.CompareKeys))
+            .OrderBy(pair => pair.Item1, StringComparer.Ordinal)
             .ToArray();
 
         // Act
@@ -143,7 +143,7 @@ public abstract partial class ScimMembershipSpecification<TServer>
         await using var lab = await MemberTypeLab.StartAsync(database);
         await lab.ArrangeTypeKeysAsync();
         var ordered = new[] { ("Badge", lab.StaffGroup), ("badge", lab.GuestGroup) }
-            .OrderBy(pair => pair.Item1, Comparer<string>.Create(ScimStringComparison.CompareKeys))
+            .OrderBy(pair => pair.Item1, StringComparer.Ordinal)
             .ToArray();
 
         var first = await lab.QueryAsync(null, "members.type", count: 1);

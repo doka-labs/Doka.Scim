@@ -153,7 +153,10 @@ internal sealed class ScimSearchPredicate
             };
 
         var expected = order
-            ? ScimIdentitySearchKeys.Sort(prepared)
+            ? ScimIdentitySearchKeys.Sort(
+                prepared,
+                field is ScimSearchField.Id or ScimSearchField.ExternalId,
+                ScimTextOrderOptions.Of(_context))
             : ScimIdentitySearchKeys.Match(prepared);
 
         if (field == ScimSearchField.UserName

@@ -105,7 +105,12 @@ public sealed partial class EfScimStore<TContext>
                 var publications = await publisher
                     .PrepareAsync(
                         change,
-                        new ScimPublicationState(before, after, patch, protectedChanges),
+                        new ScimPublicationState(
+                            before,
+                            after,
+                            patch,
+                            protectedChanges,
+                            ScimTextOrderOptions.Of(_context)),
                         cancellationToken)
                     .ConfigureAwait(false);
 

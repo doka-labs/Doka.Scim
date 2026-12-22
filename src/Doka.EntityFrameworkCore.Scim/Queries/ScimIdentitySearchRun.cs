@@ -26,6 +26,7 @@ internal sealed partial class ScimIdentitySearchRun
     private readonly ScimFilterPath _sortPath;
     private readonly List<string> _typedFields = [];
     private readonly List<string> _typedTypes = [];
+    private readonly ScimTextOrder _textOrder;
     private readonly bool _version;
     private ScimSearchField? _selectedField;
     private ScimAttributeType? _sortType;
@@ -50,6 +51,7 @@ internal sealed partial class ScimIdentitySearchRun
         _multiple = multiple;
         _provider = context.Database.ProviderName;
         _collation = ScimSqlCollation.Ordinal(_provider);
+        _textOrder = ScimTextOrderOptions.Of(context);
         _sortPath = ScimSearchFields.SortPath(_request.SortBy);
         _version = string.Equals(
             _sortPath.SubAttribute,
@@ -242,7 +244,10 @@ internal sealed partial class ScimIdentitySearchRun
 
         _constants.Add(
             branch.Key,
-            ScimIdentitySearchKeys.Sort(ScimStringComparison.GetKey(text, leaf.CaseExact == true)));
+            ScimIdentitySearchKeys.Sort(
+                ScimStringComparison.GetKey(text, leaf.CaseExact == true),
+                leaf.CaseExact == true,
+                _textOrder));
 
         return true;
     }

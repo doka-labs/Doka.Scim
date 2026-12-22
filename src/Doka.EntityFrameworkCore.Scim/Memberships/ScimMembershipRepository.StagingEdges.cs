@@ -88,7 +88,7 @@ internal static partial class ScimMembershipRepository
                 return;
             }
 
-            updated.PrepareSearch();
+            updated.PrepareSearch(ScimTextOrderOptions.Of(_db));
             var entry = TrackEdge(old);
             entry.CurrentValues.SetValues(updated);
             _session.Approve(entry);
@@ -96,9 +96,10 @@ internal static partial class ScimMembershipRepository
 
         private Dictionary<string, ScimGroupMemberRecord>.KeyCollection StageAddedEdges()
         {
+            var order = ScimTextOrderOptions.Of(_db);
             foreach (var edge in _desired.Values)
             {
-                edge.PrepareSearch();
+                edge.PrepareSearch(order);
                 _session.Approve(_db.Add(edge));
             }
 

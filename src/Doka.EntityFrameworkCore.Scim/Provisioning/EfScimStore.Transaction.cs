@@ -140,7 +140,7 @@ public sealed partial class EfScimStore<TContext>
         CancellationToken cancellationToken
     ) => RunUnitAsync(
         scope,
-        stage,
+        session => StageInTextOrderAsync(session, stage, cancellationToken),
         true,
         type,
         false,
@@ -162,7 +162,7 @@ public sealed partial class EfScimStore<TContext>
         CancellationToken cancellationToken
     ) => RunUnitAsync(
         scope,
-        stage,
+        session => StageInTextOrderAsync(session, stage, cancellationToken),
         true,
         null,
         false,

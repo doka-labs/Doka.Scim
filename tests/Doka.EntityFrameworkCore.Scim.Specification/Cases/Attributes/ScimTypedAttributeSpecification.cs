@@ -441,7 +441,7 @@ public abstract partial class ScimTypedAttributeSpecification<TServer> : ScimDat
             Revision = 1,
         };
 
-        ScimIdentitySearchKeys.Apply(resource, scope);
+        ScimIdentitySearchKeys.Apply(resource, scope, ScimTextOrder.CodePoint);
         var session = db.GetService<ScimCreateSession>();
         session.Start();
         await using var tx = await db.Database.BeginTransactionAsync(cancellationToken);

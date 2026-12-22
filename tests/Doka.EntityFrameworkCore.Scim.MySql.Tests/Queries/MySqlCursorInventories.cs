@@ -320,7 +320,7 @@ internal sealed class CursorInventory : IAsyncDisposable
             ModifiedUtcTicks = DateTime.UnixEpoch.Ticks,
         };
 
-        ScimIdentitySearchKeys.Apply(resource, Scope);
+        ScimIdentitySearchKeys.Apply(resource, Scope, ScimTextOrder.CodePoint);
         session.Approve(db.Add(resource));
         var comparison = names.GetComparisonKey(name);
         var user = new ScimUser
@@ -334,7 +334,7 @@ internal sealed class CursorInventory : IAsyncDisposable
         ScimIdentitySearchKeys.Apply(user);
         session.Approve(db.Add(user));
 
-        return (id, name, Convert.ToHexString(ScimStringComparison.GetSortKey(id)));
+        return (id, name, Convert.ToHexString(ScimStringComparison.GetSortKey(id, ScimTextOrder.CodePoint)));
     }
 
     private DbContextOptions<ScimSearchContext> Options(

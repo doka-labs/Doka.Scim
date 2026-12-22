@@ -448,6 +448,7 @@ per operation. Besides the scope and the grants, it can set:
 | `UseScimKestrelHosting` | `configure` | none | Overrides Kestrel's native limits; `ScimKestrelLimits` reports the effective values. |
 | `AddScimResourceStore<TContext>` | `tablePrefix` | from the adapter | Prefix of every SCIM table. |
 | Adapters `UseScimMySql`, `UseScimPostgreSql`, `UseScimSqlite`, `UseScimSqlServer` | `tablePrefix`, server version or compatibility level | MariaDB 12.3, PostgreSQL 18, SQL Server level 150 | See [Configure a database adapter](../guides/database-adapters.md). |
+| `UseScimTextOrder` on the context options | `order` | `ScimTextOrder.CodePoint` | Order of `caseExact: true` strings and references in sorting and `gt`, `ge`, `lt`, `le`: `CodePoint` (`A B C a b`) or `UnicodeCollation` (UTS #10, `a A b B C`). See [Select the order of case-exact strings](../guides/database-adapters.md#select-the-order-of-case-exact-strings). |
 
 The account projection takes a `ScimAccountPolicy` (namespace
 `Doka.Scim.Protocol.Accounts`) with the home tenant, target, generation,

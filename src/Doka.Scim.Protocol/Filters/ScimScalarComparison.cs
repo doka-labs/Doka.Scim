@@ -3,15 +3,18 @@ namespace Doka.Scim.Protocol.Filters;
 internal sealed class ScimScalarComparison
 {
     private readonly ScimReferenceComparison _references;
+    private readonly ScimTextOrder _textOrder;
     private readonly IScimUserNamePreparation _userNames;
 
     public ScimScalarComparison(
         IScimUserNamePreparation userNames,
-        ScimReferenceComparison references
+        ScimReferenceComparison references,
+        ScimTextOrder textOrder
     )
     {
         _userNames = userNames;
         _references = references;
+        _textOrder = textOrder;
     }
 
     internal Func<JsonElement, bool> Bind(
@@ -135,7 +138,11 @@ internal sealed class ScimScalarComparison
                 "The comparison literal is invalid for this attribute.");
         }
 
-        return value => CompareText(operation, Key(value.GetRequiredString(), false), expected);
+        var order = attribute.CaseExact == true
+            ? _textOrder
+            : ScimTextOrder.UnicodeCollation;
+
+        return value => CompareText(operation, Key(value.GetRequiredString(), false), expected, order);
     }
 
     private Func<JsonElement, bool> BindReference(
@@ -155,7 +162,8 @@ internal sealed class ScimScalarComparison
             substring
                 ? value.GetRequiredString()
                 : _references.GetKey(value.GetRequiredString(), attribute, versionComparable),
-            expected);
+            expected,
+            _textOrder);
     }
 
     private static bool IsIdentityAttribute(
@@ -229,7 +237,8 @@ internal sealed class ScimScalarComparison
     private static bool CompareText(
         ScimFilterOperator operation,
         string actual,
-        string expected
+        string expected,
+        ScimTextOrder order
     ) => operation switch
     {
         ScimFilterOperator.Contains => actual.Contains(expected, StringComparison.Ordinal),
@@ -237,7 +246,7 @@ internal sealed class ScimScalarComparison
         ScimFilterOperator.EndsWith => actual.EndsWith(expected, StringComparison.Ordinal),
         ScimFilterOperator.Equal => string.Equals(actual, expected, StringComparison.Ordinal),
         ScimFilterOperator.NotEqual => !string.Equals(actual, expected, StringComparison.Ordinal),
-        _ => Accepts(operation, ScimStringComparison.CompareKeys(actual, expected)),
+        _ => Accepts(operation, ScimStringComparison.CompareKeys(actual, expected, order)),
     };
 
     private static bool Accepts(

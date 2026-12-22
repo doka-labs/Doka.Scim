@@ -222,7 +222,7 @@ public sealed partial class ScimIdentityJourneyTests
         var expected = tags
             .Where(item =>
             {
-                var comparison = ScimStringComparison.CompareKeys(item.Value, value);
+                var comparison = ScimStringComparison.CompareKeys(item.Value, value, ScimTextOrder.CodePoint);
 
                 return op switch
                 {
@@ -259,7 +259,7 @@ public sealed partial class ScimIdentityJourneyTests
             cancellationToken);
 
         var ordered = tags
-            .OrderBy(item => item.Value, Comparer<string>.Create(ScimStringComparison.CompareKeys))
+            .OrderBy(item => item.Value, StringComparer.Ordinal)
             .Select(item => item.Key)
             .ToArray();
 

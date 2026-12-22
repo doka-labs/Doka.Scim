@@ -223,7 +223,12 @@ internal sealed class ScimTypedSearchPredicate
                 : assigned;
         }
 
-        var condition = ScimTypedScalarPredicate.Bind(field.Attribute, atom, _validator.References, _collation);
+        var condition = ScimTypedScalarPredicate.Bind(
+            field.Attribute,
+            atom,
+            _validator.References,
+            _collation,
+            ScimTextOrderOptions.Of(_context));
 
         return _occurrences.Any(field, resource, element, row, Expression.Invoke(condition, row), parent);
     }

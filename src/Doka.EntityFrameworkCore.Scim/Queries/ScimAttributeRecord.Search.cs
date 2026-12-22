@@ -38,7 +38,12 @@ public sealed partial class ScimAttributeRecord
                     field.CaseExact == true);
 
                 ScalarMatchKey = ScimIdentitySearchKeys.Match(prepared);
-                ScalarSortKey = ScimIdentitySearchKeys.Sort(prepared);
+
+                // WHY: The repository adds the order key of a case-exact value in the configured order.
+                ScalarSortKey = field.CaseExact == true
+                    ? null
+                    : ScimIdentitySearchKeys.Sort(prepared);
+
                 break;
             case ScimAttributeType.Reference:
                 ScalarMatchKey = ScimIdentitySearchKeys.Match(ReferenceValue);

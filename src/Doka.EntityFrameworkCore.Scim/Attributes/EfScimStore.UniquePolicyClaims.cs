@@ -47,7 +47,7 @@ public sealed partial class EfScimStore<TContext>
                     source.EffectiveReferenceTypes);
 
                 var canonical = references.GetAssignedKey(row.ReadReference(), field);
-                var sort = ScimIdentitySearchKeys.Sort(canonical);
+                var sort = ScimIdentitySearchKeys.Sort(canonical, true, ScimTextOrderOptions.Of(_context));
                 if (row.ReferenceMatchKey != ScimIdentitySearchKeys.Match(canonical)
                     || row.ScalarSortKey != sort
                     || row.ScalarSortBucket != ScimIdentitySearchKeys.Bucket(sort))

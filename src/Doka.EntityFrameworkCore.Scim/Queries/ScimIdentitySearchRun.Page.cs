@@ -69,6 +69,10 @@ internal sealed partial class ScimIdentitySearchRun
         CancellationToken cancellationToken
     )
     {
+        await ScimTextOrderRecord
+            .RequireForSearchAsync(_context, cancellationToken)
+            .ConfigureAwait(false);
+
         await ScimEntraBindingState
             .RequireRequestedAsync(_context, _request.Scope, cancellationToken)
             .ConfigureAwait(false);

@@ -7,10 +7,22 @@ internal sealed record ScimSearchBoundary(
     string Id
 )
 {
+    // WHY: Every order ends with the ID key, so its mark rejects a cursor issued before the text order changed. The
+    // mark is no hexadecimal digit.
+    private const string CollationMark = "U";
+
+    internal static string IdKey(
+        string sort,
+        ScimTextOrder order
+    ) => order == ScimTextOrder.UnicodeCollation
+        ? CollationMark + sort
+        : sort;
+
     internal static ScimSearchBoundary? Parse(
         ScimSearchPosition? after,
         ScimSearchField field,
-        bool versionOrder = false
+        bool versionOrder = false,
+        ScimTextOrder order = ScimTextOrder.CodePoint
     )
     {
         if (after is null)
@@ -22,27 +34,35 @@ internal sealed record ScimSearchBoundary(
             string value
         ) => !string.IsNullOrEmpty(value) && value.Length % 2 == 0 && value.All(char.IsAsciiHexDigitUpper);
 
-        if (!Hex(after.IdKey))
+        var id = after.IdKey;
+        if (order == ScimTextOrder.UnicodeCollation)
+        {
+            id = id.StartsWith(CollationMark, StringComparison.Ordinal)
+                ? id[CollationMark.Length..]
+                : throw Invalid();
+        }
+
+        if (!Hex(id))
         {
             throw Invalid();
         }
 
         if (after.SortValue is null)
         {
-            return new ScimSearchBoundary(null, 0, true, after.IdKey);
+            return new ScimSearchBoundary(null, 0, true, id);
         }
 
         if (versionOrder)
         {
             return ScimSearchMetadata.IsVersionTag(after.SortValue)
-                ? new ScimSearchBoundary(after.SortValue, 0, false, after.IdKey)
+                ? new ScimSearchBoundary(after.SortValue, 0, false, id)
                 : throw Invalid();
         }
 
         if (field is ScimSearchField.Active or ScimSearchField.Created or ScimSearchField.Modified)
         {
             return long.TryParse(after.SortValue, NumberStyles.None, CultureInfo.InvariantCulture, out var tick)
-                ? new ScimSearchBoundary(null, tick, false, after.IdKey)
+                ? new ScimSearchBoundary(null, tick, false, id)
                 : throw Invalid();
         }
 
@@ -51,7 +71,7 @@ internal sealed record ScimSearchBoundary(
                 after.SortValue,
                 ScimIdentitySearchKeys.Bucket(after.SortValue),
                 false,
-                after.IdKey)
+                id)
             : throw Invalid();
     }
 

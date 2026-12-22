@@ -191,6 +191,11 @@ cursor once existed.
 The page query runs inside the authorized scope:
 
 - The filter becomes a LINQ predicate over the resource and attribute tables.
+- Strings with `caseExact: false`, such as `userName`, are ordered without
+  regard to case by the Unicode Collation Algorithm. Strings with
+  `caseExact: true` and references follow the
+  [order the host selects](../guides/database-adapters.md#select-the-order-of-case-exact-strings),
+  by default the code point order.
 - A cursor continues with a keyset seek after the sort key of the previous
   page; an index page skips to its offset.
 - Over HTTP every page asks for the total, because the list response

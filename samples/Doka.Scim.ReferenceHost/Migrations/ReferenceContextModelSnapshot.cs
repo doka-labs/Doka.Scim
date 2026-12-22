@@ -3018,6 +3018,23 @@ namespace Doka.Scim.ReferenceHost.Migrations
                     b.HasCharSet("utf8mb4");
                 });
 
+            modelBuilder.Entity("Doka.EntityFrameworkCore.Scim.ScimTextOrderRecord", b =>
+                {
+                    b.Property<int>("Key")
+                        .HasColumnType("int")
+                        .HasMySqlValueGenerationStrategy(MySqlValueGenerationStrategy.None);
+
+                    b.Property<int>("TextOrder")
+                        .HasColumnType("int")
+                        .HasMySqlValueGenerationStrategy(MySqlValueGenerationStrategy.None);
+
+                    b.HasKey("Key");
+
+                    b.ToTable("Reference_ScimTextOrders");
+
+                    b.HasCharSet("utf8mb4");
+                });
+
             modelBuilder.Entity("Doka.EntityFrameworkCore.Scim.ScimUniquePolicy", b =>
                 {
                     b.Property<string>("PolicyKey")

@@ -133,3 +133,18 @@ public sealed class PostgreSqlScimSearchCaseTests : ScimSearchCaseSpecification<
         PostgreSqlServer server
     ) : base(server) { }
 }
+
+public sealed class PostgreSqlScimTextOrderTests : ScimTextOrderSpecification<PostgreSqlServer>
+{
+    public PostgreSqlScimTextOrderTests(
+        PostgreSqlServer server
+    ) : base(server) { }
+}
+
+public sealed class PostgreSqlScimTextOrderConcurrentWriteTests
+    : ScimTextOrderConcurrentWriteSpecification<PostgreSqlServer>
+{
+    public PostgreSqlScimTextOrderConcurrentWriteTests(
+        PostgreSqlServer server
+    ) : base(server) { }
+}

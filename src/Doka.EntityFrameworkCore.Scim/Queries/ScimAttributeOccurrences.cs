@@ -275,7 +275,14 @@ internal sealed class ScimAttributeOccurrences
 
             granted = Expression.OrElse(
                 granted,
-                Expression.Invoke(ScimTypedScalarPredicate.Bind(typeField, atom, references, _collation), row));
+                Expression.Invoke(
+                    ScimTypedScalarPredicate.Bind(
+                        typeField,
+                        atom,
+                        references,
+                        _collation,
+                        ScimTextOrderOptions.Of(_context)),
+                    row));
         }
 
         var key = ScimIdentityReservation.KeyFor(type.Name, field.Schema, field.Path + "." + typeField.Name);

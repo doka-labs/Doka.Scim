@@ -132,3 +132,10 @@ public sealed class SqliteScimManufacturerTests : ScimManufacturerSpecification<
         SqliteServer server
     ) : base(server) { }
 }
+
+public sealed class SqliteScimTextOrderTests : ScimTextOrderSpecification<SqliteServer>
+{
+    public SqliteScimTextOrderTests(
+        SqliteServer server
+    ) : base(server) { }
+}

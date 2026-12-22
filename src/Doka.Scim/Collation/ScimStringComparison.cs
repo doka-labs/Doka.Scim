@@ -89,6 +89,54 @@ public static class ScimStringComparison
             .SequenceCompareTo(GetSortKey(preparedRight));
     }
 
+    /// <summary>Compares prepared keys in the given order.</summary>
+    public static int CompareKeys(
+        string preparedLeft,
+        string preparedRight,
+        ScimTextOrder order
+    )
+    {
+        ArgumentNullException.ThrowIfNull(preparedLeft);
+        ArgumentNullException.ThrowIfNull(preparedRight);
+
+        return GetSortKey(preparedLeft, order)
+            .AsSpan()
+            .SequenceCompareTo(GetSortKey(preparedRight, order));
+    }
+
+    /// <summary>
+    ///     Encodes a prepared key for lexicographical unsigned-byte comparison in the given order.
+    /// </summary>
+    /// <remarks>
+    ///     A code point key holds the UTF-8 bytes of the text, each raised by one, and a zero byte as terminator, so no
+    ///     key is a prefix of another. UTF-8 keeps the order of the code points.
+    /// </remarks>
+    public static byte[] GetSortKey(
+        string preparedText,
+        ScimTextOrder order
+    )
+    {
+        ArgumentNullException.ThrowIfNull(preparedText);
+        switch (order)
+        {
+            case ScimTextOrder.UnicodeCollation:
+                return GetSortKey(preparedText);
+            case ScimTextOrder.CodePoint:
+                break;
+            default:
+                throw new ArgumentOutOfRangeException(nameof(order));
+        }
+
+        var scalars = Scalars(preparedText);
+        var destination = new ArrayBufferWriter<byte>(preparedText.Length + 1);
+        AppendScalars(destination, scalars);
+        AppendTerminator(destination);
+
+        // WHY: The fluent chain stays an explicit materialization instead of a spread.
+        // ReSharper disable once UseCollectionExpression
+        return destination.WrittenSpan.ToArray();
+    }
+
     /// <summary>
     ///     Encodes a prepared key for lexicographical unsigned-byte comparison in memory or a relational store.
     /// </summary>
@@ -132,11 +180,7 @@ public static class ScimStringComparison
         }
 
         AppendScalars(destination, normalized);
-        destination
-            .GetSpan(3)[..3]
-            .Clear();
-
-        destination.Advance(3);
+        AppendTerminator(destination);
         AppendScalars(destination, scalars);
 
         // WHY: The fluent chain stays an explicit materialization instead of a spread.
@@ -154,14 +198,25 @@ public static class ScimStringComparison
         // ReSharper disable once ForCanBeConvertedToForeach
         for (var i = 0; i < scalars.Count; i++)
         {
-            var scalar = scalars[i];
-            var value = scalar + 1;
-            var bytes = destination.GetSpan(3);
-            bytes[0] = (byte)(value >> 16);
-            bytes[1] = (byte)(value >> 8);
-            bytes[2] = (byte)value;
-            destination.Advance(3);
+            var bytes = destination.GetSpan(4);
+            var length = new Rune(scalars[i]).EncodeToUtf8(bytes);
+
+            // WHY: UTF-8 never uses the byte 0xFF, so raising each byte frees zero for the terminator.
+            for (var position = 0; position < length; position++)
+            {
+                bytes[position]++;
+            }
+
+            destination.Advance(length);
         }
+    }
+
+    private static void AppendTerminator(
+        ArrayBufferWriter<byte> destination
+    )
+    {
+        destination.GetSpan(1)[0] = 0;
+        destination.Advance(1);
     }
 
     private static void ValidateScalars(

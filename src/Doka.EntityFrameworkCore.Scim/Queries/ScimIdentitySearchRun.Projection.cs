@@ -147,13 +147,13 @@ internal sealed partial class ScimIdentitySearchRun
             : null);
     }
 
-    private static ScimSearchPosition Position(
+    private ScimSearchPosition Position(
         ScimSearchPageRow row
     ) => new(
         row.Missing
             ? null
             : row.Sort ?? row.Bucket.ToString(CultureInfo.InvariantCulture),
-        row.IdSort);
+        ScimSearchBoundary.IdKey(row.IdSort, _textOrder));
 
     private ScimStoredResource[] StoredResources(
         List<ScimSearchPageRow> result
@@ -173,7 +173,7 @@ internal sealed partial class ScimIdentitySearchRun
         // ReSharper disable once UseCollectionExpression
         .ToArray();
 
-    private static ScimSearchPosition[] Positions(
+    private ScimSearchPosition[] Positions(
         List<ScimSearchPageRow> result
     ) => result
         .Select(Position)

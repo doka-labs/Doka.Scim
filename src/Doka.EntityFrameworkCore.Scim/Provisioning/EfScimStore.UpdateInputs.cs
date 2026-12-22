@@ -144,7 +144,11 @@ public sealed partial class EfScimStore<TContext>
     private ScimFilterEvaluator ReferenceEvaluator(
         ScimProvisioningScope scope,
         ScimResourceTypeDefinition type
-    ) => new(_names, scope.ServiceBase, ScimTypedScalarPredicate.ReferenceTypes(type, scope.EffectiveReferenceTypes));
+    ) => new(
+        _names,
+        scope.ServiceBase,
+        ScimTypedScalarPredicate.ReferenceTypes(type, scope.EffectiveReferenceTypes),
+        ScimTextOrderOptions.Of(_context));
 
     private static (ImmutableArray<ScimWriteOnlyInput> Builtin, ImmutableArray<ScimWriteOnlyInput> Custom) SplitInputs(
         ScimResourceTypeDefinition type,

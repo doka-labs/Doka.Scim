@@ -239,10 +239,18 @@ internal sealed class ScimProviderTestHost : IAsyncDisposable
         }
 
         builder.Services.AddSingleton<IDataProtectionProvider>(new EphemeralDataProtectionProvider());
-        builder.Services.AddDbContext<HostContext>(options => options
-            .UseSqlite(connection, provider => provider.UseScim())
-            .UseScimStore("Host_")
-            .AddInterceptors(policy.Interceptors));
+        builder.Services.AddDbContext<HostContext>(options =>
+        {
+            options
+                .UseSqlite(connection, provider => provider.UseScim())
+                .UseScimStore("Host_")
+                .AddInterceptors(policy.Interceptors);
+
+            if (policy.TextOrder is { } order)
+            {
+                options.UseScimTextOrder(order);
+            }
+        });
 
         builder.Services.AddScimResourceStore<HostContext>();
         if (policy.DeliveryProfile is { } deliveryProfile)

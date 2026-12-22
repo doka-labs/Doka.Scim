@@ -155,7 +155,7 @@ public abstract partial class ScimManagerDisplayGrantSpecification<TServer>
             bool descending
         ) => ScimManagerDisplayGrantValues
             .DisplayLab
-            .VersionOrders[descending](versions, Comparer<string>.Create(ScimStringComparison.CompareKeys))
+            .VersionOrders[descending](versions, StringComparer.Ordinal)
             .ThenBy(item => item.Key, StringComparer.Ordinal)
             .Select(item => item.Key)
 

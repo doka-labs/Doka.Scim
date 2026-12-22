@@ -14,7 +14,14 @@ internal static partial class ScimAttributeRepository
         CancellationToken cancellationToken
     )
     {
-        var desired = BuildRows(resource, type, input, serviceBase, referenceTypes, assignedBody);
+        var desired = BuildRows(
+            resource,
+            type,
+            input,
+            serviceBase,
+            referenceTypes,
+            assignedBody,
+            ScimTextOrderOptions.Of(db));
 
         await ScimUniqueAttributes
             .StageAsync(
@@ -45,7 +52,14 @@ internal static partial class ScimAttributeRepository
         CancellationToken cancellationToken
     )
     {
-        var desired = BuildRows(resource, type, input, serviceBase, referenceTypes, assignedBody);
+        var desired = BuildRows(
+            resource,
+            type,
+            input,
+            serviceBase,
+            referenceTypes,
+            assignedBody,
+            ScimTextOrderOptions.Of(db));
 
         var existing = await Existing(db, resource)
             .ToListAsync(cancellationToken)
@@ -134,7 +148,8 @@ internal static partial class ScimAttributeRepository
         ScimResourceInput input,
         Uri? serviceBase,
         IEnumerable<ScimResourceTypeDefinition>? referenceTypes,
-        JsonElement? assignedBody
+        JsonElement? assignedBody,
+        ScimTextOrder order
     )
     {
         if (resource.ResourceType != type.Name
@@ -206,12 +221,44 @@ internal static partial class ScimAttributeRepository
             var canonical = references.GetAssignedKey(row.ReadReference(), field);
             row.ManagerTargetKey = row.GetManagerTargetKey(resource.TenantId, resource.SourceId, references);
             row.ReferenceMatchKey = ScimIdentitySearchKeys.Match(canonical);
-            row.ScalarSortKey = ScimIdentitySearchKeys.Sort(canonical);
+            row.ScalarSortKey = ScimIdentitySearchKeys.Sort(canonical, true, order);
+        }
+
+        foreach (var row in rows.Where(record => record.DataType == ScimAttributeType.Text))
+        {
+            PrepareTextOrder(type, row, order);
         }
 
         ScimTypedSort.Prepare(rows);
 
         return rows;
+    }
+
+    /// <summary>
+    ///     Prepares the order key of a stored case-exact value and reports whether the attribute is case exact.
+    /// </summary>
+    internal static bool PrepareTextOrder(
+        ScimResourceTypeDefinition type,
+        ScimAttributeRecord row,
+        ScimTextOrder order
+    )
+    {
+        if (StoredField(type, row).CaseExact != true)
+        {
+            return false;
+        }
+
+        // WHY: The match key of a case-exact value holds its unchanged scalars, for a reference those of its
+        // canonical URI, so the order key needs no service base.
+        row.ScalarSortKey = ScimIdentitySearchKeys.SortMatched(
+            row.DataType == ScimAttributeType.Reference
+                ? row.ReferenceMatchKey
+                : row.ScalarMatchKey,
+            order);
+
+        row.ScalarSortBucket = ScimIdentitySearchKeys.Bucket(row.ScalarSortKey);
+
+        return true;
     }
 
     // WHY: Only the resource-specific columns in the core provisioning tables are excluded from generic storage.

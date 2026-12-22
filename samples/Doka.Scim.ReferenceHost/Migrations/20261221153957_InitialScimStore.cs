@@ -879,6 +879,21 @@ namespace Doka.Scim.ReferenceHost.Migrations
                 .Annotation("Doka:MySql:CharSet", "utf8mb4");
 
             migrationBuilder.CreateTable(
+                name: "Reference_ScimTextOrders",
+                columns: table => new
+                {
+                    Key = table.Column<int>(type: "int", nullable: false)
+                        .Annotation("Doka:MySql:ValueGenerationStrategy", MySqlValueGenerationStrategy.None),
+                    TextOrder = table.Column<int>(type: "int", nullable: false)
+                        .Annotation("Doka:MySql:ValueGenerationStrategy", MySqlValueGenerationStrategy.None)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_Reference_ScimTextOrders", x => x.Key);
+                })
+                .Annotation("Doka:MySql:CharSet", "utf8mb4");
+
+            migrationBuilder.CreateTable(
                 name: "Reference_ScimUniquePolicies",
                 columns: table => new
                 {
@@ -2286,6 +2301,10 @@ namespace Doka.Scim.ReferenceHost.Migrations
 
             migrationBuilder.DropTable(
                 name: "Reference_ScimSecurityEventPrerequisites")
+                .Annotation("Doka:MySql:CharSet", "utf8mb4");
+
+            migrationBuilder.DropTable(
+                name: "Reference_ScimTextOrders")
                 .Annotation("Doka:MySql:CharSet", "utf8mb4");
 
             migrationBuilder.DropTable(

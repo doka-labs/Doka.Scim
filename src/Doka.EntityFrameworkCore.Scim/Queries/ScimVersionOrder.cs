@@ -6,21 +6,15 @@ internal static class ScimVersionOrder
     private static readonly SearchValues<char> s_fragmentCharacters = SearchValues.Create("\".0123456789abcdef");
     private static readonly string s_minimum = ScimResourceVersion.Tag(new string('0', 64), new string('0', 64));
 
-    private static readonly ushort[] s_digits = Digits
-        .Select(Primary)
-
-        // WHY: The fluent chain stays an explicit materialization instead of a spread.
-        // ReSharper disable once UseCollectionExpression
-        .ToArray();
-
-    private static readonly ushort s_quote = Primary('"');
-    private static readonly ushort s_dot = Primary('.');
+    private static readonly Weights s_collation = Weights.Of(Primary);
+    private static readonly Weights s_codePoints = Weights.Of(static value => value);
 
     internal static Expression Bind(
         ScimAttributeFilter atom,
         string literal,
         string collation,
-        ParameterExpression row
+        ParameterExpression row,
+        ScimTextOrder order
     )
     {
         var op = atom.Operation;
@@ -43,7 +37,7 @@ internal static class ScimVersionOrder
         else if (!ScimSearchMetadata.IsVersionTag(literal))
         {
             var lower = op is ScimFilterOperator.LessThan or ScimFilterOperator.LessThanOrEqual;
-            var first = LowerBound(literal);
+            var first = LowerBound(literal, order);
             if (first is null)
             {
                 return Expression.Constant(lower);
@@ -66,19 +60,24 @@ internal static class ScimVersionOrder
     }
 
     internal static string? LowerBound(
-        string literal
+        string literal,
+        ScimTextOrder order
     )
     {
         // WHY: The pinned DUCET table assigns each wire character one distinct primary weight
         // and contains no contractions over this alphabet. A literal may have any number of weights.
-        var expected = ScimStringComparison.GetSortKey(literal);
+        var alphabet = order == ScimTextOrder.CodePoint
+            ? s_codePoints
+            : s_collation;
+
+        var expected = LiteralWeights(literal, order);
         var candidate = s_minimum.ToCharArray();
         for (var index = 0; index < candidate.Length; index++)
         {
-            var weight = BinaryPrimitives.ReadUInt16BigEndian(expected.AsSpan(index * 2));
+            var weight = expected[index];
             if (candidate[index] == '0')
             {
-                var digit = Array.BinarySearch(s_digits, weight);
+                var digit = Array.BinarySearch(alphabet.Digits, weight);
                 if (digit >= 0)
                 {
                     candidate[index] = Digits[digit];
@@ -97,8 +96,8 @@ internal static class ScimVersionOrder
             }
 
             var fixedWeight = candidate[index] == '"'
-                ? s_quote
-                : s_dot;
+                ? alphabet.Quote
+                : alphabet.Dot;
 
             if (fixedWeight > weight)
             {
@@ -115,13 +114,43 @@ internal static class ScimVersionOrder
         // tertiary distinctions, normalization and the original scalar tie breaker together.
         var tag = new string(candidate);
 
-        return ScimStringComparison
-                .GetSortKey(tag)
-                .AsSpan()
-                .SequenceCompareTo(expected)
-            >= 0
+        return ScimStringComparison.CompareKeys(tag, literal, order) >= 0
                 ? tag
                 : Successor(candidate, candidate.Length - 1);
+    }
+
+    /// <summary>Gets the leading weights of a literal, one per version tag character; zero marks its end.</summary>
+    private static int[] LiteralWeights(
+        string literal,
+        ScimTextOrder order
+    )
+    {
+        var weights = new int[s_minimum.Length];
+        if (order == ScimTextOrder.CodePoint)
+        {
+            var next = 0;
+            foreach (var rune in literal
+                .EnumerateRunes()
+                .Take(weights.Length))
+            {
+                // WHY: A NUL character is no end mark, but like the end it precedes every character of a tag.
+                weights[next++] = rune.Value;
+            }
+
+            return weights;
+        }
+
+        var key = ScimStringComparison.GetSortKey(literal);
+        for (var index = 0; index < weights.Length; index++)
+        {
+            weights[index] = BinaryPrimitives.ReadUInt16BigEndian(key.AsSpan(index * 2));
+            if (weights[index] == 0)
+            {
+                break;
+            }
+        }
+
+        return weights;
     }
 
     private static string? Successor(
@@ -151,7 +180,7 @@ internal static class ScimVersionOrder
         return null;
     }
 
-    private static ushort Primary(
+    private static int Primary(
         char value
     )
     {
@@ -164,5 +193,26 @@ internal static class ScimVersionOrder
         }
 
         return weight;
+    }
+
+    /// <summary>The order weights of the characters a version tag consists of.</summary>
+    private sealed record Weights(
+        int[] Digits,
+        int Quote,
+        int Dot
+    )
+    {
+        internal static Weights Of(
+            Func<char, int> weigh
+        ) => new(
+            ScimVersionOrder
+                .Digits
+                .Select(weigh)
+
+                // WHY: The fluent chain stays an explicit materialization instead of a spread.
+                // ReSharper disable once UseCollectionExpression
+                .ToArray(),
+            weigh('"'),
+            weigh('.'));
     }
 }

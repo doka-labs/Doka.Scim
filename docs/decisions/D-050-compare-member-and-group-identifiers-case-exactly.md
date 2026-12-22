@@ -1,7 +1,7 @@
 ---
 id: D-050
 status: implemented
-date: 2026-12-21
+date: 2026-12-22
 decision-makers: ["Dominic Kalkbrenner"]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
@@ -84,6 +84,8 @@ Checks already performed by the test suites:
   finds no Device or EndpointApp for a group identifier in another case, and
   `ScimIdentityJourneyTests.GetDeviceResources_GroupsSubAttributeFilter_FindsTheDeviceAndProjectsOnlyThatSubAttribute`
   finds it for the exact identifier.
+- `ScimTextOrderSpecification` finds `members.value` and `groups.value` by an
+  identifier with capital letters on the database adapters that run it.
 
 ## Pros and Cons of the Options
 
@@ -117,6 +119,9 @@ The other schema readings are recorded in D-022.
   which RFC 9944 defines in the form of `User.groups`; the published
   characteristic stays `caseExact: true` and a test proves the case-exact
   filter for both resource types.
+- 2026-12-22: Searches on `Group.members.value` and `User.groups.value` compared
+  caseless keys and missed identifiers with capital letters. They now compare
+  the case-exact keys, as this record requires.
 
 ### Implementation References
 

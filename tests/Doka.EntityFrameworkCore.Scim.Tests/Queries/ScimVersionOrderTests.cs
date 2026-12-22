@@ -8,15 +8,19 @@ public sealed class ScimVersionOrderTests
 
     private static readonly string s_max = ScimResourceVersion.Tag(new string('f', 64), new string('f', 64));
 
-    [Fact]
-    public void LowerBound_GeneratedLiteralCorpus_AgreesWithFullDucetComparisonAtBothNeighbors()
+    [Theory]
+    [InlineData(ScimTextOrder.CodePoint)]
+    [InlineData(ScimTextOrder.UnicodeCollation)]
+    public void LowerBound_GeneratedLiteralCorpus_AgreesWithTheFullComparisonAtBothNeighbors(
+        ScimTextOrder order
+    )
     {
         // Arrange
         var literals = GenerateLiterals(new Random(7644));
 
         // Act
         var bounds = literals
-            .Select(literal => (Literal: literal, Lower: ScimVersionOrder.LowerBound(literal)))
+            .Select(literal => (Literal: literal, Lower: ScimVersionOrder.LowerBound(literal, order)))
             .ToArray();
 
         // Assert
@@ -30,12 +34,15 @@ public sealed class ScimVersionOrderTests
             .Select(bound => (bound.Literal, Lower: bound.Lower ?? string.Empty))
             .ToArray();
 
-        Assert.All(unbounded, literal => Assert.True(ScimStringComparison.CompareKeys(s_max, literal) < 0));
+        Assert.All(unbounded, literal => Assert.True(ScimStringComparison.CompareKeys(s_max, literal, order) < 0));
         Assert.All(bounded, bound => Assert.True(ScimSearchMetadata.IsVersionTag(bound.Lower)));
-        Assert.All(bounded, bound => Assert.True(ScimStringComparison.CompareKeys(bound.Lower, bound.Literal) >= 0));
+        Assert.All(
+            bounded,
+            bound => Assert.True(ScimStringComparison.CompareKeys(bound.Lower, bound.Literal, order) >= 0));
+
         Assert.All(
             bounded.Where(bound => bound.Lower != s_min),
-            bound => Assert.True(ScimStringComparison.CompareKeys(PreviousTag(bound.Lower), bound.Literal) < 0));
+            bound => Assert.True(ScimStringComparison.CompareKeys(PreviousTag(bound.Lower), bound.Literal, order) < 0));
     }
 
     private static List<string> GenerateLiterals(

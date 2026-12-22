@@ -94,6 +94,7 @@ internal sealed class ScimModelCustomizer : IModelCustomizer
         ScimSearchRateState.Configure(modelBuilder, binding.Prefix);
         ScimAdmissionState.Configure(modelBuilder, binding.Prefix);
         ScimCoordinationLock.Configure(modelBuilder, binding.Prefix);
+        ScimTextOrderRecord.Configure(modelBuilder, binding.Prefix);
         ScimDeliveryModel.Configure(modelBuilder, binding.Prefix);
         ScimAsyncModel.Configure(modelBuilder, binding.Prefix);
         ScimSetModel.Configure(modelBuilder, binding.Prefix);

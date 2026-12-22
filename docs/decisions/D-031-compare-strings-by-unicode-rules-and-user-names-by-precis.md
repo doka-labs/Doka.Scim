@@ -1,7 +1,7 @@
 ---
 id: D-031
 status: implemented
-date: 2026-12-21
+date: 2026-12-22
 decision-makers: ["Dominic Kalkbrenner"]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
@@ -38,28 +38,40 @@ Which comparison and ordering form does the provider use for strings,
 - `userName` follows the PRECIS rules the SCIM RFCs point to, and a stored
   name keeps the code points the client sent.
 - Binary filters compare data, not its Base64 spelling.
+- A client that expects one of the two common readings of case-sensitive order
+  can be served without a change to the provider.
 
 ## Considered Options
 
-- Unicode canonical caseless matching, UCA ordering and PRECIS UsernameCaseMapped
-  computed by the provider
+- Unicode canonical caseless matching, a provider-defined order and PRECIS
+  UsernameCaseMapped computed by the provider
 - Database collations of each engine
 
 ## Decision Outcome
 
-Chosen option: "Unicode canonical caseless matching, UCA ordering and PRECIS
-UsernameCaseMapped computed by the provider", because the provider computes
+Chosen option: "Unicode canonical caseless matching, a provider-defined order
+and PRECIS UsernameCaseMapped computed by the provider", because the provider computes
 the comparison keys itself, so every engine stores and compares the same keys.
 
 The provisions of this decision are:
 
 - `caseExact: false` compares by Unicode canonical caseless matching (D145);
   `caseExact: true` compares by code point identity.
-- Ordering and sorting use the Unicode Collation Algorithm with the default
-  table (DUCET) without tailoring on the same comparison form, with the
-  identical level, and finally the unchanged scalar sequence to break ties.
-  This is the Doka reading of "lexicographic" and "Unicode alphabetic sort
-  order" in RFC 7644.
+- `caseExact: false` strings are ordered by the Unicode Collation Algorithm
+  with the default table (DUCET) without tailoring. The keys use the comparison
+  form and the identical level; the unchanged scalar sequence breaks ties.
+- `caseExact: true` strings and references are ordered by code point, for
+  example `A B C a b`. The host can select the Unicode Collation Algorithm
+  instead with `UseScimTextOrder`, for example `a A b B C`.
+- The selected order applies to sorting and to `gt`, `ge`, `lt` and `le`.
+  Equality, uniqueness and substring matching do not depend on it.
+- Both orders are Doka readings of "lexicographic" and "case-sensitive Unicode
+  alphabetic sort order". RFC 7644 names no algorithm for them. RFC 4517
+  section 4.2.5 orders case-exact LDAP strings by code point.
+- The order is valid for the whole database, which records it. A host with
+  another order receives HTTP 503 on searches and writes.
+- `RebuildTextOrderAsync` rewrites all stored sort keys in one transaction.
+  Cursors issued in the previous order are invalid afterwards.
 - `userName` is compared, checked for uniqueness, selected and sorted by the
   UsernameCaseMapped profile of RFC 7613, which RFC 7644 section 5 names. A
   value that does not conform returns HTTP 400 `invalidValue`. The stored value
@@ -90,6 +102,8 @@ The provisions of this decision are:
   same preparation as the full name.
 - Bad, because the provider stores and indexes its own comparison keys next to
   the values, which costs space and write time.
+- Bad, because a change of the case-exact order rewrites the sort keys of the
+  whole database.
 - Bad, because names that only full case folding would equate, such as a
   sharp s and "ss", stay distinct user names.
 
@@ -101,7 +115,14 @@ Checks already performed by the test suites:
   `caseExact: false` and different keys under `caseExact: true`, keeps
   compatibility width and accent variants distinct, and orders canonically
   equivalent texts by their original scalars.
-- `ScimFilterEvaluatorTests` matches a user name definition reused in an
+- `ScimTextOrderSpecification` sorts, filters and pages in both orders, rejects
+  a host with another order and converts stored keys. It ran on SQLite, MariaDB
+  and PostgreSQL; the SQL Server run is pending in CI.
+- `ScimTextOrderConcurrentWriteSpecification` lets writers of different orders
+  and a conversion overlap and finds the keys of one order only.
+- `ScimStringSortTests` sorts case-exact values over HTTP in both orders.
+- `ScimFilterEvaluatorTests` applies the configured order to case-exact text
+  only. It matches a user name definition reused in an
   extension by full case folding, does not match names that differ outside the
   PRECIS case mapping, and matches a fragment including a space.
 - `ScimUserNamePreparationTests` builds width-folded, lower-case, composed keys
@@ -114,7 +135,7 @@ Checks already performed by the test suites:
 
 ## Pros and Cons of the Options
 
-### Unicode canonical caseless matching, UCA ordering and PRECIS UsernameCaseMapped computed by the provider
+### Unicode canonical caseless matching, a provider-defined order and PRECIS UsernameCaseMapped computed by the provider
 
 - Good, because every comparison form is defined by a Unicode or IETF
   specification.
@@ -154,6 +175,10 @@ The case characteristics of the individual attributes are recorded in
   mapping meets the MUST of RFC 7613 section 3.2.2, which only prefers Default
   Case Folding. Behavior and tests are unchanged.
 
+- 2026-12-22: Case-exact strings are ordered by code point by default. The
+  Unicode Collation Algorithm, the only order before, becomes a host setting.
+  Accepted by Dominic Kalkbrenner.
+
 ### Implementation References
 
 - [tests/Doka.Scim.Tests/Collation/ScimStringComparisonTests.cs](../../tests/Doka.Scim.Tests/Collation/ScimStringComparisonTests.cs)
@@ -166,4 +191,6 @@ The case characteristics of the individual attributes are recorded in
 - [RFC 7613, Preparation, Enforcement, and Comparison of Internationalized Strings Representing Usernames and Passwords](https://www.rfc-editor.org/rfc/rfc7613.txt) (primary source; retrieved 2026-12-21). Userparts in section 3.1, case mapping in section 3.2.2.
 - [The Unicode Standard, Version 18.0.0, Chapter 3, Conformance](https://www.unicode.org/versions/latest/core-spec/chapter-3/) (primary source; retrieved 2026-12-15). D145 canonical caseless matching.
 - [UTS #10, Unicode Collation Algorithm](https://www.unicode.org/reports/tr10/) (primary source; retrieved 2026-12-15). DUCET and the identical level.
+- [RFC 7644, section 3.4.2.3, Sorting](https://www.rfc-editor.org/rfc/rfc7644.html#section-3.4.2.3) (primary source; retrieved 2026-12-22). Case-insensitive and case-sensitive Unicode alphabetic sort order.
+- [RFC 4517, section 4.2.5, caseExactOrderingMatch](https://www.rfc-editor.org/rfc/rfc4517.html#section-4.2.5) (primary source; retrieved 2026-12-22). Code point collation of case-exact LDAP strings.
 - [RFC 7644, section 3.4.2.2, Filtering](https://www.rfc-editor.org/rfc/rfc7644.html#section-3.4.2.2) (primary source; retrieved 2026-10-24). `co`, `sw`, `ew` and ordering of strings.

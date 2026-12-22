@@ -33,7 +33,8 @@ internal static class ScimSearchArms
                     request.Scope.ServiceBase,
                     ScimTypedScalarPredicate.ReferenceTypes(
                         request.ResourceType,
-                        request.Scope.EffectiveReferenceTypes));
+                        request.Scope.EffectiveReferenceTypes),
+                    ScimTextOrderOptions.Of(context));
 
                 var sql = new ScimSearchPredicate(
                     request,
@@ -249,7 +250,8 @@ internal static class ScimSearchArms
                 location,
                 filter.Collation,
                 filter.Row,
-                filter.VersionCandidates);
+                filter.VersionCandidates,
+                ScimTextOrderOptions.Of(filter.Context));
         }
 
         if (node is ScimAttributeFilter schemas

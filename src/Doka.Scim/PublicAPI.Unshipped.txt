@@ -392,3 +392,8 @@ const Doka.Scim.ScimReturnedValues.Request = "request" -> string!
 const Doka.Scim.ScimUniquenessValues.Global = "global" -> string!
 const Doka.Scim.ScimUniquenessValues.None = "none" -> string!
 const Doka.Scim.ScimUniquenessValues.Server = "server" -> string!
+Doka.Scim.ScimTextOrder
+Doka.Scim.ScimTextOrder.CodePoint = 0 -> Doka.Scim.ScimTextOrder
+Doka.Scim.ScimTextOrder.UnicodeCollation = 1 -> Doka.Scim.ScimTextOrder
+static Doka.Scim.ScimStringComparison.CompareKeys(string! preparedLeft, string! preparedRight, Doka.Scim.ScimTextOrder order) -> int
+static Doka.Scim.ScimStringComparison.GetSortKey(string! preparedText, Doka.Scim.ScimTextOrder order) -> byte[]!

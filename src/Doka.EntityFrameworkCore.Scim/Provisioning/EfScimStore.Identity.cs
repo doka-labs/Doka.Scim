@@ -184,7 +184,7 @@ public sealed partial class EfScimStore<TContext>
             ChannelBaseModifiedUtcTicks = resource.Created.UtcTicks,
         };
 
-        ScimIdentitySearchKeys.Apply(identity, scope);
+        ScimIdentitySearchKeys.Apply(identity, scope, ScimTextOrderOptions.Of(_context));
         var entry = _context.Add(identity);
         ScimIdOrderPrefix.InitializeTrackedValue(entry);
         session.Approve(entry);

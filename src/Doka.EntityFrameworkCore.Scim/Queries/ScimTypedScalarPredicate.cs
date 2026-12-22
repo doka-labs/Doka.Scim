@@ -6,7 +6,8 @@ internal static class ScimTypedScalarPredicate
         ScimAttributeDefinition field,
         ScimAttributeFilter atom,
         ScimReferenceComparison references,
-        string collation
+        string collation,
+        ScimTextOrder order
     )
     {
         if (atom.Operation == ScimFilterOperator.Present)
@@ -31,7 +32,7 @@ internal static class ScimTypedScalarPredicate
             case ScimAttributeType.Text:
                 var text = ScimStringComparison.GetKey(atom.Literal.GetRequiredString(), field.CaseExact == true);
                 key = ordered
-                    ? ScimIdentitySearchKeys.Sort(text)
+                    ? ScimIdentitySearchKeys.Sort(text, field.CaseExact == true, order)
                     : ScimIdentitySearchKeys.Match(text);
 
                 column = ordered
@@ -50,7 +51,7 @@ internal static class ScimTypedScalarPredicate
                 {
                     var canonical = references.GetKey(raw, field);
                     key = ordered
-                        ? ScimIdentitySearchKeys.Sort(canonical)
+                        ? ScimIdentitySearchKeys.Sort(canonical, true, order)
                         : ScimIdentitySearchKeys.Match(canonical);
 
                     column = ordered

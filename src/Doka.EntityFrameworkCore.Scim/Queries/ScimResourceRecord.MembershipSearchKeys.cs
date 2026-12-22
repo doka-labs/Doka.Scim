@@ -51,6 +51,21 @@ public sealed partial class ScimResourceRecord
         PrepareResourcePathKeys();
     }
 
+    /// <summary>Prepares the keys that follow the configured order of case-exact strings.</summary>
+    internal void PrepareTextOrder(
+        ScimTextOrder order
+    )
+    {
+        IdSort = ScimIdentitySearchKeys.Sort(Id, true, order);
+        IdBucket = ScimIdentitySearchKeys.Bucket(IdSort);
+        ExternalSort = ScimIdentitySearchKeys.Sort(ExternalId, true, order);
+        ExternalBucket = ScimIdentitySearchKeys.Bucket(ExternalSort);
+        MembershipPathBucket = ScimIdentitySearchKeys.Bucket(
+            order == ScimTextOrder.CodePoint
+                ? MembershipPathScalars
+                : MembershipPathPrimary);
+    }
+
     internal void PrepareResourcePathKeys()
     {
         var endpoint = ResourceEndpoint.Trim('/');
@@ -64,7 +79,6 @@ public sealed partial class ScimResourceRecord
 
         MembershipPathMatch = ScimIdentitySearchKeys.Match(path);
         var parts = ScimUriSortParts.FromText(path);
-        MembershipPathBucket = ScimIdentitySearchKeys.Bucket(parts.Primary);
         MembershipPathPrimary = parts.Primary;
         MembershipPathSecondary = parts.Secondary;
         MembershipPathTertiary = parts.Tertiary;

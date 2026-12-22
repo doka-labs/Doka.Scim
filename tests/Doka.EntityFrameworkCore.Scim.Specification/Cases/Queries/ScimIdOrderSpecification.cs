@@ -95,7 +95,7 @@ public abstract class ScimIdOrderSpecification<TServer> : ScimDatabaseSpecificat
         await using var database = await Server.CreateAsync(databaseLevel, efLevel, cancellationToken);
         await using var lab = await IdOrderLab.StartAsync(database, cancellationToken);
         var ordered = lab.Ordered[descending];
-        var key = Convert.ToHexString(ScimStringComparison.GetSortKey(ordered[^4]));
+        var key = Convert.ToHexString(ScimStringComparison.GetSortKey(ordered[^4], ScimTextOrder.CodePoint));
 
         // Act
         var tail = await lab.Search.SearchAsync(

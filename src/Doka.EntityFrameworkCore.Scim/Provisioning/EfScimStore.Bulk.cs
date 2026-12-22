@@ -116,6 +116,9 @@ public sealed partial class EfScimStore<TContext>
         CancellationToken cancellationToken
     )
     {
+        await RequireTextOrderAsync(session, cancellationToken)
+            .ConfigureAwait(false);
+
         var run = new CycleRun(this, cycle, session);
         try
         {
