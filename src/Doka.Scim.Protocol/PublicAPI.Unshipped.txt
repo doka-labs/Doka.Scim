@@ -1268,7 +1268,7 @@ Doka.Scim.Protocol.Filters.ScimValuePathFilter
 Doka.Scim.Protocol.Filters.ScimValuePathFilter.Path.get -> Doka.Scim.Protocol.Filters.ScimFilterPath!
 Doka.Scim.Protocol.Filters.ScimValuePathFilter.Predicate.get -> Doka.Scim.Protocol.Filters.ScimFilter!
 Doka.Scim.Protocol.Importing.ScimImportField
-Doka.Scim.Protocol.Importing.ScimImportField.ScimImportField(System.Collections.Generic.IEnumerable<string!>! sourcePath, Doka.Scim.Protocol.Filters.ScimFilterPath! target, System.Func<System.Text.Json.JsonElement, System.Text.Json.JsonElement>? convert = null) -> void
+Doka.Scim.Protocol.Importing.ScimImportField.ScimImportField(System.Collections.Generic.IEnumerable<string!>! sourcePath, Doka.Scim.Protocol.Filters.ScimFilterPath! target, System.Func<System.Text.Json.JsonElement, System.Text.Json.JsonElement>? convert = null, System.Func<System.Text.Json.JsonElement, System.Text.Json.JsonElement>? convertBack = null) -> void
 Doka.Scim.Protocol.Importing.ScimImportField.SourcePath.get -> System.Collections.Immutable.ImmutableArray<string!>
 Doka.Scim.Protocol.Importing.ScimImportField.Target.get -> Doka.Scim.Protocol.Filters.ScimFilterPath!
 Doka.Scim.Protocol.Importing.ScimImportMap

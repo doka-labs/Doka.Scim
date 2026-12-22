@@ -103,7 +103,8 @@ public sealed partial class ScimImportMap
         ScimErrorKeywords.InvalidValue,
         "An import field failed its registered mapping.");
 
-    private sealed record Binding(
+    /// <summary>A mapped field with the schema, attribute and sub-attribute it resolved to.</summary>
+    internal sealed record Binding(
         ScimImportField Field,
         ScimSchemaDefinition Schema,
         ScimAttributeDefinition Parent,

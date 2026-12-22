@@ -86,17 +86,8 @@ internal static partial class ScimRestOperation
         CancellationToken cancellationToken
     )
     {
-        var resource = ScimChannelDocument.Read(outcome);
-        var record = new JsonObject();
-        request.Resource.Map.Render(resource, record);
-        ScimImportMap.Place(record, request.Resource.KeyField, request.Key);
-        if (!request.Resource.MemberKeysField.IsEmpty)
-        {
-            var keys = await MemberKeysAsync(request, resource, cancellationToken)
-                .ConfigureAwait(false);
-
-            ScimImportMap.Place(record, request.Resource.MemberKeysField, keys);
-        }
+        var record = await RecordAsync(request, ScimChannelDocument.Read(outcome), request.Key, cancellationToken)
+            .ConfigureAwait(false);
 
         var body = JsonSerializer.SerializeToUtf8Bytes(record);
 
@@ -107,6 +98,39 @@ internal static partial class ScimRestOperation
             EntityTag = EntityTag(body),
             LastModified = LastModifiedToSend(request, outcome.LastModified),
         };
+    }
+
+    /// <summary>
+    ///     Renders the customer record of a SCIM resource: the mapped fields, the key and the keys of the user
+    ///     members of a Group.
+    /// </summary>
+    /// <param name="request">The request the record answers.</param>
+    /// <param name="resource">The SCIM resource.</param>
+    /// <param name="key">The key of the record, or null when the resource has no text key.</param>
+    /// <param name="cancellationToken">Cancels the reads of the member keys.</param>
+    private static async Task<JsonObject> RecordAsync(
+        ScimRestRequest request,
+        JsonObject resource,
+        string? key,
+        CancellationToken cancellationToken
+    )
+    {
+        var record = new JsonObject();
+        request.Resource.Map.Render(resource, record);
+        if (key is not null)
+        {
+            ScimImportMap.Place(record, request.Resource.KeyField, key);
+        }
+
+        if (!request.Resource.MemberKeysField.IsEmpty)
+        {
+            var keys = await MemberKeysAsync(request, resource, cancellationToken)
+                .ConfigureAwait(false);
+
+            ScimImportMap.Place(record, request.Resource.MemberKeysField, keys);
+        }
+
+        return record;
     }
 
     /// <summary>
@@ -162,11 +186,8 @@ internal static partial class ScimRestOperation
         return members;
     }
 
-    /// <summary>
-    ///     Reads the members of a Group that the customer format cannot name, such as nested groups, so that a change
-    ///     of the member keys keeps them like any other field the channel does not see.
-    /// </summary>
-    private static async Task<(JsonNode[] Members, string ScimTag)> HiddenMembersAsync(
+    /// <summary>Reads the stored resource as the channel sees it, with the entity tag of that representation.</summary>
+    private static async Task<Stored> ReadStoredAsync(
         ScimRestRequest request,
         string id,
         CancellationToken cancellationToken
@@ -176,18 +197,99 @@ internal static partial class ScimRestOperation
         var outcome = await RunAsync(request, request.Resource.Type, ScimHttpMethods.Get, id, null, cancellationToken)
             .ConfigureAwait(false);
 
-        var members = (ScimChannelDocument
-                    .Read(outcome)[ScimAttributeNames.Members] as JsonArray
-                ?? [])
-            .OfType<JsonObject>()
-            .Where(member => !IsUser(member))
-            .Select(member => member.DeepClone())
-            .ToArray();
-
-        return (members,
+        return new Stored(
+            ScimChannelDocument.Read(outcome),
             outcome.Representation?.EntityTag
             ?? throw new InvalidOperationException("A read returns the representation it rendered."));
     }
+
+    /// <summary>
+    ///     Reads the stored resource a replacement carries over: the full representation, which binds the write, and
+    ///     the attributes the schema returns only on request, which that representation lacks.
+    /// </summary>
+    /// <remarks>
+    ///     WHY: A write to an attribute the channel reads changes the version of its full representation (ADR
+    ///     D-056), so a change between the two reads makes the write bound to the first one fail.
+    /// </remarks>
+    private static async Task<Stored> ReadReplacedAsync(
+        ScimRestRequest request,
+        string id,
+        Func<string, string, bool> canReadField,
+        CancellationToken cancellationToken
+    )
+    {
+        var stored = await ReadStoredAsync(request, id, cancellationToken)
+            .ConfigureAwait(false);
+
+        var requested = RequestOnlyPaths(request.Resource.Type, canReadField);
+        if (requested.Length == 0)
+        {
+            return stored;
+        }
+
+        var outcome = await RunAsync(
+                request,
+                request.Resource.Type,
+                ScimHttpMethods.Get,
+                id,
+                null,
+                cancellationToken,
+                requested)
+            .ConfigureAwait(false);
+
+        ScimImportMap.Merge(stored.Resource, ScimChannelDocument.Read(outcome));
+
+        return stored;
+    }
+
+    /// <summary>Lists the attributes the schemas return only on request and the channel can read.</summary>
+    private static string[] RequestOnlyPaths(
+        ScimResourceTypeDefinition type,
+        Func<string, string, bool> canReadField
+    )
+    {
+        List<string> paths = [];
+        foreach (var schema in type
+            .Extensions
+            .Select(extension => extension.Schema)
+            .Prepend(type.BaseSchema))
+        {
+            var prefix = schema == type.BaseSchema
+                ? string.Empty
+                : schema.Id + ":";
+
+            foreach (var attribute in schema.Attributes.Where(attribute => canReadField(schema.Id, attribute.Name)))
+            {
+                if (attribute.Returned == ScimReturned.Request)
+                {
+                    paths.Add(prefix + attribute.Name);
+
+                    continue;
+                }
+
+                paths.AddRange(
+                    attribute
+                        .SubAttributes
+                        .Where(sub => sub.Returned == ScimReturned.Request
+                            && canReadField(schema.Id, attribute.Name + "." + sub.Name))
+                        .Select(sub => prefix + attribute.Name + "." + sub.Name));
+            }
+        }
+
+        return paths.ToArray();
+    }
+
+    /// <summary>
+    ///     Gets the members of a Group that the customer format cannot name, such as nested groups, so that a change
+    ///     of the member keys keeps them like any other field the channel does not see.
+    /// </summary>
+    private static JsonNode[] HiddenMembers(
+        JsonObject group
+    ) => (group[ScimAttributeNames.Members] as JsonArray ?? [])
+        .OfType<JsonObject>()
+        .Where(member => !IsUser(member))
+        .Select(member => member.DeepClone())
+        .ToArray();
 
     private static bool IsUser(
         JsonObject member
@@ -233,4 +335,10 @@ internal static partial class ScimRestOperation
 
         return keys;
     }
+
+    /// <summary>A stored resource as the channel sees it and the SCIM entity tag of that representation.</summary>
+    private sealed record Stored(
+        JsonObject Resource,
+        string ScimTag
+    );
 }

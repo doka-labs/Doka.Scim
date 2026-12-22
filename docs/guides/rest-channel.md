@@ -12,13 +12,15 @@ mismatch. Only the answer format differs. [ADR D-054](../decisions/D-054-route-e
 
 ## Routes
 
-`MapScimRest` maps two routes below the channel prefix:
+`MapScimRest` maps two record routes below the channel prefix:
 
 - `/{prefix}/users/{key}`
 - `/{prefix}/groups/{key}`
 
-The routes accept GET, HEAD, PUT, PATCH, DELETE, POST and OPTIONS.
+The record routes accept GET, HEAD, PUT, PATCH, DELETE, POST and OPTIONS.
 [RFC 9110 section 9.1](https://www.rfc-editor.org/rfc/rfc9110#section-9.1)
+Each collection also has a list route, `/{prefix}/users` or
+`/{prefix}/groups`; see [Lists](#lists).
 
 - HEAD answers like GET, with the same header fields and no body.
 - OPTIONS answers 204 with `Allow`, which lists the methods the caller
@@ -91,10 +93,84 @@ resolves through the key of the user collection. A key that matches no user
 receives 400. Members the format cannot name, such as nested groups, are
 kept when a request changes the member keys.
 
+## Lists
+
+GET on `/{prefix}/users` or `/{prefix}/groups` lists the records of the
+collection. The list runs as a SCIM search with cursor pagination, under the
+channel's search grant and rate budget.
+[RFC 9865](https://www.rfc-editor.org/rfc/rfc9865)
+
+The answer is one JSON object:
+
+- `records` holds the records of the page. Each record has the form GET
+  returns for its key.
+- `nextCursor` holds the cursor of the next page. The last page has none.
+
+The query takes these parameters:
+
+- A mapped customer field, named by its path joined with `.`, such as
+  `name.first`, selects the records whose field equals the value. The
+  comparison is the SCIM filter `eq` on the attribute of the field.
+  Several fields are joined with `and`.
+- `modifiedSince` selects the records modified after the given time. It
+  becomes `meta.lastModified gt` and takes a date and time such as
+  `2026-12-01T00:00:00Z`.
+- `sortBy` names a mapped customer field to sort by. `sortOrder` is
+  `ascending` or `descending`; without `sortBy` it receives 400.
+- `count` sets the largest number of records on a page.
+- `cursor` carries the `nextCursor` of the previous page.
+
+Rules of the parameters:
+
+- A field parameter needs the read grant of the channel on the attribute.
+  An unknown field and a field the channel may not read both receive 400
+  with the same detail.
+- The value is read by the type of the SCIM attribute, so a Boolean
+  attribute takes `true` or `false` and a number attribute a number. A
+  field with a conversion receives the value as a JSON string and filters
+  by the converted value.
+- The comparison follows the attribute, as a SCIM filter does: `caseExact`
+  decides the case, and a multi-valued attribute matches when one of its
+  values matches.
+- A complex field cannot be compared and receives 400. `sortBy` needs a
+  single-valued field that is not complex; any other field receives 400.
+- The list sorts by the stored SCIM value, not by the customer value. A
+  field with a conversion therefore sorts in the order of its converted
+  values.
+- Without `sortBy` the records come in the order of their SCIM ids, which
+  stays the same from page to page.
+- A parameter given twice, any other parameter and a value the field
+  cannot hold receive 400.
+- A request for the next page repeats every parameter of the first page
+  and adds the cursor. Another filter or sort with the cursor receives 400
+  `invalidCursor`.
+  [RFC 9865 section 2](https://www.rfc-editor.org/rfc/rfc9865#section-2)
+
+The list route offers only equality. Comparisons, `contains` and `or` are
+available through the SCIM search.
+
+HEAD answers like GET without a body. OPTIONS answers 204 with
+`Allow: GET, HEAD, OPTIONS`. Any other method receives 405 with the same
+`Allow`. A caller whose channel may not search the collection receives
+404.
+
 ## Replacement and merge patch
 
-PUT replaces every field of the record format. A field the body lacks is
-removed. Attributes outside the record format keep their values.
+PUT replaces the record. A record can express only the fields of its
+format, so PUT replaces only those. It runs as a SCIM PUT of the stored
+resource, in which the mapped fields take the values of the body:
+
+- A mapped field the body lacks is removed.
+- An attribute outside the record format keeps its value, even when the
+  channel may write it. This includes attributes the schema returns only
+  on request; the channel reads them for the replacement.
+- The SCIM PUT applies the field rules of the channel
+  ([D-054](../decisions/D-054-route-every-input-channel-through-scim-as-a-configured-client.md)):
+  an attribute the channel can read but not write keeps its value when
+  the body lacks it, and a different value receives 403. An attribute the
+  channel cannot see is ignored and keeps its value.
+- Without conditions the SCIM PUT is bound to the version of the stored
+  resource it carries over. A change in between receives 409.
 
 PATCH applies a JSON merge patch to the record.
 [RFC 7396](https://www.rfc-editor.org/rfc/rfc7396)
@@ -102,8 +178,7 @@ PATCH applies a JSON merge patch to the record.
 - A member with `null` removes the field.
 - An object merges into the field it names.
 - Any other value, including an array, replaces the field as a whole.
-- A mapped field the channel cannot see is ignored, and a PUT keeps its
-  value.
+- A mapped field the channel cannot see is ignored.
 - A member or list position the record format does not map receives 400,
   because the record cannot hold its value; `null` for it changes nothing.
   The same holds for a PUT or POST body.
@@ -119,8 +194,15 @@ PATCH applies a JSON merge patch to the record.
 - A body that is no JSON receives 400. A PUT or POST body must be one
   JSON object; any other body receives 400.
 
-A field with a conversion is written only. GET does not return it, because
-the conversion runs from the customer format to SCIM only.
+## Fields with a conversion
+
+A record returns each mapped field with the stored SCIM value. A field with
+a conversion in `ScimImportField` returns a value only when the field also
+names `convertBack`. That function converts the stored SCIM value back to
+the customer value for GET, the list and the answers of PUT, PATCH and
+POST. Without `convertBack` the field is absent from returned records, but
+a write still sets it. A `convertBack` that returns JSON null leaves the
+field out. One that fails answers 500 without its error detail.
 
 ## Problem details
 
@@ -188,9 +270,10 @@ When a write carries conditions, the SCIM write is bound to the version
 that was evaluated. A change of the resource in between receives 412.
 
 Without conditions, a merge patch of fields applies to the current state
-and receives no 409 or 412. A change of the member keys of a group joins
-the member groups read just before, so its SCIM write is bound to that
-version; a change in between receives 409.
+and receives no 409 or 412. A PUT carries the stored attributes outside
+the record format over, and a change of the member keys of a group joins
+the member groups read just before. Both SCIM writes are bound to the
+version read; a change in between receives 409.
 [RFC 5789 section 2.2](https://www.rfc-editor.org/rfc/rfc5789#section-2.2)
 
 Known limit of the derived validator: the SCIM write of a group is bound

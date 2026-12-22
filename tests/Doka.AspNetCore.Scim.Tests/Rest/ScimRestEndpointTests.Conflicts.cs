@@ -47,6 +47,48 @@ public sealed partial class ScimRestEndpointTests
     }
 
     [Fact]
+    public async Task Put_WhileAnUnmappedAttributeChangesWithoutAPrecondition_Returns409AndKeepsTheChange()
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var policy = new ScimProviderTestPolicy();
+        await using var host = await ScimRestTestHost.StartAsync(cancellationToken, policy);
+        var id = await host.CreateScimUserAsync("alice", cancellationToken, AliceUser);
+        var scim = host.Scim;
+        var replacements = 0;
+        policy.BeforeResolve = (operation, token) => operation == ScimProvisioningOperation.Replace
+            && Interlocked.Increment(ref replacements) == 2
+                ? scim.ReadAsync(
+                    HttpMethod.Patch,
+                    "/Users/" + id,
+                    HttpStatusCode.OK,
+                    token,
+                    """
+                    {"schemas":["urn:ietf:params:scim:api:messages:2.0:PatchOp"],
+                    "Operations":[{"op":"replace","path":"title","value":"Concurrent"}]}
+                    """)
+                : Task.CompletedTask;
+
+        // Act
+        var answer = await host.SendAsync(
+            HttpMethod.Put,
+            "/users/P-1",
+            cancellationToken,
+            """{"personnelNumber":"P-1","login":"alice","display":"Alicia"}""");
+
+        // Assert
+        Assert.Equal(HttpStatusCode.Conflict, answer.Status);
+        var user = await host.ReadScimAsync("/Users/" + id, cancellationToken);
+        Assert.Equal(
+            ("Concurrent", "Alice"),
+            (user
+                .GetProperty("title")
+                .GetString(), user
+                .GetProperty("displayName")
+                .GetString()));
+    }
+
+    [Fact]
     public async Task Patch_MemberKeysWhileANestedGroupJoinsWithoutAPrecondition_Returns409AndKeepsTheNestedGroup()
     {
         // Arrange

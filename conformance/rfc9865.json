@@ -460,7 +460,8 @@
             "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.List_ByteTargetOfThreeLargeRows_TrimsTheFarthestRowFromEveryForwardPage",
             "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.List_ByteTargetOfThreeLargeRows_TrimsTheFarthestRowFromEveryBackwardPage",
             "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.List_InconsistentProviderPage_Returns503WithoutResources",
-            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.List_SecondPageUnderAForwardOnlyPolicy_LinksOnlyTheNextPage"
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.List_SecondPageUnderAForwardOnlyPolicy_LinksOnlyTheNextPage",
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.List_PageWithACount_ContinuesWithTheNextCursorUntilTheLastPage"
           ],
           "review": {
             "date": "2026-12-21",
@@ -623,7 +624,8 @@
             "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.List_CursorAfterTheHostDefaultOrderChanged_IsRejectedAsInvalidCursor",
             "Doka.AspNetCore.Scim.Tests.Search.ScimSearchCursorTests.ReadAsync_DifferentBinding_RejectsTheCursorAsInvalid",
             "Doka.AspNetCore.Scim.Tests.Search.ScimSearchCursorTests.ReadAsync_ChangedRevision_RejectsTheCursorAsInvalid",
-            "Doka.AspNetCore.Scim.Tests.Search.ScimCursorPaginationTests.GetUsers_ContinuationWithTheInitialParametersInAnotherOrder_ReturnsTheNextPage"
+            "Doka.AspNetCore.Scim.Tests.Search.ScimCursorPaginationTests.GetUsers_ContinuationWithTheInitialParametersInAnotherOrder_ReturnsTheNextPage",
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.List_CursorWithAnotherSort_Returns400InvalidCursor"
           ],
           "review": {
             "date": "2026-12-21",
@@ -872,12 +874,15 @@
             "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.List_HostDefaultOrder_ReturnsTheLastUserFirst",
             "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.List_ClientSortParameter_OverridesTheHostDefaultOrder",
             "Doka.EntityFrameworkCore.Scim.Specification.ScimRootSearchSpecification.SearchAsync_SortedByEmailValue_ReturnsTheUserWithTheLowerPrimaryEmailFirst",
-            "Doka.EntityFrameworkCore.Scim.Specification.ScimRootSearchSpecification.SearchAsync_NextPositionSortedByEmailValue_ReturnsTheUserWithTheHigherPrimaryEmail"
+            "Doka.EntityFrameworkCore.Scim.Specification.ScimRootSearchSpecification.SearchAsync_NextPositionSortedByEmailValue_ReturnsTheUserWithTheHigherPrimaryEmail",
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.List_PageWithACount_ContinuesWithTheNextCursorUntilTheLastPage",
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.List_SortByAField_OrdersByTheStoredValue"
           ],
           "review": {
             "date": "2026-12-21",
             "verdict": "proven"
-          }
+          },
+          "note": "The list route of the REST channel pages with cursors as well; its sortBy names a customer field and sorts by the stored SCIM value of that field."
         }
       ]
     },

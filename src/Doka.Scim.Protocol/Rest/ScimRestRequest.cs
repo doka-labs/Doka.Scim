@@ -12,8 +12,20 @@ internal sealed class ScimRestRequest
     /// <summary>Gets the addressed collection.</summary>
     internal required ScimRestResource Resource { get; init; }
 
-    /// <summary>Gets the addressed key, as decoded from the route.</summary>
+    /// <summary>Gets the addressed key, as decoded from the route; empty for a request to the collection.</summary>
     internal required string Key { get; init; }
+
+    /// <summary>
+    ///     Gets the decoded query parameters of a request to the collection, by exact name, or null for a request to a
+    ///     record.
+    /// </summary>
+    internal IReadOnlyList<KeyValuePair<string, string>>? Query { get; init; }
+
+    /// <summary>
+    ///     Measures the request target of a list request against the given limit and returns the bytes a cursor may
+    ///     take, given the largest cursor the grants allow; null allows the largest cursor.
+    /// </summary>
+    internal Func<int, int, int>? ReadCursorBudget { get; init; }
 
     /// <summary>Gets the upper-case method name, as in <see cref="ScimHttpMethods" />.</summary>
     internal required string Method { get; init; }

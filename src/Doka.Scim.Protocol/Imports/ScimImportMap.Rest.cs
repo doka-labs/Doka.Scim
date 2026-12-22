@@ -53,6 +53,42 @@ public sealed partial class ScimImportMap
     }
 
     /// <summary>
+    ///     Builds the SCIM resource of a replacement: the stored resource without the values of the mapped fields,
+    ///     with the values of the record. Every attribute outside the mapping keeps its stored value.
+    /// </summary>
+    /// <param name="stored">The stored resource as the channel sees it.</param>
+    /// <param name="created">The SCIM resource of the record, as <see cref="CreateResource" /> builds it.</param>
+    internal JsonObject Replace(
+        JsonObject stored,
+        JsonObject created
+    )
+    {
+        var result = stored
+            .DeepClone()
+            .AsObject();
+
+        foreach (var binding in _fields)
+        {
+            var container = binding.Schema == Type.BaseSchema
+                ? result
+                : Member(result, binding.Schema.Id) as JsonObject;
+
+            if (binding.Parent == binding.Target)
+            {
+                Remove(container, binding.Parent.Name);
+            }
+            else
+            {
+                Remove(Member(container, binding.Parent.Name) as JsonObject, binding.Target.Name);
+            }
+        }
+
+        Merge(result, created);
+
+        return result;
+    }
+
+    /// <summary>
     ///     Adds the SCIM PATCH operations that bring every mapped field to the value the customer document gives
     ///     it: a merge patch (RFC 7396) changes only the fields it names, a replacement changes every mapped field
     ///     and removes the fields it lacks.
@@ -114,35 +150,6 @@ public sealed partial class ScimImportMap
             else
             {
                 operations.Add(Operation(ScimPatchOperations.Replace, path, value));
-            }
-        }
-    }
-
-    /// <summary>
-    ///     Writes the value of every mapped field without a conversion from the SCIM resource into the customer
-    ///     record.
-    /// </summary>
-    /// <remarks>A conversion only runs from the customer format to SCIM, so a converted field is write-only.</remarks>
-    internal void Render(
-        JsonObject resource,
-        JsonObject record
-    )
-    {
-        foreach (var binding in _fields.Where(binding => binding.Field.Convert is null))
-        {
-            var container = binding.Schema == Type.BaseSchema
-                ? resource
-                : Member(resource, binding.Schema.Id) as JsonObject;
-
-            var value = Member(container, binding.Parent.Name);
-            if (binding.Parent != binding.Target)
-            {
-                value = Member(value as JsonObject, binding.Target.Name);
-            }
-
-            if (value is not null)
-            {
-                Place(record, binding.Field.SourcePath, value.DeepClone());
             }
         }
     }
@@ -304,6 +311,61 @@ public sealed partial class ScimImportMap
         catch (JsonException)
         {
             throw Invalid();
+        }
+    }
+
+    /// <summary>Removes a member by its case-insensitive name.</summary>
+    private static void Remove(
+        JsonObject? container,
+        string name
+    )
+    {
+        if (container?.FirstOrDefault(member => string.Equals(member.Key, name, StringComparison.OrdinalIgnoreCase))
+                .Key is { } key)
+        {
+            container.Remove(key);
+        }
+    }
+
+    /// <summary>
+    ///     Writes the members of the source into the target: objects merge member by member, the schemas join, and
+    ///     any other value replaces the stored one.
+    /// </summary>
+    internal static void Merge(
+        JsonObject target,
+        JsonObject source
+    )
+    {
+        foreach (var (name, value) in source.ToArray())
+        {
+            var existing = target.FirstOrDefault(member => string.Equals(
+                    member.Key,
+                    name,
+                    StringComparison.OrdinalIgnoreCase))
+                .Key;
+
+            if (name == ScimAttributeNames.Schemas
+                && existing is not null
+                && target[existing] is JsonArray schemas)
+            {
+                foreach (var schema in (value as JsonArray ?? []).Select(item => item?.GetValue<string>()))
+                {
+                    if (schema is not null)
+                    {
+                        AddSchema(schemas, schema);
+                    }
+                }
+            }
+            else if (existing is not null
+                && target[existing] is JsonObject stored
+                && value is JsonObject assigned)
+            {
+                Merge(stored, assigned);
+            }
+            else
+            {
+                target[existing ?? name] = value?.DeepClone();
+            }
         }
     }
 

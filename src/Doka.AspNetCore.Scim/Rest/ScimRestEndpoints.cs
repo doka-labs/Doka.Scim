@@ -2,14 +2,15 @@ namespace Doka.AspNetCore.Scim.Rest;
 
 /// <summary>
 ///     Maps the REST channel of ADR D-054: records in the customer format below <c>/{prefix}/users/{key}</c> and
-/// <c>/{prefix}/groups/{key}</c>, JSON merge patches, problem details and idempotent POST.
+/// <c>/{prefix}/groups/{key}</c>, lists of them on <c>/{prefix}/users</c> and <c>/{prefix}/groups</c>, JSON merge
+///     patches, problem details and idempotent POST.
 /// </summary>
 [PublicAPI]
 public static class ScimRestEndpoints
 {
     private const string MergePatchMediaType = "application/merge-patch+json";
 
-    /// <summary>Maps the record routes of a REST channel, which run through the SCIM operations.</summary>
+    /// <summary>Maps the record and list routes of a REST channel, which run through the SCIM operations.</summary>
     /// <param name="endpoints">The route builder.</param>
     /// <param name="channel">The REST channel.</param>
     /// <param name="maxBodyBytes">The largest request body a record route accepts.</param>
@@ -41,26 +42,26 @@ public static class ScimRestEndpoints
         foreach (var resource in resources)
         {
             var collection = resource == channel.Users
-                ? "/users/{key}"
-                : "/groups/{key}";
+                ? "/users"
+                : "/groups";
 
-            routes.Map(collection, http => HandleAsync(http, channel, resource, catalog, maxBodyBytes));
+            var route = new Route(channel, resource, catalog, maxBodyBytes);
+            routes.Map(collection + "/{key}", http => HandleAsync(http, route, false));
+            routes.Map(collection, http => HandleAsync(http, route, true));
         }
     }
 
     private static async Task HandleAsync(
         HttpContext http,
-        ScimRestChannelOptions channel,
-        ScimRestResource resource,
-        ScimResourceCatalog catalog,
-        int maxBodyBytes
+        Route route,
+        bool list
     )
     {
         http.Response.Headers.CacheControl = "no-store";
         ScimRestOutcome? outcome;
         try
         {
-            outcome = await RunAsync(http, channel, resource, catalog, maxBodyBytes)
+            outcome = await RunAsync(http, route, list)
                 .ConfigureAwait(false);
         }
         catch (ScimProtocolException error) when (!http.Response.HasStarted)
@@ -84,12 +85,11 @@ public static class ScimRestEndpoints
     /// <summary>Runs the request, or returns null when the authentication challenge already answered it.</summary>
     private static async Task<ScimRestOutcome?> RunAsync(
         HttpContext http,
-        ScimRestChannelOptions channel,
-        ScimRestResource resource,
-        ScimResourceCatalog catalog,
-        int maxBodyBytes
+        Route route,
+        bool list
     )
     {
+        var (channel, resource, catalog, maxBodyBytes) = route;
         if (http.User.Identities.All(identity => !identity.IsAuthenticated))
         {
             await http
@@ -105,7 +105,8 @@ public static class ScimRestEndpoints
 
         // WHY: The channel has no partial PUT; a range would otherwise be stored as the whole record.
         // https://www.rfc-editor.org/rfc/rfc9110#section-14.5
-        if (method == ScimHttpMethods.Put
+        if (!list
+            && method == ScimHttpMethods.Put
             && http.Request.Headers.ContentRange.Count > 0)
         {
             return ScimRestProblem.Create(ScimHttpStatusCodes.BadRequest, "A PUT with Content-Range is not supported.");
@@ -117,6 +118,13 @@ public static class ScimRestEndpoints
             Channel = channel,
             Resource = resource,
             Key = http.Request.RouteValues["key"] as string ?? string.Empty,
+            Query = list
+                ? ScimSearchTarget
+                    .Parameters(http.Request.QueryString)
+                    .ToArray()
+                : null,
+            ReadCursorBudget =
+                (limit, maximumCursorBytes) => ScimSearchTarget.CursorBudget(http.Request, limit, maximumCursorBytes),
             Method = method,
             Conditions = ScimRequestConditions.Fields(http.Request.Headers),
             IdempotencyKey = http.Request.Headers.TryGetValue("Idempotency-Key", out var keys)
@@ -261,4 +269,12 @@ public static class ScimRestEndpoints
             .WriteAsync(body, http.RequestAborted)
             .AsTask();
     }
+
+    /// <summary>The channel, collection and limits a route of the channel serves.</summary>
+    private sealed record Route(
+        ScimRestChannelOptions Channel,
+        ScimRestResource Resource,
+        ScimResourceCatalog Catalog,
+        int MaxBodyBytes
+    );
 }

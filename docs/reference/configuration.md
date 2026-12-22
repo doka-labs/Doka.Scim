@@ -163,7 +163,7 @@ its constructor. Guide: [REST channel](../guides/rest-channel.md).
 
 | Member | Type | Default | Allowed range | Effect |
 | --- | --- | --- | --- | --- |
-| `Prefix` | `string` | required | one path segment of letters, digits, `-`, `_` or `.` | Route prefix of `/{prefix}/users/{key}` and `/{prefix}/groups/{key}`. |
+| `Prefix` | `string` | required | one path segment of letters, digits, `-`, `_` or `.` | Route prefix of `/{prefix}/users`, `/{prefix}/users/{key}`, `/{prefix}/groups` and `/{prefix}/groups/{key}`. |
 | `Users` | `ScimRestResource?` | required argument | User base schema, or null | The user collection. |
 | `Groups` | `ScimRestResource?` | required argument | Group base schema, or null; member keys need `Users` | The group collection. At least one of `Users` and `Groups` is set. |
 | `IdempotencyRetention` | `TimeSpan` | 24 hours | more than zero | How long a POST answer stays replayable under its idempotency key. |
@@ -171,6 +171,30 @@ its constructor. Guide: [REST channel](../guides/rest-channel.md).
 `ScimRestResource(map, keyField, keyAttribute, memberKeysField)` names the
 record format, the key field of the record, the SCIM attribute the key
 resolves through and, for groups, the field with the member keys.
+
+`ScimImportField(sourcePath, target, convert, convertBack)` maps one field
+of the record format:
+
+| Argument | Type | Default | Effect |
+| --- | --- | --- | --- |
+| `sourcePath` | `IEnumerable<string>` | required | Customer path as property names or zero-based list positions. A list request names the field by this path joined with `.`. |
+| `target` | `ScimFilterPath` | required | SCIM attribute or sub-attribute the field writes. |
+| `convert` | `Func<JsonElement, JsonElement>?` | null | Converts the customer value to the SCIM value on a write and in a list filter. |
+| `convertBack` | `Func<JsonElement, JsonElement>?` | null | Converts the stored SCIM value back for a returned REST record. A field with `convert` and without `convertBack` is absent from returned records. |
+
+List parameters of `/{prefix}/users` and `/{prefix}/groups`:
+
+| Parameter | Effect |
+| --- | --- |
+| mapped field path | Equality on the field, as SCIM `eq`; several are joined with `and`. Needs the read grant on the attribute. |
+| `modifiedSince` | Records with `meta.lastModified` after this date and time. |
+| `sortBy` | Mapped single-valued field that is not complex; sorts by the stored SCIM value. |
+| `sortOrder` | `ascending` or `descending`; needs `sortBy`. |
+| `count` | Largest number of records on a page. |
+| `cursor` | `nextCursor` of the previous page (RFC 9865). |
+
+Any other parameter, a repeated parameter or an unfit value receives HTTP
+400. Guide: [Lists](../guides/rest-channel.md#lists).
 
 ## ScimSearchOptions
 

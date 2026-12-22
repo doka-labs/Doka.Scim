@@ -18,6 +18,12 @@ internal static partial class ScimRestOperation
     {
         try
         {
+            if (request.Query is { } query)
+            {
+                return await ListAsync(request, query, cancellationToken)
+                    .ConfigureAwait(false);
+            }
+
             return Dated(
                 request,
                 request.Method switch
@@ -78,8 +84,7 @@ internal static partial class ScimRestOperation
             .ConfigureAwait(false);
 
         // WHY: A record that does not exist yet is created, which the access resolver admits only for a channel
-        // that may POST; otherwise the creation answers 404. A replacement needs the grant for PUT although it runs
-        // as a SCIM PATCH, and both checks run before the body is read.
+        // that may POST; otherwise the creation answers 404. Both checks run before the body is read.
         var access = await AuthorizeAsync(
                 request,
                 id is null
@@ -169,7 +174,15 @@ internal static partial class ScimRestOperation
         return new ScimRestOutcome { Status = ScimHttpStatusCodes.NoContent };
     }
 
-    /// <summary>Changes the selected resource by a replacement or by a merge patch of its record.</summary>
+    /// <summary>
+    ///     Changes the selected resource: a replacement of its record runs as a SCIM PUT, a merge patch as a SCIM
+    ///     PATCH of the fields it names.
+    /// </summary>
+    /// <remarks>
+    ///     A record holds only the mapped fields, so the SCIM PUT replaces those and carries every other attribute of
+    ///     the stored resource over. It runs with the semantics of the channel: an attribute the channel cannot write
+    ///     keeps its value, and an attribute the channel cannot see is ignored (ADR D-054).
+    /// </remarks>
     private static async Task<ScimRestOutcome> ChangeAsync(
         ScimRestRequest request,
         Change change,
@@ -177,58 +190,51 @@ internal static partial class ScimRestOperation
         CancellationToken cancellationToken
     )
     {
-        var (id, bound, replacement, canReadField) = change;
+        var (id, _, replacement, canReadField) = change;
         var resource = request.Resource;
         using var record = ReadRecord(body, !replacement);
         var root = record.RootElement;
         CheckKey(request, root, replacement);
         resource.Shape.Require(root);
+        JsonObject? replaced = null;
+        Stored? stored = null;
         var operations = new JsonArray();
-        resource.Map.AddOperations(root, replacement, operations, true, canReadField);
         if (replacement)
         {
-            // WHY: A replacement removes every mapped field its body lacks, which includes the key field; the
-            // addressed key keeps the record under its route.
-            operations.Add(
-                new JsonObject
-                {
-                    [ScimMessageMembers.Op] = ScimPatchOperations.Replace,
-                    [ScimMessageMembers.Path] = resource.Key.Path,
-                    [ScimMessageMembers.Value] = request.Key,
-                });
-        }
-
-        var detectsConflicts = false;
-        if (await ReadMembersAsync(request, root, replacement, cancellationToken)
-                .ConfigureAwait(false) is { } members)
-        {
-            var hidden = await HiddenMembersAsync(request, id, cancellationToken)
+            stored = await ReadReplacedAsync(request, id, canReadField, cancellationToken)
                 .ConfigureAwait(false);
 
-            foreach (var member in hidden.Members)
-            {
-                members.Add(member);
-            }
-
-            // WHY: The member list joins the read hidden members, so a write without a condition of the client is
-            // bound to the version read; a change in between is a conflicting modification.
-            // https://www.rfc-editor.org/rfc/rfc5789#section-2.2
-            if (bound == ScimConditionFields.None)
-            {
-                bound = new ScimConditionFields([hidden.ScimTag], null, null, null);
-                detectsConflicts = true;
-            }
-
-            operations.Add(
-                new JsonObject
-                {
-                    [ScimMessageMembers.Op] = ScimPatchOperations.Replace,
-                    [ScimMessageMembers.Path] = ScimAttributeNames.Members,
-                    [ScimMessageMembers.Value] = members,
-                });
+            replaced = resource.Map.Replace(stored.Resource, resource.Map.CreateResource(root, true));
+            resource.Key.Set(replaced, resource.Type, request.Key);
+        }
+        else
+        {
+            resource.Map.AddOperations(root, false, operations, true, canReadField);
         }
 
-        if (operations.Count == 0)
+        var members = await JoinMembersAsync(request, root, change, stored, cancellationToken)
+            .ConfigureAwait(false);
+
+        if (members.List is { } list)
+        {
+            if (replaced is not null)
+            {
+                replaced[ScimAttributeNames.Members] = list;
+            }
+            else
+            {
+                operations.Add(
+                    new JsonObject
+                    {
+                        [ScimMessageMembers.Op] = ScimPatchOperations.Replace,
+                        [ScimMessageMembers.Path] = ScimAttributeNames.Members,
+                        [ScimMessageMembers.Value] = list,
+                    });
+            }
+        }
+
+        if (replaced is null
+            && operations.Count == 0)
         {
             // WHY: The conditions were evaluated for the PATCH already; the unchanged record answers like a write.
             var current = await ReadCurrentAsync(request, id, cancellationToken)
@@ -237,11 +243,12 @@ internal static partial class ScimRestOperation
             return current.Answer;
         }
 
-        var patch = new JsonObject
-        {
-            [ScimAttributeNames.Schemas] = new JsonArray { ScimMessageUris.PatchOp },
-            [ScimMessageMembers.Operations] = operations,
-        };
+        var write = replaced
+            ?? new JsonObject
+            {
+                [ScimAttributeNames.Schemas] = new JsonArray { ScimMessageUris.PatchOp },
+                [ScimMessageMembers.Operations] = operations,
+            };
 
         ScimResourceOperationOutcome outcome;
         try
@@ -249,14 +256,16 @@ internal static partial class ScimRestOperation
             outcome = await RunAsync(
                     request,
                     resource.Type,
-                    ScimHttpMethods.Patch,
+                    replaced is null
+                        ? ScimHttpMethods.Patch
+                        : ScimHttpMethods.Put,
                     id,
-                    JsonSerializer.SerializeToUtf8Bytes(patch),
+                    JsonSerializer.SerializeToUtf8Bytes(write),
                     cancellationToken,
-                    conditions: bound)
+                    conditions: members.Bound)
                 .ConfigureAwait(false);
         }
-        catch (ScimProtocolException error) when (detectsConflicts
+        catch (ScimProtocolException error) when (members.DetectsConflicts
             && error.Status == ScimHttpStatusCodes.PreconditionFailed)
         {
             // WHY: 412 names a failed precondition of the client, which this request did not send.
@@ -268,6 +277,52 @@ internal static partial class ScimRestOperation
 
         return await AnswerAsync(request, ScimHttpStatusCodes.Ok, outcome, cancellationToken)
             .ConfigureAwait(false);
+    }
+
+    /// <summary>
+    ///     Reads the member keys a Group record sets and joins the members the format cannot name, or returns no list
+    ///     when the record leaves the members as they are.
+    /// </summary>
+    /// <param name="request">The request.</param>
+    /// <param name="root">The customer record or merge patch.</param>
+    /// <param name="change">The change.</param>
+    /// <param name="stored">The stored resource a replacement carries over, or null for a merge patch.</param>
+    /// <param name="cancellationToken">Cancels the reads.</param>
+    private static async Task<Members> JoinMembersAsync(
+        ScimRestRequest request,
+        JsonElement root,
+        Change change,
+        Stored? stored,
+        CancellationToken cancellationToken
+    )
+    {
+        var members = await ReadMembersAsync(request, root, change.Replacement, cancellationToken)
+            .ConfigureAwait(false);
+
+        if (members is null
+            && stored is null)
+        {
+            return new Members(null, change.Bound, false);
+        }
+
+        var read = stored
+            ?? await ReadStoredAsync(request, change.Id, cancellationToken)
+                .ConfigureAwait(false);
+
+        if (members is not null)
+        {
+            foreach (var member in HiddenMembers(read.Resource))
+            {
+                members.Add(member);
+            }
+        }
+
+        // WHY: The write carries values of the stored resource over, so a write without a condition of the client is
+        // bound to the version read; a change in between is a conflicting modification.
+        // https://www.rfc-editor.org/rfc/rfc5789#section-2.2
+        return change.Bound == ScimConditionFields.None
+            ? new Members(members, new ScimConditionFields([read.ScimTag], null, null, null), true)
+            : new Members(members, change.Bound, false);
     }
 
     /// <summary>
@@ -344,5 +399,19 @@ internal static partial class ScimRestOperation
         ScimConditionFields Bound,
         bool Replacement,
         Func<string, string, bool> CanReadField
+    );
+
+    /// <summary>
+    ///     The members a write sets, or no list when it leaves them, and the SCIM conditions that bind the write.
+    /// </summary>
+    /// <param name="List">The members, or null when the write leaves them as they are.</param>
+    /// <param name="Bound">The SCIM conditions of the write.</param>
+    /// <param name="DetectsConflicts">
+    ///     Whether the conditions bind the write to the version of the joined members because the client sent none.
+    /// </param>
+    private sealed record Members(
+        JsonArray? List,
+        ScimConditionFields Bound,
+        bool DetectsConflicts
     );
 }

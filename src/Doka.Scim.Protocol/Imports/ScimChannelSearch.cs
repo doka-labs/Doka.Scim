@@ -85,6 +85,28 @@ internal static class ScimChannelSearch
         }
     }
 
+    /// <summary>
+    ///     Reads one page of a search of the channel. The key is resolvable, so the page carries it although the
+    ///     channel has no read grant on it.
+    /// </summary>
+    /// <param name="calls">What the SCIM operations need from the host.</param>
+    /// <param name="type">The searched resource type.</param>
+    /// <param name="key">The key attribute of the channel.</param>
+    /// <param name="query">The SCIM query parameters.</param>
+    /// <param name="cursorBudget">
+    ///     Measures the request target and returns the bytes a cursor may take, as
+    /// <see cref="ScimSearchOperationRequest.ReadCursorBudget" /> does; null allows the largest cursor.
+    /// </param>
+    /// <param name="cancellationToken">Cancels the search.</param>
+    internal static Task<JsonObject> PageAsync(
+        ScimChannelCalls calls,
+        ScimResourceTypeDefinition type,
+        ScimChannelKey key,
+        KeyValuePair<string, string>[] query,
+        Func<int, int, int>? cursorBudget,
+        CancellationToken cancellationToken
+    ) => SearchAsync(calls, type, query, cancellationToken, key, cursorBudget);
+
     /// <summary>Reads the ids of the resources of a list response.</summary>
     private static string[] Ids(
         JsonObject page
@@ -102,7 +124,8 @@ internal static class ScimChannelSearch
         ScimResourceTypeDefinition type,
         KeyValuePair<string, string>[] query,
         CancellationToken cancellationToken,
-        ScimChannelKey? key = null
+        ScimChannelKey? key = null,
+        Func<int, int, int>? cursorBudget = null
     )
     {
         var search = new ScimSearchOperationRequest
@@ -115,7 +138,7 @@ internal static class ScimChannelSearch
             MaximumRequestTargetBytes = calls.MaximumRequestTargetBytes,
             UriFilters = null,
             Conditions = ScimConditionFields.None,
-            ReadCursorBudget = (_, maximumCursorBytes) => maximumCursorBytes,
+            ReadCursorBudget = cursorBudget ?? ((_, maximumCursorBytes) => maximumCursorBytes),
             ReadBodyAsync = (_, _) => throw new InvalidOperationException("A channel search has no body."),
             ReadQuery = () => query,
             ReadProjection = (_, values) => ScimSearchRequest.SplitProjection(values),
