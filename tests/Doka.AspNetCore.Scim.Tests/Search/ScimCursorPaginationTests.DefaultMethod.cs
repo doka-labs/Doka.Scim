@@ -55,7 +55,7 @@ public sealed partial class ScimCursorPaginationTests
         Assert.Equal(HttpStatusCode.OK, pageStatus);
         Assert.Equal(["alice"], UserNames(page));
         Assert.True(page.TryGetProperty("nextCursor", out _));
-        Assert.False(page.TryGetProperty("startIndex", out _));
+        Assert.Equal(1, Integer(page, "startIndex"));
     }
 
     [Fact]
@@ -81,7 +81,44 @@ public sealed partial class ScimCursorPaginationTests
         Assert.Equal(HttpStatusCode.OK, configurationStatus);
         Assert.Equal(["alice"], UserNames(page));
         Assert.True(page.TryGetProperty("nextCursor", out _));
-        Assert.False(page.TryGetProperty("startIndex", out _));
+        Assert.Equal(1, Integer(page, "startIndex"));
         Assert.Equal("cursor", Text(configuration.GetProperty("pagination"), "defaultPaginationMethod"));
+    }
+
+    [Fact]
+    public async Task GetUsers_CursorWalkInBothDirections_ReportsTheIndexOfTheFirstResultOnEveryPage()
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var host = await StartAsync(null, cancellationToken);
+        const string query = "/Users?count=1&sortBy=userName";
+        var first = await host.ReadAsync(HttpMethod.Get, query, HttpStatusCode.OK, cancellationToken);
+        var second = await host.ReadAsync(
+            HttpMethod.Get,
+            query + "&cursor=" + Text(first, "nextCursor"),
+            HttpStatusCode.OK,
+            cancellationToken);
+
+        // Act
+        var third = await host.ReadAsync(
+            HttpMethod.Get,
+            query + "&cursor=" + Text(second, "nextCursor"),
+            HttpStatusCode.OK,
+            cancellationToken);
+
+        var back = await host.ReadAsync(
+            HttpMethod.Get,
+            query + "&cursor=" + Text(third, "previousCursor"),
+            HttpStatusCode.OK,
+            cancellationToken);
+
+        // Assert
+        Assert.Equal(["carol"], UserNames(third));
+        Assert.Equal(["bob"], UserNames(back));
+        Assert.Equal(
+            [1, 2, 3, 2],
+            new[] { first, second, third, back }
+                .Select(page => Integer(page, "startIndex"))
+                .ToArray());
     }
 }

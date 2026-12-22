@@ -1,21 +1,27 @@
-name: doka-scim-conformance
+name: doka-scim-conformance-${CONFORMANCE_PROFILE:-standard}
 
 # WHY: External SCIM testers check the real reference host from a fresh checkout with Docker alone: the host, its
 #      schema script and every tester are built in containers, and no SDK, EF tool, JVM, Python or OpenSSL is
 #      needed on the machine. docker/compose.yml stays the list of database test targets, so these services live
 #      in their own file.
 #
-# Run from the repository root:
+# Run from the repository root, once per profile of the reference host (standard by default):
 #   docker compose -f docker/conformance/compose.yml run --build --rm report
 #   docker compose -f docker/conformance/compose.yml down --volumes
+#   CONFORMANCE_PROFILE=extended docker compose -f docker/conformance/compose.yml run --build --rm report
+#   CONFORMANCE_PROFILE=extended docker compose -f docker/conformance/compose.yml down --volumes
 #
-# "run" starts the services in dependency order: fixture writes the run's CA, certificates, signing key, database
-# password, host settings and one token per tester into the material volume; db, issuer and scim start in an
-# internal network without published ports; gate proves TLS, authentication and the field grants; the three
-# testers run one after another under their own tenant; report checks their results and writes the HTML
-# reports. The results land in artifacts/conformance/<CONFORMANCE_RUN>/standard/. Every image is pinned by version
-# and multi-platform digest; the testers are built from fixed commits or hash-pinned wheels. Tester failures do
-# not fail the run; a missing, stale or empty result, or a secret in a report, does.
+# "run" starts the services in dependency order: fixture writes the run's CA, certificates, signing keys, database
+# password, host settings and one token per tester and per profile checker into the material volume; db, issuer,
+# receiver and scim start in an internal network without published ports; gate proves TLS, authentication and the
+# field grants; check-profile proves what the profile promises; the three testers run one after another under
+# their own tenant; report checks the results and writes the HTML reports. The standard profile answers
+# synchronously; the extended profile accepts asynchronous requests and pushes the security events of the
+# checker's tenant to the receiver (RFC 8935). The results land in
+# artifacts/conformance/<CONFORMANCE_RUN>/<CONFORMANCE_PROFILE>/. Each profile is its own compose project, so their
+# containers and volumes never mix. Every image is pinned by version and multi-platform digest; the testers are
+# built from fixed commits or hash-pinned wheels. Tester failures do not fail the run; a failed profile check, a
+# missing, stale or empty result, or a secret in a report, does.
 
 x-tester: &tester
   networks: [scim]
@@ -29,6 +35,8 @@ services:
     network_mode: none
     working_dir: /repository
     command: [python, /conformance/fixture.py]
+    environment:
+      CONFORMANCE_PROFILE: ${CONFORMANCE_PROFILE:-standard}
     volumes:
       - material:/material
       - ./fixture.py:/conformance/fixture.py:ro
@@ -74,6 +82,17 @@ services:
     depends_on:
       fixture: {condition: service_completed_successfully}
 
+  # WHY: The push receiver of the extended profile's feed; the standard profile configures no feed, so it stays idle.
+  receiver:
+    image: python:3.13.18-slim-trixie@sha256:608ead88b4be5e5f73e861b3fc7cc07076c9565a907051140a252e4d7be36534
+    command: [python, /conformance/receiver.py]
+    networks: [scim]
+    volumes:
+      - {type: volume, source: material, target: /receiver, read_only: true, volume: {subpath: receiver}}
+      - ./receiver.py:/conformance/receiver.py:ro
+    depends_on:
+      fixture: {condition: service_completed_successfully}
+
   scim:
     build:
       context: ../..
@@ -88,6 +107,7 @@ services:
     depends_on:
       db: {condition: service_healthy}
       issuer: {condition: service_started}
+      receiver: {condition: service_started}
 
   gate:
     image: python:3.13.18-slim-trixie@sha256:608ead88b4be5e5f73e861b3fc7cc07076c9565a907051140a252e4d7be36534
@@ -101,6 +121,19 @@ services:
     depends_on:
       scim: {condition: service_started}
 
+  check-profile:
+    image: python:3.13.18-slim-trixie@sha256:608ead88b4be5e5f73e861b3fc7cc07076c9565a907051140a252e4d7be36534
+    command: [python, /conformance/check_profile.py]
+    networks: [scim]
+    environment:
+      SCIM_BASE_URL: https://scim:8443/scim/v2
+    volumes:
+      - {type: volume, source: material, target: /profile-check, read_only: true, volume: {subpath: profile-check}}
+      - ./check_profile.py:/conformance/check_profile.py:ro
+      - ../../artifacts/conformance/${CONFORMANCE_RUN:-local}/${CONFORMANCE_PROFILE:-standard}/profile-check:/results
+    depends_on:
+      gate: {condition: service_completed_successfully}
+
   scim-validator:
     <<: *tester
     build:
@@ -110,9 +143,9 @@ services:
     volumes:
       - {type: volume, source: material, target: /tester, read_only: true, volume: {subpath: scim-validator}}
       - ./run-tester.sh:/conformance/run-tester.sh:ro
-      - ../../artifacts/conformance/${CONFORMANCE_RUN:-local}/standard/scim-validator:/results
+      - ../../artifacts/conformance/${CONFORMANCE_RUN:-local}/${CONFORMANCE_PROFILE:-standard}/scim-validator:/results
     depends_on:
-      gate: {condition: service_completed_successfully}
+      check-profile: {condition: service_completed_successfully}
 
   scim2-tester:
     <<: *tester
@@ -123,7 +156,7 @@ services:
     volumes:
       - {type: volume, source: material, target: /tester, read_only: true, volume: {subpath: scim2-tester}}
       - ./run-tester.sh:/conformance/run-tester.sh:ro
-      - ../../artifacts/conformance/${CONFORMANCE_RUN:-local}/standard/scim2-tester:/results
+      - ../../artifacts/conformance/${CONFORMANCE_RUN:-local}/${CONFORMANCE_PROFILE:-standard}/scim2-tester:/results
     depends_on:
       scim-validator: {condition: service_completed_successfully}
 
@@ -136,7 +169,7 @@ services:
     volumes:
       - {type: volume, source: material, target: /tester, read_only: true, volume: {subpath: scim2-test-suite}}
       - ./run-tester.sh:/conformance/run-tester.sh:ro
-      - ../../artifacts/conformance/${CONFORMANCE_RUN:-local}/standard/scim2-test-suite:/results
+      - ../../artifacts/conformance/${CONFORMANCE_RUN:-local}/${CONFORMANCE_PROFILE:-standard}/scim2-test-suite:/results
     depends_on:
       scim2-tester: {condition: service_completed_successfully}
 
@@ -150,7 +183,7 @@ services:
     volumes:
       - {type: volume, source: material, target: /gate, read_only: true, volume: {subpath: gate}}
       - ./report.py:/conformance/report.py:ro
-      - ../../artifacts/conformance/${CONFORMANCE_RUN:-local}/standard:/results
+      - ../../artifacts/conformance/${CONFORMANCE_RUN:-local}/${CONFORMANCE_PROFILE:-standard}:/results
     depends_on:
       scim2-test-suite: {condition: service_completed_successfully}
 

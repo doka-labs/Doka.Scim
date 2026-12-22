@@ -1,7 +1,7 @@
 ---
 id: D-058
 status: implemented
-date: 2026-12-21
+date: 2026-12-22
 decision-makers: ["Dominic Kalkbrenner"]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
@@ -53,6 +53,9 @@ The provisions of this decision are:
 - A record about such a statement is allowed only in these cases:
   - The RFC contradicts itself, and the record names both passages and the
     chosen side.
+  - Two binding RFCs contradict each other. The SCIM-specific rule is the
+    default, the host may choose the other rule by an explicit option, and
+    the record names both passages, the default and the option.
   - The RFC leaves an explicit choice, such as MAY or behavior it calls
     implementation-specific or out of scope.
   - The statement addresses another role, such as a client, IANA or a
@@ -81,6 +84,9 @@ The provisions of this decision are:
 - Good, because no required behavior can stay unbuilt behind a record.
 - Good, because each remaining record about an RFC statement names its case
   and its tests.
+- Good, because a contradiction between SCIM and a general RFC it builds on
+  gets the SCIM answer by default without taking the other answer from a
+  host that needs it.
 - Bad, because records that waived duties are replaced by implementation
   work, see the review of the records.
 - Bad, because a reported erratum that would simplify the code applies only
@@ -98,6 +104,9 @@ Checks performed by the test suites:
   rejects an anonymous creation.
   `GetUsers_AnonymousCallerOfHostThatCanChallenge_Returns401WithScimError`
   rejects an anonymous read.
+- `ScimPutValidatorTests` shows the SCIM default and the host option of the
+  case of two contradicting RFCs that
+  [D-037](D-037-confirm-proven-repeats-of-conditional-writes.md) records.
 - The opt-in compatibilities of
   [D-004](D-004-select-client-conventions-per-connection.md) name each
   deviation, and their tests show that other channels keep the RFC behavior.
@@ -148,6 +157,10 @@ Editor and the handling of editorial observations.
 - 2026-12-21: The PUT and `noTarget` test of D-053 exists; no check is
   pending.
 - 2026-12-21: Status changed from accepted to implemented.
+- 2026-12-22: Dominic Kalkbrenner added the case of two binding RFCs that
+  contradict each other: the SCIM-specific rule is the default and the other
+  rule an explicit host option. D-037 applies it to validators after a
+  transformed PUT.
 
 ### Implementation References
 

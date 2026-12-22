@@ -8,7 +8,8 @@ internal sealed partial class ReferenceAccess
         private readonly Dictionary<string, HashSet<string>> _write;
 
         internal Client(
-            IConfigurationSection section
+            IConfigurationSection section,
+            IReadOnlyList<ScimResourceTypeDefinition> catalog
         )
         {
             Subject = Required(section, "Subject");
@@ -37,7 +38,7 @@ internal sealed partial class ReferenceAccess
                     + " contains an unknown operation name.");
             }
 
-            ResourceTypes = ReadResourceTypes(section);
+            ResourceTypes = ReadResourceTypes(section, catalog);
             var user = ScimIdentitySchemas.User.Id;
             ManagerDisplayTargets = new ScimManagerDisplayTargets(
                 Operations.Contains(nameof(ScimProvisioningOperation.Read))
@@ -50,7 +51,7 @@ internal sealed partial class ReferenceAccess
                     : []);
 
             WriteScope = ReadWriteScope(section);
-            PolicyRevision = ComputePolicyRevision();
+            PolicyRevision = ComputePolicyRevision(catalog.Count);
         }
 
         internal string Subject { get; }
@@ -210,7 +211,8 @@ internal sealed partial class ReferenceAccess
         };
 
         private static IReadOnlyList<ScimResourceTypeDefinition> ReadResourceTypes(
-            IConfigurationSection section
+            IConfigurationSection section,
+            IReadOnlyList<ScimResourceTypeDefinition> catalog
         )
         {
             var typeSection = section
@@ -219,19 +221,19 @@ internal sealed partial class ReferenceAccess
 
             if (typeSection is null)
             {
-                return Types;
+                return catalog;
             }
 
             var names = typeSection.Get<string[]>();
             if (typeSection.Value is not null
                 || names is null
-                || names.Any(name => Types.All(type => type.Name != name)))
+                || names.Any(name => catalog.All(type => type.Name != name)))
             {
                 throw new InvalidOperationException(
                     typeSection.Path + " requires an array of registered resource type names.");
             }
 
-            return Types
+            return catalog
                 .Where(type => names.Contains(type.Name, StringComparer.Ordinal))
                 .ToArray();
         }
@@ -258,7 +260,9 @@ internal sealed partial class ReferenceAccess
             return writeScope;
         }
 
-        private string ComputePolicyRevision()
+        private string ComputePolicyRevision(
+            int mountedTypes
+        )
         {
             var revision = Convert.ToHexString(
                 SHA256.HashData(
@@ -274,7 +278,7 @@ internal sealed partial class ReferenceAccess
                             Operations = Operations.Order(StringComparer.Ordinal),
                         })));
 
-            if (ResourceTypes.Count != Types.Count)
+            if (ResourceTypes.Count != mountedTypes)
             {
                 revision = Convert.ToHexString(
                     SHA256.HashData(

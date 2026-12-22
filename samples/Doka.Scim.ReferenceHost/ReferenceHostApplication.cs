@@ -42,15 +42,31 @@ public static class ReferenceHostApplication
         builder.Services.AddSingleton<IScimProvisioningAccessResolver>(access);
         builder.Services.AddSingleton<IScimDiscoveryAccessResolver>(access);
         access.AddChannels(builder.Services);
+        access.AddSecurityEvents(builder.Services);
+        if (configuration["Scim:DataProtection:KeyDirectory"] is { Length: > 0 } keys)
+        {
+            builder
+                .Services
+                .AddDataProtection()
+                .PersistKeysToFileSystem(new DirectoryInfo(keys));
+        }
+
         builder.Services.AddHostedService<ReferenceSearchValidation>();
         var app = builder.Build();
         app.UseScimTransportSecurity();
         app.UseAuthentication();
-        var scim = app.MapGroup("/scim/v2");
-        scim.MapScimProvider(resourceTypes: ReferenceAccess.Types);
+
+        // WHY: The provider is mounted below /scim so that its own version handling sees the version segment: /scim/v2
+        // is served, and another version such as /scim/v99 receives a SCIM error instead of an empty host 404.
+        app
+            .MapGroup("/scim")
+            .MapScimProvider(resourceTypes: access.Catalog);
+
         if (ReferenceRest.Options(configuration) is { } rest)
         {
-            scim.MapScimRest(rest);
+            app
+                .MapGroup("/scim/v2")
+                .MapScimRest(rest);
         }
 
         return app;

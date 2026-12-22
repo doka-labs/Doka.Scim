@@ -175,7 +175,7 @@ public sealed partial class ScimServiceCapabilitiesTests
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
-    public void ToAuthorizedDocument_EveryConfiguredEventHidden_ReturnsNull(
+    public void ToAuthorizedDocument_EveryConfiguredEventHidden_ReturnsTheReadableMembersWithoutSecurityEvents(
         bool denyParent
     )
     {
@@ -186,7 +186,10 @@ public sealed partial class ScimServiceCapabilitiesTests
         var document = s_config.ToAuthorizedDocument(s_location, canRead);
 
         // Assert
-        Assert.Null(document);
+        var configuration = Assert.IsType<JsonObject>(document, exactMatch: false);
+        Assert.False(configuration.ContainsKey("securityEvents"));
+        Assert.True(configuration.ContainsKey("bulk"));
+        Assert.True(configuration.ContainsKey("authenticationSchemes"));
     }
 
     [Theory]

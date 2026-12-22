@@ -69,7 +69,7 @@ public sealed partial class ScimIdentityJourneyTests
             // Assert
             Assert.Equal(HttpStatusCode.OK, retry.StatusCode);
             Assert.Equal(write.CommittedBody, await retry.Content.ReadAsStringAsync(cancellationToken));
-            Assert.True(!replace || retry.Headers.ETag is null);
+            Assert.NotNull(retry.Headers.ETag);
         }
 
         [Theory]

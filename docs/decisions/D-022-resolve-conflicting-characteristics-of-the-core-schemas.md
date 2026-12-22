@@ -1,7 +1,7 @@
 ---
 id: D-022
 status: implemented
-date: 2026-12-21
+date: 2026-12-22
 decision-makers: ["Dominic Kalkbrenner"]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
@@ -93,6 +93,15 @@ The provisions of this decision are:
   `ResourceType.endpoint` `caseExact: true` and `uniqueness: server`, so
   `ResourceType.endpoint` is `uniqueness: server`.
 
+- The published User and Group schemas list the common attributes `id`,
+  `externalId` and `meta`, which RFC 7643 section 3.1 allows existing schema
+  definitions to list with MAY. They carry the characteristics of section
+  3.1, which take precedence: `id` is `caseExact`, `readOnly`, returned
+  `always` and server-unique; `externalId` is `caseExact` and `readWrite`;
+  `meta` and its sub-attributes are `readOnly` and returned by default, with
+  `resourceType` and `version` case exact. The section 8.7 listing, which
+  omits them, does not contradict this. `id` and `meta` are listed for every
+  caller who may read the schema, `externalId` only under its field grant.
 - Schema descriptions under `/Schemas` carry every metadata member their
   context requires, including `required: false`, `mutability: readWrite`,
   `returned: default` and `uniqueness: none`.
@@ -133,6 +142,9 @@ The provisions of this decision are:
 
 Checks already performed by the test suites:
 
+- `SchemaDiscoveryTests.CommonAttributes` lists `id`, `externalId` and
+  `meta` in the User and Group schemas with the characteristics of section
+  3.1.
 - `SchemaDiscoveryTests.Representations` publishes the characteristics of
   every User attribute, including the User reference fields and the seven
   `display` sub-attributes.
@@ -213,6 +225,10 @@ with the password and user name decisions.
 - 2026-12-21: The record names the contradiction between section 7 and the
   section 8.7.2 listing for the requiredness of Schema attributes, the
   returned characteristic of Schema.id and the chosen side.
+- 2026-12-22: The User and Group schemas list the common attributes `id`,
+  `externalId` and `meta` with the characteristics of RFC 7643 section 3.1,
+  as Dominic Kalkbrenner decided; the earlier listing followed section 8.7,
+  which omits them.
 
 ### Implementation References
 

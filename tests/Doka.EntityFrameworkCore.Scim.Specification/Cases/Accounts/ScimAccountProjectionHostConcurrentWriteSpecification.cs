@@ -143,7 +143,7 @@ public abstract partial class
 
     [Theory]
     [DatabaseLines]
-    public async Task PutGroup_RetriedLoser_Returns200WithoutAValidatorAndTheNewVersionInItsBody(
+    public async Task PutGroup_RetriedLoser_Returns200WithTheNewVersionAsValidatorAndInItsBody(
         int databaseLevel,
         int efLevel
     )
@@ -158,7 +158,6 @@ public abstract partial class
 
         // Assert
         Assert.Equal(HttpStatusCode.OK, retried.Status);
-        Assert.Null(retried.Tag);
         using var updated = await host.SendAsync(
             HttpMethod.Get,
             race.LoserSource,
@@ -168,6 +167,7 @@ public abstract partial class
         Assert.Equal(HttpStatusCode.OK, updated.StatusCode);
         Assert.NotNull(updated.Headers.ETag);
         Assert.NotEqual(host.Tags[race.LoserSource], updated.Headers.ETag.ToString());
+        Assert.Equal(updated.Headers.ETag.ToString(), retried.Tag);
         using var retryBody = JsonDocument.Parse(retried.Body);
         Assert.Equal(
             updated.Headers.ETag.ToString(),
@@ -200,7 +200,6 @@ public abstract partial class
 
         // Assert
         Assert.Equal(HttpStatusCode.OK, unchanged.StatusCode);
-        Assert.Null(race.Winner.Tag);
         using var successful = JsonDocument.Parse(race.Winner.Body);
         Assert.Equal(
             successful
@@ -209,6 +208,8 @@ public abstract partial class
                 .GetProperty("version")
                 .GetString(),
             unchanged.Headers.ETag?.ToString());
+
+        Assert.Equal(unchanged.Headers.ETag?.ToString(), race.Winner.Tag);
     }
 
     [Theory]

@@ -67,7 +67,10 @@ public sealed partial class ScimSearchCursors
         return prepared.Token;
     }
 
-    /// <summary>Prepares a token for the position; a null position starts at the first match.</summary>
+    /// <summary>
+    ///     Prepares a token for the position; a null position starts at the first match. The index is the 1-based
+    ///     position of the boundary row in the result set, or 0 when the cursor starts at the first match.
+    /// </summary>
     internal Prepared Prepare(
         ScimProvisioningScope scope,
         string binding,
@@ -77,7 +80,8 @@ public sealed partial class ScimSearchCursors
         TimeSpan lifetime,
         int maxEncodedBytes,
         bool referenceOnly,
-        ScimSearchRequest? request = null
+        ScimSearchRequest? request = null,
+        int index = 0
     )
     {
         ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(lifetime, TimeSpan.Zero);
@@ -103,7 +107,8 @@ public sealed partial class ScimSearchCursors
             backward,
             null,
             request?.CountBinding,
-            request?.CountFromBody);
+            request?.CountFromBody,
+            index);
 
         var protectedState = Protect(state);
         if (!referenceOnly
@@ -362,6 +367,7 @@ public sealed partial class ScimSearchCursors
         bool Backward,
         string? Reference,
         string? CountBinding,
-        bool? CountFromBody
+        bool? CountFromBody,
+        int Index
     );
 }

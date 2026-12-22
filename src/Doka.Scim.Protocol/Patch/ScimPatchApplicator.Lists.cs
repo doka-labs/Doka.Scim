@@ -91,6 +91,14 @@ public static partial class ScimPatchApplicator
                 }
             }
 
+            if (field is null
+                && action == ScimPatchAction.Replace
+                && predicate is not null
+                && list.Type == ScimAttributeType.Complex)
+            {
+                MergeReplacedPairs(path.SchemaId, list, array, positions, primaries);
+            }
+
             PromotePrimary(path.SchemaId, list, array, primaries, pointer + "/" + Escape(list.Name));
             NormalizeEmpty(container, list, array);
             if (agreedElement

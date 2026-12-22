@@ -146,6 +146,15 @@ Namespace `Doka.Scim.Protocol.Provisioning`. Checked at startup. Guide:
 | `Read` | `TimeSpan` | 30 seconds | more than zero, timer limit | Processing time of a read or search; exhaustion answers HTTP 503. |
 | `Write` | `TimeSpan` | 30 seconds | more than zero, timer limit | Processing time of a write attempt including its mappings. |
 
+## ScimPutValidatorOptions
+
+Namespace `Doka.AspNetCore.Scim.Conditions`. Guide:
+[Validators after a PUT](../hosting.md#validators-after-a-put).
+
+| Property | Type | Default | Allowed range | Checked | Effect |
+| --- | --- | --- | --- | --- | --- |
+| `Rule` | `ScimPutValidatorRule` | `Rfc7644EntityTagHeader` | a defined value | on assignment | `Rfc7644EntityTagHeader` sends `ETag` and `Last-Modified` after every successful PUT, as RFC 7644 section 3.14 requires; `Rfc9110UntransformedOnly` omits both after a PUT whose stored representation differs from the received bytes, as RFC 9110 section 9.3.4 requires. The two RFCs contradict each other here; see D-037. |
+
 ## ScimRequestBodyOptions
 
 Namespace `Doka.AspNetCore.Scim.Provisioning`. Guide:
@@ -497,7 +506,17 @@ binds these keys from the ASP.NET Core configuration:
 | `Scim:MariaDbVersion` | no | Server version as major.minor or major.minor.patch; MariaDB 12.3 when omitted. |
 | `Scim:Rest:Prefix` | no | Mounts the REST channel below this prefix. |
 | `Scim:SearchRate` | no | Replaces the `Client` and `Aggregate` search budgets, each with `Capacity`, `Replenishment` and `Period`; an omitted budget keeps its default. |
+| `Scim:SecurityEvents:AsyncRequest` | no | `request` or `long` accepts asynchronous writes in that mode; omitted, every write runs synchronously. |
+| `Scim:SecurityEvents:Feeds` | no | List of push feed entries; omitted, no security event is published. |
+| `Scim:SecurityEvents:SigningKey` | with `AsyncRequest` or a feed | Path of a PEM P-256 private key that signs completion and feed SETs. |
+| `Scim:DataProtection:KeyDirectory` | with `AsyncRequest` or a feed | Durable directory of the data protection key ring. |
+| `Scim:ConformanceTypes` | no | `TestResource` mounts the TestResource type of scim2/test-suite; `true` also requires the extension `urn:example:scim:schemas:extension:conformance:2.0:Group` with its `costCenter` on Group; for conformance runs only. |
+| `Scim:Limits` | no | `BulkMaxOperations` (1000), `BulkMaxPayloadBytes` (10485760), `DefaultPageSize` (100) and `MaxPageSize` (1000), each a positive whole number; the values are published in `/ServiceProviderConfig`, with `filter.maxResults` equal to `MaxPageSize`, and enforced. |
 | `Scim:Clients` | yes | List of client entries. |
+
+Each entry of `Scim:SecurityEvents:Feeds` has the keys `Id` (feed ID, unique), `Client` (`Subject` of the
+client whose channel the feed serves), `Endpoint` (HTTPS address of the RFC 8935 receiver), `Audience` (`aud` of
+its SETs) and `Token` (bearer token sent to the receiver); all are required.
 
 Each entry of `Scim:Clients` has the keys:
 

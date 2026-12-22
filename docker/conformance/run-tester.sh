@@ -31,6 +31,7 @@ find "$results" -mindepth 1 -delete
 token="$(cat "$material/token")"
 started="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 code=0
+note=""
 
 case "$tool" in
   scim-validator)
@@ -55,7 +56,25 @@ case "$tool" in
   scim2-tester)
     export SSL_CERT_FILE="$material/ca.crt"
     export SCIM_CLI_HEADERS="Authorization: Bearer $token"
-    scim2 --url "$SCIM_BASE_URL" test --seed 1 --format jsonl >"$results/results.jsonl" \
+    # WHY: scim2-models forbids attributes its ServiceProviderConfig model does not declare, and it does not
+    # declare the RFC 9967 securityEvents; scim2-cli then stops before its first check. The tester gets the
+    # host's own document without that attribute as its discovery input, and the report names the change.
+    set --
+    if python - "$SCIM_BASE_URL" /tmp/service-provider-config.json <<'PYTHON'
+import json, os, sys, urllib.request
+request = urllib.request.Request(sys.argv[1] + "/ServiceProviderConfig", headers={
+    "Accept": "application/scim+json", "Authorization": os.environ["SCIM_CLI_HEADERS"].split(": ", 1)[1]})
+document = json.load(urllib.request.urlopen(request, timeout=30))
+if "securityEvents" not in document:
+    sys.exit(1)
+del document["securityEvents"]
+open(sys.argv[2], "w").write(json.dumps(document))
+PYTHON
+    then
+      set -- --service-provider-config /tmp/service-provider-config.json
+      note="securityEvents removed from the discovery input; scim2-models does not accept the RFC 9967 attribute"
+    fi
+    scim2 --url "$SCIM_BASE_URL" "$@" test --seed 1 --format jsonl >"$results/results.jsonl" \
       2>"$results/scim2.log" || code=$?
     version="$(pip show scim2-tester | sed -n 's/^Version: //p')"
     # WHY: The checker documentation quotes the RFC sections; report.py reads them from these sources.
@@ -82,6 +101,6 @@ esac
 
 nonce="$(sed -n 's/.*"nonce": *"\([0-9a-f]*\)".*/\1/p' "$material/run.json")"
 finished="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
-printf '{"tool": "%s", "version": "%s", "exitCode": %d, "nonce": "%s", "started": "%s", "finished": "%s"}\n' \
-  "$tool" "$version" "$code" "$nonce" "$started" "$finished" >"$results/status.json"
+printf '{"tool": "%s", "version": "%s", "exitCode": %d, "nonce": "%s", "started": "%s", "finished": "%s", "note": "%s"}\n' \
+  "$tool" "$version" "$code" "$nonce" "$started" "$finished" "$note" >"$results/status.json"
 echo "run-tester: $tool finished with exit code $code"

@@ -27,6 +27,11 @@ public sealed class ScimRepresentationTests : IAsyncLifetime
     {
         var builder = WebApplication.CreateBuilder();
         builder.Services.AddScimTestChallenge();
+
+        // WHY: These tests cover the byte comparison of the HTTP rule; ScimPutValidatorTests covers the default.
+        builder.Services.AddSingleton(
+            new ScimPutValidatorOptions { Rule = ScimPutValidatorRule.Rfc9110UntransformedOnly });
+
         builder
             .WebHost
             .UseKestrel()

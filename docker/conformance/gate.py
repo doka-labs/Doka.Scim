@@ -94,9 +94,17 @@ def wait_for_host(parts):
         time.sleep(2)
 
 
+# WHY: The core schemas list the common attributes id and meta (RFC 7643 section 3.1). The provider assigns them
+# and returns them to every reader of the resource, so they need no field grant.
+COMMON_UNGRANTED = {"id", "meta"}
+
+
 def attribute_paths(schema):
-    """Yield every attribute and sub-attribute path of a schema resource."""
+    """Yield every attribute and sub-attribute path of a schema resource that a field grant decides."""
     for attribute in schema.get("attributes", []):
+        if attribute["name"] in COMMON_UNGRANTED:
+            continue
+
         yield attribute["name"]
         for sub in attribute.get("subAttributes", []):
             yield attribute["name"] + "." + sub["name"]

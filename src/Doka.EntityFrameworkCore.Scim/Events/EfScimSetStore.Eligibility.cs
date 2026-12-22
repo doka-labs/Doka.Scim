@@ -21,7 +21,9 @@ internal sealed partial class EfScimSetStore<TContext>
     /// receiver cannot open is not part of that receiver's sequence and holds nothing back.
     /// </summary>
     /// <remarks>
-    /// Prerequisites stay as they are, since a required item counts only once the receiver acknowledged it.
+    /// The same holds for a prerequisite: a required item that exists only outside the receiver's sequence can
+    /// never be acknowledged by that receiver, so it does not hold the dependent item. A required item that the
+    /// receiver can see, or that is not published yet, still holds it until it is acknowledged.
     /// </remarks>
     internal static IQueryable<ScimSetDelivery> Eligible(
         TContext db,
@@ -38,7 +40,14 @@ internal sealed partial class EfScimSetStore<TContext>
                 && !all.Any(receipt => receipt.Feed == feed
                     && receipt.Acknowledged != null
                     && receipt.Ended == null
-                    && (receipt.Key == edge.Required || receipt.CreationProof == edge.Required)));
+                    && (receipt.Key == edge.Required || receipt.CreationProof == edge.Required))
+                && (disclosure == null
+                    || !all.Any(required => required.Feed == feed
+                        && (required.Key == edge.Required || required.CreationProof == edge.Required))
+                    || all.Any(required => required.Feed == feed
+                        && (required.Key == edge.Required || required.CreationProof == edge.Required)
+                        && required.DisclosureKey == disclosure
+                        && !unseen.Contains(required.Key))));
 
         return all.Where(row => row.Feed == feed
             && row.Acknowledged == null

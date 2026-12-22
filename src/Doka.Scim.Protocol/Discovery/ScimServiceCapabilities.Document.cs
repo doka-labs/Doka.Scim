@@ -80,12 +80,10 @@ public sealed partial class ScimServiceCapabilities
             Documentation ?? generatedDocumentation,
             effectivePagination);
 
-        if ((asyncRequest is ScimAsyncRequestModes.Long or ScimAsyncRequestModes.Request || !_eventUris.IsEmpty)
-            && !document.ContainsKey(ScimAttributeNames.SecurityEvents))
-        {
-            return null;
-        }
-
+        // WHY: RFC 7644 section 4 makes /ServiceProviderConfig the endpoint every client reads its capabilities from.
+        // A caller who may not read securityEvents receives the members it may read, as for every other optional
+        // member, instead of no document.
+        // https://www.rfc-editor.org/rfc/rfc7644#section-4
         return document;
     }
 

@@ -206,9 +206,9 @@ public static partial class ScimResourceInputValidator
             RequireMembers(parent?.SubAttributes ?? schema.Attributes, seen, pointer);
             if (_canonicalValues
                 && parent is not null
-                && ScimIdentityLocale.IsPhoneNumbers(schema, parent))
+                && ScimPhoneNumber.IsPhoneNumbers(schema, parent))
             {
-                ScimIdentityLocale.AddCanonicalPhoneDisplay(result);
+                ScimPhoneNumber.Canonicalize(result);
             }
 
             return result;

@@ -66,4 +66,40 @@ public sealed partial class ScimIdentityJourneyTests
                 .GetProperty("profileUrl")
                 .GetString());
     }
+
+    [Theory]
+    [InlineData(ScimCompatibilityProfile.Default, "tel:+12015550123")]
+    [InlineData(ScimCompatibilityProfile.Okta, "tel:+12015550123")]
+    [InlineData(ScimCompatibilityProfile.Entra, "+1 (201) 555-0123")]
+    public async Task PostUser_GlobalPhoneNumber_StoresTheTelUriExceptOnAnEntraConnection(
+        ScimCompatibilityProfile profile,
+        string expected
+    )
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await UseProfileAsync(profile, cancellationToken);
+
+        // Act
+        using var response = await SendAsync(
+            HttpMethod.Post,
+            "/lifecycle/Users",
+            "source-a",
+            """
+            {"schemas":["urn:ietf:params:scim:schemas:core:2.0:User"],"userName":"phone",
+             "phoneNumbers":[{"value":"+1 (201) 555-0123","type":"work"}]}
+            """,
+            cancellationToken);
+
+        // Assert
+        using var user = await ReadAsync(response, cancellationToken);
+        Assert.True(response.IsSuccessStatusCode);
+        Assert.Equal(
+            expected,
+            user
+                .RootElement
+                .GetProperty("phoneNumbers")[0]
+                .GetProperty("value")
+                .GetString());
+    }
 }

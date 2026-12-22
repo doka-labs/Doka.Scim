@@ -28,7 +28,7 @@ public sealed partial class ScimIdentityJourneyTests
         ("emails.value", "Anna@example.com"),
         ("emails.display", "Office Mail"),
         ("emails.type", "work"),
-        ("phoneNumbers.value", "tel:+1-201-555-0123;ext=Front"),
+        ("phoneNumbers.value", "tel:+12015550123;ext=Front"),
         ("phoneNumbers.display", "Desk Phone"),
         ("phoneNumbers.type", "mobile"),
         ("ims.value", "anna@chat.example"),

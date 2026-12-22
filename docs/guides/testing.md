@@ -25,27 +25,46 @@ in containers. From the repository root:
 ```sh
 docker compose -f docker/conformance/compose.yml run --build --rm report
 docker compose -f docker/conformance/compose.yml down --volumes
+CONFORMANCE_PROFILE=extended docker compose -f docker/conformance/compose.yml run --build --rm report
+CONFORMANCE_PROFILE=extended docker compose -f docker/conformance/compose.yml down --volumes
 ```
 
-The first command creates a CA, TLS certificates, a token signing key and one bearer token per tester for this
-run, starts MariaDB, a test token issuer and the reference host in an internal network without published ports,
-and checks TLS, authentication and the field grants before the first tester starts. Each tester has its own
-tenant with every operation and field of Users and Groups. The testers run one after another. Results land in
-`artifacts/conformance/<CONFORMANCE_RUN>/standard/` (`local` by default): the raw output of each tester,
-`summary.txt` and the two public reports under `html/`. `DOKA_SCIM_COMMIT` and `DOKA_SCIM_VERSION` name the
+The run creates a CA, TLS certificates, the signing keys and one bearer token per tester for this run, starts
+MariaDB, a test token issuer, a SET receiver and the reference host in an internal network without published
+ports, and checks TLS, authentication and the field grants before the first tester starts. Each tester has its
+own tenant with every operation and field of Users and Groups. The testers run one after another against one of
+two profiles of the same host image:
+
+| Profile | Host settings | Profile check before the testers |
+|---|---|---|
+| `standard` (default) | No `Scim:SecurityEvents`; `Scim:ConformanceTypes` `TestResource` mounts the TestResource type of scim2/test-suite; `Scim:Limits` with a Bulk payload of 1 MiB and a maximum page size of 200 | Discovery advertises no `securityEvents`; a POST with `Prefer: respond-async` returns 201 and the user is stored. |
+| `extended` | `AsyncRequest` `request`, one push feed for the checker's tenant, the same `Scim:Limits`, and `Scim:ConformanceTypes` `true`: Group with a required extension and the TestResource type of scim2/test-suite | Discovery advertises `asyncRequest` `request` and the feed's event types; the POST returns 202 with `Set-Txn` and `Location`; the requester fetches the signed completion and the stored user; a client of another tenant gets 404 and an anonymous caller 401 at the `Location`; the receiver acknowledged and verified the create notice of that user. |
+
+A failed profile check fails the run, because the counts of the testers say nothing about a profile that is not
+in place. Each profile is its own compose project. Results land in
+`artifacts/conformance/<CONFORMANCE_RUN>/<CONFORMANCE_PROFILE>/` (`local` by default): the raw output of each
+tester, the profile check, `summary.txt` and `summary.json` with every non-passing, skipped and untested check
+and its reason, and the two public reports under `html/`. `DOKA_SCIM_COMMIT` and `DOKA_SCIM_VERSION` name the
 tested commit and version in the reports.
 
 | Report | Content |
 |---|---|
 | `scim-compliance.html` | The interactive report of scim2/test-suite: its requirements of RFC 7642, 7643 and 7644 with the RFC text. |
-| `scim-conformance-checks.html` | Every check of scim-validator and scim2-tester with its result and RFC reference. |
+| `scim-conformance-checks.html` | The profile checks and every check of scim-validator and scim2-tester with its result and RFC reference. |
+
+The release publishes both reports of each profile; the extended ones carry the suffix `-extended`.
 
 The testers are diagnostic. Their failures appear in the reports and do not fail the run or a release. The run
 fails when a tester leaves no result, a result belongs to another run, or a report would contain a token or key.
 A tester that stops before its first check is shown as aborted in the reports and fails the run. SKIP means a tester did not evaluate a check; it
 is no decision that the requirement does not apply. The tools count in different units, so their numbers are not
-added up. Only the standard profile of the reference host runs; it advertises neither asynchronous requests nor
-security events, so the RFC 9967 checks are skipped.
+added up. The standard profile advertises neither asynchronous requests nor security events, so scim-validator
+skips its RFC 9967 checks there; the extended profile runs them, and `summary.json` names the reason of every
+check that a tester still skips. In the extended profile a Group needs the required conformance extension, so a
+tester that creates groups without it receives 400 for those writes. scim2-tester gets the host's
+ServiceProviderConfig without `securityEvents` as its discovery input, because its scim2-models version rejects
+that RFC 9967 attribute; its own ServiceProviderConfig check still reads the full document, and the report notes
+the change.
 
 CI runs the testers for every pull request that is not documentation-only, outside the required gate. The
 release candidate runs them as `product-reports`, and the release qualification binds both reports to the

@@ -1,4 +1,3 @@
-using System.Text.Json.Nodes;
 using Doka.AspNetCore.Scim.Hosting;
 
 namespace Doka.AspNetCore.Scim.Tests.Search;
@@ -275,7 +274,7 @@ public sealed partial class ScimSearchHttpTests
             ?? []);
 
         Assert.Equal(cursor, page.ContainsKey("nextCursor"));
-        Assert.Equal(!cursor, page.ContainsKey("startIndex"));
+        Assert.Equal(1, (int?)page["startIndex"]);
     }
 
     [Theory]

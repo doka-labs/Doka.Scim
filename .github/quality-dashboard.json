@@ -5,6 +5,10 @@
   "publishSourceText": false,
   "reports": [
     {"id": "scim-compliance", "title": "SCIM 2.0 Compliance", "asset": "scim-compliance.html"},
-    {"id": "scim-conformance-checks", "title": "SCIM Conformance Checks", "asset": "scim-conformance-checks.html"}
+    {"id": "scim-conformance-checks", "title": "SCIM Conformance Checks", "asset": "scim-conformance-checks.html"},
+    {"id": "scim-compliance-extended", "title": "SCIM 2.0 Compliance (async and security events)",
+     "asset": "scim-compliance-extended.html"},
+    {"id": "scim-conformance-checks-extended", "title": "SCIM Conformance Checks (async and security events)",
+     "asset": "scim-conformance-checks-extended.html"}
   ]
 }

@@ -7,6 +7,8 @@ name: doka-scim-playground
 #
 # Run from this directory:
 #   docker compose up --build        start; the "ready" service prints the URL and the token
+#   PLAYGROUND_PROFILE=extended docker compose up --build
+#                                    start with asynchronous requests and security events
 #   docker compose down --volumes    stop and remove the database, the CA and every key
 #
 # The host listens on 127.0.0.1 only. Demo with synthetic data, not for production.
@@ -19,6 +21,7 @@ services:
       PLAYGROUND_PORT: ${PLAYGROUND_PORT:-8443}
       PLAYGROUND_TOKEN_HOURS: ${PLAYGROUND_TOKEN_HOURS:-12}
       PLAYGROUND_CERTIFICATE_DAYS: ${PLAYGROUND_CERTIFICATE_DAYS:-90}
+      PLAYGROUND_PROFILE: ${PLAYGROUND_PROFILE:-standard}
     volumes:
       - ./playground.py:/playground/playground.py:ro
       - ./output:/output
@@ -33,11 +36,24 @@ services:
   issuer:
     extends: {file: ../../docker/conformance/compose.yml, service: issuer}
 
+  # WHY: In the extended mode the host pushes the playground client's security events here; the receiver appends
+  #      each verified SET to output/events.jsonl.
+  receiver:
+    extends: {file: ../../docker/conformance/compose.yml, service: receiver}
+    environment:
+      RECEIVER_LOG: /output/events.jsonl
+    volumes:
+      - ./output:/output
+
   scim:
     extends: {file: ../../docker/conformance/compose.yml, service: scim}
     networks: [scim, published]
     ports:
       - "127.0.0.1:${PLAYGROUND_PORT:-8443}:8443"
+    # WHY: The data protection key ring seals accepted asynchronous requests and stored SETs; it must outlive a
+    #      restart like the database.
+    volumes:
+      - keys:/home/app/keys
 
   # WHY: The conformance gate proves TLS, the rejected anonymous request, the token and the field grants before
   #      the playground reports itself ready.
@@ -62,3 +78,4 @@ networks:
 volumes:
   material:
   database:
+  keys:

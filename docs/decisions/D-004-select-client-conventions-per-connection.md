@@ -1,7 +1,7 @@
 ---
 id: D-004
 status: implemented
-date: 2026-12-21
+date: 2026-12-22
 decision-makers: ["Dominic Kalkbrenner"]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
@@ -67,8 +67,8 @@ The provisions of this decision are:
   defines, and `active` accepts only a JSON boolean.
 - `Entra` deviates in request handling in these named points, each only for
   its channel:
-  - email values, `type` values, URL schemes and hosts and the phone
-    `display` are stored exactly as sent, without the canonicalization of
+  - email values, `type` values, URL schemes and hosts and phone number
+    values are stored exactly as sent, without the canonicalization of
     D-023;
   - a PATCH remove of `members` with a `value` list removes only the listed
     members;
@@ -127,7 +127,9 @@ Checks already performed by the test suites:
 
 - `ScimIdentityJourneyTests.CanonicalValues` canonicalizes `type` and URL
   values except on an Entra connection.
-  `ScimResourceInputValidatorTests.PhoneNumbers` adds no phone `display` there.
+  `ScimResourceInputValidatorTests.PhoneNumbers` and
+  `ScimIdentityJourneyTests.CanonicalValues` keep the phone number value as sent
+  there.
 - `ScimIdentityJourneyTests.OktaPassword` ignores the creation password on an
   Okta connection and stores it on a connection without the profile.
 
@@ -199,6 +201,8 @@ listed in the conformance view for
   channels on one host.
 - 2026-12-21: The channel alone selects the profile. The access resolver's
   profile parameter is removed, and the chosen option names the channel.
+- 2026-12-22: D-023 now canonicalizes the phone number value instead of adding
+  a `display`; the Entra profile keeps that value as sent.
 
 ### Implementation References
 

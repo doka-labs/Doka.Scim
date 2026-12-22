@@ -49,6 +49,19 @@ public static class ScimSchemaDocument
     )
     {
         JsonArray attributes = [];
+        foreach (var attribute in CommonAttributes(schema))
+        {
+            if (Describe(
+                    attribute,
+                    attribute.Name,
+                    path => attribute.Name != ScimAttributeNames.ExternalId || isAttributeVisible(path),
+                    ScimAttributeNames.Attributes,
+                    canReadMetadata) is { } descriptor)
+            {
+                attributes.Add(descriptor);
+            }
+        }
+
         foreach (var attribute in schema.Attributes)
         {
             if (Describe(
@@ -102,6 +115,17 @@ public static class ScimSchemaDocument
 
         return document;
     }
+
+    // WHY: RFC 7643 section 3.1 lets existing schema definitions list the common attributes, with the
+    // characteristics of section 3.1 taking precedence. The core User and Group schemas list them so a client sees
+    // id, externalId and meta with those characteristics; id and meta are assigned by the provider and visible to
+    // every caller who may read the resource.
+    // https://www.rfc-editor.org/rfc/rfc7643.html#section-3.1
+    private static IEnumerable<ScimAttributeDefinition> CommonAttributes(
+        ScimSchemaDefinition schema
+    ) => schema.Id == ScimIdentitySchemas.User.Id || schema.Id == ScimIdentitySchemas.Group.Id
+        ? ScimCoreAttributes.Common.Values.Where(attribute => attribute.Name != ScimAttributeNames.Schemas)
+        : [];
 
     private static JsonObject? Describe(
         ScimAttributeDefinition attribute,

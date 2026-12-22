@@ -451,7 +451,7 @@ public sealed partial class ScimIdentityJourneyTests : IAsyncLifetime
                 .GetProperty("active")
                 .GetBoolean());
 
-        Assert.Null(updated.Headers.ETag);
+        Assert.Equal(afterPut.Headers.ETag, updated.Headers.ETag);
         Assert.Equal(HttpStatusCode.OK, afterPut.StatusCode);
         Assert.Equal(
             Assert

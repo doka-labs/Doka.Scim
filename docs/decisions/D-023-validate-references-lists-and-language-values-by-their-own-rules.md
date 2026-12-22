@@ -1,7 +1,7 @@
 ---
 id: D-023
 status: implemented
-date: 2026-12-21
+date: 2026-12-22
 decision-makers: ["Dominic Kalkbrenner"]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
@@ -82,14 +82,32 @@ The provisions of this decision are:
   reference and format rules of the attribute still apply.
 - The same `type` and `value` pair twice in one list of a schema where that is
   meaningful, such as `emails`, returns HTTP 400 `invalidValue`.
+- A PATCH `replace` whose value filter selects several records replaces all
+  of them, as RFC 7644 section 3.5.2.3 requires with SHALL. When records then
+  share a `type` and `value` pair, the provider keeps one of them instead of
+  answering HTTP 400, because RFC 7643 section 2.4 asks not to return a pair
+  twice. The kept record is the first in list order; it takes the children of
+  the merged records, and a replaced record's children, `primary` included,
+  take precedence. Both rules are met this way, so no provider
+  choice remains open. Lists whose children are kept in protected storage and
+  pairs that already existed before the PATCH are not merged.
 - An email value has its ASCII domain stored in lower case; the local part
   stays as sent, and a value without `@`, with an empty or a non-ASCII domain
   stays unchanged.
-- A phone number keeps its `value` as sent. When the value is a global
-  number, a leading `+` with digits and visual separators, the `display`
-  sub-attribute carries its RFC 3966 `tel` form. RFC 7643 section 4.1.2
-  names `display` for this canonical form. A value without a global number
-  gets no generated `display`.
+- A phone number that is a global number, a leading `+` with digits and the
+  visual separators space, `-`, `.`, `(` and `)`, optionally after `tel:` and
+  followed by RFC 3966 parameters such as `;ext=7`, is stored and returned as
+  its RFC 3966 `tel` URI, for example `+1 (201) 555-0123` as
+  `tel:+12015550123`. RFC 7643 section 4.1.2 asks with SHOULD to canonicalize
+  the `value` itself; `display` stays as sent. Two spellings of one number
+  with the same `type` are the same pair and return HTTP 400 `invalidValue`.
+- A phone number without a leading `+`, such as `555-0123` or
+  `(201) 555-0123`, stays as sent. Its RFC 3966 form is a local number that
+  needs a phone context, and the country or the dialing context are not part
+  of the value; the provider would have to guess them. The SHOULD applies
+  "when appropriate", and a guessed country is not. A value with other
+  characters, such as `x7` for an extension, stays as sent for the same
+  reason.
 - An instant messaging address is stored and returned without whitespace and
   in lower case.
 - Reference URIs and URL attributes such as `profileUrl` and `photos.value`
@@ -116,16 +134,18 @@ The provisions of this decision are:
 - Good, because clients learn about a second primary or a duplicate pair
   instead of losing one value.
 - Good, because unlisted types and new registry entries never fail a request.
-- Good, because email domains, types, messaging addresses and URL hosts
-  compare the same way regardless of their spelling, and phone numbers carry
-  a comparable `display`. Only an Entra channel gets these values back
-  unchanged.
+- Good, because email domains, types, messaging addresses, URL hosts and
+  global phone numbers compare the same way regardless of their spelling. Only
+  an Entra channel gets these values back unchanged.
+- Good, because a PATCH that replaces several selected records succeeds and
+  never returns a pair twice.
 - Bad, because the email rule differs between connections, so the same input
   is stored differently under the Entra profile.
 - Bad, because a misspelled but well-formed language tag or time zone name is
   accepted.
 - Bad, because a client receives some values in another spelling than it
-  sent.
+  sent, and a filter on a phone number matches the stored `tel` form, not
+  the spelling the client sent.
 
 ### Confirmation
 
@@ -148,9 +168,18 @@ Checks already performed by the test suites:
   registered spelling, and rejects invalid syntax and repeated variants or
   singletons.
 
-- `ScimResourceInputValidatorTests.PhoneNumbers` keeps a global number as
-  the value and adds its `tel` URI as `display`. A local number gets no
-  generated `display`.
+- `ScimResourceInputValidatorTests.PhoneNumbers` stores a global number,
+  also with `tel:` or an extension parameter, as its `tel` URI and keeps
+  `display` as sent; keeps local numbers and values with other characters as
+  sent; rejects two spellings of one number with the same type; and keeps the
+  value as sent on a connection that keeps values.
+  `ScimIdentityJourneyTests.CanonicalValues` stores the `tel` URI over HTTP
+  except on an Entra connection.
+- `ScimUserAttributeHttpTests.EmailReplacement` replaces two selected work
+  emails by one record, merges a replaced record into an unselected record
+  with the same pair, keeping that record's `display` and the replacement's
+  `primary`, and still returns
+  HTTP 400 for the same pair twice in POST or PUT.
 - `ScimResourceInputValidatorTests.CanonicalValues` stores a `type` of
   `Work` as `work` and keeps an unknown type as sent.
 - The same class stores an upper-case scheme and host in lower case and
@@ -210,6 +239,11 @@ The compatibility profiles per connection are recorded in
   values as sent. The code and its tests are pending.
 - 2026-12-21: The canonicalization of phone numbers, messaging addresses, types
   and URLs is implemented with its tests, including the Entra exception.
+- 2026-12-22: A global phone number is stored as its `tel` URI in `value`
+  instead of a generated `display`, since the SHOULD of RFC 7643 section 4.1.2
+  names the value; local numbers stay as sent and the reason is recorded.
+  Records that a PATCH `replace` makes share a pair are merged, so a replace
+  of several selected records succeeds as RFC 7644 section 3.5.2.3 requires.
 
 ### Implementation References
 
@@ -223,11 +257,13 @@ The compatibility profiles per connection are recorded in
 - [tests/Doka.Scim.Protocol.Tests/Resources/ScimResourceInputValidatorTests.CanonicalValues.cs](../../tests/Doka.Scim.Protocol.Tests/Resources/ScimResourceInputValidatorTests.CanonicalValues.cs)
 - [tests/Doka.Scim.Protocol.Tests/Resources/ScimResourceInputValidatorTests.InstantMessaging.cs](../../tests/Doka.Scim.Protocol.Tests/Resources/ScimResourceInputValidatorTests.InstantMessaging.cs)
 - [tests/Doka.AspNetCore.Scim.Tests/Provisioning/ScimIdentityJourneyTests.CanonicalValues.cs](../../tests/Doka.AspNetCore.Scim.Tests/Provisioning/ScimIdentityJourneyTests.CanonicalValues.cs)
+- [tests/Doka.AspNetCore.Scim.Tests/Provisioning/ScimUserAttributeHttpTests.EmailReplacement.cs](../../tests/Doka.AspNetCore.Scim.Tests/Provisioning/ScimUserAttributeHttpTests.EmailReplacement.cs)
 
 ### Sources
 
 - [RFC 7643, System for Cross-domain Identity Management: Core Schema](https://www.rfc-editor.org/rfc/rfc7643.html) (primary source; retrieved 2026-10-24; sections 2.3.1, 2.3.7, 2.4, 4.1.1, 4.1.2 and 7)
 - [RFC 3966, The tel URI for Telephone Numbers](https://www.rfc-editor.org/rfc/rfc3966.html) (primary source; retrieved 2026-12-20; global numbers start with `+`, local numbers need a phone context)
+- [RFC 7644, section 3.5.2.3, Replace Operation](https://www.rfc-editor.org/rfc/rfc7644.html#section-3.5.2.3) (primary source; retrieved 2026-12-22; "all matching record values SHALL be replaced")
 - [RFC 3986, section 6.2.2.1, Case Normalization](https://www.rfc-editor.org/rfc/rfc3986.html#section-6.2.2.1) (primary source; retrieved 2026-12-20; scheme and host are case-insensitive and normalize to lower case)
 - [RFC 5646, Tags for Identifying Languages](https://www.rfc-editor.org/rfc/rfc5646.html) (primary source; retrieved 2026-12-06; syntax in section 2.1, variant and extension rules in sections 2.2.5 and 2.2.6)
 - [RFC 5321, Simple Mail Transfer Protocol](https://www.rfc-editor.org/rfc/rfc5321.html) (primary source; retrieved 2026-12-15; the local part is case sensitive per section 2.4)

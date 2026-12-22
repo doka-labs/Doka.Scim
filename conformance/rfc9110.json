@@ -2718,7 +2718,7 @@
             "date": "2026-12-21",
             "verdict": "proven"
           },
-          "note": "A group record carries no Last-Modified: no modification time of the group covers its member keys. A PUT answer carries none, as section 9.3.4 requires."
+          "note": "A group record carries no Last-Modified: no modification time of the group covers its member keys. A REST channel PUT answer carries none, as section 9.3.4 requires; for a SCIM PUT see D-037."
         },
         {
           "id": "rfc9110-8.8.2.1-02",
@@ -2932,7 +2932,7 @@
             "date": "2026-12-21",
             "verdict": "proven"
           },
-          "note": "A PUT answer carries no ETag, because section 9.3.4 forbids a validator for a transformed PUT."
+          "note": "A REST channel PUT answer carries no ETag, because section 9.3.4 forbids a validator for a transformed PUT. A SCIM PUT answer carries one by default, as RFC 7644 section 3.14 requires; the two RFCs contradict each other there and ScimPutValidatorOptions selects this rule instead (D-037, D-058)."
         }
       ]
     },
@@ -3411,7 +3411,8 @@
           "review": {
             "date": "2026-12-21",
             "verdict": "proven"
-          }
+          },
+          "note": "The REST channel follows this rule. A SCIM PUT follows RFC 7644 section 3.14 by default, which requires the ETag header; the host selects this rule with ScimPutValidatorOptions, proven by ScimPutValidatorTests (D-037)."
         },
         {
           "id": "rfc9110-9.3.4-07",

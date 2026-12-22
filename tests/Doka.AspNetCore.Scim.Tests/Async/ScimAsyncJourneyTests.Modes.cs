@@ -163,7 +163,7 @@ public sealed partial class ScimAsyncJourneyTests
     [Theory]
     [InlineData(ScimAsyncMode.Request)]
     [InlineData(ScimAsyncMode.LongRunning)]
-    public async Task GetServiceProviderConfig_ActorWithoutModeFieldGrant_HidesTheInheritedMode(
+    public async Task GetServiceProviderConfig_ActorWithoutModeFieldGrant_ReturnsTheConfigurationWithoutTheMode(
         ScimAsyncMode hostMode
     )
     {
@@ -179,7 +179,11 @@ public sealed partial class ScimAsyncJourneyTests
             cancellationToken);
 
         // Assert
-        Assert.Equal(HttpStatusCode.NotFound, hidden.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, hidden.StatusCode);
+        using var redacted = JsonDocument.Parse(await hidden.Content.ReadAsByteArrayAsync(cancellationToken));
+        Assert.False(
+            redacted.RootElement.TryGetProperty("securityEvents", out var events)
+            && events.TryGetProperty("asyncRequest", out _));
     }
 
     [Fact]

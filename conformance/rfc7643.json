@@ -754,13 +754,14 @@
             "Doka.Scim.Protocol.Tests.Resources.ScimResourceInputValidatorTests.Parse_EmailTypeOutsideTheCanonicalValues_StoresItAsSent",
             "Doka.Scim.Protocol.Tests.Resources.ScimResourceInputValidatorTests.Parse_ReferenceWithCapitalsInSchemeOrHost_StoresThemInLowerCaseAndKeepsTheRest",
             "Doka.AspNetCore.Scim.Tests.Provisioning.ScimIdentityJourneyTests.WriteUserTypeAndProfileUrl_CompatibilityProfile_CanonicalizesExceptOnAnEntraConnection",
-            "Doka.AspNetCore.Scim.Tests.Provisioning.ScimIdentityJourneyTests.WriteUserEmail_CompatibilityProfile_CanonicalizesTheDomainExceptOnAnEntraConnection"
+            "Doka.AspNetCore.Scim.Tests.Provisioning.ScimIdentityJourneyTests.WriteUserEmail_CompatibilityProfile_CanonicalizesTheDomainExceptOnAnEntraConnection",
+            "Doka.AspNetCore.Scim.Tests.Provisioning.ScimIdentityJourneyTests.PostGroup_MemberWithoutReference_ReturnsTheMemberWithTypeAndReference"
           ],
           "review": {
             "date": "2026-12-21",
             "verdict": "proven"
           },
-          "note": "An Entra connection keeps these values as sent, because Microsoft asks SCIM applications not to transform data received from Entra ID (D-004, D-023)."
+          "note": "An Entra connection keeps these values as sent, because Microsoft asks SCIM applications not to transform data received from Entra ID (D-004, D-023). A group member that names a resource of the inventory is returned with the type and $ref of that resource."
         },
         {
           "id": "rfc7643-2.4-08",
@@ -773,12 +774,17 @@
             "Doka.Scim.Protocol.Tests.Resources.ScimResourceInputValidatorTests.Parse_EmailsEqualInTypeAndValue_ThrowsInvalidValue",
             "Doka.Scim.Protocol.Tests.Resources.ScimResourceInputValidatorTests.Parse_EmailsDifferingInTypeOrValue_KeepsBothEntriesRegardlessOfMemberOrder",
             "Doka.AspNetCore.Scim.Tests.Provisioning.ScimIdentityJourneyTests.PatchUserPhotos_RelativeAndAbsoluteValuesWithDifferentFragments_AreAcceptedAsDistinct",
-            "Doka.AspNetCore.Scim.Tests.Provisioning.ScimIdentityJourneyTests.WriteUserPhotos_ValuesEqualAfterResolution_Returns400WithoutChange"
+            "Doka.AspNetCore.Scim.Tests.Provisioning.ScimIdentityJourneyTests.WriteUserPhotos_ValuesEqualAfterResolution_Returns400WithoutChange",
+            "Doka.AspNetCore.Scim.Tests.Provisioning.ScimUserAttributeHttpTests.PatchReplace_SelectionMatchingTwoRecords_ReplacesBothAndKeepsOneEqualPair",
+            "Doka.AspNetCore.Scim.Tests.Provisioning.ScimUserAttributeHttpTests.PatchReplace_RecordReplacedWithThePairOfAnUnselectedRecord_KeepsOneRecordWithBothChildren",
+            "Doka.AspNetCore.Scim.Tests.Provisioning.ScimUserAttributeHttpTests.Write_ListWithTheSamePairTwice_Returns400InvalidValue",
+            "Doka.Scim.Protocol.Tests.Resources.ScimResourceInputValidatorTests.Parse_TwoSpellingsOfOneGlobalNumberWithTheSameType_ThrowsInvalidValue"
           ],
           "review": {
             "date": "2026-12-21",
             "verdict": "proven"
-          }
+          },
+          "note": "A PATCH replace that makes records share a pair keeps one merged record instead of answering 400, so the replace of RFC 7644 section 3.5.2.3 succeeds; a pair sent twice in POST, PUT or a PATCH add returns 400 invalidValue (D-023)."
         },
         {
           "id": "rfc7643-2.4-09",
@@ -962,12 +968,15 @@
             "Doka.Scim.Tests.ScimResourceCatalogTests.TryResolveAttribute_ExtensionAttributeNamedLikeCommonAttribute_KeepsLocalDefinition",
             "Doka.Scim.Tests.Discovery.ScimDiscoverySchemasTests.ServiceProviderConfig_Id_IsNotDeclared",
             "Doka.EntityFrameworkCore.Scim.Specification.ScimResourceServiceSpecification.CreateAsync_ClientIdAndMeta_AssignsAServerIdAndTheStoreClock",
-            "Doka.EntityFrameworkCore.Scim.Specification.ScimResourceServiceSpecification.ReplaceAsync_ClientIdAndMeta_KeepsTheServerIdAndCreationTimeAndDropsTheExternalId"
+            "Doka.EntityFrameworkCore.Scim.Specification.ScimResourceServiceSpecification.ReplaceAsync_ClientIdAndMeta_KeepsTheServerIdAndCreationTimeAndDropsTheExternalId",
+            "Doka.AspNetCore.Scim.Tests.SchemaDiscoveryTests.GetSchema_CoreResourceSchema_ListsTheCommonAttributeWithTheCharacteristicsOfSection31",
+            "Doka.AspNetCore.Scim.Tests.SchemaDiscoveryTests.GetSchema_CoreResourceSchema_ListsMetaAsReadOnlyWithCaseExactResourceTypeAndVersion"
           ],
           "review": {
             "date": "2026-12-21",
             "verdict": "proven"
-          }
+          },
+          "note": "The published User and Group schemas list id, externalId and meta, which section 3.1 allows with MAY, with the characteristics of section 3.1, which take precedence (D-022)."
         },
         {
           "id": "rfc7643-3.1-02",
@@ -1708,14 +1717,17 @@
           "tests": [
             "Doka.AspNetCore.Scim.Tests.Provisioning.ScimIdentityJourneyTests.GetUserSchema_ContactType_PublishesTheCanonicalSuggestions",
             "Doka.AspNetCore.Scim.Tests.Provisioning.ScimIdentityJourneyTests.PostUser_HostDefinedContactTypes_RoundTripsTypeAndValue",
-            "Doka.Scim.Protocol.Tests.Resources.ScimResourceInputValidatorTests.Parse_GlobalPhoneNumberWithoutDisplay_AddsTheCanonicalTelUriAsDisplayAndKeepsTheValue",
-            "Doka.Scim.Protocol.Tests.Resources.ScimResourceInputValidatorTests.Parse_LocalNumberOrSentDisplay_AddsNoCanonicalDisplay"
+            "Doka.Scim.Protocol.Tests.Resources.ScimResourceInputValidatorTests.Parse_GlobalPhoneNumber_StoresTheCanonicalTelUriAsTheValue",
+            "Doka.Scim.Protocol.Tests.Resources.ScimResourceInputValidatorTests.Parse_NumberWithoutAnUnambiguousGlobalForm_KeepsTheValueAsSent",
+            "Doka.Scim.Protocol.Tests.Resources.ScimResourceInputValidatorTests.Parse_GlobalPhoneNumberWithADisplay_KeepsTheDisplayAsSent",
+            "Doka.Scim.Protocol.Tests.Resources.ScimResourceInputValidatorTests.Parse_TwoSpellingsOfOneGlobalNumberWithTheSameType_ThrowsInvalidValue",
+            "Doka.AspNetCore.Scim.Tests.Provisioning.ScimIdentityJourneyTests.PostUser_GlobalPhoneNumber_StoresTheTelUriExceptOnAnEntraConnection"
           ],
           "review": {
             "date": "2026-12-21",
             "verdict": "proven"
           },
-          "note": "The provider keeps the value as sent and returns the RFC 3966 tel form of a global number in display; a local number without phone context gets no display, and an Entra connection keeps everything as sent (D-023, D-004)."
+          "note": "The provider stores a global number as its RFC 3966 tel URI in value, as the SHOULD names the value; display stays as sent. A number without a leading + stays as sent, since its canonical form needs a phone context the provider would have to guess, and an Entra connection keeps everything as sent (D-023, D-004)."
         },
         {
           "id": "rfc7643-4.1.2-03",

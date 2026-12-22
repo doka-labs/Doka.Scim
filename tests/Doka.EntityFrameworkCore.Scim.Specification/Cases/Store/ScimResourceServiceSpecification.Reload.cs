@@ -12,7 +12,7 @@ public abstract partial class ScimResourceServiceSpecification<TServer>
         // Arrange
         await using var lab = await CreateLabAsync(databaseLevel, efLevel);
         const string address = "Sales@example.org";
-        const string phone = "+49 (30) 123-45";
+        const string phone = "tel:+493012345;ext=7";
         var type = ScimIdentityResourceTypes.User;
         var body = ContactsBody(address, phone);
 

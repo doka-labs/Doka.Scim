@@ -1358,12 +1358,14 @@
           "tests": [
             "Doka.AspNetCore.Scim.Tests.Search.ScimQueryResponseTests.GetUsers_IndexPageSmallerThanTheMatches_ReturnsAListResponseWithTotalPageSizeAndIndex",
             "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.List_FirstPageWithHostWriteAsString_KeepsNumericPaginationAndTheWireLength",
-            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.List_LastPageWithHostWriteAsString_KeepsNumericPaginationAndOmitsTheNextCursor"
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.List_LastPageWithHostWriteAsString_KeepsNumericPaginationAndOmitsTheNextCursor",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimCursorPaginationTests.GetUsers_CursorWalkInBothDirections_ReportsTheIndexOfTheFirstResultOnEveryPage"
           ],
           "review": {
             "date": "2026-12-21",
             "verdict": "proven"
-          }
+          },
+          "note": "Cursor pages report startIndex as well: RFC 9865 adds cursors to the list response without lifting this requirement, and a cursor carries the index of its boundary row."
         },
         {
           "id": "rfc7644-3.4.2-07",
@@ -3510,12 +3512,15 @@
             "Doka.AspNetCore.Scim.Tests.Provisioning.ScimIdentityJourneyTests.PatchUser_WholeSelectedAddressReplacement_KeepsOnlyTheGivenChild",
             "Doka.AspNetCore.Scim.Tests.Provisioning.ScimIdentityJourneyTests.PatchUser_SelectedAddressChildOrMerge_KeepsTheOtherChildrenDespiteTheProtectedStreet",
             "Doka.Scim.Protocol.Tests.Patch.ScimPatchApplicatorTests.Apply_ReplacementOfSelectedRecords_RemovesOmittedWritableChildrenOnEveryMatch",
-            "Doka.EntityFrameworkCore.Scim.Specification.ScimPatchSelectorSpecification.PatchAsync_ComplexListSelector_ChangesExactlyTheMatchingElementsAsOneWrite"
+            "Doka.EntityFrameworkCore.Scim.Specification.ScimPatchSelectorSpecification.PatchAsync_ComplexListSelector_ChangesExactlyTheMatchingElementsAsOneWrite",
+            "Doka.AspNetCore.Scim.Tests.Provisioning.ScimUserAttributeHttpTests.PatchReplace_SelectionMatchingTwoRecords_ReplacesBothAndKeepsOneEqualPair",
+            "Doka.AspNetCore.Scim.Tests.Provisioning.ScimUserAttributeHttpTests.PatchReplace_RecordReplacedWithThePairOfAnUnselectedRecord_KeepsOneRecordWithBothChildren"
           ],
           "review": {
             "date": "2026-12-21",
             "verdict": "proven"
-          }
+          },
+          "note": "Records that the replacement makes share a type and value pair are merged into one, since RFC 7643 section 2.4 asks not to return a pair twice (D-023)."
         },
         {
           "id": "rfc7644-3.5.2.3-07",
@@ -5192,12 +5197,14 @@
             "Doka.AspNetCore.Scim.Tests.Provisioning.ScimIdentityJourneyTests.DeleteUser_ETagReplacedByAnUpdate_Returns412",
             "Doka.AspNetCore.Scim.Tests.Provisioning.ScimPutVersionTests.PutUser_WithoutAttributeRequest_ReturnsTheVersionTheFollowingGetSendsAsETag",
             "Doka.AspNetCore.Scim.Tests.Bulk.ScimBulkPartResultTests.PostUser_Create_ReturnsTheVersionOfTheUserAsETag",
-            "Doka.AspNetCore.Scim.Tests.Bulk.ScimBulkPartResultTests.PostBulk_AnyPartResult_ReturnsNoValidatorOfThePartOnTheBulkResponse"
+            "Doka.AspNetCore.Scim.Tests.Bulk.ScimBulkPartResultTests.PostBulk_AnyPartResult_ReturnsNoValidatorOfThePartOnTheBulkResponse",
+            "Doka.AspNetCore.Scim.Tests.Conditions.ScimPutValidatorTests.Put_DefaultRule_ReturnsEntityTagAndLastModified"
           ],
           "review": {
             "date": "2026-12-21",
             "verdict": "proven"
-          }
+          },
+          "note": "A successful PUT answer carries the ETag header by default, also after a transformed write; RFC 9110 section 9.3.4 forbids that validator, and a host selects the HTTP rule with ScimPutValidatorOptions (D-037, D-058)."
         },
         {
           "id": "rfc7644-3.14-02",
@@ -5949,12 +5956,15 @@
           "tests": [
             "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.List_ConfidentialFilterOperandInTheRequestUri_IsForbiddenWithoutEchoingIt",
             "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.PostSearch_ConfidentialFilterOperandInTheBody_IsAccepted",
-            "Doka.AspNetCore.Scim.Tests.SearchRate.ScimSearchRateTests.Search_PasswordComparisonInAQueryString_Returns403EvenForAPermittedActor"
+            "Doka.AspNetCore.Scim.Tests.SearchRate.ScimSearchRateTests.Search_PasswordComparisonInAQueryString_Returns403EvenForAPermittedActor",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.List_PersonalUserAttributeInTheRequestUri_IsForbiddenAsSensitive",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.List_UserNameWithoutAtSignOrNonPersonalAttributeInTheRequestUri_IsAccepted"
           ],
           "review": {
             "date": "2026-12-21",
             "verdict": "proven"
-          }
+          },
+          "note": "Personal data in a GET filter means the sub-attributes of name and addresses other than type and primary, the value and display of emails, phoneNumbers and ims, a userName containing @, and attributes the host restricts; the choice of these values is recorded in D-040, passwords in D-032."
         },
         {
           "id": "rfc7644-7.5.2-03",

@@ -1,6 +1,8 @@
 # MariaDB reference host
 
-The host exposes Users, Groups, search, Bulk and discovery at `/scim/v2`.
+The host exposes Users, Groups, search, Bulk and discovery at `/scim/v2`. The
+provider is mounted at `/scim`, so its own version handling answers a request
+for another protocol version, such as `/scim/v99/Users`, with a SCIM error.
 It validates OAuth access tokens using the configured issuer's HTTPS metadata and
 audience. The authenticated primary identity must supply the principal's
 only `sub` claim. The claim name and its string value are case-sensitive.
@@ -287,6 +289,73 @@ replaces the `Client` and `Aggregate` budgets, each with `Capacity`,
 
 An omitted budget keeps its default. [ReferenceSearchRate.cs](ReferenceSearchRate.cs)
 registers the policy with `AddScimSearchRate`.
+
+## Bulk and page limits
+
+The optional `Scim:Limits` section sets `BulkMaxOperations` (1000),
+`BulkMaxPayloadBytes` (10485760), `DefaultPageSize` (100) and `MaxPageSize`
+(1000). Discovery publishes the same values, with `filter.maxResults` equal to
+`MaxPageSize`, and the provider enforces them; see
+[ReferenceLimits.cs](ReferenceLimits.cs).
+
+## Asynchronous requests and security events
+
+Without further settings the host completes every write synchronously and
+discovery advertises no `securityEvents`. The optional `Scim:SecurityEvents`
+section switches on both capabilities of
+[RFC 9967](https://www.rfc-editor.org/rfc/rfc9967.html):
+
+```json
+{
+  "SigningKey": "/config/set-signing.pem",
+  "AsyncRequest": "request",
+  "Feeds": [{
+    "Id": "directory-events",
+    "Client": "subject-issued-to-the-provisioning-client",
+    "Endpoint": "https://receiver.example/events",
+    "Audience": "https://receiver.example/events",
+    "Token": "token-the-receiver-expects"
+  }]
+}
+```
+
+`AsyncRequest` (`request` or `long`) registers the host's asynchronous
+authority. A write with `Prefer: respond-async` is then accepted with 202,
+`Set-Txn` and a `Location` below `/AsyncResults`; the client that sent it
+fetches the signed completion there. A client of another tenant receives 404,
+an anonymous caller 401. Each feed serves the channel of one configured
+client: changes in that client's tenant and source are pushed as notices of
+the changed attributes ([RFC 8935](https://www.rfc-editor.org/rfc/rfc8935.html))
+to `Endpoint` with the bearer token. Discovery publishes the effective
+`asyncRequest` mode. It lists the event types the feeds deliver to anonymous
+callers and to each client whose channel a feed serves. The push and poll
+routes below `/Events` answer every HTTP caller with 404; only the host's own
+worker publishes.
+
+`SigningKey` names a PEM P-256 private key that signs the completion and feed
+SETs. The section also requires `Scim:DataProtection:KeyDirectory`, a durable
+directory for the data protection key ring, because accepted requests and
+stored SETs are sealed with it. The host trusts the receiver's certificate
+through the platform's certificate store. A client with its own
+ServiceProviderConfig read list must include `securityEvents` and
+`securityEvents.asyncRequest` once asynchronous requests are on; without
+them the host cannot describe the active mode to that client and answers its
+ServiceProviderConfig request with 404. The
+[conformance run](../../docker/conformance/compose.yml) and the
+[playground](../Doka.Scim.Playground/README.md) use this section in their
+extended profile.
+
+## Types with a required extension
+
+`Scim:ConformanceTypes` set to `TestResource` mounts only the `TestResource`
+type; set to `true` it mounts two types whose schema extension
+is required ([RFC 7643 section 6](https://www.rfc-editor.org/rfc/rfc7643.html#section-6)):
+Group with the extension `urn:example:scim:schemas:extension:conformance:2.0:Group`
+and its required `costCenter`, and the `TestResource` type that
+scim2/test-suite expects at `/TestResources`, described in
+[ReferenceConformanceTypes.cs](ReferenceConformanceTypes.cs). A POST without
+the required extension returns 400. The setting serves conformance runs; a
+client creating groups must then send the extension.
 
 ## Search checks at startup
 

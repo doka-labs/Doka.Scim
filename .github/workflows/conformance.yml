@@ -1,7 +1,8 @@
 name: SCIM conformance
 
 # Runs the external SCIM testers of docker/conformance/compose.yml against the
-# reference host and turns their results into the public HTML reports. The
+# standard and the extended profile of the reference host and turns their
+# results into the public HTML reports. The
 # testers are diagnostic: their failures are listed in the reports and the job
 # summary, but do not fail the job. A missing, stale or empty result, a broken
 # stack or a secret in a report does. CI calls it for every full-scope pull
@@ -41,8 +42,8 @@ jobs:
     name: Conformance
     runs-on: ubuntu-26.04
     # WHY: A bound against hangs; the first local run built every image in about ten minutes and ran the three
-    # testers one after another.
-    timeout-minutes: 60
+    # testers one after another; the second profile reuses the images.
+    timeout-minutes: 90
     outputs:
       artifact: ${{ steps.upload.outputs.artifact-id }}
       digest: ${{ steps.upload.outputs.artifact-digest }}
@@ -65,23 +66,34 @@ jobs:
             exit 1
           fi
 
-      - name: Run the testers against the reference host
+      # WHY: Each profile is its own compose project; both run even when the first one fails, so the job
+      # summary and the raw results show both, and the step fails afterwards.
+      - name: Run the testers against both profiles of the reference host
         env:
           CONFORMANCE_RUN: run-${{ github.run_attempt }}
           DOKA_SCIM_COMMIT: ${{ github.sha }}
           DOKA_SCIM_VERSION: ${{ inputs.version }}
         run: |
-          docker compose -f docker/conformance/compose.yml run --build --rm report
-          {
-            echo '### SCIM conformance (diagnostic)'
-            echo '```'
-            cat "artifacts/conformance/$CONFORMANCE_RUN/standard/summary.txt"
-            echo '```'
-          } >> "$GITHUB_STEP_SUMMARY"
+          failed=0
+          for profile in standard extended; do
+            CONFORMANCE_PROFILE="$profile" docker compose -f docker/conformance/compose.yml run --build --rm report \
+              || failed=1
+            {
+              echo "### SCIM conformance, $profile profile (diagnostic)"
+              echo '```'
+              cat "artifacts/conformance/$CONFORMANCE_RUN/$profile/summary.txt" || echo "no summary"
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+          done
+          exit "$failed"
 
       - name: Remove the conformance containers and volumes
         if: always()
-        run: docker compose -f docker/conformance/compose.yml down --volumes --remove-orphans
+        run: |
+          for profile in standard extended; do
+            CONFORMANCE_PROFILE="$profile" docker compose -f docker/conformance/compose.yml down --volumes \
+              --remove-orphans
+          done
 
       # WHY: The raw tester output stays a private diagnostic of the run; only the reviewed HTML is published.
       - name: Upload the raw results
@@ -89,16 +101,21 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: conformance-results-${{ github.run_attempt }}-${{ job.check_run_id }}
-          path: artifacts/conformance/run-${{ github.run_attempt }}/standard
+          path: artifacts/conformance/run-${{ github.run_attempt }}
           if-no-files-found: error
 
+      # WHY: The reports of both profiles share one flat artifact; the extended ones get a suffix.
       - name: Collect the public reports
         if: inputs.upload-reports
         env:
-          RESULTS: artifacts/conformance/run-${{ github.run_attempt }}/standard/html
+          RESULTS: artifacts/conformance/run-${{ github.run_attempt }}
         run: |
           mkdir -p "$RUNNER_TEMP/reports"
-          cp "$RESULTS/scim-compliance.html" "$RESULTS/scim-conformance-checks.html" "$RUNNER_TEMP/reports/"
+          cp "$RESULTS/standard/html/scim-compliance.html" "$RESULTS/standard/html/scim-conformance-checks.html" \
+            "$RUNNER_TEMP/reports/"
+          cp "$RESULTS/extended/html/scim-compliance.html" "$RUNNER_TEMP/reports/scim-compliance-extended.html"
+          cp "$RESULTS/extended/html/scim-conformance-checks.html" \
+            "$RUNNER_TEMP/reports/scim-conformance-checks-extended.html"
 
       # WHY: The release qualification checks this exact artifact by ID and digest and binds each file to the
       # candidate; the name carries the attempt and the check run, so a rerun never meets an earlier upload.
@@ -112,4 +129,6 @@ jobs:
           path: |
             ${{ runner.temp }}/reports/scim-compliance.html
             ${{ runner.temp }}/reports/scim-conformance-checks.html
+            ${{ runner.temp }}/reports/scim-compliance-extended.html
+            ${{ runner.temp }}/reports/scim-conformance-checks-extended.html
           if-no-files-found: error

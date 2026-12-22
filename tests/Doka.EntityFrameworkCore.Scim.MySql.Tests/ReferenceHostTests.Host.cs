@@ -85,12 +85,13 @@ public sealed partial class ReferenceHostTests
 
         /// <summary>
         /// Starts the host on a new database; a migrated store is created by the host migrations, a current store
-        /// from the model.
+        /// from the model. <paramref name="services" /> adds test registrations before the host builds.
         /// </summary>
         internal static async Task<ReferenceHost> StartAsync(
             ReferenceHostTests owner,
             string store,
-            IReadOnlyDictionary<string, string?>? settings = null
+            IReadOnlyDictionary<string, string?>? settings = null,
+            Action<IServiceCollection>? services = null
         )
         {
             var cancellationToken = TestCancellationToken;
@@ -111,14 +112,14 @@ public sealed partial class ReferenceHostTests
                 }
             }
 
-            return await StartAsync(container, connection, owner._server.Tag, settings, cancellationToken);
+            return await StartAsync(container, connection, owner._server.Tag, (settings, services), cancellationToken);
         }
 
         private static async Task<ReferenceHost> StartAsync(
             MySqlDatabase container,
             string connection,
             string serverVersion,
-            IReadOnlyDictionary<string, string?>? settings,
+            (IReadOnlyDictionary<string, string?>? Values, Action<IServiceCollection>? Services) settings,
             CancellationToken cancellationToken
         )
         {
@@ -160,10 +161,12 @@ public sealed partial class ReferenceHostTests
                 listen => listen.UseHttps(certificate)));
 
             builder.Configuration.AddInMemoryCollection(ProvisioningSettings(connection, serverVersion));
-            if (settings is not null)
+            if (settings.Values is not null)
             {
-                builder.Configuration.AddInMemoryCollection(settings);
+                builder.Configuration.AddInMemoryCollection(settings.Values);
             }
+
+            settings.Services?.Invoke(builder.Services);
 
             builder.Services.PostConfigure<JwtBearerOptions>(
                 JwtBearerDefaults.AuthenticationScheme,
@@ -254,6 +257,11 @@ public sealed partial class ReferenceHostTests
             if (signed.IfNoneMatch is not null)
             {
                 request.Headers.IfNoneMatch.Add(signed.IfNoneMatch);
+            }
+
+            if (signed.Prefer is not null)
+            {
+                request.Headers.Add("Prefer", signed.Prefer);
             }
 
             if (signed.Json is not null)
@@ -438,6 +446,7 @@ public sealed partial class ReferenceHostTests
             internal string? ScopeClaim { get; init; }
             internal SecurityKey? SigningKey { get; init; }
             internal EntityTagHeaderValue? IfNoneMatch { get; init; }
+            internal string? Prefer { get; init; }
             internal string MediaType { get; init; } = "application/scim+json";
         }
 

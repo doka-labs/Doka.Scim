@@ -167,7 +167,11 @@ the receiver cannot open, is neither handed out nor holds later events of its
 subject back. A prerequisite holds as on
 push: a group event that adds a member waits for the acknowledged creation of
 that member in the same feed, so a feed without user events, such as a group
-notice feed, needs an order proof from the host (`ApplyOrderProofAsync`).
+notice feed, needs an order proof from the host (`ApplyOrderProofAsync`). A
+prerequisite that exists only outside the receiver's sequence, as an event of
+an older disclosure revision or one the receiver cannot open, can never be
+acknowledged by that receiver and holds nothing back; a prerequisite the
+receiver can see, or one not published yet, still holds.
 
 `moreAvailable` is true only when a further eligible event exists beyond the
 `maxEvents` or byte limit of the page; held and unseen events do not count.

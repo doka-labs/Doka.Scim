@@ -149,7 +149,13 @@ public sealed partial class EfScimStore<TContext>
             .ConfigureAwait(false);
 
         var defaultedAddress = ScimBleAddressDefault.Supply(type, body);
-        if (enterpriseFields || defaultedAddress)
+        var completedMembers = await ScimMemberCompletion
+            .SupplyAsync(_context, scope, type, identity, body, cancellationToken)
+            .ConfigureAwait(false);
+
+        if (enterpriseFields
+            || defaultedAddress
+            || completedMembers)
         {
             fields = JsonSerializer.SerializeToElement(body);
         }

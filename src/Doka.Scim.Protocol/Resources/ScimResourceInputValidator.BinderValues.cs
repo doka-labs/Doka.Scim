@@ -67,7 +67,15 @@ public static partial class ScimResourceInputValidator
             if ((_preserveServerFields && (_hasProtectedValue is null || !HasPrivateListComponent(attribute)))
                 || !ScimMultiValueIdentity.HasServerAssignedKey(schema.Id, attribute))
             {
-                ScimMultiValueIdentity.Validate(schema.Id, attribute, source, _evaluator);
+                // WHY: Two spellings of one global number become the same canonical value, so the pairs are
+                // compared after the phone numbers were canonicalized.
+                ScimMultiValueIdentity.Validate(
+                    schema.Id,
+                    attribute,
+                    _canonicalValues && ScimPhoneNumber.IsPhoneNumbers(schema, attribute)
+                        ? JsonSerializer.SerializeToElement(result)
+                        : source,
+                    _evaluator);
             }
 
             return result;

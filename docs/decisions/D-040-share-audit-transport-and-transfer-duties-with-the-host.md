@@ -1,7 +1,7 @@
 ---
 id: D-040
 status: implemented
-date: 2026-12-21
+date: 2026-12-22
 decision-makers: ["Dominic Kalkbrenner"]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
@@ -26,7 +26,10 @@ sending it to other parties. RFC 7642 is informational: its section 3.5 says
 the user must authorize a directory to transfer data to a relying party and to
 notify it, and its section 3.4 says relying parties must be aware of changes
 to their cached copy and that a maximum caching period should be set. It names
-no mechanism, duration or responsible party.
+no mechanism, duration or responsible party. RFC 7644 section 7.5.2 asks a
+provider with SHOULD to answer a GET whose filter contains sensitive or
+confidential personal information with HTTP 403, and leaves to the provider
+which values count as such.
 
 The provider is a library inside a host application: it sees requests, writes
 and outgoing deliveries, but not the TLS configuration of a proxy, the storage
@@ -104,6 +107,18 @@ The provisions of this decision are:
   [D-034](D-034-protect-cursor-state-and-temporary-secrets-with-data-protection.md).
   The database at rest and its backups are protected by the database
   operation of the host.
+- A GET search whose filter compares personal data of a core `User` returns
+  HTTP 403 with `scimType` `sensitive`, and the same filter is accepted in the
+  body of a POST search (RFC 7644 section 7.5.2). Personal data means every
+  sub-attribute of `name` and `addresses` except `type` and `primary`, the
+  `value` and `display` of `emails`, `phoneNumbers` and `ims`, and a
+  `userName` literal that contains `@`, since such a user name is usually an
+  email address. A plain `userName`, `type` values and other attributes stay
+  allowed in a URL. Passwords follow
+  [D-032](D-032-gate-password-equality-searches-by-grant-and-candidate-budgets.md),
+  and a host marks further attributes, such as extension attributes that hold
+  addresses, through `ScimSearchGrant.RestrictsUriFilter`. This is the choice
+  RFC 7644 section 7.5.2 leaves to the provider.
 - Provider inventory, publisher delivery, receiver application and relying
   party caching are separate responsibilities. The maximum cache period, its
   anchor and its refresh and error rules belong to the actual host or relying
@@ -118,6 +133,8 @@ The provisions of this decision are:
 - Good, because hosts can terminate TLS where they already do and integrate
   the consent model they already have.
 - Good, because every disclosure is still checked against current grants.
+- Good, because personal data in a search filter never appears in a URL, where
+  logs and proxies would keep it.
 - Bad, because the host must provide and protect an audit consumer to keep
   access records beyond the journal.
 - Bad, because the provider cannot verify the TLS configuration of a proxy or
@@ -127,6 +144,8 @@ The provisions of this decision are:
   before any SCIM request succeeds.
 - Bad, because a deployment that needs user consent must model it in its host
   grants, and the provider cannot guarantee how long a recipient keeps data.
+- Bad, because a client that filters by an email-shaped user name through GET
+  receives HTTP 403 and has to use POST search.
 
 ### Confirmation
 
@@ -153,6 +172,13 @@ contains none.
   effect for plain HTTP to each mapped entry point, without any opt-in call.
   A request through a verified proxy succeeds.
 - `ScimProxyTransportTests.DirectPeers` serves a direct TLS peer.
+- `ScimSearchHttpTests.UriPrivacy` returns HTTP 403 `sensitive` for GET
+  filters on `name`, `addresses`, `phoneNumbers`, `ims` and `emails` values
+  and on a `userName` with `@` in any letter case of the name, and accepts a
+  plain `userName`, `displayName` and `type` filters.
+  `ScimSearchHttpTests.BodyPrecedence` refuses the same personal filters and
+  host-restricted attributes in a URL without echoing the literal and accepts
+  them in the body of a POST search.
 
 ## Pros and Cons of the Options
 
@@ -232,6 +258,9 @@ recorded in
 - 2026-12-21: The record names how the provider protects persisted data under
   RFC 7643 section 9.3 and that the database at rest and its backups belong
   to the database operation of the host.
+- 2026-12-22: The record names which User attributes count as personal data
+  in a GET filter under RFC 7644 section 7.5.2, including a user name with
+  `@`, and the tests that prove the refusal and the POST alternative.
 
 ### Implementation References
 
@@ -241,9 +270,12 @@ recorded in
 - [tests/Doka.AspNetCore.Scim.Tests/Provisioning/ScimIdentityJourneyTests.Audit.cs](../../tests/Doka.AspNetCore.Scim.Tests/Provisioning/ScimIdentityJourneyTests.Audit.cs)
 - [src/Doka.AspNetCore.Scim/Hosting/ScimTransportSecurity.cs](../../src/Doka.AspNetCore.Scim/Hosting/ScimTransportSecurity.cs)
 - [tests/Doka.AspNetCore.Scim.Tests/Hosting/ScimTransportSecurityTests.cs](../../tests/Doka.AspNetCore.Scim.Tests/Hosting/ScimTransportSecurityTests.cs)
+- [src/Doka.Scim.Protocol/Search/ScimSearchPrivacy.cs](../../src/Doka.Scim.Protocol/Search/ScimSearchPrivacy.cs)
+- [tests/Doka.AspNetCore.Scim.Tests/Search/ScimSearchHttpTests.UriPrivacy.cs](../../tests/Doka.AspNetCore.Scim.Tests/Search/ScimSearchHttpTests.UriPrivacy.cs)
 
 ### Sources
 
 - [RFC 7644, section 7, Security Considerations](https://www.rfc-editor.org/rfc/rfc7644.html#section-7) (primary source; retrieved 2026-10-24; service providers MUST require transport-layer security in section 7.2, and the privacy of transfers in section 7.5)
+- [RFC 7644, section 7.5.2, Disclosure of Sensitive Information in URIs](https://www.rfc-editor.org/rfc/rfc7644.html#section-7.5.2) (primary source; retrieved 2026-12-22; servers SHOULD answer GET filters with sensitive or confidential personal information with HTTP 403)
 - [RFC 7643, section 9.3, Privacy](https://www.rfc-editor.org/rfc/rfc7643.html#section-9.3) (primary source; retrieved 2026-10-24; privacy of identity data)
 - [RFC 7642, System for Cross-domain Identity Management: Definitions, Overview, Concepts, and Requirements](https://www.rfc-editor.org/rfc/rfc7642.html) (primary source; retrieved 2026-10-24; informational scenarios, user authorization in section 3.5 and cache periods in section 3.4)

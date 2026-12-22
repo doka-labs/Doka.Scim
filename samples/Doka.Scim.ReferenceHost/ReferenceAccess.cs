@@ -14,7 +14,9 @@ internal sealed partial class ReferenceAccess : IScimProvisioningAccessResolver,
 
     private readonly Uri _base;
     private readonly Dictionary<string, Client> _clients;
+    private readonly ReferenceSecurityEvents? _events;
     private readonly string _issuer;
+    private readonly ReferenceLimits _limits;
 
     internal ReferenceAccess(
         IConfiguration config
@@ -31,18 +33,31 @@ internal sealed partial class ReferenceAccess : IScimProvisioningAccessResolver,
             .AbsoluteUri
             .TrimEnd('/');
 
+        Catalog = ReferenceConformanceTypes.Catalog(config, Types);
+        _limits = ReferenceLimits.Read(config);
+
         _clients = new Dictionary<string, Client>(StringComparer.Ordinal);
         foreach (var section in config
             .GetSection("Scim:Clients")
             .GetChildren())
         {
-            var client = new Client(section);
+            var client = new Client(section, Catalog);
             if (!_clients.TryAdd(client.Subject, client))
             {
                 throw new InvalidOperationException("Each Subject in Scim:Clients must identify exactly one binding.");
             }
         }
+
+        _events = ReferenceSecurityEvents.Read(config);
+        if (_events?.Feeds.Any(feed => !_clients.ContainsKey(feed.Client)) == true)
+        {
+            throw new InvalidOperationException(
+                "Each feed in Scim:SecurityEvents:Feeds must name a configured client.");
+        }
     }
+
+    /// <summary>Gets the resource types the host mounts: the reference types and the optional test type.</summary>
+    internal IReadOnlyList<ScimResourceTypeDefinition> Catalog { get; }
 
     internal static IReadOnlyList<ScimResourceTypeDefinition> Types { get; } =
     [
@@ -94,7 +109,7 @@ internal sealed partial class ReferenceAccess : IScimProvisioningAccessResolver,
         {
             if (publicConfiguration && schema.Id == configuration)
             {
-                return IsPublicCapability(path);
+                return IsPublicCapability(path) || (_events is not null && IsSecurityEvents(path));
             }
 
             if (defaultSchemaMetadata && schema.Id == metadata)
@@ -131,7 +146,7 @@ internal sealed partial class ReferenceAccess : IScimProvisioningAccessResolver,
                 schema => (publicConfiguration && schema.Id == configuration)
                     || (client is not null && (IsResourceSchema(schema) || client.CanReadSchema(schema.Id))),
                 CanRead,
-                resourceTypes: client?.ResourceTypes ?? Types,
+                resourceTypes: client?.ResourceTypes ?? Catalog,
                 capabilities: capabilities));
     }
 
@@ -178,7 +193,12 @@ internal sealed partial class ReferenceAccess : IScimProvisioningAccessResolver,
                     canWrite
                         ? client.PolicyRevision
                         : client.PolicyRevision + ".read",
-                    new ScimSearchOptions { DefaultMethod = ScimPaginationMethod.Cursor })
+                    new ScimSearchOptions
+                    {
+                        DefaultMethod = ScimPaginationMethod.Cursor,
+                        DefaultPageSize = _limits.DefaultPageSize,
+                        MaximumPageSize = _limits.MaxPageSize,
+                    })
                 {
                     ManagerDisplayTargets = client.ManagerDisplayTargets,
                 }));
@@ -188,7 +208,7 @@ internal sealed partial class ReferenceAccess : IScimProvisioningAccessResolver,
     internal void AddChannels(
         IServiceCollection services
     ) => services.AddScimChannels(
-        new ScimResourceCatalog(Types),
+        new ScimResourceCatalog(Catalog),
         channels =>
         {
             channels.ServiceBase = _base;
@@ -196,14 +216,20 @@ internal sealed partial class ReferenceAccess : IScimProvisioningAccessResolver,
             {
                 channels.Add(client.ToChannel(_issuer));
             }
+
+            foreach (var feed in _events?.Feeds ?? [])
+            {
+                channels.AddFeed(feed.Id, feed.Client);
+            }
         });
 
-    private static bool IsResourceSchema(
+    private bool IsResourceSchema(
         ScimSchemaDefinition schema
-    ) => Types.Any(type => type.BaseSchema.Id == schema.Id
+    ) => Catalog.Any(type => type.BaseSchema.Id == schema.Id
         || type.Extensions.Any(extension => extension.Schema.Id == schema.Id));
 
-    private static ScimServiceCapabilities CreateCapabilities(
+    // WHY: asyncRequest stays unset, so discovery publishes the effective mode of the mounted provider.
+    private ScimServiceCapabilities CreateCapabilities(
         Client? client,
         ClaimsPrincipal caller
     ) => new(
@@ -225,9 +251,21 @@ internal sealed partial class ReferenceAccess : IScimProvisioningAccessResolver,
                 || client.Operations.Contains(nameof(ScimProvisioningOperation.Replace))
                 || client.Operations.Contains(nameof(ScimProvisioningOperation.Patch)))),
         etag: true,
-        bulkMaxOperations: 1000,
-        bulkMaxPayloadSize: 10 * 1024 * 1024,
-        pagination: new ScimPaginationCapabilities(true, true, "cursor", 100, 1000, 900));
+        maxPageSize: _limits.MaxPageSize,
+        bulkMaxOperations: _limits.BulkMaxOperations,
+        bulkMaxPayloadSize: _limits.BulkMaxPayloadBytes,
+        pagination: new ScimPaginationCapabilities(
+            true,
+            true,
+            "cursor",
+            _limits.DefaultPageSize,
+            _limits.MaxPageSize,
+            900),
+        eventUris: EventUris(client));
+
+    private static bool IsSecurityEvents(
+        string path
+    ) => path is "securityEvents" or "securityEvents.asyncRequest" or "securityEvents.eventUris";
 
     private static bool IsSchemaMetadata(
         string path
@@ -309,7 +347,7 @@ internal sealed partial class ReferenceAccess : IScimProvisioningAccessResolver,
         CancellationToken cancellationToken
     )
     {
-        var catalog = new ScimResourceCatalog(Types);
+        var catalog = new ScimResourceCatalog(Catalog);
         foreach (var client in _clients.Values)
         {
             // WHY: A REST client searches only by its record key, which the REST route validates per request.
@@ -319,18 +357,12 @@ internal sealed partial class ReferenceAccess : IScimProvisioningAccessResolver,
                 continue;
             }
 
-            // WHY: The channel of the client matches the subject claim of the configured token issuer.
-            var identity = new ClaimsIdentity(
-                [new Claim("sub", client.Subject, ClaimValueTypes.String, _issuer)],
-                "reference-host-configuration");
-
-            if (client.WriteScope is { } scope)
-            {
-                identity.AddClaim(new Claim("scope", scope));
-            }
-
             await ScimSearchHosting
-                .ValidateAsync(services, new ClaimsPrincipal(identity), catalog, cancellationToken)
+                .ValidateAsync(
+                    services,
+                    new ClaimsPrincipal(Identity(client, "reference-host-configuration")),
+                    catalog,
+                    cancellationToken)
                 .ConfigureAwait(false);
         }
     }

@@ -534,10 +534,15 @@ URN. A member that belongs to neither, such as `ExternalMail` inside an
 logged once, a connection can refuse it with `RejectUnknownMembers`, and a
 member agreement can map it to an attribute for one named client; see
 [members that a client sends outside the schema](guides/client-member-agreements.md).
-A filter on the values of `emails` is accepted only in the body of a POST
-search, not in a URL. An extension attribute is not known to hold personal
-data; a host that stores an address there lets `ScimSearchGrant.RestrictsUriFilter`
-return true for it, so the same rule applies.
+A filter on personal data of a User is accepted only in the body of a POST
+search, not in a URL: the values of `emails`, `phoneNumbers` and `ims`, the
+sub-attributes of `name` and `addresses` other than `type` and `primary`, and a
+`userName` that contains `@`. A GET with such a filter returns HTTP 403 with
+`scimType` `sensitive`; see
+[D-040](decisions/D-040-share-audit-transport-and-transfer-duties-with-the-host.md).
+An extension attribute is not known to hold personal data; a host that stores
+an address there lets `ScimSearchGrant.RestrictsUriFilter` return true for it,
+so the same rule applies.
 [RFC 7643 section 4.1.2](https://www.rfc-editor.org/rfc/rfc7643.html#section-4.1.2),
 [RFC 7643 section 3.3](https://www.rfc-editor.org/rfc/rfc7643.html#section-3.3)
 
@@ -1077,6 +1082,33 @@ Trusted host code can call `ScimCredentialProcessor.VerifyAsync` after obtaining
 ## Temporal search quotas
 
 All ordinary search endpoints consume permits from the host's temporal rate policy. The installation guide describes the default shared budgets, configuration, migration, authorized gateway integration and observable failure behavior. [Search rate limits](guides/search-rate.md)
+
+### Validators after a PUT
+
+Two binding RFCs contradict each other after a PUT whose stored representation
+differs from the received body, for example because the provider canonicalized
+a value. [RFC 7644 section 3.14](https://www.rfc-editor.org/rfc/rfc7644.html#section-3.14)
+says: "When supported, SCIM ETags MUST be specified as an HTTP header".
+[RFC 9110 section 9.3.4](https://www.rfc-editor.org/rfc/rfc9110.html#section-9.3.4)
+says that an origin server "MUST NOT send a validator field (Section 8.8), such
+as an ETag or Last-Modified field, in a successful response to PUT unless the
+request's representation data was saved without any transformation applied to
+the content".
+
+By default the provider follows the SCIM rule: every successful PUT response
+carries `ETag`, and `Last-Modified` where the outcome has one. A host that
+follows the HTTP rule registers the option:
+
+```csharp
+builder.Services.AddSingleton(
+    new ScimPutValidatorOptions { Rule = ScimPutValidatorRule.Rfc9110UntransformedOnly });
+```
+
+The response to a transformed PUT then carries neither header; a PUT stored
+byte for byte through `ScimRepresentationWriter.WritePutAsync` keeps them. In
+both cases `meta.version` stays in the body.
+[D-037](decisions/D-037-confirm-proven-repeats-of-conditional-writes.md) records
+the decision.
 
 ## Private HTTP revalidation
 

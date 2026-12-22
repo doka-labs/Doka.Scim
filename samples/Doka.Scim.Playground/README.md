@@ -64,9 +64,30 @@ Delete) and every field of these resources:
   `.search`, PATCH, Bulk and the discovery endpoints
   (`/ServiceProviderConfig`, `/Schemas`, `/ResourceTypes`)
 
-Not included: asynchronous requests and Security Event Tokens, which the
-reference host does not enable, and `/Me`, which answers 501 because the host
-maps service identities, not end users.
+Not included by default: asynchronous requests and Security Event Tokens,
+which the extended mode below switches on, and `/Me`, which answers 501
+because the host maps service identities, not end users.
+
+## Extended mode: asynchronous requests and security events
+
+Start the playground with `PLAYGROUND_PROFILE=extended`:
+
+```sh
+PLAYGROUND_PROFILE=extended docker compose up --build
+```
+
+The host then advertises `securityEvents` with `asyncRequest` `request` and
+the event types of its feed in `/ServiceProviderConfig`. A write with
+`Prefer: respond-async` is accepted with 202, `Set-Txn` and a `Location`
+below `/AsyncResults`; a GET with the token returns the signed completion
+(`application/secevent+jwt`) once the write has run. Every change of the
+playground client is also pushed as a Security Event Token to a receiver
+inside the compose network (RFC 8935); the receiver checks the signature and
+appends the claims of each SET to `output/events.jsonl`. The section
+[Asynchronous requests and security events](../Doka.Scim.ReferenceHost/README.md#asynchronous-requests-and-security-events)
+of the reference host describes the settings. Switching the mode keeps the
+database, the CA and the keys; start without the variable to return to the
+synchronous mode.
 
 ## Settings and limits
 
@@ -74,6 +95,7 @@ maps service identities, not end users.
 |---|---|---|
 | Port on 127.0.0.1 | 8443 | `PLAYGROUND_PORT` |
 | Token lifetime | 12 hours, a new token on every start | `PLAYGROUND_TOKEN_HOURS` |
+| Mode | `standard`: synchronous, no security events | `PLAYGROUND_PROFILE=extended` |
 | CA and certificate lifetime | 90 days from the first start | `PLAYGROUND_CERTIFICATE_DAYS` |
 | Search rate per client and in total | 1000 searches at once, 1000 more per second | `SEARCH_RATE` in [fixture.py](../../docker/conformance/fixture.py) |
 | Concurrent requests | 32; more answer 503 | provider default |
@@ -99,8 +121,11 @@ The next start creates a new CA, so trust the new `output/ca.crt` again.
 
 [compose.yml](compose.yml) extends the services of the
 [conformance run](../../docker/conformance/compose.yml): the reference host
-image, MariaDB with the host's migration script, the test issuer and the
-readiness gate. [playground.py](playground.py) uses the conformance fixture to
-create the material once, writes the host settings for the published port on
-every start and copies the CA and the token to `output`. The database and the
-issuer are reachable only inside the compose network.
+image, MariaDB with the host's migration script, the test issuer, the
+readiness gate and the SET receiver of the extended profile.
+[playground.py](playground.py) uses the conformance fixture to create the
+material once, writes the host settings for the published port and the mode
+on every start and copies the CA and the token to `output`. The database, the
+issuer and the receiver are reachable only inside the compose network. The
+data protection keys of the host live on their own volume, so accepted
+asynchronous requests stay readable after a restart.

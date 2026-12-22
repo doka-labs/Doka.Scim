@@ -105,6 +105,79 @@ public abstract partial class ScimPushOrderingSpecification<TServer>
 
     [Theory]
     [DatabaseLines]
+    public async Task PollAsync_DependentEventWhosePrerequisiteTheReceiverCannotOpen_ReturnsTheDependentEvent(
+        int databaseLevel,
+        int efLevel
+    )
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await Server.CreateAsync(databaseLevel, efLevel, cancellationToken);
+        await using var lab = await PushLab.StartAsync(database, cancellationToken);
+
+        // Act
+        var page = await PollViewAsync(
+            lab.Store,
+            ScimPushOrderingValues.PushLab.Feed,
+            ScimPushOrderingValues.PushLab.First.Id,
+            10,
+            cancellationToken);
+
+        // Assert
+        Assert.Contains(ScimPushOrderingValues.PushLab.Dependent.Id, page.Sets.Keys);
+        Assert.DoesNotContain(ScimPushOrderingValues.PushLab.First.Id, page.Sets.Keys);
+    }
+
+    [Theory]
+    [DatabaseLines]
+    public async Task PollAsync_DependentEventWhosePrerequisiteHasAnOlderDisclosureRevision_ReturnsTheDependentEvent(
+        int databaseLevel,
+        int efLevel
+    )
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await Server.CreateAsync(databaseLevel, efLevel, cancellationToken);
+        await using var lab = await PushLab.StartAsync(database, cancellationToken);
+        var current = ScimPushOrderingValues.PushLab.Current;
+        await StageItemAsync(
+            lab.Store,
+            ScimPushOrderingValues.PushLab.Feed,
+            new ScimSetItem("old-create", [5], SubjectUri: "/Users/40") { CreatedResource = "40" },
+            cancellationToken);
+
+        await StageItemAsync(lab.Store, current, DependentOn("new-group", "/Groups/41", "40"), cancellationToken);
+
+        // Act
+        var page = await PollViewAsync(lab.Store, current, null, 10, cancellationToken);
+
+        // Assert
+        Assert.Equal(["new-group"], page.Sets.Keys);
+    }
+
+    [Theory]
+    [DatabaseLines]
+    public async Task PollAsync_DependentEventWhosePrerequisiteIsNotPublished_WithholdsTheDependentEvent(
+        int databaseLevel,
+        int efLevel
+    )
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await Server.CreateAsync(databaseLevel, efLevel, cancellationToken);
+        await using var lab = await PushLab.StartAsync(database, cancellationToken);
+        var current = ScimPushOrderingValues.PushLab.Current;
+        await StageItemAsync(lab.Store, current, DependentOn("waiting-group", "/Groups/42", "77"), cancellationToken);
+
+        // Act
+        var page = await PollViewAsync(lab.Store, current, null, 10, cancellationToken);
+
+        // Assert
+        Assert.Empty(page.Sets);
+    }
+
+    [Theory]
+    [DatabaseLines]
     public async Task PollAsync_FurtherEligibleEventBeyondMaxEvents_SignalsMoreAvailable(
         int databaseLevel,
         int efLevel
@@ -180,6 +253,22 @@ public abstract partial class ScimPushOrderingSpecification<TServer>
         new ScimSetItem(id, [5], SubjectUri: subject),
         PushLab.Digest,
         cancellationToken);
+
+    private static Task StageItemAsync(
+        IScimSetStore store,
+        ScimSetFeed feed,
+        ScimSetItem item,
+        CancellationToken cancellationToken
+    ) => store.StageAsync(feed, false, item, PushLab.Digest, cancellationToken);
+
+    private static ScimSetItem DependentOn(
+        string id,
+        string subject,
+        string resource
+    ) => new(id, [7], SubjectUri: subject)
+    {
+        Prerequisites = new ScimPushPrerequisites { Resources = [resource] },
+    };
 
     /// <summary>Polls the feed as a receiver that cannot open the event with the given id.</summary>
     private static Task<ScimSetPollPage> PollViewAsync(

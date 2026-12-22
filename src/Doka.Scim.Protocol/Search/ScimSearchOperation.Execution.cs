@@ -52,7 +52,7 @@ internal static partial class ScimSearchOperation
             query.Policy,
             types).Compute(request.ContinuationFingerprint);
 
-        var (position, backward) = await ReadPositionAsync(
+        var (position, backward, index) = await ReadPositionAsync(
                 () => CreateCursors(context, operation),
                 request,
                 scope,
@@ -95,7 +95,7 @@ internal static partial class ScimSearchOperation
                 operation,
                 request,
                 page,
-                (position, backward),
+                (position, backward, index),
                 release.Project,
                 query.Options,
                 ordered.Any(item => item.Grant.ReferenceOnly),
@@ -176,7 +176,7 @@ internal static partial class ScimSearchOperation
     /// <summary>
     ///     Rejects a continuation that an index search cannot use, and reads the position of a cursor search.
     /// </summary>
-    private static async Task<(ScimSearchPosition? Position, bool Backward)> ReadPositionAsync(
+    private static async Task<(ScimSearchPosition? Position, bool Backward, int Index)> ReadPositionAsync(
         Func<ScimSearchCursors> cursors,
         ScimSearchRequest request,
         ScimProvisioningScope scope,
@@ -199,7 +199,7 @@ internal static partial class ScimSearchOperation
         if (!cursor
             || string.IsNullOrEmpty(request.Cursor))
         {
-            return (null, false);
+            return (null, false, 0);
         }
 
         return await cursors()

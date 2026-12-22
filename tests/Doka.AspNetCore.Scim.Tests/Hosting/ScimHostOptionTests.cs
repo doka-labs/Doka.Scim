@@ -1,4 +1,5 @@
 using Doka.AspNetCore.Scim.Bulk;
+using Doka.AspNetCore.Scim.Conditions;
 using Doka.AspNetCore.Scim.Delivery;
 using Doka.AspNetCore.Scim.Hosting;
 using Doka.Scim.Protocol.Admission;
@@ -124,6 +125,9 @@ public sealed class ScimHostOptionTests
 
         // WHY: The help page options hold a single switch, which has no value outside its range.
         [typeof(ScimHelpOptions)] = false,
+
+        // WHY: The PUT validator option rejects an undefined rule on assignment, so no registered value is invalid.
+        [typeof(ScimPutValidatorOptions)] = false,
     };
 
     // WHY: The theory rows keep their explicit projection instead of a spread.

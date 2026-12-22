@@ -1,7 +1,7 @@
 ---
 id: D-018
 status: implemented
-date: 2026-12-21
+date: 2026-12-22
 decision-makers: ["Dominic Kalkbrenner"]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
@@ -139,6 +139,22 @@ Checks already performed by the test suites:
 
 ## More Information
 
+No source defines a retrieval URL per Bulk operation. RFC 9967 and every
+draft version from -00 to -16 only define the `txn:index` claim. The draft
+author states that the provider calculates the retrieval URL (GitHub issue 7).
+A form such as `<Location>:<index>` has no basis in these sources.
+
+A completion token carries only `misc:asyncresp`. RFC 9967 neither requires
+nor forbids further events in it. All its completion examples carry only
+`misc:asyncresp`, and section 2.2 allows several SETs with one `txn`. The
+author describes separate SETs for a provisioning change and the completion
+(GitHub issue 15, mailing list 2023-09-26). The provider therefore delivers
+provisioning events through the SET feed, as D-012 records.
+
+Microsoft Entra ID and Okta do not send asynchronous SCIM requests and do not
+consume SCIM events. Entra does not support Bulk. Their security event
+features use CAEP and RISC without a relation to SCIM provisioning.
+
 Whether a completion carries the resource of a successful operation is
 recorded in [D-017](D-017-return-permitted-success-bodies-by-default.md).
 Reading the directory without the HTTP provider is described in
@@ -164,6 +180,8 @@ Reading the directory without the HTTP provider is described in
   pending.
 - 2026-12-21: The Location of operation 0 and the linkset of the directory are
   implemented with their test.
+- 2026-12-22: More Information records the sources on retrieval URLs per Bulk
+  operation and on the content of a completion token.
 
 ### Implementation References
 
@@ -178,3 +196,23 @@ Reading the directory without the HTTP provider is described in
 - [RFC 9967, section 2.5.1.1, Making an Asynchronous SCIM Request](https://www.rfc-editor.org/rfc/rfc9967.html#section-2.5.1.1) (primary source; retrieved 2026-10-24; HTTP 202 with `Set-Txn` and a `Location` that is a completion URI or the normal SCIM location)
 - [RFC 9967, section 2.5.1.2, Asynchronous Bulk Endpoint Requests](https://www.rfc-editor.org/rfc/rfc9967.html#section-2.5.1.2) (primary source; retrieved 2026-10-24; one completion event per operation with `txn:index`)
 - [RFC 9264, Linkset: Media Types and a Link Relation Type for Link Sets](https://www.rfc-editor.org/rfc/rfc9264.html) (primary source; retrieved 2026-12-15; `application/linkset+json` and its `profile` parameter)
+- [RFC 9967 (rfc9967.txt), sections 2.1, 2.2, 2.5.1.3 and 5](https://www.rfc-editor.org/rfc/rfc9967.txt) (primary source; retrieved 2026-12-22; 2.2: "MAY result in multiple SETs issued each with distinct "jit" values and a common "txn" value"; figures 14 to 19 carry only `misc:asyncresp`; section 5: "a URI for retrieving the event result")
+- [RFC 9967 errata](https://errata.rfc-editor.org/rfc9967) (primary source; retrieved 2026-12-22; "No matching errata found")
+- [RFC 8417, Security Event Token, section 2.2](https://www.rfc-editor.org/rfc/rfc8417.txt) (primary source; retrieved 2026-12-22; "The "events" claim MUST NOT be used to express multiple independent logical events.")
+- [draft-ietf-scim-events history, versions -00 to -16](https://datatracker.ietf.org/doc/draft-ietf-scim-events/history/) (primary source; retrieved 2026-12-22; Bulk added in -03, separator ":" from -04, zero-based index from -12, no URL per Bulk operation)
+- [draft-ietf-scim-events issue 7, completion retrieval URL](https://github.com/ietf-scim-wg/draft-ietf-scim-events/issues/7) (primary source; retrieved 2026-12-22; Phil Hunt 2023-07-09: "The only requirement is that the SCIM service provider be able to calculate the URL.")
+- [draft-ietf-scim-events issue 15, several SETs with one txn](https://github.com/ietf-scim-wg/draft-ietf-scim-events/issues/15) (primary source; retrieved 2026-12-22; Phil Hunt 2023-11-27: "multiple sets can have same txn if publisher chooses to issue separate sets for the same txn")
+- [SCIM WG mailing list, "Possibility of Async bulk requests"](https://mailarchive.ietf.org/arch/msg/scim/vCKcKFInw7qvk0a2j1cUG2xp-F0/) (primary source; retrieved 2026-12-22; Phil Hunt 2023-09-26: "Each embedded operation would generate a separate SET event")
+- [SCIM WG mailing list, one event per operation](https://mailarchive.ietf.org/arch/msg/scim/inyYWh_mEhF6XbHk1ODxrQkqoPE/) (primary source; retrieved 2026-12-22; Phil Hunt 2023-11-09: "there SHOULD be one event submitted for each operation submitted in the original request")
+- [IETF 118 SCIM minutes](https://datatracker.ietf.org/meeting/118/materials/minutes-118-scim-202311091400-00) (primary source; retrieved 2026-12-22; "The receiver would know based on the number of transactions sent.")
+- [i2scim, implementation by the RFC author](https://github.com/i2-open/i2scim) (primary source; retrieved 2026-12-22; Bulk `txn` as `getTxnId() + ":" + (requestNum - 1)`, separate events for provisioning and `asyncresp`)
+- [HarryKodden/scim, implementation](https://github.com/HarryKodden/scim) (primary source; retrieved 2026-12-22; "one misc:asyncresp SET per operation with txn values {Set-Txn}:0, {Set-Txn}:1"; provisioning SETs "are still emitted when the operation completes")
+- [SCIM WG mailing list, Workday on per-operation events](https://mailarchive.ietf.org/arch/msg/scim/xntyyBfOqKhTXn0DXmYyKjqvuJE/) (primary source; retrieved 2026-12-22; Jennifer Schreiber 2023-10-20 agrees with one SET per operation)
+- [Microsoft Zero Trust, secure with CAE](https://learn.microsoft.com/en-us/security/zero-trust/develop/secure-with-cae) (primary source; retrieved 2026-12-22; "Microsoft Entra ID sends an event to CAE-enabled Microsoft resources")
+- [Okta SSF receiver guide](https://developer.okta.com/docs/guides/configure-ssf-receiver/main/) (primary source; retrieved 2026-12-22; receives RISC and Okta risk events, no SCIM events)
+- [Microsoft Entra SCIM provisioning tutorial](https://learn.microsoft.com/en-us/entra/identity/app-provisioning/use-scim-to-provision-users-and-groups) (primary source; retrieved 2026-12-22; "While we don't support SCIM /Bulk today"; no asynchronous requests or SCIM events)
+- [Microsoft Entra continuous access evaluation](https://learn.microsoft.com/en-us/entra/identity/conditional-access/concept-continuous-access-evaluation) (primary source; retrieved 2026-12-22; CAE based on CAEP for Microsoft services, no relation to SCIM)
+- [Okta Shared Signals Framework](https://help.okta.com/oie/en-us/content/topics/itp/shared-signals.htm) (primary source; retrieved 2026-12-22; "Okta can be configured to serve as an SSF transmitter or an SSF receiver", CAEP and RISC only)
+- [Okta SSF transmitter SETs](https://developer.okta.com/docs/reference/ssf-transmitter-sets/) (primary source; retrieved 2026-12-22; only session-revoked and credential-change events)
+- [Okta SCIM 2.0 guide](https://developer.okta.com/docs/api/openapi/okta-scim/guides/scim-20/) (primary source; retrieved 2026-12-22; no Bulk, no asynchronous requests, no SCIM events)
+- [OpenID Shared Signals Framework 1.0 Final](https://openid.net/specs/openid-sharedsignals-framework-1_0-final.html) (primary source; retrieved 2026-12-22; 4.2.1: "The "events" claim SHOULD contain only one event."; no SCIM reference)

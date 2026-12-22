@@ -11,7 +11,7 @@ internal static partial class ScimSearchOperation
         ScimSearchOperationRequest operation,
         ScimSearchRequest request,
         ScimIdentityPage page,
-        (ScimSearchPosition? Position, bool Backward) start,
+        (ScimSearchPosition? Position, bool Backward, int Index) start,
         Func<int, JsonObject> project,
         ScimSearchOptions options,
         bool referenceOnly,
@@ -31,7 +31,7 @@ internal static partial class ScimSearchOperation
             start,
             options,
             selected,
-            (position, reverse) => cursors()
+            (position, reverse, index) => cursors()
                 .Prepare(
                     scope,
                     binding,
@@ -41,7 +41,8 @@ internal static partial class ScimSearchOperation
                     options.CursorLifetime,
                     tokenBudget,
                     referenceOnly,
-                    request));
+                    request,
+                    index));
 
         budget.CheckReadCompleted();
         await verifyRelease(budget.Token)
@@ -163,13 +164,13 @@ internal static partial class ScimSearchOperation
     private static (ScimSearchCursors.Prepared? Forward, ScimSearchCursors.Prepared? Previous, byte[] Response) Compose(
         ScimSearchRequest request,
         ScimIdentityPage page,
-        (ScimSearchPosition? Position, bool Backward) origin,
+        (ScimSearchPosition? Position, bool Backward, int Index) origin,
         ScimSearchOptions options,
         List<(JsonObject Row, int Bytes)> selected,
-        Func<ScimSearchPosition?, bool, ScimSearchCursors.Prepared> prepare
+        Func<ScimSearchPosition?, bool, int, ScimSearchCursors.Prepared> prepare
     )
     {
-        var (position, backward) = origin;
+        var (position, backward, boundary) = origin;
         var continuing = position is not null;
         var target = options.PageByteTarget;
         var length = page.Resources.Count;
@@ -213,6 +214,21 @@ internal static partial class ScimSearchOperation
                 ? length
                 : selected.Count;
 
+            // WHY: RFC 7644 section 3.4.1 requires startIndex on every page of partial results, and RFC 9865 adds
+            // cursors without lifting that rule. A cursor carries the index of its boundary row, so a cursor page
+            // reports the index of its first row as an index page does.
+            // https://www.rfc-editor.org/rfc/rfc7644#section-3.4.1
+            var first = position is null
+                ? 1
+                : backward
+                    ? Math.Max(1, boundary - selected.Count)
+                    : boundary + 1;
+
+            if (cursor)
+            {
+                output[ScimMessageMembers.StartIndex] = first;
+            }
+
             var nextBoundary = !cursor || end == length
                 ? page.Next
                 : Boundary(page, end - 1);
@@ -226,14 +242,14 @@ internal static partial class ScimSearchOperation
                 (false, _) => null,
                 (true, true) => nextBoundary is null
                     ? null
-                    : prepare(nextBoundary, false),
+                    : prepare(nextBoundary, false, first + selected.Count - 1),
 
                 // WHY: RFC 9865 section 2 omits nextCursor only when no further page exists. A count-only page
                 // returns no rows, so its cursor keeps the position this page started from.
                 // https://www.rfc-editor.org/rfc/rfc9865#section-2
                 (true, false) => page.TotalResults is 0
                     ? null
-                    : prepare(position, backward),
+                    : prepare(position, backward, boundary),
             };
 
             previous = options.AllowPreviousCursor
@@ -241,7 +257,7 @@ internal static partial class ScimSearchOperation
                 && continuing
                 && request.Count > 0
                 && priorBoundary is not null
-                    ? prepare(priorBoundary, true)
+                    ? prepare(priorBoundary, true, first)
                     : null;
 
             SetToken(output, ScimMessageMembers.NextCursor, forward);

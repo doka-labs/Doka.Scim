@@ -14,8 +14,6 @@ public sealed partial class SchemaDiscoveryTests
         "deny:filter.maxResults",
         "deny:authenticationSchemes.type",
         "links-parent",
-        "deny:securityEvents",
-        "hide-event-fields",
     ];
 
     public static TheoryData<string, string?> DeniedConfigurationReads()
@@ -123,7 +121,7 @@ public sealed partial class SchemaDiscoveryTests
     }
 
     [Fact]
-    public async Task GetConfiguration_SynchronousProviderWithHiddenEventFields_Returns404()
+    public async Task GetConfiguration_SynchronousProviderWithHiddenEventFields_OmitsSecurityEvents()
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
@@ -133,9 +131,38 @@ public sealed partial class SchemaDiscoveryTests
 
         // Act
         using var response = await SendAsync(client, "ServiceProviderConfig", "hide-event-fields", cancellationToken);
+        using var body = await BodyAsync(response, cancellationToken);
 
         // Assert
-        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.False(body.RootElement.TryGetProperty("securityEvents", out _));
+        Assert.True(body.RootElement.TryGetProperty("authenticationSchemes", out _));
+    }
+
+    [Theory]
+    [InlineData("deny:securityEvents")]
+    [InlineData("hide-event-fields")]
+    public async Task GetConfiguration_SecurityEventsDenied_ReturnsTheOtherMembersWithoutSecurityEvents(
+        string grant
+    )
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+
+        // Act
+        using var response = await SendConditionalAsync(
+            HttpMethod.Get,
+            "ServiceProviderConfig",
+            grant,
+            null,
+            cancellationToken);
+
+        using var body = await BodyAsync(response, cancellationToken);
+
+        // Assert
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.False(body.RootElement.TryGetProperty("securityEvents", out _));
+        Assert.True(body.RootElement.TryGetProperty("authenticationSchemes", out _));
     }
 
     [Fact]

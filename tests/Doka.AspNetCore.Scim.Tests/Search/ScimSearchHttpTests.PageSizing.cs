@@ -8,11 +8,11 @@ public sealed partial class ScimSearchHttpTests
     private const int OversizedPageTarget = 32 * 1024;
 
     [Theory]
-    [InlineData(true, null)]
+    [InlineData(true, "1")]
     [InlineData(false, "1")]
     public async Task List_FirstPageWithHostWriteAsString_KeepsNumericPaginationAndTheWireLength(
         bool cursor,
-        string? startIndex
+        string startIndex
     )
     {
         // Arrange
@@ -30,11 +30,11 @@ public sealed partial class ScimSearchHttpTests
     }
 
     [Theory]
-    [InlineData(true, null)]
+    [InlineData(true, "2")]
     [InlineData(false, "2")]
     public async Task List_LastPageWithHostWriteAsString_KeepsNumericPaginationAndOmitsTheNextCursor(
         bool cursor,
-        string? startIndex
+        string startIndex
     )
     {
         // Arrange
@@ -178,7 +178,7 @@ public sealed partial class ScimSearchHttpTests
 
     private static void AssertWriteAsStringPage(
         WireListPage page,
-        string? startIndex,
+        string startIndex,
         string expectedName
     )
     {

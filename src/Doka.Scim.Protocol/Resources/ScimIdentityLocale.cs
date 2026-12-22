@@ -79,49 +79,6 @@ internal static partial class ScimIdentityLocale
         .Concat(text.Where(character => !char.IsWhiteSpace(character)))
         .ToLowerInvariant();
 
-    internal static bool IsPhoneNumbers(
-        ScimSchemaDefinition schema,
-        ScimAttributeDefinition field
-    ) => schema.Id == ScimIdentitySchemas.User.Id
-        && schema.TryGetAttribute(ScimAttributeNames.PhoneNumbers, out var phones)
-        && phones == field;
-
-    // WHY: RFC 7643 section 4.1.2 asks the provider to canonicalize phone numbers to the RFC 3966 format when
-    // appropriate and lets "display" return that canonical form, so the value stays as sent. Only a global number
-    // has one canonical form: RFC 3966 section 4 compares the digits after removing the visual separators.
-    // https://www.rfc-editor.org/rfc/rfc7643.html#section-4.1.2
-    // https://www.rfc-editor.org/rfc/rfc3966#section-4
-    internal static void AddCanonicalPhoneDisplay(
-        JsonObject element
-    )
-    {
-        if (element.ContainsKey(ScimAttributeNames.Display)
-            || element[ScimAttributeNames.Value] is not JsonValue value
-            || !value.TryGetValue<string>(out var text))
-        {
-            return;
-        }
-
-        var number = text.StartsWith("tel:", StringComparison.OrdinalIgnoreCase)
-            ? text[4..]
-            : text;
-
-        if (number.Length < 2
-            || number[0] != '+'
-            || !number[1..]
-                .All(IsPhoneCharacter)
-            || !number.Any(char.IsAsciiDigit))
-        {
-            return;
-        }
-
-        element[ScimAttributeNames.Display] = "tel:+" + string.Concat(number.Where(char.IsAsciiDigit));
-    }
-
-    private static bool IsPhoneCharacter(
-        char character
-    ) => char.IsAsciiDigit(character) || character is '-' or '.' or '(' or ')' or ' ';
-
     internal static string CanonicalEmail(
         string text
     )

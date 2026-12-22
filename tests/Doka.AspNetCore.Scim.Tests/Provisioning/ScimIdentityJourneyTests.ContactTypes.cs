@@ -58,7 +58,7 @@ public sealed partial class ScimIdentityJourneyTests
 
     [Theory]
     [InlineData("emails", "User@example.test")]
-    [InlineData("phoneNumbers", "+49 (30) 123 456")]
+    [InlineData("phoneNumbers", "tel:+4930123456")]
     [InlineData("ims", "user@example.test")]
     [InlineData("entitlements", "approve-invoices")]
     [InlineData("roles", "reviewer")]

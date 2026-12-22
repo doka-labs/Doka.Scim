@@ -19,7 +19,7 @@ public sealed partial class ScimSearchCursors
         ArgumentNullException.ThrowIfNull(revision);
         ArgumentNullException.ThrowIfNull(token);
 
-        var (position, backward) = await ReadAsync(
+        var (position, backward, _) = await ReadAsync(
                 scope,
                 binding,
                 revision,
@@ -32,8 +32,11 @@ public sealed partial class ScimSearchCursors
         return (position ?? throw Unavailable(), backward);
     }
 
-    /// <summary>Reads the position of a cursor; null is the start position of a count-only page.</summary>
-    internal async Task<(ScimSearchPosition? Position, bool Backward)> ReadAsync(
+    /// <summary>
+    ///     Reads the position of a cursor and the 1-based index of its boundary row; null is the start position of
+    ///     a count-only page.
+    /// </summary>
+    internal async Task<(ScimSearchPosition? Position, bool Backward, int Index)> ReadAsync(
         ScimProvisioningScope scope,
         string binding,
         string revision,
@@ -92,7 +95,7 @@ public sealed partial class ScimSearchCursors
 
         CheckCurrent(state, revision, allowPriorRevision, request);
 
-        return (state.Position, state.Backward);
+        return (state.Position, state.Backward, state.Index);
     }
 
     /// <summary>Decodes the wire form of a cursor, rejecting every encoding that would not round-trip.</summary>

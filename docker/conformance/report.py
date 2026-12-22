@@ -2,14 +2,16 @@
 
 Usage: python report.py <results directory of one profile>
 
-Inputs are the directories that run-tester.sh writes, one per tester, and the gate settings of the run. Outputs
-under html/ are scim-compliance.html, the interactive report that scim2/test-suite generates from its own
-results, and scim-conformance-checks.html, a self-contained table of every scim-validator and scim2-tester check
-with its result and RFC reference. summary.txt and summary.json list the counts and every non-passing check.
+Inputs are the directories that run-tester.sh writes, one per tester, the results of check_profile.py and the
+gate settings of the run. Outputs under html/ are scim-compliance.html, the interactive report that
+scim2/test-suite generates from its own results, and scim-conformance-checks.html, a self-contained table of the
+profile checks and of every scim-validator and scim2-tester check with its result and RFC reference. summary.txt
+and summary.json list the counts, every non-passing check and every skipped or untested check with its reason.
 
 The run fails (exit 1) when a tester left no status, a status belongs to another run, an expected result file is
-missing, a tester produced no result, or a report would publish a token or key. Failing checks do not fail the
-run: the reports are diagnostic. A tester without results is shown as aborted, never as an empty passing table.
+missing, a tester produced no result, a profile check failed or is missing, or a report would publish a token or
+key. Failing tester checks do not fail the run: the reports are diagnostic. A tester without results is shown as
+aborted, never as an empty passing table.
 
 Why Python: the results come from Java, Python and Go tools; reading XML, JSON and source catalogs needs only the
 standard library, and the script runs in the same pinned image as the other helpers.
@@ -56,6 +58,19 @@ def read_status(root, tool, nonce):
         raise RunError(f"{tool} status.json belongs to another run")
 
     return status
+
+
+def read_profile_checks(root, nonce):
+    """Return the results of check_profile.py; they must exist and belong to this run."""
+    path = root / "profile-check" / "profile-check.json"
+    if not path.is_file():
+        raise RunError("check-profile left no profile-check.json; the profile was not checked")
+
+    checks = json.loads(path.read_text())
+    if checks.get("nonce") != nonce:
+        raise RunError("profile-check.json belongs to another run")
+
+    return checks
 
 
 def rfc_link(rfc, section):
@@ -280,7 +295,22 @@ SCRIPT = """
 """
 
 
-def render(runs, checks, meta):
+def render_profile(profile_checks):
+    """Return the section of the profile checks, which state what this profile of the host must show."""
+    out = ["<h2>Profile checks</h2>",
+           '<p class="note">Checks of this run itself, made before the testers start: what the profile of the '
+           "reference host advertises and how it answers an asynchronous request.</p>",
+           "<table><thead><tr><th>Check</th><th>Result</th><th>Observed</th></tr></thead><tbody>"]
+    for check in profile_checks["checks"]:
+        out.append(f'<tr><td>{html.escape(check["check"])}</td><td class="{check["result"]}">{check["result"]}</td>'
+                   f'<td>{html.escape(short(check["observed"], 300))}</td></tr>')
+
+    out.append("</tbody></table>")
+
+    return out
+
+
+def render(runs, checks, meta, profile_checks):
     """Return the self-contained HTML of the check table."""
     out = ["<!DOCTYPE html>", '<html lang="en"><head><meta charset="utf-8">',
            '<meta name="viewport" content="width=device-width, initial-scale=1">',
@@ -289,6 +319,7 @@ def render(runs, checks, meta):
            (f'<p>Doka.Scim {html.escape(meta["version"])} at commit <code>{html.escape(meta["commit"])}</code>, '
             f'reference host profile <strong>{html.escape(meta["profile"])}</strong>, generated '
             f'{html.escape(meta["generated"])}.</p>'),
+           *render_profile(profile_checks),
            ('<p class="note">External black-box checks of the reference host with MariaDB. The results are '
             "diagnostic and do not gate a release. SKIP means the tool did not evaluate the check, for example "
             "because a capability was not discovered; it is not a decision that the requirement does not apply. "
@@ -306,6 +337,9 @@ def render(runs, checks, meta):
 
     out.append("</tbody></table>")
     for tool, run in runs.items():
+        if run["note"]:
+            out.append(f'<p class="note">{html.escape(TOOLS[tool][0])}: {html.escape(run["note"])}.</p>')
+
         if not run["total"]:
             out.append(f'<p class="banner">{html.escape(TOOLS[tool][0])} aborted before its first result '
                        f'(exit code {run["exitCode"]}). This run is not a passing result.</p>')
@@ -349,7 +383,7 @@ def main():
     """Build the reports and the summary; exit 1 when the run is not usable."""
     root = Path(sys.argv[1])
     settings = json.loads(Path("/gate/settings.json").read_text())
-    secrets = list(settings["tokens"].values())
+    secrets = list(settings["tokens"].values()) + settings.get("secrets", [])
     meta = {
         "commit": os.environ.get("DOKA_SCIM_COMMIT") or "unknown",
         "version": os.environ.get("DOKA_SCIM_VERSION") or "working tree",
@@ -359,6 +393,7 @@ def main():
 
     try:
         statuses = {tool: read_status(root, tool, settings["nonce"]) for tool in TOOLS}
+        profile_checks = read_profile_checks(root, settings["nonce"])
         checks = validator_checks(root) + tester_checks(root)
         redact(checks, secrets)
         suite = suite_results(root)
@@ -370,14 +405,14 @@ def main():
         for tool in ("scim-validator", "scim2-tester"):
             own = [check for check in checks if check["tool"] == tool]
             runs[tool] = {"version": statuses[tool]["version"], "exitCode": statuses[tool]["exitCode"],
-                          "total": len(own), "counts": count(own)}
+                          "total": len(own), "counts": count(own), "note": statuses[tool].get("note") or ""}
 
         out = root / "html"
         out.mkdir(exist_ok=True)
         for old in out.iterdir():
             old.unlink()
 
-        (out / "scim-conformance-checks.html").write_text(render(runs, checks, meta), encoding="utf-8")
+        (out / "scim-conformance-checks.html").write_text(render(runs, checks, meta, profile_checks), encoding="utf-8")
         (out / "scim-compliance.html").write_bytes(suite_html.read_bytes())
         for path in out.iterdir():
             check_public(path, secrets)
@@ -393,28 +428,38 @@ def main():
                   "exitCode": statuses["scim2-test-suite"]["exitCode"], "requirements": suite_counts,
                   "coverage": suite.get("coverage"),
                   "failures": [entry.get("id") for entry in suite.get("failures") or []]},
+        "profileChecks": profile_checks["checks"],
         "notPassing": [{key: check[key] for key in ("tool", "check", "result", "message")}
                        for check in checks if check["result"] not in ("PASS", "SKIP")],
+        "skipped": [{key: check[key] for key in ("tool", "check", "message")}
+                    for check in checks if check["result"] == "SKIP"],
+        "untested": [entry.get("id") for entry in suite.get("untested") or []],
     }
 
     (root / "summary.json").write_text(json.dumps(summary, indent=2))
-    lines = []
+    failed_profile = [check for check in profile_checks["checks"] if check["result"] != "PASS"]
+    lines = [f"profile {meta['profile']}: {len(profile_checks['checks'])} checks, {len(failed_profile)} failed"]
+    lines += [f"  FAIL profile {check['check']}: {check['observed']}" for check in failed_profile]
     for tool, run in runs.items():
         lines.append(f"{tool} {run['version']}: exit {run['exitCode']}, {run['total']} checks, "
                      + ", ".join(f"{key} {value}" for key, value in sorted(run["counts"].items())))
+        lines += [f"  NOTE {tool}: {run['note']}"] if run["note"] else []
 
     lines.append(f"scim2-test-suite {summary['suite']['version'][:12]}: exit {summary['suite']['exitCode']}, "
                  + ", ".join(f"{key} {value}" for key, value in suite_counts.items()) + " requirements")
     lines += [f"  {check['result']} {check['tool']} {check['check']}" for check in summary["notPassing"]]
     lines += [f"  FAIL scim2-test-suite {ident}" for ident in summary["suite"]["failures"]]
+    lines += [f"  SKIP {check['tool']} {check['check']}: {check['message']}" for check in summary["skipped"]]
+    lines += [f"  UNTESTED scim2-test-suite {ident}" for ident in summary["untested"]]
     suite_total = sum(suite_counts[key] for key in ("failures", "warnings", "passed"))
     aborted = [tool for tool, run in runs.items() if not run["total"]] + (["scim2-test-suite"] if not suite_total else [])
     lines += [f"ABORTED {tool}: no result; the run is not usable" for tool in aborted]
+    lines += ["PROFILE NOT IN PLACE: a profile check failed; the run is not usable"] if failed_profile else []
     (root / "summary.txt").write_text("\n".join(lines) + "\n")
     print("\n".join(lines))
 
-    # WHY: The reports show an aborted tester, but a run in which a tester produced no result must not pass.
-    if aborted:
+    # WHY: The reports show an aborted tester or a failed profile check, but such a run must not pass.
+    if aborted or failed_profile:
         sys.exit(1)
 
 

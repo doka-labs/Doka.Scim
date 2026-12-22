@@ -1,4 +1,3 @@
-using System.Globalization;
 using Doka.AspNetCore.Scim.Tests.Hosting;
 using Microsoft.AspNetCore.WebUtilities;
 
@@ -32,7 +31,7 @@ public sealed partial class ScimCursorPaginationTests
         Assert.Equal(2, Integer(page, "itemsPerPage"));
         Assert.True(page.TryGetProperty("nextCursor", out _));
         Assert.False(page.TryGetProperty("previousCursor", out _));
-        Assert.False(page.TryGetProperty("startIndex", out _));
+        Assert.Equal(1, Integer(page, "startIndex"));
     }
 
     [Theory]

@@ -21,6 +21,9 @@ COPY --from=build /out/sql/00-schema.sql /docker-entrypoint-initdb.d/
 
 FROM mcr.microsoft.com/dotnet/aspnet:10.0.16@sha256:48d998547a4ababd526e52f9d11420393ca8671648025978813ec7f46feae8b4 AS host
 COPY --from=build /out/app /app
+# WHY: The host keeps its data protection key ring here when security events are on; a volume mounted at this path
+# takes over the owner, so the playground's keys outlive a restart.
+RUN install -d -o app -g app /home/app/keys
 # WHY: The host reads appsettings.json from its content root, the working directory, where the run mounts the
 # settings, the certificate and the CA of the run.
 WORKDIR /config

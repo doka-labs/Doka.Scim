@@ -1,7 +1,7 @@
 ---
 id: D-012
 status: implemented
-date: 2026-12-21
+date: 2026-12-22
 decision-makers: ["Dominic Kalkbrenner"]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
@@ -82,10 +82,10 @@ stable.
   without sequencing, in creation order instead of feed order, without
   counting a reported error as an attempt, and without the poll resume or its
   push-outcome refusal each fail three times.
-- Performed 2026-12-21: an event of an older disclosure revision or one the
+- Performed 2026-12-22: an event of an older disclosure revision or one the
   receiver cannot open does not hold back a later event of its subject, while
   a hidden event between two visible ones still leaves the later one behind the
-  first, and a prerequisite still holds
+  first; a prerequisite the receiver can see still holds
   (`ScimPushOrderingSpecification.PollVisibility`). `moreAvailable` is true for a
   further eligible event beyond `maxEvents` and false when only held or unseen
   events remain. A reported poll error counts as an attempt
@@ -94,6 +94,12 @@ stable.
   disclosure revisions, holding behind unseen events, reading on without
   revisiting passed events, and signalling no further event each fail three
   times.
+- Performed 2026-12-22: a dependent event whose prerequisite the receiver
+  cannot open, or whose prerequisite exists only in an older disclosure
+  revision, is handed out, while a prerequisite that is not published yet
+  still holds it (`ScimPushOrderingSpecification.PollVisibility`). Run on
+  SQLite, MariaDB 12.3 and PostgreSQL. Counter-probe: releasing every
+  prerequisite of a receiver view fails three times.
 
 ## Pros and Cons of the Options
 
@@ -124,6 +130,9 @@ read in the same order and hand out only the items a push lease could take,
 without serializing the whole feed. A page orders only the events its
 receiver can see: an event of another disclosure revision, or one the receiver
 cannot open, neither joins the page nor holds later events of its subject back.
+The same applies to a prerequisite: a required event that exists only outside
+the receiver's sequence does not hold the dependent event, because that
+receiver can never acknowledge it.
 `moreAvailable` reports a further eligible event beyond the page; held and
 unseen events do not count (RFC 8936 sections 2.2 and 2.3). A poll error the
 receiver reports in `setErrs` counts as an attempt, as a failed push attempt
@@ -152,9 +161,12 @@ sequencing run receives its order in the next run.
   eligibility, contrary to the sentence on poll pages. The owner chose the push
   rules for poll; poll pages now share the eligibility and the feed order, and
   the confirmation names the poll tests.
-- 2026-12-21: Events a poll receiver cannot see leave its sequence, and
+- 2026-12-22: Events a poll receiver cannot see leave its sequence, and
   `moreAvailable` counts only eligible events. The owner accepted that a
   reported poll error counts as an attempt.
+- 2026-12-22: A prerequisite that exists only outside the poll receiver's
+  sequence no longer holds the dependent event forever; the same rule as for
+  invisible events applies.
 
 ### Implementation References
 
@@ -167,6 +179,6 @@ sequencing run receives its order in the next run.
 
 ### Sources
 
-- [RFC 8936 section 2.2](https://www.rfc-editor.org/rfc/rfc8936#section-2.2) (primary source; retrieved 2026-12-21; "maxEvents" is "the maximum number of unacknowledged SETs to be returned", and "If more than the maximum number of SETs are available, the SET Transmitter determines which to return first")
-- [RFC 8936 section 2.3](https://www.rfc-editor.org/rfc/rfc8936#section-2.3) (primary source; retrieved 2026-12-21; "moreAvailable" indicates "if more unacknowledged SETs are available to be returned")
+- [RFC 8936 section 2.2](https://www.rfc-editor.org/rfc/rfc8936#section-2.2) (primary source; retrieved 2026-12-22; "maxEvents" is "the maximum number of unacknowledged SETs to be returned", and "If more than the maximum number of SETs are available, the SET Transmitter determines which to return first")
+- [RFC 8936 section 2.3](https://www.rfc-editor.org/rfc/rfc8936#section-2.3) (primary source; retrieved 2026-12-22; "moreAvailable" indicates "if more unacknowledged SETs are available to be returned")
 - Otherwise repository evidence only.

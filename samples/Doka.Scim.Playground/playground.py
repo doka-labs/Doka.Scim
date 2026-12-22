@@ -4,7 +4,9 @@ The first start creates a private CA, the TLS certificates of the host, the issu
 signing key and the database password in the material volume. Later starts keep them, so the CA a tester trusts
 and the database stay valid until "docker compose down --volumes". Every start writes the host settings for the
 published port and issues a new bearer token. The CA, the token, the base URL and a summary go to the output
-folder that the compose file mounts from the sample directory.
+folder that the compose file mounts from the sample directory. With PLAYGROUND_PROFILE=extended the host also
+accepts asynchronous requests and pushes the security events of the playground client to the receiver, which
+appends them to output/events.jsonl.
 
 Why Python: the material helpers of docker/conformance/fixture.py and of the private Docker example are reused
 as they are; the rest needs only the standard library and the OpenSSL command line.
@@ -26,6 +28,7 @@ MATERIAL = fixture.MATERIAL
 AUTHORITY = MATERIAL / "authority"
 OUTPUT = Path("/output")
 SUBJECT = "playground"
+EVENTS = AUTHORITY / "security-events.json"
 
 
 def create_material():
@@ -38,21 +41,44 @@ def create_material():
     (MATERIAL / "database/password").write_text(secrets.token_hex(32))
 
 
+def security_events(base_url):
+    """Return the Scim:SecurityEvents section; create the receiver material once and bind it to the base URL.
+
+    A playground created before the extended mode existed gets the receiver material on its next start.
+    """
+    if not EVENTS.is_file():
+        days = int(os.environ.get("PLAYGROUND_CERTIFICATE_DAYS", "90"))
+        events = fixture.create_receiver_material(AUTHORITY, AUTHORITY / "ca.crt", days, base_url, SUBJECT)
+        EVENTS.write_text(json.dumps(events))
+
+    # WHY: The SET issuer is the host's base URL, which follows the published port of this start.
+    receiver = MATERIAL / "receiver/receiver.json"
+    receiver.write_text(json.dumps({**json.loads(receiver.read_text()), "issuer": base_url}))
+
+    return json.loads(EVENTS.read_text())
+
+
 def main():
     """Create the material on the first start, then write the settings, the token and the output files."""
     port = int(os.environ.get("PLAYGROUND_PORT", "8443"))
+    profile = os.environ.get("PLAYGROUND_PROFILE") or "standard"
+    if profile not in fixture.PROFILES:
+        sys.exit(f"playground: PLAYGROUND_PROFILE must be standard or extended, got {profile!r}")
+
     lifetime = int(os.environ.get("PLAYGROUND_TOKEN_HOURS", "12")) * 3600
     base_url = f"https://localhost:{port}/scim/v2"
     if not (AUTHORITY / "jwk.json").is_file():
         create_material()
         print("playground: created a new CA, certificates, signing key and database password")
 
+    events = security_events(base_url)
     fixture.write_settings(
         (AUTHORITY / "pfx-password").read_text(),
         (MATERIAL / "database/password").read_text(),
         service_base=base_url,
         subjects=[SUBJECT],
-        search_rate=fixture.SEARCH_RATE)
+        search_rate=fixture.SEARCH_RATE,
+        security_events=events if profile == "extended" else None)
 
     token = fixture.sign_token(AUTHORITY, json.loads((AUTHORITY / "jwk.json").read_text()), SUBJECT, lifetime)
     (MATERIAL / "gate/settings.json").write_text(
@@ -77,9 +103,11 @@ def main():
         f"  Bearer token:  {token}\n"
         f"  Token valid for {lifetime // 3600} hours; restart the playground for a new one.\n"
         "  CA certificate, token and both values as environment variables: the output folder of the sample\n"
-        "  (ca.crt, token, scim.env).\n")
+        "  (ca.crt, token, scim.env).\n"
+        + ("  Extended mode: asynchronous requests (Prefer: respond-async) and security events; the SETs the\n"
+           "  receiver acknowledged are appended to output/events.jsonl.\n" if profile == "extended" else ""))
 
-    print("playground: settings and a new token written for", base_url)
+    print(f"playground: settings ({profile} profile) and a new token written for", base_url)
 
 
 if __name__ == "__main__":

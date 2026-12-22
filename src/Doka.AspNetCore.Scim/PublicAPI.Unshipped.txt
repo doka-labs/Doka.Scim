@@ -159,6 +159,13 @@ Doka.AspNetCore.Scim.Delivery.ScimDeliveryHosting.extension(Microsoft.Extensions
 Doka.AspNetCore.Scim.Hosting.ScimTransportSecurity.extension(Microsoft.AspNetCore.Builder.IApplicationBuilder!)
 Doka.AspNetCore.Scim.Hosting.ScimTransportSecurity.extension(Microsoft.AspNetCore.Builder.IApplicationBuilder!).UseScimTransportSecurity() -> Microsoft.AspNetCore.Builder.IApplicationBuilder!
 Doka.AspNetCore.Scim.Search.ScimSearchRateHosting.extension(Microsoft.Extensions.DependencyInjection.IServiceCollection!)
+Doka.AspNetCore.Scim.Conditions.ScimPutValidatorOptions
+Doka.AspNetCore.Scim.Conditions.ScimPutValidatorOptions.Rule.get -> Doka.AspNetCore.Scim.Conditions.ScimPutValidatorRule
+Doka.AspNetCore.Scim.Conditions.ScimPutValidatorOptions.Rule.init -> void
+Doka.AspNetCore.Scim.Conditions.ScimPutValidatorOptions.ScimPutValidatorOptions() -> void
+Doka.AspNetCore.Scim.Conditions.ScimPutValidatorRule
+Doka.AspNetCore.Scim.Conditions.ScimPutValidatorRule.Rfc7644EntityTagHeader = 0 -> Doka.AspNetCore.Scim.Conditions.ScimPutValidatorRule
+Doka.AspNetCore.Scim.Conditions.ScimPutValidatorRule.Rfc9110UntransformedOnly = 1 -> Doka.AspNetCore.Scim.Conditions.ScimPutValidatorRule
 Doka.AspNetCore.Scim.Conditions.ScimRepresentationWriter
 Doka.AspNetCore.Scim.Conditions.ScimRequestConditions
 static Doka.AspNetCore.Scim.Conditions.ScimRepresentationWriter.WriteAsync(this Doka.Scim.Protocol.Conditions.ScimSelectedRepresentation! representation, Microsoft.AspNetCore.Http.HttpContext! http, System.DateTimeOffset? lastModified = null) -> System.Threading.Tasks.Task!

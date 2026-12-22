@@ -5,7 +5,8 @@ namespace Doka.AspNetCore.Scim.Conditions;
 public static class ScimRepresentationWriter
 {
     /// <summary>
-    ///     Writes the authorized representation. A successful PUT response omits HTTP validators by default.
+    ///     Writes the authorized representation. A successful PUT response carries its HTTP validators unless the host
+    ///     selected <see cref="ScimPutValidatorRule.Rfc9110UntransformedOnly" />.
     /// </summary>
     /// <param name="representation">The selected representation.</param>
     /// <param name="http">The request whose response receives the representation.</param>
@@ -20,7 +21,8 @@ public static class ScimRepresentationWriter
     ///     Writes a successful PUT response after comparing the received, committed and selected representation data.
     /// </summary>
     /// <remarks>
-    ///     The store supplies the committed representation bytes. Only identical data qualifies for PUT validator
+    ///     The store supplies the committed representation bytes. Under
+    /// <see cref="ScimPutValidatorRule.Rfc9110UntransformedOnly" /> only identical data qualifies for PUT validator
     ///     headers.
     /// </remarks>
     /// <param name="representation">The selected representation.</param>
@@ -101,7 +103,13 @@ public static class ScimRepresentationWriter
             headers.CacheControl = "no-store, no-transform";
         }
 
-        if (http.Request.Method != ScimHttpMethods.Put || putStoredUntransformed)
+        // WHY: RFC 7644 section 3.14 requires the entity tag as an HTTP header, RFC 9110 section 9.3.4 forbids a
+        // validator after a transformed PUT. The SCIM rule applies unless the host chose the HTTP rule.
+        // https://www.rfc-editor.org/rfc/rfc7644#section-3.14
+        // https://www.rfc-editor.org/rfc/rfc9110#section-9.3.4
+        if (http.Request.Method != ScimHttpMethods.Put
+            || putStoredUntransformed
+            || ScimPutValidatorOptions.SendsValidatorsAfterTransformation(http))
         {
             headers.ETag = representation.EntityTag;
             if (lastModified is { } date)
