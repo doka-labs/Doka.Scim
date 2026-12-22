@@ -219,7 +219,8 @@ See [Entra connection activation](docs/guides/entra-profile.md) for the authoriz
 ### Run the reference host and tests
 
 The [MariaDB reference host](samples/Doka.Scim.ReferenceHost/README.md) shows a
-concrete JWT, tenant, source and field policy. The [testing package](src/Doka.Scim.Testing/README.md)
+concrete JWT, tenant, source and field policy. The [playground](samples/Doka.Scim.Playground/README.md)
+starts it with Docker alone, so an external SCIM tester can run against it. The [testing package](src/Doka.Scim.Testing/README.md)
 runs application assertions against an isolated loopback host. Database qualification
 tests use disposable databases; the SQL Server cases require a native x64 Linux
 runner and an accepted Developer EULA.

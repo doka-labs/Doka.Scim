@@ -32,6 +32,11 @@ public static class ReferenceHostApplication
         builder.Services.AddDbContext<ReferenceContext>(options => ReferenceContext.Configure(options, configuration));
         builder.Services.AddScimResourceStore<ReferenceContext>();
         builder.Services.AddScimProvider();
+        if (ReferenceSearchRate.Options(configuration) is { } searchRate)
+        {
+            builder.Services.AddScimSearchRate(searchRate);
+        }
+
         var access = new ReferenceAccess(configuration);
         builder.Services.AddSingleton(access);
         builder.Services.AddSingleton<IScimProvisioningAccessResolver>(access);

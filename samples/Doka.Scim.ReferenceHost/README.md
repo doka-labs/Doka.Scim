@@ -273,6 +273,21 @@ their structured fields and formatted messages include raw query strings.
 See [access auditing](../../docs/guides/access-audit.md) for deployment responsibilities
 and the [private Docker example](Docker/README.md) for a local provisioning run.
 
+## Search rate
+
+Without further settings a client may send 10 searches at once and 5 more
+per second, and the installation 100 at once and 50 more per second; a search
+beyond the budget receives HTTP 429. The optional `Scim:SearchRate` section
+replaces the `Client` and `Aggregate` budgets, each with `Capacity`,
+`Replenishment` and `Period`, for example:
+
+```json
+{"Client": {"Capacity": 1000, "Replenishment": 1000, "Period": "00:00:01"}}
+```
+
+An omitted budget keeps its default. [ReferenceSearchRate.cs](ReferenceSearchRate.cs)
+registers the policy with `AddScimSearchRate`.
+
 ## Search checks at startup
 
 Before the HTTP listener starts, the reference host checks each configured

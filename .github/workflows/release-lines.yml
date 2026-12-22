@@ -1,0 +1,21 @@
+name: Release Lines
+
+# Starts the nightly audit on every active release line other than main and
+# verifies each run.
+
+on:
+  schedule:
+    - cron: "35 4 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    permissions:
+      contents: read
+      actions: write
+    uses: doka-labs/workflows/.github/workflows/release-lines-coordinator.yml@7f11c53f89de68711576509b04e0f5be8d6ea320 # v0.12.0
+    with:
+      workload: audit

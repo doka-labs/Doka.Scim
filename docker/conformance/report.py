@@ -1,0 +1,422 @@
+"""Turn the raw results of one conformance run into the two public HTML reports and a text summary.
+
+Usage: python report.py <results directory of one profile>
+
+Inputs are the directories that run-tester.sh writes, one per tester, and the gate settings of the run. Outputs
+under html/ are scim-compliance.html, the interactive report that scim2/test-suite generates from its own
+results, and scim-conformance-checks.html, a self-contained table of every scim-validator and scim2-tester check
+with its result and RFC reference. summary.txt and summary.json list the counts and every non-passing check.
+
+The run fails (exit 1) when a tester left no status, a status belongs to another run, an expected result file is
+missing, a tester produced no result, or a report would publish a token or key. Failing checks do not fail the
+run: the reports are diagnostic. A tester without results is shown as aborted, never as an empty passing table.
+
+Why Python: the results come from Java, Python and Go tools; reading XML, JSON and source catalogs needs only the
+standard library, and the script runs in the same pinned image as the other helpers.
+"""
+
+import ast
+import datetime
+import html
+import json
+import os
+import re
+import sys
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+TOOLS = {
+    "scim-validator": ("scimsandbox/scim-validator", "https://github.com/scimsandbox/scim-validator"),
+    "scim2-tester": ("scim2-tester via scim2-cli", "https://github.com/python-scim/scim2-tester"),
+    "scim2-test-suite": ("scim2/test-suite", "https://github.com/scim2/test-suite"),
+}
+
+MAX_REPORT_BYTES = 4 * 1024 * 1024
+RFC_SECTION = re.compile(r"RFC\s*(\d{4})\s+Section\s+([0-9.]+)")
+SPEC_REF = re.compile(r'@SpecRef\("([^"]+)"\)')
+REQUIREMENT_ID = re.compile(r"^(RFC\d{4}-[0-9.]+-(?:imp-)?[0-9a-f]+)[: ]")
+FEATURE = re.compile(r'^\s*def\s+"((?:[^"\\]|\\.)*)"\s*\(')
+# WHY: The run's tokens are checked by value; RFC 7644 examples in the suite report quote placeholder bearer
+# headers, so the header text alone is not a leak.
+SECRET_MARKERS = ["PRIVATE KEY-----", "BEGIN CERTIFICATE"]
+
+
+class RunError(Exception):
+    """The results of the run are incomplete or unsafe to publish."""
+
+
+def read_status(root, tool, nonce):
+    """Return the status a tester wrote; it must exist and belong to this run."""
+    path = root / tool / "status.json"
+    if not path.is_file():
+        raise RunError(f"{tool} left no status.json; the tester did not finish")
+
+    status = json.loads(path.read_text())
+    if status.get("nonce") != nonce:
+        raise RunError(f"{tool} status.json belongs to another run")
+
+    return status
+
+
+def rfc_link(rfc, section):
+    """Return the RFC Editor address of a section."""
+    return f"https://www.rfc-editor.org/rfc/rfc{rfc}#section-{section}"
+
+
+def validator_catalog(root):
+    """Map each Spock feature name to its requirement IDs and each ID to its RFC and section."""
+    catalog = root / "scim-validator" / "catalog"
+    features = {}
+    for source in sorted(catalog.glob("*.groovy")):
+        pending = []
+        for line in source.read_text(encoding="utf-8").splitlines():
+            pending += SPEC_REF.findall(line)
+            match = FEATURE.match(line)
+            if match:
+                name = match.group(1).replace('\\"', '"')
+                features.setdefault(name, []).extend(pending)
+                pending = []
+
+    sections = {}
+    table = catalog / "TEST_SPEC_MAP.md"
+    for line in table.read_text(encoding="utf-8").splitlines() if table.is_file() else []:
+        cells = [cell.strip() for cell in line.strip().strip("|").split("|")]
+        if len(cells) >= 6 and cells[0].startswith("RFC"):
+            section = re.sub(r"^\[([^\]]+)\].*$", r"\1", cells[5])
+            sections[cells[0]] = (cells[4], section)
+
+    return features, sections
+
+
+def feature_refs(name, features, sections):
+    """Return the RFC references of a test case.
+
+    Unrolled cases carry a suffix after the feature name, and every feature name starts with its requirement ID,
+    which serves when the source lookup finds no @SpecRef.
+    """
+    ids = features.get(name)
+    if ids is None:
+        candidates = [key for key in features if name.startswith(key)]
+        ids = features[max(candidates, key=len)] if candidates else []
+
+    if not ids and (match := REQUIREMENT_ID.match(name)):
+        ids = [match.group(1)]
+
+    refs = []
+    for ident in dict.fromkeys(ids):
+        rfc, section = sections.get(ident, ("", ""))
+        refs.append({"id": ident, "rfc": rfc, "section": section})
+
+    return refs
+
+
+def short(text, limit=200):
+    """Return text on one line, shortened for a table cell."""
+    line = " ".join((text or "").split())
+
+    return line if len(line) <= limit else line[: limit - 3] + "..."
+
+
+def validator_message(result, text):
+    """Return the failed condition and the HTTP status of a validator result, without response content.
+
+    Spock prints a bare "Condition not satisfied:" first, the condition on the next line and the evaluated values
+    below it. The values and the captured response carry generated data and bodies, so the cell keeps only the
+    condition, the validator's own explanation, and the status and scimType decoded from the captured response.
+    """
+    if result == "SKIP":
+        return short((text or "").splitlines()[0] if text else "")
+
+    lines = [line.strip() for line in (text or "").splitlines() if line.strip()]
+    parts = lines[:2] if lines and lines[0].startswith("Condition") else lines[:1]
+    # WHY: The validator's explanations quote response bodies after a brace and generated addresses.
+    explanation = [re.sub(r"[^\s'\"]+@[^\s'\"]+", "<address>", line.split("{", 1)[0]).rstrip(" :")
+                   for line in lines if re.match(r"RFC \d{4} [0-9.]+:", line)]
+    decoded = " ".join(bytes(int(value) for value in match.split(",") if value.strip()).decode("utf-8", "replace")
+                       for match in re.findall(r"content=\[([0-9, ]+)\]", text or ""))
+    status = re.findall(r'"status":\s*"?(\d{3})', decoded) or re.findall(r"status:(\d{3})", text or "")
+    scim_type = re.findall(r'"scimType":\s*"(\w+)"', decoded) or re.findall(r"scimType:(\w+)", text or "")
+    response = ", ".join(filter(None, [status and "HTTP " + status[0], scim_type and "scimType " + scim_type[0]]))
+
+    return short(" ".join(parts + explanation[:1]) + (f" [{response}]" if response else ""), 300)
+
+
+def validator_checks(root):
+    """Read the Surefire XML of scim-validator into checks."""
+    features, sections = validator_catalog(root)
+    checks = []
+    for path in sorted((root / "scim-validator" / "junit").glob("TEST-*.xml")):
+        for case in ET.parse(path).getroot().iter("testcase"):
+            name = case.get("name", "")
+            spec = case.get("classname", "")
+            result, message = "PASS", ""
+            for tag, label in (("failure", "FAIL"), ("error", "ERROR"), ("skipped", "SKIP")):
+                node = case.find(tag)
+                if node is not None:
+                    result = label
+                    message = node.get("message") or node.text or ""
+                    break
+
+            checks.append({
+                "tool": "scim-validator",
+                "check": f"{spec}: {name}" if spec else name,
+                "result": result,
+                "message": validator_message(result, message),
+                "refs": feature_refs(name, features, sections),
+            })
+
+    return checks
+
+
+def tester_catalog(root):
+    """Map each scim2-tester checker function to the RFC sections its documentation quotes."""
+    refs = {}
+    for source in sorted((root / "scim2-tester" / "catalog").glob("*.py")):
+        for node in ast.walk(ast.parse(source.read_text(encoding="utf-8"))):
+            if isinstance(node, ast.FunctionDef):
+                doc = ast.get_docstring(node) or ""
+                found = [{"id": "", "rfc": rfc, "section": section.rstrip(".")}
+                         for rfc, section in RFC_SECTION.findall(doc)]
+                refs[node.name] = list({(r["rfc"], r["section"]): r for r in found}.values())
+
+    return refs
+
+
+TESTER_RESULTS = {"PASSED": "PASS", "FAILED": "FAIL", "WARNING": "WARN", "SKIPPED": "SKIP"}
+
+
+def tester_checks(root):
+    """Read the JSONL results of scim2-tester into checks."""
+    refs = tester_catalog(root)
+    checks = []
+    path = root / "scim2-tester" / "results.jsonl"
+    for line in path.read_text(encoding="utf-8").splitlines() if path.is_file() else []:
+        if not line.strip():
+            continue
+
+        item = json.loads(line)
+        checks.append({
+            "tool": "scim2-tester",
+            "check": item["id"],
+            "result": TESTER_RESULTS.get(item["outcome"], item["outcome"]),
+            "message": short(f"{item['status']}: {item.get('reason') or ''}".rstrip(": "), 300),
+            "refs": refs.get(item["title"], []),
+        })
+
+    return checks
+
+
+def suite_results(root):
+    """Read the JSON report of scim2/test-suite; it must exist for the interactive report."""
+    path = root / "scim2-test-suite" / "compliance-report.json"
+    if not path.is_file() or not path.stat().st_size:
+        return None
+
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def count(checks):
+    """Count the checks per result."""
+    counts = {}
+    for check in checks:
+        counts[check["result"]] = counts.get(check["result"], 0) + 1
+
+    return counts
+
+
+def redact(checks, secrets):
+    """Remove run secrets from every message before it reaches a report."""
+    for check in checks:
+        for secret in secrets:
+            check["message"] = check["message"].replace(secret, "[redacted]")
+
+
+def render_refs(refs):
+    """Return the RFC reference cell of a check."""
+    links = []
+    for ref in refs:
+        if ref["rfc"] and ref["section"]:
+            label = f"RFC {ref['rfc']} {ref['section']}"
+            title = f' title="{html.escape(ref["id"])}"' if ref["id"] else ""
+            links.append(f'<a href="{rfc_link(ref["rfc"], ref["section"])}"{title}>{html.escape(label)}</a>')
+        elif ref["id"]:
+            links.append(html.escape(ref["id"]))
+
+    return "<br>".join(links) or '<span class="none">none given by the tool</span>'
+
+
+STYLE = """
+body{font-family:system-ui,-apple-system,Segoe UI,sans-serif;margin:1.5rem;color:#1b1f24;background:#fff}
+h1{font-size:1.5rem;margin:0 0 .5rem}h2{font-size:1.15rem;margin:1.5rem 0 .5rem}
+table{border-collapse:collapse;width:100%;font-size:.875rem}
+th,td{border:1px solid #d0d7de;padding:.3rem .5rem;text-align:left;vertical-align:top}
+th{background:#f6f8fa;position:sticky;top:0}
+.PASS{color:#116329}.FAIL,.ERROR{color:#cf222e;font-weight:600}.WARN{color:#9a6700}.SKIP{color:#57606a}
+.banner{border:2px solid #cf222e;padding:.5rem .75rem;margin:.75rem 0;color:#cf222e;font-weight:600}
+.note{color:#57606a;font-size:.875rem}.none{color:#8c959f}
+.filters{display:flex;gap:1rem;flex-wrap:wrap;margin:.5rem 0}
+.filters label{font-size:.875rem}
+"""
+
+SCRIPT = """
+(function () {
+  var tool = document.getElementById('tool'), result = document.getElementById('result'),
+      text = document.getElementById('text'), rows = document.querySelectorAll('#checks tbody tr'),
+      shown = document.getElementById('shown');
+  function apply() {
+    var n = 0, needle = text.value.toLowerCase();
+    rows.forEach(function (row) {
+      var visible = (!tool.value || row.dataset.tool === tool.value)
+        && (!result.value || row.dataset.result === result.value)
+        && (!needle || row.textContent.toLowerCase().indexOf(needle) >= 0);
+      row.hidden = !visible;
+      if (visible) { n++; }
+    });
+    shown.textContent = n + ' of ' + rows.length + ' checks shown';
+  }
+  [tool, result, text].forEach(function (input) { input.addEventListener('input', apply); });
+  apply();
+}());
+"""
+
+
+def render(runs, checks, meta):
+    """Return the self-contained HTML of the check table."""
+    out = ["<!DOCTYPE html>", '<html lang="en"><head><meta charset="utf-8">',
+           '<meta name="viewport" content="width=device-width, initial-scale=1">',
+           "<title>SCIM conformance checks</title>", f"<style>{STYLE}</style></head><body>",
+           "<h1>SCIM conformance checks</h1>",
+           (f'<p>Doka.Scim {html.escape(meta["version"])} at commit <code>{html.escape(meta["commit"])}</code>, '
+            f'reference host profile <strong>{html.escape(meta["profile"])}</strong>, generated '
+            f'{html.escape(meta["generated"])}.</p>'),
+           ('<p class="note">External black-box checks of the reference host with MariaDB. The results are '
+            "diagnostic and do not gate a release. SKIP means the tool did not evaluate the check, for example "
+            "because a capability was not discovered; it is not a decision that the requirement does not apply. "
+            "Each tool counts in its own units, so the counts of the tools cannot be added up.</p>"),
+           ("<h2>Runs</h2><table><thead><tr><th>Tool</th><th>Version</th><th>Exit code</th><th>Checks</th>"
+            "<th>PASS</th><th>FAIL</th><th>ERROR</th><th>WARN</th><th>SKIP</th></tr></thead><tbody>")]
+    for tool, run in runs.items():
+        counts = run["counts"]
+        name, url = TOOLS[tool]
+        out.append(
+            f'<tr><td><a href="{url}">{html.escape(name)}</a></td><td><code>{html.escape(run["version"])}</code>'
+            f'</td><td>{run["exitCode"]}</td><td>{run["total"]}</td>'
+            + "".join(f"<td>{counts.get(key, 0)}</td>" for key in ("PASS", "FAIL", "ERROR", "WARN", "SKIP"))
+            + "</tr>")
+
+    out.append("</tbody></table>")
+    for tool, run in runs.items():
+        if not run["total"]:
+            out.append(f'<p class="banner">{html.escape(TOOLS[tool][0])} aborted before its first result '
+                       f'(exit code {run["exitCode"]}). This run is not a passing result.</p>')
+
+    out.append('<h2>Checks</h2><div class="filters">'
+               '<label>Tool <select id="tool"><option value="">all</option>'
+               + "".join(f'<option value="{tool}">{html.escape(TOOLS[tool][0])}</option>' for tool in runs)
+               + '</select></label><label>Result <select id="result"><option value="">all</option>'
+               + "".join(f'<option value="{key}">{key}</option>' for key in ("PASS", "FAIL", "ERROR", "WARN", "SKIP"))
+               + '</select></label><label>Text <input id="text" type="search"></label>'
+               '<span id="shown" class="note"></span></div>'
+               '<table id="checks"><thead><tr><th>Tool</th><th>Check</th><th>Result</th><th>RFC reference</th>'
+               "<th>Message</th></tr></thead><tbody>")
+    for check in checks:
+        out.append(
+            f'<tr data-tool="{check["tool"]}" data-result="{check["result"]}"><td>{check["tool"]}</td>'
+            f'<td>{html.escape(check["check"])}</td><td class="{check["result"]}">{check["result"]}</td>'
+            f'<td>{render_refs(check["refs"])}</td><td>{html.escape(check["message"])}</td></tr>')
+
+    out.append(f"</tbody></table><script>{SCRIPT}</script></body></html>")
+
+    return "\n".join(out)
+
+
+def check_public(path, secrets):
+    """Fail when a report is too large, not UTF-8, loads remote content or contains run secrets."""
+    data = path.read_bytes()
+    if not data or len(data) > MAX_REPORT_BYTES:
+        raise RunError(f"{path.name} is empty or larger than 4 MiB")
+
+    text = data.decode("utf-8")
+    if re.search(r'<(?:script|link|img|iframe)[^>]+(?:src|href)\s*=\s*["\']?https?:', text, re.IGNORECASE):
+        raise RunError(f"{path.name} loads remote content")
+
+    for secret in [*secrets, *SECRET_MARKERS]:
+        if secret in text:
+            raise RunError(f"{path.name} contains run material that must not be published")
+
+
+def main():
+    """Build the reports and the summary; exit 1 when the run is not usable."""
+    root = Path(sys.argv[1])
+    settings = json.loads(Path("/gate/settings.json").read_text())
+    secrets = list(settings["tokens"].values())
+    meta = {
+        "commit": os.environ.get("DOKA_SCIM_COMMIT") or "unknown",
+        "version": os.environ.get("DOKA_SCIM_VERSION") or "working tree",
+        "profile": root.name,
+        "generated": datetime.datetime.now(datetime.UTC).strftime("%Y-%m-%d %H:%M UTC"),
+    }
+
+    try:
+        statuses = {tool: read_status(root, tool, settings["nonce"]) for tool in TOOLS}
+        checks = validator_checks(root) + tester_checks(root)
+        redact(checks, secrets)
+        suite = suite_results(root)
+        suite_html = root / "scim2-test-suite" / "scim-compliance.html"
+        if suite is None or not suite_html.is_file():
+            raise RunError("scim2/test-suite wrote no JSON report or no HTML report; see its go-test.log")
+
+        runs = {}
+        for tool in ("scim-validator", "scim2-tester"):
+            own = [check for check in checks if check["tool"] == tool]
+            runs[tool] = {"version": statuses[tool]["version"], "exitCode": statuses[tool]["exitCode"],
+                          "total": len(own), "counts": count(own)}
+
+        out = root / "html"
+        out.mkdir(exist_ok=True)
+        for old in out.iterdir():
+            old.unlink()
+
+        (out / "scim-conformance-checks.html").write_text(render(runs, checks, meta), encoding="utf-8")
+        (out / "scim-compliance.html").write_bytes(suite_html.read_bytes())
+        for path in out.iterdir():
+            check_public(path, secrets)
+    except RunError as error:
+        print("report:", error, file=sys.stderr)
+        sys.exit(1)
+
+    suite_counts = {key: len(suite.get(key) or []) for key in ("failures", "warnings", "passed", "untested")}
+    summary = {
+        "meta": meta,
+        "runs": runs,
+        "suite": {"version": statuses["scim2-test-suite"]["version"],
+                  "exitCode": statuses["scim2-test-suite"]["exitCode"], "requirements": suite_counts,
+                  "coverage": suite.get("coverage"),
+                  "failures": [entry.get("id") for entry in suite.get("failures") or []]},
+        "notPassing": [{key: check[key] for key in ("tool", "check", "result", "message")}
+                       for check in checks if check["result"] not in ("PASS", "SKIP")],
+    }
+
+    (root / "summary.json").write_text(json.dumps(summary, indent=2))
+    lines = []
+    for tool, run in runs.items():
+        lines.append(f"{tool} {run['version']}: exit {run['exitCode']}, {run['total']} checks, "
+                     + ", ".join(f"{key} {value}" for key, value in sorted(run["counts"].items())))
+
+    lines.append(f"scim2-test-suite {summary['suite']['version'][:12]}: exit {summary['suite']['exitCode']}, "
+                 + ", ".join(f"{key} {value}" for key, value in suite_counts.items()) + " requirements")
+    lines += [f"  {check['result']} {check['tool']} {check['check']}" for check in summary["notPassing"]]
+    lines += [f"  FAIL scim2-test-suite {ident}" for ident in summary["suite"]["failures"]]
+    suite_total = sum(suite_counts[key] for key in ("failures", "warnings", "passed"))
+    aborted = [tool for tool, run in runs.items() if not run["total"]] + (["scim2-test-suite"] if not suite_total else [])
+    lines += [f"ABORTED {tool}: no result; the run is not usable" for tool in aborted]
+    (root / "summary.txt").write_text("\n".join(lines) + "\n")
+    print("\n".join(lines))
+
+    # WHY: The reports show an aborted tester, but a run in which a tester produced no result must not pass.
+    if aborted:
+        sys.exit(1)
+
+
+if __name__ == "__main__":
+    main()

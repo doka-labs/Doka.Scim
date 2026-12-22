@@ -1,0 +1,182 @@
+name: Release Candidate
+run-name: Release ${{ inputs.version }}
+
+# Releases a version from the head of a release line: preflight, the test
+# matrix, the packages and the SCIM conformance reports of this repository,
+# qualification, the candidate as a draft release, and after the signed tag and
+# the approval in the nuget environment the publication to nuget.org and the
+# API reference site.
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Package version, for example 1.0.0-rc.1.
+        type: string
+        required: true
+      qualification-only:
+        description: Qualify without creating a candidate, for example on a prepared line.
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  preflight:
+    permissions:
+      contents: write
+      attestations: read
+    uses: doka-labs/workflows/.github/workflows/release-preflight.yml@7f11c53f89de68711576509b04e0f5be8d6ea320 # v0.12.0
+    with:
+      version: ${{ inputs.version }}
+      qualification-only: ${{ inputs.qualification-only }}
+
+  unit:
+    needs: preflight
+    if: needs.preflight.outputs.resume == 'false'
+    uses: $/.github/workflows/tests-unit.yml
+
+  mysql:
+    needs: preflight
+    if: needs.preflight.outputs.resume == 'false'
+    uses: $/.github/workflows/tests-mysql.yml
+
+  postgres:
+    needs: preflight
+    if: needs.preflight.outputs.resume == 'false'
+    uses: $/.github/workflows/tests-postgres.yml
+
+  sqlite:
+    needs: preflight
+    if: needs.preflight.outputs.resume == 'false'
+    uses: $/.github/workflows/tests-sqlite.yml
+
+  sqlserver:
+    needs: preflight
+    if: needs.preflight.outputs.resume == 'false'
+    uses: $/.github/workflows/tests-sqlserver.yml
+
+  pack:
+    needs: preflight
+    if: needs.preflight.outputs.resume == 'false'
+    uses: $/.github/workflows/pack.yml
+    with:
+      version: ${{ inputs.version }}
+
+  # WHY: The candidate's own coverage measurement over the reports its test jobs upload. The qualification binds
+  # its evidence, so the release carries what was measured for exactly this commit; the release policy names the
+  # job as a candidate-produced gate.
+  coverage:
+    needs: [preflight, unit, mysql, postgres, sqlite, sqlserver]
+    if: needs.preflight.outputs.resume == 'false'
+    permissions:
+      contents: read
+      actions: read
+    uses: doka-labs/workflows/.github/workflows/coverage-gate.yml@7f11c53f89de68711576509b04e0f5be8d6ea320 # v0.12.0
+    with:
+      reports-pattern: coverage-*
+      release-version: ${{ inputs.version }}
+
+  # WHY: The producer of the quality reports. Its testers are diagnostic, so failing checks appear in the reports
+  # without blocking the release; a missing or unsafe report fails the job and with it the qualification.
+  # https://github.com/doka-labs/workflows/blob/v0.12.0/docs/workflows/releases.md#deliver-reports-in-the-release-run
+  product-reports:
+    needs: preflight
+    if: needs.preflight.outputs.resume == 'false'
+    uses: $/.github/workflows/conformance.yml
+    with:
+      version: ${{ inputs.version }}
+      upload-reports: true
+
+  qualification:
+    needs: [preflight, unit, mysql, postgres, sqlite, sqlserver, pack, coverage, product-reports]
+    if: needs.preflight.outputs.resume == 'false'
+    permissions:
+      contents: read
+      actions: read
+      id-token: write
+      attestations: write
+    uses: doka-labs/workflows/.github/workflows/release-qualification.yml@7f11c53f89de68711576509b04e0f5be8d6ea320 # v0.12.0
+    with:
+      version: ${{ inputs.version }}
+      qualification-only: ${{ inputs.qualification-only }}
+      test-results-pattern: test-results-*
+      coverage-evidence-artifact: ${{ needs.coverage.outputs.evidence-artifact }}
+      quality-reports: >-
+        {"artifactId":"${{ needs.product-reports.outputs.artifact }}",
+         "digest":"${{ needs.product-reports.outputs.digest }}",
+         "attempt":"${{ needs.product-reports.outputs.attempt }}",
+         "checkRunId":"${{ needs.product-reports.outputs.check }}",
+         "reports":[{"id":"scim-compliance","asset":"scim-compliance.html"},
+                    {"id":"scim-conformance-checks","asset":"scim-conformance-checks.html"}]}
+
+  candidate:
+    needs: [preflight, qualification]
+    if: needs.preflight.outputs.resume == 'false' && !inputs.qualification-only
+    permissions:
+      contents: write
+      actions: read
+      id-token: write
+      attestations: write
+    uses: doka-labs/workflows/.github/workflows/release-candidate.yml@7f11c53f89de68711576509b04e0f5be8d6ea320 # v0.12.0
+    with:
+      version: ${{ inputs.version }}
+      packages-artifact: packages
+      evidence-artifact: ${{ needs.qualification.outputs.evidence-artifact }}
+
+  # WHY: nuget.org Trusted Publishing accepts only a token whose job_workflow_ref names this file, so the publish
+  # job is defined here and calls the shared action instead of a shared workflow.
+  # https://github.com/NuGet/NuGetGallery/blob/main/src/NuGetGallery.Services/Authentication/Federated/GitHubTokenPolicyValidator.cs
+  publish:
+    needs: [preflight, candidate]
+    if: ${{ !cancelled() && !inputs.qualification-only && (needs.candidate.result == 'success' || needs.preflight.outputs.resume == 'true') }}
+    # WHY: contents write lists the draft and publishes the release; id-token signs the admission and obtains the
+    # NuGet credential through Trusted Publishing; attestations write stores the admission. actions read is the
+    # repository permission of "GET /repos/{owner}/{repo}/environments/{environment_name}" and of its deployment
+    # branch policies, which the environment check reads.
+    # https://learn.microsoft.com/nuget/nuget-org/trusted-publishing
+    # https://docs.github.com/en/rest/authentication/permissions-required-for-github-apps
+    permissions:
+      contents: write
+      actions: read
+      id-token: write
+      attestations: write
+    # WHY: The environment is release.environment of .github/release-policy.json and of the nuget.org policy; its
+    # reviewers approve the publication, and nuget.org accepts the token of NuGet/login only from this environment.
+    environment: nuget
+    # WHY: Publications of one repository run one after another and are never cancelled midway; queue: max keeps
+    # up to 100 waiting. https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#jobsjob_idconcurrency
+    concurrency:
+      group: ${{ github.repository }}-publication
+      cancel-in-progress: false
+      queue: max
+    runs-on: ubuntu-26.04
+    # WHY: Successful publish jobs of the other Doka Labs repositories took up to 60.1 minutes, and the NuGet readback
+    # alone may wait one hour.
+    timeout-minutes: 180
+    steps:
+      - name: Publish the approved candidate
+        uses: doka-labs/workflows/.github/actions/release-publish@7f11c53f89de68711576509b04e0f5be8d6ea320 # v0.12.0
+        with:
+          tag: ${{ needs.preflight.outputs.tag }}
+          nuget-user: ${{ secrets.NUGET_USER }}
+
+  # WHY: A resumed run skips candidate, and a skip passes to every job that needs it unless the job has its own
+  # condition; run 45908860276 skipped the site that way. The shared workflow deploys only a published release.
+  # https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#jobsjob_idneeds
+  api-reference:
+    needs: [preflight, publish]
+    if: ${{ !cancelled() && needs.publish.result == 'success' }}
+    # WHY: attestations read lets the site build verify the evidence of each release against its attested
+    # candidate manifest; actions write lets it read the result files of a release run and, in a run on another
+    # branch than the default branch, start api-reference.yml there, which alone may deploy.
+    permissions:
+      contents: read
+      attestations: read
+      actions: write
+      pages: write
+      id-token: write
+    uses: doka-labs/workflows/.github/workflows/api-reference.yml@7f11c53f89de68711576509b04e0f5be8d6ea320 # v0.12.0
+    with:
+      tag: ${{ needs.preflight.outputs.tag }}

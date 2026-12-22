@@ -496,6 +496,7 @@ binds these keys from the ASP.NET Core configuration:
 | `Scim:ServiceBase` | yes | Public HTTPS service address ending in `/scim/v2`. |
 | `Scim:MariaDbVersion` | no | Server version as major.minor or major.minor.patch; MariaDB 12.3 when omitted. |
 | `Scim:Rest:Prefix` | no | Mounts the REST channel below this prefix. |
+| `Scim:SearchRate` | no | Replaces the `Client` and `Aggregate` search budgets, each with `Capacity`, `Replenishment` and `Period`; an omitted budget keeps its default. |
 | `Scim:Clients` | yes | List of client entries. |
 
 Each entry of `Scim:Clients` has the keys:

@@ -1,0 +1,65 @@
+name: MariaDB and MySQL tests
+
+# Runs the MariaDB/MySQL adapter suite once per engine service of
+# docker/compose.yml. CI and the release candidate call it.
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-26.04
+    # WHY: A bound against hangs; no CI duration is measured yet.
+    timeout-minutes: 90
+    strategy:
+      # WHY: Every engine reports its own result instead of stopping at the first failure.
+      fail-fast: false
+      matrix:
+        include:
+          - name: MariaDB 10.11
+            artifact: mysql-mariadb1011
+            target: mariadb1011
+            suites: |
+              Doka.EntityFrameworkCore.Scim.MySql.Tests mysql-mariadb1011 true
+          - name: MariaDB 11.4
+            artifact: mysql-mariadb114
+            target: mariadb114
+            suites: |
+              Doka.EntityFrameworkCore.Scim.MySql.Tests mysql-mariadb114 true
+          - name: MariaDB 11.8
+            artifact: mysql-mariadb118
+            target: mariadb118
+            suites: |
+              Doka.EntityFrameworkCore.Scim.MySql.Tests mysql-mariadb118 true
+          - name: MariaDB 12.3
+            artifact: mysql-mariadb123
+            target: mariadb123
+            suites: |
+              Doka.EntityFrameworkCore.Scim.MySql.Tests mysql-mariadb123 true
+          - name: MySQL 8.4
+            artifact: mysql-mysql84
+            target: mysql84
+            suites: |
+              Doka.EntityFrameworkCore.Scim.MySql.Tests mysql-mysql84 true
+          - name: MySQL 9.7
+            artifact: mysql-mysql97
+            target: mysql97
+            suites: |
+              Doka.EntityFrameworkCore.Scim.MySql.Tests mysql-mysql97 true
+
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Run the test suites
+        uses: $/.github/actions/run-tests
+        with:
+          suites: ${{ matrix.suites }}
+          artifact: ${{ matrix.artifact }}
+          mysql-target: ${{ matrix.target }}

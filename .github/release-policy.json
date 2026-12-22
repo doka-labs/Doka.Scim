@@ -1,0 +1,115 @@
+{
+  "schemaVersion": 1,
+  "revision": "2026-12-21.1",
+  "repository": "doka-labs/Doka.Scim",
+  "authorityRef": "refs/heads/main",
+  "release": {
+    "workflowPath": ".github/workflows/release-candidate.yml",
+    "environment": "nuget",
+    "packages": [
+      "Doka.Scim",
+      "Doka.Scim.Protocol",
+      "Doka.Scim.Testing",
+      "Doka.AspNetCore.Scim",
+      "Doka.EntityFrameworkCore.Scim",
+      "Doka.EntityFrameworkCore.Scim.MySql",
+      "Doka.EntityFrameworkCore.Scim.PostgreSql",
+      "Doka.EntityFrameworkCore.Scim.Sqlite",
+      "Doka.EntityFrameworkCore.Scim.SqlServer"
+    ],
+    "metadata": {
+      "authors": ["Dominic Kalkbrenner"],
+      "license": {"type": "expression", "value": "AGPL-3.0-only"},
+      "projectUrl": "https://doka-labs.github.io/Doka.Scim/"
+    },
+    "packageRules": {
+      "tags": true,
+      "description": true,
+      "rootLicense": true,
+      "xmlDocumentation": true
+    }
+  },
+  "toolchain": {
+    "frameworkPackages": [
+      "Microsoft.AspNetCore.*",
+      "Microsoft.Bcl.Cryptography",
+      "Microsoft.EntityFrameworkCore",
+      "Microsoft.EntityFrameworkCore.*",
+      "Microsoft.Extensions.*",
+      "Npgsql",
+      "Npgsql.EntityFrameworkCore.PostgreSQL",
+      "Doka.EntityFrameworkCore.*"
+    ],
+    "majorCeilingPackages": [],
+    "coherentGroups": [
+      [
+        "Microsoft.EntityFrameworkCore",
+        "Microsoft.EntityFrameworkCore.*"
+      ]
+    ],
+    "lockfiles": [
+      "src/*/packages.lock.json",
+      "tests/*/packages.lock.json",
+      "samples/*/packages.lock.json"
+    ],
+    "expectedLockfiles": 21,
+    "versionPrefix": "src/Directory.Build.props",
+    "coupling": "coupled"
+  },
+  "lines": [
+    {
+      "sourceRef": "refs/heads/main",
+      "role": "main",
+      "packageMajor": 10,
+      "channel": "stable-and-prerelease",
+      "upstreamStage": "ga",
+      "state": "active"
+    }
+  ],
+  "workloads": [
+    {
+      "id": "audit",
+      "workflow": ".github/workflows/dependency-audit.yml",
+      "requiredJobs": [
+        "dependency-audit / Audit"
+      ],
+      "timeoutMinutes": 60
+    }
+  ],
+  "qualification": {
+    "gates": [
+      {
+        "name": "required / Required",
+        "kind": "protected-check",
+        "workflow": ".github/workflows/ci.yml"
+      },
+      {
+        "name": "coverage / Gate",
+        "kind": "candidate-produced",
+        "workflow": ".github/workflows/release-candidate.yml"
+      }
+    ],
+    "testResults": {
+      "skips": [
+        {
+          "project": "Doka.AspNetCore.Scim.Tests"
+        },
+        {
+          "project": "Doka.EntityFrameworkCore.Scim.Tests"
+        },
+        {
+          "project": "Doka.EntityFrameworkCore.Scim.MySql.Tests"
+        },
+        {
+          "project": "Doka.EntityFrameworkCore.Scim.PostgreSql.Tests"
+        },
+        {
+          "project": "Doka.EntityFrameworkCore.Scim.Sqlite.Tests"
+        },
+        {
+          "project": "Doka.EntityFrameworkCore.Scim.SqlServer.Tests"
+        }
+      ]
+    }
+  }
+}

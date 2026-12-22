@@ -1,0 +1,163 @@
+name: doka-scim-conformance
+
+# WHY: External SCIM testers check the real reference host from a fresh checkout with Docker alone: the host, its
+#      schema script and every tester are built in containers, and no SDK, EF tool, JVM, Python or OpenSSL is
+#      needed on the machine. docker/compose.yml stays the list of database test targets, so these services live
+#      in their own file.
+#
+# Run from the repository root:
+#   docker compose -f docker/conformance/compose.yml run --build --rm report
+#   docker compose -f docker/conformance/compose.yml down --volumes
+#
+# "run" starts the services in dependency order: fixture writes the run's CA, certificates, signing key, database
+# password, host settings and one token per tester into the material volume; db, issuer and scim start in an
+# internal network without published ports; gate proves TLS, authentication and the field grants; the three
+# testers run one after another under their own tenant; report checks their results and writes the HTML
+# reports. The results land in artifacts/conformance/<CONFORMANCE_RUN>/standard/. Every image is pinned by version
+# and multi-platform digest; the testers are built from fixed commits or hash-pinned wheels. Tester failures do
+# not fail the run; a missing, stale or empty result, or a secret in a report, does.
+
+x-tester: &tester
+  networks: [scim]
+  environment:
+    SCIM_BASE_URL: https://scim:8443/scim/v2
+  entrypoint: [sh, /conformance/run-tester.sh]
+
+services:
+  fixture:
+    image: python:3.13.18-slim-trixie@sha256:608ead88b4be5e5f73e861b3fc7cc07076c9565a907051140a252e4d7be36534
+    network_mode: none
+    working_dir: /repository
+    command: [python, /conformance/fixture.py]
+    volumes:
+      - material:/material
+      - ./fixture.py:/conformance/fixture.py:ro
+      - ../../samples/Doka.Scim.ReferenceHost/Docker:/repository/samples/Doka.Scim.ReferenceHost/Docker:ro
+
+  db:
+    build:
+      context: ../..
+      dockerfile: docker/conformance/host.Dockerfile
+      target: database
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+      - --ssl-ca=/tls/ca.crt
+      - --ssl-cert=/tls/db.crt
+      - --ssl-key=/tls/db.key
+      - --require-secure-transport=ON
+    environment:
+      MARIADB_DATABASE: scim
+      MARIADB_USER: fixture
+      MARIADB_PASSWORD_FILE: /tls/password
+      MARIADB_RANDOM_ROOT_PASSWORD: "1"
+    tmpfs: [/var/lib/mysql]
+    networks: [scim]
+    volumes:
+      - {type: volume, source: material, target: /tls, read_only: true, volume: {subpath: database}}
+    depends_on:
+      fixture: {condition: service_completed_successfully}
+    healthcheck:
+      test: [CMD, healthcheck.sh, --connect, --innodb_initialized]
+      interval: 2s
+      timeout: 5s
+      retries: 60
+      start_period: 60s
+
+  issuer:
+    image: python:3.13.18-slim-trixie@sha256:608ead88b4be5e5f73e861b3fc7cc07076c9565a907051140a252e4d7be36534
+    command: [python, /probe/probe.py, issuer]
+    networks: [scim]
+    volumes:
+      - {type: volume, source: material, target: /identity, read_only: true, volume: {subpath: identity}}
+      - ../../samples/Doka.Scim.ReferenceHost/Docker/probe.py:/probe/probe.py:ro
+    depends_on:
+      fixture: {condition: service_completed_successfully}
+
+  scim:
+    build:
+      context: ../..
+      dockerfile: docker/conformance/host.Dockerfile
+      target: host
+    environment:
+      # WHY: The host fetches the issuer's metadata over HTTPS and trusts only the run's CA for it.
+      SSL_CERT_FILE: /config/ca.crt
+    networks: [scim]
+    volumes:
+      - {type: volume, source: material, target: /config, read_only: true, volume: {subpath: app}}
+    depends_on:
+      db: {condition: service_healthy}
+      issuer: {condition: service_started}
+
+  gate:
+    image: python:3.13.18-slim-trixie@sha256:608ead88b4be5e5f73e861b3fc7cc07076c9565a907051140a252e4d7be36534
+    command: [python, /conformance/gate.py]
+    networks: [scim]
+    environment:
+      SCIM_BASE_URL: https://scim:8443/scim/v2
+    volumes:
+      - {type: volume, source: material, target: /gate, read_only: true, volume: {subpath: gate}}
+      - ./gate.py:/conformance/gate.py:ro
+    depends_on:
+      scim: {condition: service_started}
+
+  scim-validator:
+    <<: *tester
+    build:
+      context: .
+      dockerfile: scim-validator.Dockerfile
+    command: [scim-validator]
+    volumes:
+      - {type: volume, source: material, target: /tester, read_only: true, volume: {subpath: scim-validator}}
+      - ./run-tester.sh:/conformance/run-tester.sh:ro
+      - ../../artifacts/conformance/${CONFORMANCE_RUN:-local}/standard/scim-validator:/results
+    depends_on:
+      gate: {condition: service_completed_successfully}
+
+  scim2-tester:
+    <<: *tester
+    build:
+      context: .
+      dockerfile: scim2-tester.Dockerfile
+    command: [scim2-tester]
+    volumes:
+      - {type: volume, source: material, target: /tester, read_only: true, volume: {subpath: scim2-tester}}
+      - ./run-tester.sh:/conformance/run-tester.sh:ro
+      - ../../artifacts/conformance/${CONFORMANCE_RUN:-local}/standard/scim2-tester:/results
+    depends_on:
+      scim-validator: {condition: service_completed_successfully}
+
+  scim2-test-suite:
+    <<: *tester
+    build:
+      context: .
+      dockerfile: scim2-test-suite.Dockerfile
+    command: [scim2-test-suite]
+    volumes:
+      - {type: volume, source: material, target: /tester, read_only: true, volume: {subpath: scim2-test-suite}}
+      - ./run-tester.sh:/conformance/run-tester.sh:ro
+      - ../../artifacts/conformance/${CONFORMANCE_RUN:-local}/standard/scim2-test-suite:/results
+    depends_on:
+      scim2-tester: {condition: service_completed_successfully}
+
+  report:
+    image: python:3.13.18-slim-trixie@sha256:608ead88b4be5e5f73e861b3fc7cc07076c9565a907051140a252e4d7be36534
+    network_mode: none
+    command: [python, /conformance/report.py, /results]
+    environment:
+      DOKA_SCIM_COMMIT: ${DOKA_SCIM_COMMIT:-}
+      DOKA_SCIM_VERSION: ${DOKA_SCIM_VERSION:-}
+    volumes:
+      - {type: volume, source: material, target: /gate, read_only: true, volume: {subpath: gate}}
+      - ./report.py:/conformance/report.py:ro
+      - ../../artifacts/conformance/${CONFORMANCE_RUN:-local}/standard:/results
+    depends_on:
+      scim2-test-suite: {condition: service_completed_successfully}
+
+networks:
+  # WHY: No route out of the network: the testers reach only the host, and the run needs no outside service.
+  scim:
+    internal: true
+
+volumes:
+  material:

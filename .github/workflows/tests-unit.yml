@@ -1,0 +1,56 @@
+name: Unit tests
+
+# Runs the test projects that need no database server once each. CI and the
+# release candidate call it.
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-26.04
+    # WHY: A bound against hangs; no CI duration is measured yet, and each project ran a few minutes locally.
+    timeout-minutes: 45
+    strategy:
+      # WHY: Every project reports its own result instead of stopping at the first failure.
+      fail-fast: false
+      matrix:
+        include:
+          - name: Core
+            artifact: core
+            suites: |
+              Doka.Scim.Tests core true
+          - name: Protocol
+            artifact: protocol
+            suites: |
+              Doka.Scim.Protocol.Tests protocol true
+          # WHY: The hosting suite holds the TLS 1.3 cases, which the .NET 10 macOS TLS backend skips; on the
+          # Linux runner they run.
+          - name: ASP.NET Core
+            artifact: aspnetcore
+            suites: |
+              Doka.AspNetCore.Scim.Tests aspnetcore true
+          - name: EF Core
+            artifact: entityframeworkcore
+            suites: |
+              Doka.EntityFrameworkCore.Scim.Tests entityframeworkcore true
+          - name: Conformance catalog
+            artifact: conformance
+            suites: |
+              Doka.Scim.Conformance.Tests conformance false
+
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Run the test suites
+        uses: $/.github/actions/run-tests
+        with:
+          suites: ${{ matrix.suites }}
+          artifact: ${{ matrix.artifact }}

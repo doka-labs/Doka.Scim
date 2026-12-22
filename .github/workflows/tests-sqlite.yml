@@ -1,0 +1,29 @@
+name: SQLite tests
+
+# Runs the SQLite adapter suite, which needs no database server. CI and the
+# release candidate call it.
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    name: SQLite
+    runs-on: ubuntu-26.04
+    # WHY: A bound against hangs; no CI duration is measured yet.
+    timeout-minutes: 45
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Run the test suites
+        uses: $/.github/actions/run-tests
+        with:
+          suites: |
+            Doka.EntityFrameworkCore.Scim.Sqlite.Tests sqlite true
+          artifact: sqlite

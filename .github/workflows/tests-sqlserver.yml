@@ -1,0 +1,58 @@
+name: SQL Server tests
+
+# Runs the SQL Server adapter suite once per SQL Server release year of
+# docker/compose.yml with every compatibility-level and EF profile the fixture
+# derives for it. The images publish only amd64 manifests, which the hosted x64
+# runner executes natively. CI and the release candidate call it.
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-26.04
+    # WHY: A bound against hangs; no CI duration is measured yet, and a release year runs up to six profiles.
+    timeout-minutes: 90
+    # WHY: Starting the SQL Server Developer container accepts Microsoft's license terms, and the fixture skips
+    # every database case until the operator states that acceptance. The maintainers accept them for this CI job
+    # only, which runs SQL Server solely as a test target; a local run still requires its own explicit setting.
+    # https://github.com/microsoft/mssql-docker
+    env:
+      DOKA_SCIM_SQLSERVER_ACCEPT_EULA: "Y"
+    strategy:
+      # WHY: Every engine reports its own result instead of stopping at the first failure.
+      fail-fast: false
+      matrix:
+        include:
+          - name: SQL Server 2019
+            artifact: sqlserver-sqlserver2019
+            target: sqlserver2019
+            suites: |
+              Doka.EntityFrameworkCore.Scim.SqlServer.Tests sqlserver-sqlserver2019 true
+          - name: SQL Server 2022
+            artifact: sqlserver-sqlserver2022
+            target: sqlserver2022
+            suites: |
+              Doka.EntityFrameworkCore.Scim.SqlServer.Tests sqlserver-sqlserver2022 true
+          - name: SQL Server 2025
+            artifact: sqlserver-sqlserver2025
+            target: sqlserver2025
+            suites: |
+              Doka.EntityFrameworkCore.Scim.SqlServer.Tests sqlserver-sqlserver2025 true
+
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Run the test suites
+        uses: $/.github/actions/run-tests
+        with:
+          suites: ${{ matrix.suites }}
+          artifact: ${{ matrix.artifact }}
+          sqlserver-target: ${{ matrix.target }}

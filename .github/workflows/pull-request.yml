@@ -1,0 +1,17 @@
+name: Pull Request
+
+# Assigns the author of a new or reopened pull request.
+
+on:
+  pull_request:
+    types:
+      - opened
+      - reopened
+
+permissions: {}
+
+jobs:
+  assign:
+    permissions:
+      pull-requests: write
+    uses: doka-labs/workflows/.github/workflows/pr-assign.yml@7f11c53f89de68711576509b04e0f5be8d6ea320 # v0.12.0

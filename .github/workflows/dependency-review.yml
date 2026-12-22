@@ -1,0 +1,17 @@
+name: Dependency Review
+
+# Reviews the dependency delta of every pull request.
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  dependency-review:
+    uses: doka-labs/workflows/.github/workflows/dependency-review.yml@7f11c53f89de68711576509b04e0f5be8d6ea320 # v0.12.0

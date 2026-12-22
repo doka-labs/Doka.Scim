@@ -1,0 +1,84 @@
+version: 2
+updates:
+  - package-ecosystem: docker-compose
+    # WHY: The database images in docker/compose.yml are digest-pinned, so a fixed image
+    # reaches the tests only through a proposed new digest. Each engine line is a deliberate test target;
+    # only patches within a line are proposed.
+    directory: /docker
+    schedule:
+      interval: monthly
+      time: "06:00"
+      timezone: Europe/Berlin
+    groups:
+      database-images:
+        patterns:
+          - "*"
+    ignore:
+      - dependency-name: mariadb
+        update-types:
+          - version-update:semver-major
+          - version-update:semver-minor
+      - dependency-name: mysql
+        update-types:
+          - version-update:semver-major
+          - version-update:semver-minor
+      # WHY: PostgreSQL patch releases raise the second version number (15.20 to 15.21), which
+      # Dependabot reports as a minor update; only a new major is a new engine line.
+      - dependency-name: postgres
+        update-types:
+          - version-update:semver-major
+      # WHY: Each SQL Server release year is a separate engine line, like the major of the other
+      # engines; cumulative updates within a line stay proposed.
+      - dependency-name: mcr.microsoft.com/mssql/server
+        update-types:
+          - version-update:semver-major
+    open-pull-requests-limit: 1
+    commit-message:
+      prefix: chore
+      include: scope
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Europe/Berlin
+    groups:
+      github-actions:
+        patterns:
+          - "*"
+    open-pull-requests-limit: 1
+    commit-message:
+      prefix: chore
+      include: scope
+  - package-ecosystem: dotnet-sdk
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Europe/Berlin
+    open-pull-requests-limit: 1
+    commit-message:
+      prefix: chore
+      include: scope
+  - package-ecosystem: nuget
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Europe/Berlin
+    groups:
+      nuget-dependencies:
+        patterns:
+          - "*"
+        # WHY: A major upgrade needs its own compatibility decision.
+        update-types:
+          - minor
+          - patch
+    # WHY: Allow the routine group alongside an independent major proposal.
+    open-pull-requests-limit: 2
+    commit-message:
+      prefix: chore
+      include: scope

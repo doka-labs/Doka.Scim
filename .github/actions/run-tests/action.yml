@@ -1,0 +1,94 @@
+name: Run test suites
+description: >-
+  Restores the locked dependency graph and runs one or more test projects in
+  their own processes, then uploads their TRX results and, where measured,
+  their Cobertura coverage reports as one artifact each.
+
+inputs:
+  suites:
+    description: >-
+      One test suite per line as "<project> <name> <coverage>": the project
+      under tests/, the file name of its results and true or false for coverage.
+    required: true
+  artifact:
+    description: The artifact name suffix of this job, unique within the run.
+    required: true
+  mysql-target:
+    description: The DOKA_SCIM_MYSQL_TARGET selection, a service of docker/compose.yml; empty keeps the default.
+    required: false
+    default: ""
+  postgresql-target:
+    description: The DOKA_SCIM_POSTGRESQL_TARGET selection, a service of docker/compose.yml; empty keeps the default.
+    required: false
+    default: ""
+  sqlserver-target:
+    description: The DOKA_SCIM_SQLSERVER_TARGET selection, a service of docker/compose.yml; empty keeps the default.
+    required: false
+    default: ""
+
+runs:
+  using: composite
+  steps:
+    - name: Set up the .NET SDK of global.json
+      uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+      with:
+        global-json-file: global.json
+
+    - name: Restore the locked dependency graph
+      shell: bash
+      run: dotnet restore Doka.Scim.slnx --locked-mode
+
+    # WHY: One test project per process, so a failing suite does not stop the next one and every suite of the job
+    # reports its result; the step fails at the end if any suite failed. Coverage starts only with the coverlet
+    # switch, and tests/Shared/testconfig.json sets its format and filter. xUnit writes the TRX results the release
+    # qualification reads with --report-xunit-trx.
+    - name: Run the test suites
+      id: run
+      shell: bash
+      env:
+        SUITES: ${{ inputs.suites }}
+        DOKA_SCIM_MYSQL_TARGET: ${{ inputs.mysql-target }}
+        DOKA_SCIM_POSTGRESQL_TARGET: ${{ inputs.postgresql-target }}
+        DOKA_SCIM_SQLSERVER_TARGET: ${{ inputs.sqlserver-target }}
+      run: |
+        mkdir -p "$RUNNER_TEMP/trx" "$RUNNER_TEMP/coverage"
+        failed=0
+        while read -r project name coverage; do
+          [ -n "$project" ] || continue
+          echo "::group::$project"
+          arguments=(--report-xunit-trx --report-xunit-trx-filename "$name.trx")
+          if [ "$coverage" = "true" ]; then
+            arguments+=(--coverlet)
+          fi
+          if ! dotnet test --project "tests/$project" --configuration Release --no-restore \
+            --results-directory "$RUNNER_TEMP/results/$name" -- "${arguments[@]}"; then
+            failed=1
+          fi
+          cp "$RUNNER_TEMP/results/$name/$name.trx" "$RUNNER_TEMP/trx/" || failed=1
+          if [ "$coverage" = "true" ]; then
+            if mv "$RUNNER_TEMP"/results/"$name"/coverage.cobertura.*.xml "$RUNNER_TEMP/coverage/$name.cobertura.xml"; then
+              echo "coverage=true" >> "$GITHUB_OUTPUT"
+            else
+              failed=1
+            fi
+          fi
+          echo "::endgroup::"
+        done <<< "$SUITES"
+        exit "$failed"
+
+    - name: Upload the TRX results
+      if: always()
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      with:
+        name: test-results-${{ inputs.artifact }}
+        path: ${{ runner.temp }}/trx
+        if-no-files-found: error
+
+    - name: Upload the coverage reports
+      # WHY: hashFiles reads only the workspace, so the run step reports whether it moved a report.
+      if: always() && steps.run.outputs.coverage == 'true'
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      with:
+        name: coverage-${{ inputs.artifact }}
+        path: ${{ runner.temp }}/coverage
+        if-no-files-found: error

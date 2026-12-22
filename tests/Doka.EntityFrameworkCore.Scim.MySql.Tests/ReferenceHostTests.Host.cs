@@ -89,7 +89,8 @@ public sealed partial class ReferenceHostTests
         /// </summary>
         internal static async Task<ReferenceHost> StartAsync(
             ReferenceHostTests owner,
-            string store
+            string store,
+            IReadOnlyDictionary<string, string?>? settings = null
         )
         {
             var cancellationToken = TestCancellationToken;
@@ -110,13 +111,14 @@ public sealed partial class ReferenceHostTests
                 }
             }
 
-            return await StartAsync(container, connection, owner._server.Tag, cancellationToken);
+            return await StartAsync(container, connection, owner._server.Tag, settings, cancellationToken);
         }
 
         private static async Task<ReferenceHost> StartAsync(
             MySqlDatabase container,
             string connection,
             string serverVersion,
+            IReadOnlyDictionary<string, string?>? settings,
             CancellationToken cancellationToken
         )
         {
@@ -158,6 +160,11 @@ public sealed partial class ReferenceHostTests
                 listen => listen.UseHttps(certificate)));
 
             builder.Configuration.AddInMemoryCollection(ProvisioningSettings(connection, serverVersion));
+            if (settings is not null)
+            {
+                builder.Configuration.AddInMemoryCollection(settings);
+            }
+
             builder.Services.PostConfigure<JwtBearerOptions>(
                 JwtBearerDefaults.AuthenticationScheme,
                 jwt =>

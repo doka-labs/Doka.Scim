@@ -63,8 +63,12 @@ def key(path):
     openssl("genpkey", "-algorithm", "RSA", "-pkeyopt", "rsa_keygen_bits:2048", "-out", path)
 
 
-def create_certificates(certs):
-    """Create a one-day private CA and server certificates for the host, the issuer and the database."""
+def create_certificates(certs, days=1, scim_names=()):
+    """Create a private CA and server certificates for the host, the issuer and the database.
+
+    The certificates are valid for the given number of days. scim_names adds subject alternative names such as
+    "DNS:localhost" to the host certificate.
+    """
     ca = certs / "ca.crt"
     key(certs / "ca.key")
     openssl(
@@ -73,7 +77,7 @@ def create_certificates(certs):
         "-new",
         "-sha256",
         "-days",
-        "1",
+        str(days),
         "-key",
         certs / "ca.key",
         "-out",
@@ -90,8 +94,9 @@ def create_certificates(certs):
         key(certs / (host + ".key"))
         openssl("req", "-new", "-key", certs / (host + ".key"), "-subj", "/CN=" + host, "-out", certs / (host + ".csr"))
         ext = certs / "leaf.ext"
+        names = ",".join(["DNS:" + host, *(scim_names if host == "scim" else [])])
         ext.write_text(
-            f"subjectAltName=DNS:{host}\nbasicConstraints=critical,CA:FALSE\n"
+            f"subjectAltName={names}\nbasicConstraints=critical,CA:FALSE\n"
             "keyUsage=digitalSignature,keyEncipherment\nextendedKeyUsage=serverAuth\n"
         )
 
@@ -107,7 +112,7 @@ def create_certificates(certs):
             "-set_serial",
             str(secrets.randbits(120)),
             "-days",
-            "1",
+            str(days),
             "-sha256",
             "-extfile",
             ext,

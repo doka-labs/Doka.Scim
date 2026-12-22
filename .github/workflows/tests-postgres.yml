@@ -1,0 +1,55 @@
+name: PostgreSQL tests
+
+# Runs the PostgreSQL adapter suite once per PostgreSQL service of
+# docker/compose.yml. CI and the release candidate call it.
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-26.04
+    # WHY: A bound against hangs; no CI duration is measured yet.
+    timeout-minutes: 60
+    strategy:
+      # WHY: Every engine reports its own result instead of stopping at the first failure.
+      fail-fast: false
+      matrix:
+        include:
+          - name: PostgreSQL 15
+            artifact: postgresql-postgres15
+            target: postgres15
+            suites: |
+              Doka.EntityFrameworkCore.Scim.PostgreSql.Tests postgresql-postgres15 true
+          - name: PostgreSQL 16
+            artifact: postgresql-postgres16
+            target: postgres16
+            suites: |
+              Doka.EntityFrameworkCore.Scim.PostgreSql.Tests postgresql-postgres16 true
+          - name: PostgreSQL 17
+            artifact: postgresql-postgres17
+            target: postgres17
+            suites: |
+              Doka.EntityFrameworkCore.Scim.PostgreSql.Tests postgresql-postgres17 true
+          - name: PostgreSQL 18
+            artifact: postgresql-postgres18
+            target: postgres18
+            suites: |
+              Doka.EntityFrameworkCore.Scim.PostgreSql.Tests postgresql-postgres18 true
+
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Run the test suites
+        uses: $/.github/actions/run-tests
+        with:
+          suites: ${{ matrix.suites }}
+          artifact: ${{ matrix.artifact }}
+          postgresql-target: ${{ matrix.target }}
