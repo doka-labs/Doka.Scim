@@ -48,7 +48,11 @@ public static partial class ScimDiscoveryEndpointExtensions
         }
 
         var root = discovery.RoutePattern.PathSegments;
-        var depth = root.Count - 1;
+        var depth = root.Count
+            - (discovery.Metadata.GetMetadata<ScimHelpRoute>() is null
+                ? 1
+                : 2);
+
         var endpoints = http
             .RequestServices
             .GetRequiredService<EndpointDataSource>()

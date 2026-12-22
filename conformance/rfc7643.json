@@ -2163,6 +2163,7 @@
           "applies": true,
           "tests": [
             "Doka.AspNetCore.Scim.Tests.SchemaDiscoveryTests.GetConfiguration_HelpUrlGrants_PublishesOnlyGrantedUrlsUnderTheTrustedServiceRoot",
+            "Doka.AspNetCore.Scim.Tests.Hosting.ScimHelpPageTests.GetConfiguration_HostSetsNoReference_LinksTheGeneratedHelpPageThatAnswersOverHttp",
             "Doka.AspNetCore.Scim.Tests.SchemaDiscoveryTests.CreateServiceCapabilities_HelpUrlIsNotAnHttpUrl_ThrowsArgumentException",
             "Doka.Scim.Tests.Discovery.ScimDiscoverySchemasTests.ServiceProviderConfig_DocumentationLink_IsCaseExactExternalReference"
           ],

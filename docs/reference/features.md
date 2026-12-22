@@ -63,6 +63,7 @@ context; `/ServiceProviderConfig` publishes the result. See
 | Previous cursor | on | `ScimSearchOptions.AllowPreviousCursor = false` |
 | Filter and sort parameters on search | on | `ScimSearchOptions.AllowFilter` or `AllowSort` false |
 | `/Me` alias | on when an `IScimMeResolver` is registered | `Me = false` on the descriptor |
+| [Generated help page](../hosting.md#generated-help-page) at `ServiceProviderConfig/help`, linked as `documentationUri` | on; a `documentation` reference of the host replaces the link | `ScimHelpOptions.Enabled = false` |
 
 ## Opt-in capabilities
 
@@ -83,6 +84,7 @@ These capabilities are off until the host registers them.
 | Account projection | `AddScimAccountProjection` or `AddScimDurableAccountProjection` | `IScimAccountHost` or `IScimAccountBinding` | [Link users of separate tenants to an application account](../guides/account-links.md) |
 | Target delivery | `AddScimTargetDelivery` | `IScimTargetReceiver` | [Events and deliveries](../architecture/events-and-deliveries.md) |
 | Access audit | Register `IScimAccessAudit` | - | [Access and security audit](../guides/access-audit.md) |
+| Own sections on the help page | Register `IScimHelpContent` | - | [Generated help page](../hosting.md#generated-help-page) |
 | Proxy TLS termination | Register `IScimProxyTransportAuthority` | - | [Transport and operation limits](../hosting.md#transport-and-operation-limits) |
 | Client agreements | Register `ScimDuplicateAgreement` or `ScimMemberAgreement` | `IScimClientAgreementAuthority` | [Client member agreements](../guides/client-member-agreements.md) |
 | Repeat confirmation of conditional writes | `ScimProvisioningAccess.LogicalWrite` | host access resolver | [Confirm a repeated conditional write](../hosting.md#confirm-a-repeated-conditional-write) |

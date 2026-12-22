@@ -298,6 +298,7 @@ public sealed partial class ScimServiceCapabilities
                     or ScimAttributePaths.AuthenticationSchemesDocumentationUri)
                 || canReadReference(path),
             AsyncRequest,
-            Etag);
+            Etag,
+            Documentation);
     }
 }

@@ -151,7 +151,7 @@ internal sealed partial class ScimAsyncExecutor
                         _targetExists,
                         tag,
                         date,
-                        _access.RequireIfMatch && _execution._intent.Method != ScimHttpMethods.Post);
+                        ScimHttpPreconditions.RequiresIfMatch(_access.RequireIfMatch, _execution._intent.Method));
                 }
 
                 return _bulk?.MatchesStrong(true, tag) == false

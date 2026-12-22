@@ -114,6 +114,9 @@
     <Compile Update="Discovery/ScimDiscoveryOperation.*.cs">
       <DependentUpon>ScimDiscoveryOperation.cs</DependentUpon>
     </Compile>
+    <Compile Update="Discovery/ScimHelpPage.*.cs">
+      <DependentUpon>ScimHelpPage.cs</DependentUpon>
+    </Compile>
   </ItemGroup>
 
 </Project>

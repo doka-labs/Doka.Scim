@@ -21,6 +21,7 @@ switch a capability on.
 | --- | --- | --- | --- |
 | `IScimProvisioningAccessResolver` | Host, optional | The configured channels alone authorize every operation; a registered resolver decides object access and may only narrow a channel. | [Doka.AspNetCore.Scim](../hosting.md#schema-resource-type-and-capability-discovery) |
 | `IScimDiscoveryAccessResolver` | Host, optional | An authenticated caller discovers what its channel grants once `ServiceBase` is set; an anonymous caller gets no discovery view. | [Doka.AspNetCore.Scim](../hosting.md#schema-resource-type-and-capability-discovery) |
+| `IScimHelpContent` | Host, optional | The generated help page shows only the parts generated from discovery. | [Generated help page](../hosting.md#generated-help-page) |
 | `IScimChannelResolver` | Host, optional | Only the caller matches of the channels apply; a caller no match selects receives HTTP 403. | [Configuration](configuration.md#channels) |
 | `IScimMeResolver` | Host, optional | Authenticated operations on `/Me` return HTTP 501. | [Register an authenticated subject through /Me](../guides/subject-registration.md) |
 | `IScimClientAgreementAuthority` | Host, needed for client agreements | Registered `ScimDuplicateAgreement` and `ScimMemberAgreement` instances apply to no client. | [Duplicate JSON members](../guides/json-duplicate-agreements.md), [client member agreements](../guides/client-member-agreements.md) |

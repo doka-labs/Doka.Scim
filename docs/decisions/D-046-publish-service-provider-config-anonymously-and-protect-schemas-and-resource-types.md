@@ -70,6 +70,11 @@ The provisions of this decision are:
 - An anonymous request to a protected endpoint receives HTTP 401 with the
   challenge, before any filter or other parameter is evaluated, and the
   response is not cached.
+- The generated help page at `ServiceProviderConfig/help` accepts anonymous
+  requests like `/ServiceProviderConfig`. It shows an anonymous caller what
+  that caller's own discovery shows: the configuration of the trusted public
+  context, and the schemas and resource types only where
+  `allowAnonymousSchemas` and `allowAnonymousResourceTypes` open them.
 
 ### Consequences
 
@@ -91,6 +96,8 @@ Checks already performed by the test suites:
   authorized catalog.
 - `ReferenceHostTests.ProvisioningAccess` returns the configuration to an
   anonymous caller.
+- `ScimHelpPageTests` shows an anonymous caller the configuration and no
+  schema or resource type on a mapping that keeps them protected.
 
 - `SchemaDiscoveryTests.ResourceTypes` returns `authenticationSchemes` with
   HTTP 200 to an anonymous request, also where the host opens `/Schemas` and
@@ -141,6 +148,8 @@ The options are described in [hosting.md](../hosting.md).
   endpoints. The code change and its test are pending.
 - 2026-12-21: The option protectServiceProviderConfig is removed, and the
   anonymous answer has its test.
+- 2026-12-21: The generated help page answers anonymous callers with what
+  their own discovery shows; provision, confirmation and references added.
 
 ### Implementation References
 
@@ -149,6 +158,8 @@ The options are described in [hosting.md](../hosting.md).
 - [tests/Doka.AspNetCore.Scim.Tests/SchemaDiscoveryTests.Configuration.cs](../../tests/Doka.AspNetCore.Scim.Tests/SchemaDiscoveryTests.Configuration.cs)
 - [src/Doka.AspNetCore.Scim/ScimProviderExtensions.cs](../../src/Doka.AspNetCore.Scim/ScimProviderExtensions.cs)
 - [tests/Doka.AspNetCore.Scim.Tests/SchemaDiscoveryTests.ResourceTypes.cs](../../tests/Doka.AspNetCore.Scim.Tests/SchemaDiscoveryTests.ResourceTypes.cs)
+- [src/Doka.AspNetCore.Scim/ScimDiscoveryEndpointExtensions.Help.cs](../../src/Doka.AspNetCore.Scim/ScimDiscoveryEndpointExtensions.Help.cs)
+- [tests/Doka.AspNetCore.Scim.Tests/Hosting/ScimHelpPageTests.cs](../../tests/Doka.AspNetCore.Scim.Tests/Hosting/ScimHelpPageTests.cs)
 
 ### Sources
 

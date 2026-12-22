@@ -14,4 +14,7 @@ internal sealed record ScimDiscoveryOutcome
 
     /// <summary>Gets the selected document, for a document answer.</summary>
     internal JsonObject? Document { get; init; }
+
+    /// <summary>Gets the view the document was built from, for a document answer.</summary>
+    internal ScimDiscoveryAccess? Access { get; init; }
 }

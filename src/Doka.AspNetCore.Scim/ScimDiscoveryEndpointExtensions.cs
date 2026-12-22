@@ -9,9 +9,14 @@ public static partial class ScimDiscoveryEndpointExtensions
     // over the public mapping methods of the assembly would report it as one more entry point.
 
     /// <summary>
-    ///     Maps the three discovery routes. The service configuration always accepts anonymous requests; the schema
-    ///     and resource type routes require authentication unless opened individually.
+    ///     Maps the three discovery routes and the generated help page. The service configuration and the help page
+    ///     always accept anonymous requests; the schema and resource type routes require authentication unless
+    ///     opened individually, and the help page shows their content to anonymous callers only then.
     /// </summary>
+    /// <remarks>
+    ///     The help page is served at <c>ServiceProviderConfig/help</c> and linked as <c>documentationUri</c> where the
+    ///     host sets no documentation reference. A registered <see cref="ScimHelpOptions" /> can switch it off.
+    /// </remarks>
     public static void MapScimDiscovery(
         this IEndpointRouteBuilder endpoints,
         bool allowAnonymousSchemas = false,
@@ -25,6 +30,7 @@ public static partial class ScimDiscoveryEndpointExtensions
         var routes = ScimAccessAudit.ForEndpoints(endpoints);
         MapCollection(routes, ScimDiscoveryEndpoint.Schemas, allowAnonymousSchemas);
         MapCollection(routes, ScimDiscoveryEndpoint.ResourceTypes, allowAnonymousResourceTypes);
+        var help = HelpEnabled(endpoints.ServiceProvider);
 
         // WHY: RFC 7643 section 5 says the authenticationSchemes SHOULD be publicly accessible without prior
         // authentication, so no host option protects the service configuration.
@@ -32,8 +38,20 @@ public static partial class ScimDiscoveryEndpointExtensions
         routes
             .Map(
                 "/ServiceProviderConfig",
-                http => HandleAsync(http, ScimDiscoveryEndpoint.ServiceProviderConfig, null, allowAnonymous: true))
+                http => HandleAsync(
+                    http,
+                    new ScimDiscoveryRoute(ScimDiscoveryEndpoint.ServiceProviderConfig, null, true, help)))
             .DisableCookieRedirect();
+
+        if (help)
+        {
+            routes
+                .Map(
+                    "/" + ScimHelpOperation.Path,
+                    http => HandleHelpAsync(http, allowAnonymousSchemas, allowAnonymousResourceTypes))
+                .WithMetadata(ScimHelpRoute.Instance)
+                .DisableCookieRedirect();
+        }
     }
 
     /// <summary>
@@ -61,21 +79,23 @@ public static partial class ScimDiscoveryEndpointExtensions
             .MapGroup("/" + endpoint)
             .DisableCookieRedirect();
 
-        routes.Map("", http => HandleAsync(http, endpoint, null, allowAnonymous));
-        routes.Map("/{id}", (HttpContext http, string id) => HandleAsync(http, endpoint, id, allowAnonymous));
+        routes.Map("", http => HandleAsync(http, new ScimDiscoveryRoute(endpoint, null, allowAnonymous, false)));
+        routes.Map(
+            "/{id}",
+            (HttpContext http, string id) => HandleAsync(
+                http,
+                new ScimDiscoveryRoute(endpoint, id, allowAnonymous, false)));
     }
 
     private static async Task HandleAsync(
         HttpContext http,
-        ScimDiscoveryEndpoint endpoint,
-        string? id,
-        bool allowAnonymous
+        ScimDiscoveryRoute route
     )
     {
         http.Response.Headers.CacheControl = "no-store";
         try
         {
-            await DispatchAsync(http, endpoint, id, allowAnonymous)
+            await DispatchAsync(http, route)
                 .ConfigureAwait(false);
         }
         catch (ScimProtocolException error) when (!http.Response.HasStarted)
@@ -88,12 +108,10 @@ public static partial class ScimDiscoveryEndpointExtensions
 
     private static async Task DispatchAsync(
         HttpContext http,
-        ScimDiscoveryEndpoint endpoint,
-        string? id,
-        bool allowAnonymous
+        ScimDiscoveryRoute route
     )
     {
-        if (!allowAnonymous
+        if (!route.AllowAnonymous
             && http.User.Identities.All(identity => !identity.IsAuthenticated))
         {
             await http
@@ -111,30 +129,16 @@ public static partial class ScimDiscoveryEndpointExtensions
         }
 
         var context = ScimHttpOperationContext.For(http);
-        var features = http
-            .GetEndpoint()
-            ?.Metadata
-            .GetMetadata<ScimMappedFeatures>();
-
         var request = new ScimDiscoveryRequest
         {
-            Endpoint = endpoint,
-            Id = id,
+            Endpoint = route.Endpoint,
+            Id = route.Id,
             Method = http.Request.Method,
             Admission = ScimAdmission.For(http),
             Conditions = ScimRequestConditions.Fields(http.Request.Headers),
             HasFilter = () => http.Request.Query.ContainsKey(ScimMessageMembers.Filter),
             ResolveId = raw => ScimRequestPath.ResolveItem(http, raw),
-            Channel = new ScimDiscoveryChannel(
-                () => http
-                    .RequestServices
-                    .GetRequiredService<ILoggerFactory>()
-                    .CreateLogger(typeof(ScimDiscoveryEndpointExtensions)),
-                features?.AsyncAccepted,
-                features?.ResourceValidators,
-                () => ServesResourceItems(http),
-                () => BulkServerLimit(http),
-                type => ScimSearchLogCategory.Logger(http.RequestServices, type)),
+            Channel = Channel(http, route.Help),
         };
 
         var outcome = await ScimDiscoveryOperation
@@ -177,4 +181,39 @@ public static partial class ScimDiscoveryEndpointExtensions
                 .ConfigureAwait(false);
         }
     }
+
+    private static ScimDiscoveryChannel Channel(
+        HttpContext http,
+        bool help
+    )
+    {
+        var features = http
+            .GetEndpoint()
+            ?.Metadata
+            .GetMetadata<ScimMappedFeatures>();
+
+        return new ScimDiscoveryChannel(
+            () => http
+                .RequestServices
+                .GetRequiredService<ILoggerFactory>()
+                .CreateLogger(typeof(ScimDiscoveryEndpointExtensions)),
+            features?.AsyncAccepted,
+            features?.ResourceValidators,
+            () => ServesResourceItems(http),
+            () => BulkServerLimit(http),
+            type => ScimSearchLogCategory.Logger(http.RequestServices, type),
+            help);
+    }
+
+    /// <summary>The discovery read one mapped route serves.</summary>
+    /// <param name="Endpoint">The addressed discovery endpoint.</param>
+    /// <param name="Id">The raw id of the addressed entry, or null for the endpoint itself.</param>
+    /// <param name="AllowAnonymous">Whether the route answers callers without credentials.</param>
+    /// <param name="Help">Whether the generated help page is mapped beside the route.</param>
+    private sealed record ScimDiscoveryRoute(
+        ScimDiscoveryEndpoint Endpoint,
+        string? Id,
+        bool AllowAnonymous,
+        bool Help
+    );
 }

@@ -102,20 +102,25 @@ internal static partial class ScimUnknownMemberNotice
 
         if (access.RejectUnknownMembers)
         {
-            throw new ScimProtocolException(
-                ScimHttpStatusCodes.BadRequest,
-                ScimErrorKeywords.InvalidSyntax,
-                names.Count == 0
-                    ? "The request carries members that no schema defines."
-                    : "The request carries members that no schema defines: "
-                    + string.Join(", ", names.Take(NamesInDetail))
-                    + ".");
+            throw Rejection(names);
         }
 
         Log(services, caller, access.Scope, type, names);
 
         return stripped;
     }
+
+    /// <summary>Returns the error that rejects a request carrying the named members that no schema defines.</summary>
+    internal static ScimProtocolException Rejection(
+        IReadOnlyCollection<string> names
+    ) => new(
+        ScimHttpStatusCodes.BadRequest,
+        ScimErrorKeywords.InvalidSyntax,
+        names.Count == 0
+            ? "The request carries members that no schema defines."
+            : "The request carries members that no schema defines: "
+            + string.Join(", ", names.Take(NamesInDetail))
+            + ".");
 
     private static bool IsImplicit(
         string path

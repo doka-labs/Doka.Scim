@@ -1,4 +1,3 @@
-using System.Globalization;
 using Doka.AspNetCore.Scim.Bulk;
 using Doka.AspNetCore.Scim.Delivery;
 using Doka.AspNetCore.Scim.Hosting;
@@ -122,6 +121,9 @@ public sealed class ScimHostOptionTests
         [typeof(ScimSetTransportOptions)] = false,
         [typeof(ScimDeliveryWorkerOptions)] = false,
         [typeof(ScimRestChannelOptions)] = false,
+
+        // WHY: The help page options hold a single switch, which has no value outside its range.
+        [typeof(ScimHelpOptions)] = false,
     };
 
     // WHY: The theory rows keep their explicit projection instead of a spread.

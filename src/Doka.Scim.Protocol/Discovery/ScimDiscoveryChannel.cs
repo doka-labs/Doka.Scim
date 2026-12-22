@@ -13,11 +13,13 @@ namespace Doka.Scim.Protocol.Discovery;
 ///     Creates the logger for search events of the given type; called only when one is logged. Null logs under the
 ///     category of that type.
 /// </param>
+/// <param name="HelpPage">Whether the generated help page is mapped beside the service configuration.</param>
 internal sealed record ScimDiscoveryChannel(
     Func<ILogger> Logger,
     bool? AsyncAccepted,
     bool? ResourceValidators,
     Func<bool> ServesResourceItems,
     Func<long?> BulkServerLimit,
-    Func<Type, ILogger>? SearchLogger
+    Func<Type, ILogger>? SearchLogger,
+    bool HelpPage = false
 );

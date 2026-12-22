@@ -3526,3 +3526,13 @@ static Doka.Scim.Protocol.Accounts.ScimAccountInventory.operator !=(Doka.Scim.Pr
 static Doka.Scim.Protocol.Accounts.ScimAccountInventory.operator ==(Doka.Scim.Protocol.Accounts.ScimAccountInventory? left, Doka.Scim.Protocol.Accounts.ScimAccountInventory? right) -> bool
 Doka.Scim.Protocol.Channels.ScimChannel.AcceptBasicAuthentication.get -> bool
 Doka.Scim.Protocol.Channels.ScimChannel.AcceptBasicAuthentication.init -> void
+Doka.Scim.Protocol.Discovery.IScimHelpContent
+Doka.Scim.Protocol.Discovery.IScimHelpContent.GetSectionsAsync(System.Security.Claims.ClaimsPrincipal! caller, Doka.Scim.Protocol.Discovery.ScimDiscoveryAccess? access, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<Doka.Scim.Protocol.Discovery.ScimHelpSection!>!>
+Doka.Scim.Protocol.Discovery.ScimHelpOptions
+Doka.Scim.Protocol.Discovery.ScimHelpOptions.Enabled.get -> bool
+Doka.Scim.Protocol.Discovery.ScimHelpOptions.Enabled.init -> void
+Doka.Scim.Protocol.Discovery.ScimHelpOptions.ScimHelpOptions() -> void
+Doka.Scim.Protocol.Discovery.ScimHelpSection
+Doka.Scim.Protocol.Discovery.ScimHelpSection.ScimHelpSection(string! title, string! text) -> void
+Doka.Scim.Protocol.Discovery.ScimHelpSection.Text.get -> string!
+Doka.Scim.Protocol.Discovery.ScimHelpSection.Title.get -> string!

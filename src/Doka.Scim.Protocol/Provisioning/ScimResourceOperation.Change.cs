@@ -215,6 +215,6 @@ internal static partial class ScimResourceOperation
             _targetExists,
             tag,
             date,
-            Access.RequireIfMatch && Method != ScimHttpMethods.Post);
+            ScimHttpPreconditions.RequiresIfMatch(Access.RequireIfMatch, Method));
     }
 }

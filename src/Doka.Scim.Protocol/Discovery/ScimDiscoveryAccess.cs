@@ -77,6 +77,7 @@ public sealed class ScimDiscoveryAccess
         CanReadSchema = host.CanReadSchema;
         CanReadAttribute = host.CanReadAttribute;
         Capabilities = host.Capabilities;
+        Channel = host.Channel;
         ChannelOperations = host.ChannelOperations;
         ChannelPolicy = host.ChannelPolicy;
         HasResourceCatalog = true;
@@ -98,6 +99,9 @@ public sealed class ScimDiscoveryAccess
     internal ImmutableArray<ScimResourceTypeDefinition> ResourceTypes { get; }
 
     internal ScimServiceCapabilities? Capabilities { get; }
+
+    /// <summary>Gets the configured channel the caller runs as, or null for a caller without a channel.</summary>
+    internal ScimChannel? Channel { get; private init; }
 
     /// <summary>Gets the operations of the configured channel the caller runs as, or null without channels.</summary>
     internal ScimChannelOperations? ChannelOperations { get; private init; }
@@ -167,6 +171,7 @@ public sealed class ScimDiscoveryAccess
                     && (ChannelPolicy is null || ChannelPolicy.For(type) is not null)),
             Capabilities)
         {
+            Channel = Channel,
             ChannelOperations = ChannelOperations,
             ChannelPolicy = ChannelPolicy,
         };
@@ -202,6 +207,7 @@ public sealed class ScimDiscoveryAccess
             granted,
             Capabilities)
         {
+            Channel = entry.Channel,
             ChannelOperations = entry.Channel.Operations,
             ChannelPolicy = policy,
         };

@@ -126,6 +126,16 @@ and `AddScimDeliveryWorker()`. Guide:
 `AddScimDeliveryWorker(idleInterval)` takes the poll interval when no work is
 due, 1 second by default and more than zero.
 
+## ScimHelpOptions
+
+Namespace `Doka.Scim.Protocol.Discovery`. Read when `MapScimDiscovery` or
+`MapScimProvider` maps the routes. Guide:
+[Generated help page](../hosting.md#generated-help-page).
+
+| Property | Type | Default | Allowed range | Effect |
+| --- | --- | --- | --- | --- |
+| `Enabled` | `bool` | true | - | False maps no help page and links none; a `documentation` reference of the host is still published. |
+
 ## ScimOperationBudgetOptions
 
 Namespace `Doka.Scim.Protocol.Provisioning`. Checked at startup. Guide:
@@ -321,7 +331,7 @@ function off. The constructor checks its arguments. Guide:
 | `pagination` | `ScimPaginationCapabilities?` | null (derived from the search grants) | consistent with `maxPageSize` | Pagination support and published details. |
 | `asyncRequest` | `string?` | null (host default) | `none`, `request`, `long`, case-insensitive | Asynchronous mode of this binding. |
 | `eventUris` | `IEnumerable<string>?` | none | valid event URIs | Security events this binding delivers. |
-| `documentation` | `Uri?` | null | `http` or `https`, relative to the service root | Published `documentationUri`. |
+| `documentation` | `Uri?` | null (the generated help page) | `http` or `https`, relative to the service root | Published `documentationUri`; replaces the link to the generated help page. |
 
 The init property `Me` (default true) set to false switches the `/Me` alias
 off for the context; such a request receives HTTP 501.

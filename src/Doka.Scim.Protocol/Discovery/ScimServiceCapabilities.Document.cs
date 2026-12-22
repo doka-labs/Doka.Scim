@@ -7,7 +7,8 @@ public sealed partial class ScimServiceCapabilities
         Func<string, bool> canRead,
         string? effectiveAsyncRequest = null,
         bool? effectiveEtag = null,
-        ScimPaginationCapabilities? effectivePagination = null
+        ScimPaginationCapabilities? effectivePagination = null,
+        Uri? generatedDocumentation = null
     )
     {
         ArgumentNullException.ThrowIfNull(location);
@@ -69,11 +70,14 @@ public sealed partial class ScimServiceCapabilities
         }
 
         var asyncRequest = effectiveAsyncRequest ?? AsyncRequest;
+
+        // WHY: A reference the host sets replaces the generated help page, which only fills the gap the host leaves.
         var document = BuildDocument(
             location,
             granted.Contains,
             asyncRequest,
             effectiveEtag ?? Etag,
+            Documentation ?? generatedDocumentation,
             effectivePagination);
 
         if ((asyncRequest is ScimAsyncRequestModes.Long or ScimAsyncRequestModes.Request || !_eventUris.IsEmpty)
@@ -90,6 +94,7 @@ public sealed partial class ScimServiceCapabilities
         Func<string, bool> canRead,
         string? asyncRequest,
         bool etag,
+        Uri? documentation,
         ScimPaginationCapabilities? effectivePagination = null
     )
     {
@@ -120,10 +125,10 @@ public sealed partial class ScimServiceCapabilities
             document[ScimAttributeNames.Meta] = meta;
         }
 
-        if (Documentation is not null
+        if (documentation is not null
             && canRead(ScimAttributeNames.DocumentationUri))
         {
-            document[ScimAttributeNames.DocumentationUri] = HelpUrl(location, Documentation);
+            document[ScimAttributeNames.DocumentationUri] = HelpUrl(location, documentation);
         }
 
         if ((effectivePagination ?? Pagination) is { } pagination

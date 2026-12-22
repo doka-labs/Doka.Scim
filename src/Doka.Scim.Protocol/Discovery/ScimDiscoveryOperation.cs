@@ -66,7 +66,7 @@ internal static partial class ScimDiscoveryOperation
 
         if (endpoint != ScimDiscoveryEndpoint.ServiceProviderConfig)
         {
-            return Documents(request, access);
+            return Documents(request, access) with { Access = access };
         }
 
         // WHY: The document may be built twice, before and after the search narrowing; the unavailable asynchronous
@@ -92,9 +92,10 @@ internal static partial class ScimDiscoveryOperation
             }
 
             configuration = ServiceConfiguration(context, channel, current, grants, ref reported);
+            access = current;
         }
 
-        return Found(configuration);
+        return Found(configuration) with { Access = access };
     }
 
     /// <summary>Answers with one schema or resource type, or with the list of all the caller may read.</summary>
@@ -168,28 +169,35 @@ internal static partial class ScimDiscoveryOperation
         };
     }
 
-    // WHY: Discovery documents carry no entity tag, so only the conditions that need none can decide the answer.
     private static ScimDiscoveryOutcome Complete(
         ScimOperationContext context,
         ScimDiscoveryRequest request,
         ScimDiscoveryOutcome found
-    )
+    ) => Precondition(context, request.Conditions, request.Method) switch
     {
-        var status = ScimHttpPreconditions
-            .Parse(request.Conditions, context.Services.GetService<TimeProvider>() ?? TimeProvider.System)
-            .Evaluate(request.Method, true, null, null);
-
-        return status switch
+        null => found,
+        ScimHttpStatusCodes.NotModified => found with
         {
-            null => found,
-            ScimHttpStatusCodes.NotModified => found with
-            {
-                Answer = ScimDiscoveryAnswer.NotModified,
-                Document = null,
-            },
-            _ => throw new ScimProtocolException(status.Value, null, "A request precondition was not met."),
-        };
-    }
+            Answer = ScimDiscoveryAnswer.NotModified,
+            Document = null,
+        },
+        { } status => throw PreconditionFailed(status),
+    };
+
+    // WHY: Discovery documents and the help page carry no entity tag, so only the conditions that need none can
+    // decide the answer.
+    /// <summary>Returns the conditional status of a read of an existing document, or null to answer it.</summary>
+    internal static int? Precondition(
+        ScimOperationContext context,
+        ScimConditionFields conditions,
+        string method
+    ) => ScimHttpPreconditions
+        .Parse(conditions, context.Services.GetService<TimeProvider>() ?? TimeProvider.System)
+        .Evaluate(method, true, null, null);
+
+    internal static ScimProtocolException PreconditionFailed(
+        int status
+    ) => new(status, null, "A request precondition was not met.");
 
     private static ScimProtocolException Missing() => new(ScimHttpStatusCodes.NotFound, null, "Resource not found.");
 }

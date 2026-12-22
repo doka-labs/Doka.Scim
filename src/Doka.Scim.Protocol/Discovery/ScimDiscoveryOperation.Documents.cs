@@ -65,13 +65,17 @@ internal static partial class ScimDiscoveryOperation
         string? id
     )
     {
-        var root = string.Concat(access.ServiceBase.AbsoluteUri.TrimEnd('/'), "/", endpoint.ToString());
+        var root = Location(access, endpoint.ToString());
 
-        return new Uri(
-            id is null
-                ? root
-                : string.Concat(root, "/", Uri.EscapeDataString(id)));
+        return id is null
+            ? root
+            : new Uri(string.Concat(root.AbsoluteUri, "/", Uri.EscapeDataString(id)));
     }
+
+    private static Uri Location(
+        ScimDiscoveryAccess access,
+        string path
+    ) => new(string.Concat(access.ServiceBase.AbsoluteUri.TrimEnd('/'), "/", path));
 
     private static JsonObject? ServiceConfiguration(
         ScimOperationContext context,
@@ -128,7 +132,10 @@ internal static partial class ScimDiscoveryOperation
                 ?? (channel?.ServesResourceItems() == true
                     ? true
                     : null),
-                paging);
+                paging,
+                channel is { HelpPage: true }
+                    ? Location(access, ScimHelpOperation.Path)
+                    : null);
 
             if (options is not null
                 && configuration is not null)

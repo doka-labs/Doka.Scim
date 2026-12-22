@@ -57,11 +57,8 @@ connect a client. Pass `documentation` to `ScimServiceCapabilities` to publish
 `ScimAuthenticationScheme` to publish its `specUri` and `documentationUri`.
 Relative references resolve against the service root; only `http` and
 `https` targets are accepted, and a field appears only when it is set and the
-caller may read it. The provider publishes no documentation of its own, so
-without these values the fields are absent. Link a page that tells a client
-administrator how to obtain a token and whom to contact; the schemas,
-resource types and capabilities themselves are already published by
-discovery.
+caller may read it. Without a `documentation` value, `documentationUri` points
+to the help page the provider generates, described below.
 [RFC 7643 section 5](https://www.rfc-editor.org/rfc/rfc7643.html#section-5)
 
 This check inspects registrations without constructing a scoped store or
@@ -100,6 +97,54 @@ protection of operational index keys rejects an
 `EphemeralDataProtectionProvider`.
 [Data protection key management defaults](https://learn.microsoft.com/en-us/aspnet/core/security/data-protection/configuration/default-settings?view=aspnetcore-10.0)
 and [configuring data protection](https://learn.microsoft.com/en-us/aspnet/core/security/data-protection/configuration/overview?view=aspnetcore-10.0)
+
+### Generated help page
+
+`MapScimDiscovery`, and with it `MapScimProvider`, serves a human-readable
+HTML page at `ServiceProviderConfig/help` below the service root, for example
+`https://scim.example/scim/v2/ServiceProviderConfig/help`, and links it as
+`documentationUri` wherever the host sets no `documentation` reference of its
+own. A resource type route may not overlap the reserved
+`/ServiceProviderConfig` route, so no resource collection can take this path.
+
+The page is built per request from the same discovery documents the caller
+would get from `/ServiceProviderConfig`, `/ResourceTypes` and `/Schemas`,
+with the same resolver, channel and field grants, so it cannot show more or
+other than discovery does:
+
+- the service root, the authentication schemes and their links;
+- the capabilities and limits: PATCH, Bulk with its operation and byte
+  limits, filtering with its page bound, sorting, password change, entity
+  tags, index and cursor pagination with their defaults, the asynchronous
+  request mode and the security event identifiers;
+- the resource types with endpoint, base schema and extensions;
+- every schema with its attributes and sub-attributes and their type,
+  multiValued, required, caseExact, mutability, returned, uniqueness,
+  canonicalValues, referenceTypes and description;
+- the provider's own rules, each read from the code that applies it: the
+  members of a SCIM error from the error writer, and for a caller with a
+  channel its compatibility profile and, where the channel sets them, the
+  status and `scimType` of a rejected unknown member and the methods and
+  status of a required `If-Match`.
+
+The page accepts anonymous requests like `/ServiceProviderConfig`. An
+anonymous caller sees what its own discovery shows: the schemas and resource
+types only when the mapping opens them with `allowAnonymousSchemas` or
+`allowAnonymousResourceTypes`, otherwise a note to sign in. A caller that may
+read none of the three documents gets HTTP 404 with a SCIM error. The page
+answers `GET` and `HEAD`, names `GET, HEAD, OPTIONS` for `OPTIONS` and with
+HTTP 405 for other methods, carries `Cache-Control: no-store` and no entity
+tag, and evaluates request conditions like the discovery documents. It is
+sent as `text/html; charset=utf-8` with a content security policy that runs
+no script; only HTML is offered.
+
+Only the host knows how a client obtains a token, whom to contact and what an
+attribute means for the application. Register an `IScimHelpContent` to add
+such sections per caller; each `ScimHelpSection` is a title and plain text,
+shown before the generated parts with every character encoded. To link a page
+of your own instead, set `documentation`. To switch the generated page off,
+register `new ScimHelpOptions { Enabled = false }`; the route is then not
+mapped and `documentationUri` appears only when the host sets it.
 
 ### Asynchronous requests and security events
 

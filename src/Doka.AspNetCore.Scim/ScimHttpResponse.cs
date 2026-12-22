@@ -30,22 +30,11 @@ internal static class ScimHttpResponse
     )
     {
         http.Response.StatusCode = status;
-        var error = new JsonObject
-        {
-            [ScimAttributeNames.Schemas] = new JsonArray(ScimMessageUris.Error),
-            [ScimMessageMembers.Status] = status.ToString(CultureInfo.InvariantCulture),
-            [ScimMessageMembers.Detail] = detail,
-        };
 
-        if (scimType is not null)
-        {
-            error[ScimMessageMembers.ScimType] = scimType;
-        }
-
-        return WriteAsync(http, error);
+        return WriteAsync(http, ScimErrorDocument.Create(status, detail, scimType));
     }
 
-    internal static byte[] Serialize(
+    private static byte[] Serialize(
         JsonObject document
     ) => JsonSerializer.SerializeToUtf8Bytes(document);
 

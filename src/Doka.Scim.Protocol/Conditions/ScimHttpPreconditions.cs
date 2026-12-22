@@ -44,6 +44,13 @@ public sealed class ScimHttpPreconditions
         return new ScimHttpPreconditions(fields, clock);
     }
 
+    /// <summary>Gets whether a write of the method must name an entity tag when the access requires If-Match.</summary>
+    /// <remarks>WHY: A POST creates a resource that has no entity tag yet, so it can name none.</remarks>
+    internal static bool RequiresIfMatch(
+        bool required,
+        string method
+    ) => required && method != ScimHttpMethods.Post;
+
     /// <summary>Returns the conditional status (304, 412, or 428) or null to proceed.</summary>
     /// <remarks>
     ///     For mutations, evaluate inside the same concurrency guard as the write. Supply a representation-specific
