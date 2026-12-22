@@ -1625,8 +1625,8 @@
           "statement": "The provider MAY support an equality test on password where a hashed value is stored, by preparing the filter value for international comparison and matching its salted hash against the stored value.",
           "applies": true,
           "tests": [
-            "Doka.AspNetCore.Scim.Tests.SearchRate.ScimSearchRateTests.Search_PasswordComparisonWithinTheCandidateBudget_Returns503AfterAdmission",
-            "Doka.AspNetCore.Scim.Tests.SearchRate.ScimSearchRateTests.Search_PasswordComparisonUnderTheDefaultPolicy_Returns403",
+            "Doka.AspNetCore.Scim.Tests.SearchRate.ScimSearchRateTests.Search_PasswordComparisonWithinTheCandidateBudget_Returns400AfterAdmission",
+            "Doka.AspNetCore.Scim.Tests.SearchRate.ScimSearchRateTests.Search_PasswordComparisonUnderTheDefaultPolicy_Returns400",
             "Doka.AspNetCore.Scim.Tests.SearchRate.ScimSearchRateTests.Search_PasswordComparisonsAcrossHttpAndLocalSearch_StoreNoPasswordLiteral",
             "Doka.AspNetCore.Scim.Tests.SearchRate.ScimSearchRateTests.Search_PasswordComparisonInAQueryString_Returns403EvenForAPermittedActor"
           ],
@@ -1634,7 +1634,7 @@
             "date": "2026-12-21",
             "verdict": "proven"
           },
-          "note": "The provider does not compare passwords yet: a comparison without the comparison grant or in a query string answers 403, and an admitted comparison answers 503 until the protected search state of D-035 is qualified (D-032, D-035)."
+          "note": "The provider does not compare passwords: a comparison in a query string answers 403, and a comparison in a search body answers 400 with scimType invalidFilter, with and without the comparison grant (D-032, D-035)."
         },
         {
           "id": "rfc7643-4.1.1-21",
@@ -1898,7 +1898,9 @@
           "tests": [
             "Doka.AspNetCore.Scim.Tests.Provisioning.ScimPutOmissionTests.PutGroup_BodyLacksTheRequiredDisplayName_Returns400InvalidValueWithoutEffect",
             "Doka.AspNetCore.Scim.Tests.Provisioning.ScimIdentityJourneyTests.GetSchema_ResourceSchemaOnTheLifecycleMount_ReturnsIt",
-            "Doka.AspNetCore.Scim.Tests.Provisioning.ScimIdentityJourneyTests.PostGroup_WithoutDisplayName_Returns400InvalidValue"
+            "Doka.AspNetCore.Scim.Tests.Provisioning.ScimIdentityJourneyTests.PostGroup_WithoutDisplayName_Returns400InvalidValue",
+            "Doka.AspNetCore.Scim.Tests.Provisioning.ScimIdentityJourneyTests.PostGroup_BlankDisplayName_Returns400InvalidValue",
+            "Doka.AspNetCore.Scim.Tests.Provisioning.ScimIdentityJourneyTests.ChangeGroup_BlankDisplayName_Returns400InvalidValueAndKeepsTheName"
           ],
           "review": {
             "date": "2026-12-21",
@@ -2961,7 +2963,8 @@
             "Doka.AspNetCore.Scim.Tests.Provisioning.ScimIdentityJourneyTests.GetUserSchema_ContactType_PublishesTheCanonicalSuggestions",
             "Doka.AspNetCore.Scim.Tests.Provisioning.ScimIdentityJourneyTests.PostUser_HostDefinedContactTypes_RoundTripsTypeAndValue",
             "Doka.Scim.Tests.ScimSchemaRegistryTests.AttributeConstructor_CanonicalValuesChangedAfterwards_KeepsOriginalValues",
-            "Doka.Scim.Tests.Discovery.ScimDiscoverySchemasTests.ServiceProviderConfig_AuthenticationSchemeType_SuggestsEveryRegisteredScheme"
+            "Doka.Scim.Tests.Discovery.ScimDiscoverySchemasTests.ServiceProviderConfig_AuthenticationSchemeType_SuggestsEveryRegisteredScheme",
+            "Doka.AspNetCore.Scim.Tests.SchemaDiscoveryTests.GetSchema_GroupSchema_NamesOnlyTheServedMemberTypes"
           ],
           "review": {
             "date": "2026-12-21",
@@ -3242,7 +3245,8 @@
             "Doka.Scim.Tests.ScimSchemaRegistryTests.StandardCatalog_AttributeAtAnyDepth_DeclaresTargetsExactlyWhenItIsAReference",
             "Doka.Scim.Tests.ScimSchemaRegistryTests.SchemaConstructor_ReferenceWithoutDeclaredTarget_ThrowsArgumentException",
             "Doka.Scim.Tests.ScimSchemaRegistryTests.DiscoverySchema_ReferenceTypesCharacteristic_IsOptionalAndMultiValued",
-            "Doka.AspNetCore.Scim.Tests.Provisioning.ScimIdentityJourneyTests.GetCustomSchema_ReferenceAttributes_PublishesTheExactTargetContract"
+            "Doka.AspNetCore.Scim.Tests.Provisioning.ScimIdentityJourneyTests.GetCustomSchema_ReferenceAttributes_PublishesTheExactTargetContract",
+            "Doka.AspNetCore.Scim.Tests.SchemaDiscoveryTests.GetSchema_GroupSchema_NamesOnlyTheServedMemberTypes"
           ],
           "review": {
             "date": "2026-12-21",
@@ -4398,10 +4402,11 @@
             "Doka.AspNetCore.Scim.Tests.Provisioning.ScimIdentityJourneyTests.PostUser_SubmittedGroups_IgnoresTheReadOnlyView",
             "Doka.AspNetCore.Scim.Tests.Provisioning.ScimIdentityJourneyTests.GetUser_MemberOfAGroup_ReturnsTheDirectGroupView",
             "Doka.AspNetCore.Scim.Tests.Provisioning.ScimIdentityJourneyTests.PatchUser_AddingGroups_Returns400Mutability",
-            "Doka.AspNetCore.Scim.Tests.Bulk.ScimBulkJourneyTests.GetUser_AfterBulkCreatedItsGroupInEitherOrder_ListsTheGroup"
+            "Doka.AspNetCore.Scim.Tests.Bulk.ScimBulkJourneyTests.GetUser_AfterBulkCreatedItsGroupInEitherOrder_ListsTheGroup",
+            "Doka.EntityFrameworkCore.Scim.Specification.ScimTextOrderSpecification.SearchAsync_FilterOnACaseExactGroupValue_FollowsTheConfiguredOrder"
           ],
           "review": {
-            "date": "2026-12-21",
+            "date": "2026-12-22",
             "verdict": "proven"
           }
         },
@@ -4811,10 +4816,11 @@
           "applies": true,
           "tests": [
             "Doka.AspNetCore.Scim.Tests.Provisioning.ScimIdentityJourneyTests.PostGroup_UserMember_ReturnsTheMemberWithTypeAndReference",
-            "Doka.AspNetCore.Scim.Tests.Provisioning.ScimIdentityJourneyTests.PatchGroup_ChangingAMemberType_Returns400Mutability"
+            "Doka.AspNetCore.Scim.Tests.Provisioning.ScimIdentityJourneyTests.PatchGroup_ChangingAMemberType_Returns400Mutability",
+            "Doka.EntityFrameworkCore.Scim.Specification.ScimTextOrderSpecification.SearchAsync_FilterOnACaseExactMemberValue_FollowsTheConfiguredOrder"
           ],
           "review": {
-            "date": "2026-12-21",
+            "date": "2026-12-22",
             "verdict": "proven"
           }
         },

@@ -884,6 +884,7 @@
           "role": "publisher/receiver",
           "statement": "The urn:ietf:params:scim:event:prov:create:notice event lists the affected attribute names in \"attributes\" without attribute values.",
           "applies": true,
+          "note": "The notice names the assigned \"id\" before the created attributes, as figure 5 shows; the value itself is part of the \"sub_id\" URI.",
           "tests": [
             "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.ReceiveNoticeFeed_BaseUserCreated_DeliversACreateNoticeNamingTheUserName",
             "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.VerifyAsync_ProvisioningNoticeEvent_CarriesTheVersionAndChangedAttributesWithoutData",

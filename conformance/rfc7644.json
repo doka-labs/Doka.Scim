@@ -1671,14 +1671,17 @@
           "role": "provider",
           "statement": "The gt operator compares strings lexicographically, DateTime chronologically and integers numerically; for Boolean and Binary attributes it returns 400 with scimType invalidFilter.",
           "applies": true,
+          "note": "caseExact true strings and references compare by code point, or by the Unicode Collation Algorithm when the host selects it; caseExact false strings always use the latter (D-031).",
           "tests": [
             "Doka.AspNetCore.Scim.Tests.Search.ScimOrderingFilterTypeTests.GetSearch_OrderingOfAnIntegerOrDateTime_ComparesNumericallyAndChronologically",
             "Doka.AspNetCore.Scim.Tests.Search.ScimOrderingFilterTypeTests.GetSearch_EqualityOfABooleanOrBinaryAndOrderingOfAText_ReturnsTheMatchingResource",
             "Doka.AspNetCore.Scim.Tests.Search.ScimOrderingFilterTypeTests.GetSearch_OrderingComparisonOfABooleanOrBinaryAttribute_Returns400InvalidFilter",
-            "Doka.EntityFrameworkCore.Scim.Specification.ScimFilterEquivalenceSpecification.Filter_CaseOfTheTable_SelectsTheExpectedUsersInTheDatabaseAndInTheEvaluator"
+            "Doka.EntityFrameworkCore.Scim.Specification.ScimFilterEquivalenceSpecification.Filter_CaseOfTheTable_SelectsTheExpectedUsersInTheDatabaseAndInTheEvaluator",
+            "Doka.EntityFrameworkCore.Scim.Specification.ScimTextOrderSpecification.SearchAsync_RangeFilterOnACaseExactValue_FollowsTheConfiguredOrder",
+            "Doka.EntityFrameworkCore.Scim.Specification.ScimTextOrderSpecification.SearchAsync_RangeFilterOnATextThatIgnoresCase_FollowsTheCollationInEitherOrder"
           ],
           "review": {
-            "date": "2026-12-21",
+            "date": "2026-12-22",
             "verdict": "proven"
           }
         },
@@ -1689,14 +1692,17 @@
           "role": "provider",
           "statement": "The ge operator compares strings lexicographically, DateTime chronologically and integers numerically; for Boolean and Binary attributes it returns 400 with scimType invalidFilter.",
           "applies": true,
+          "note": "caseExact true strings and references compare by code point, or by the Unicode Collation Algorithm when the host selects it; caseExact false strings always use the latter (D-031).",
           "tests": [
             "Doka.AspNetCore.Scim.Tests.Search.ScimOrderingFilterTypeTests.GetSearch_OrderingOfAnIntegerOrDateTime_ComparesNumericallyAndChronologically",
             "Doka.AspNetCore.Scim.Tests.Search.ScimOrderingFilterTypeTests.GetSearch_EqualityOfABooleanOrBinaryAndOrderingOfAText_ReturnsTheMatchingResource",
             "Doka.AspNetCore.Scim.Tests.Search.ScimOrderingFilterTypeTests.GetSearch_OrderingComparisonOfABooleanOrBinaryAttribute_Returns400InvalidFilter",
-            "Doka.EntityFrameworkCore.Scim.Specification.ScimFilterEquivalenceSpecification.Filter_CaseOfTheTable_SelectsTheExpectedUsersInTheDatabaseAndInTheEvaluator"
+            "Doka.EntityFrameworkCore.Scim.Specification.ScimFilterEquivalenceSpecification.Filter_CaseOfTheTable_SelectsTheExpectedUsersInTheDatabaseAndInTheEvaluator",
+            "Doka.EntityFrameworkCore.Scim.Specification.ScimTextOrderSpecification.SearchAsync_RangeFilterOnACaseExactValue_FollowsTheConfiguredOrder",
+            "Doka.EntityFrameworkCore.Scim.Specification.ScimTextOrderSpecification.SearchAsync_RangeFilterOnATextThatIgnoresCase_FollowsTheCollationInEitherOrder"
           ],
           "review": {
-            "date": "2026-12-21",
+            "date": "2026-12-22",
             "verdict": "proven"
           }
         },
@@ -1707,14 +1713,17 @@
           "role": "provider",
           "statement": "The lt operator compares strings lexicographically, DateTime chronologically and integers numerically; for Boolean and Binary attributes it returns 400 with scimType invalidFilter.",
           "applies": true,
+          "note": "caseExact true strings and references compare by code point, or by the Unicode Collation Algorithm when the host selects it; caseExact false strings always use the latter (D-031).",
           "tests": [
             "Doka.AspNetCore.Scim.Tests.Search.ScimOrderingFilterTypeTests.GetSearch_OrderingOfAnIntegerOrDateTime_ComparesNumericallyAndChronologically",
             "Doka.AspNetCore.Scim.Tests.Search.ScimOrderingFilterTypeTests.GetSearch_EqualityOfABooleanOrBinaryAndOrderingOfAText_ReturnsTheMatchingResource",
             "Doka.AspNetCore.Scim.Tests.Search.ScimOrderingFilterTypeTests.GetSearch_OrderingComparisonOfABooleanOrBinaryAttribute_Returns400InvalidFilter",
-            "Doka.EntityFrameworkCore.Scim.Specification.ScimFilterEquivalenceSpecification.Filter_CaseOfTheTable_SelectsTheExpectedUsersInTheDatabaseAndInTheEvaluator"
+            "Doka.EntityFrameworkCore.Scim.Specification.ScimFilterEquivalenceSpecification.Filter_CaseOfTheTable_SelectsTheExpectedUsersInTheDatabaseAndInTheEvaluator",
+            "Doka.EntityFrameworkCore.Scim.Specification.ScimTextOrderSpecification.SearchAsync_RangeFilterOnACaseExactValue_FollowsTheConfiguredOrder",
+            "Doka.EntityFrameworkCore.Scim.Specification.ScimTextOrderSpecification.SearchAsync_RangeFilterOnATextThatIgnoresCase_FollowsTheCollationInEitherOrder"
           ],
           "review": {
-            "date": "2026-12-21",
+            "date": "2026-12-22",
             "verdict": "proven"
           }
         },
@@ -1725,14 +1734,17 @@
           "role": "provider",
           "statement": "The le operator compares strings lexicographically, DateTime chronologically and integers numerically; for Boolean and Binary attributes it returns 400 with scimType invalidFilter.",
           "applies": true,
+          "note": "caseExact true strings and references compare by code point, or by the Unicode Collation Algorithm when the host selects it; caseExact false strings always use the latter (D-031).",
           "tests": [
             "Doka.AspNetCore.Scim.Tests.Search.ScimOrderingFilterTypeTests.GetSearch_OrderingOfAnIntegerOrDateTime_ComparesNumericallyAndChronologically",
             "Doka.AspNetCore.Scim.Tests.Search.ScimOrderingFilterTypeTests.GetSearch_EqualityOfABooleanOrBinaryAndOrderingOfAText_ReturnsTheMatchingResource",
             "Doka.AspNetCore.Scim.Tests.Search.ScimOrderingFilterTypeTests.GetSearch_OrderingComparisonOfABooleanOrBinaryAttribute_Returns400InvalidFilter",
-            "Doka.EntityFrameworkCore.Scim.Specification.ScimFilterEquivalenceSpecification.Filter_CaseOfTheTable_SelectsTheExpectedUsersInTheDatabaseAndInTheEvaluator"
+            "Doka.EntityFrameworkCore.Scim.Specification.ScimFilterEquivalenceSpecification.Filter_CaseOfTheTable_SelectsTheExpectedUsersInTheDatabaseAndInTheEvaluator",
+            "Doka.EntityFrameworkCore.Scim.Specification.ScimTextOrderSpecification.SearchAsync_RangeFilterOnACaseExactValue_FollowsTheConfiguredOrder",
+            "Doka.EntityFrameworkCore.Scim.Specification.ScimTextOrderSpecification.SearchAsync_RangeFilterOnATextThatIgnoresCase_FollowsTheCollationInEitherOrder"
           ],
           "review": {
-            "date": "2026-12-21",
+            "date": "2026-12-22",
             "verdict": "proven"
           }
         },
@@ -2223,12 +2235,15 @@
           "role": "provider",
           "statement": "String sorting follows the attribute type and Unicode order without a prescribed locale; caseExact false sorts case-insensitively and caseExact true case-sensitively.",
           "applies": true,
+          "note": "caseExact true strings sort by code point, or by the Unicode Collation Algorithm when the host selects it; the RFC names no algorithm (D-031).",
           "tests": [
             "Doka.AspNetCore.Scim.Tests.Search.ScimStringSortTests.GetUsers_SortByACaseInsensitiveAttribute_OrdersWithoutRegardToCaseAndAscendingByDefault",
-            "Doka.AspNetCore.Scim.Tests.Search.ScimStringSortTests.GetUsers_SortByACaseExactAttribute_OrdersCaseSensitivelyWithinTheAlphabeticOrder"
+            "Doka.AspNetCore.Scim.Tests.Search.ScimStringSortTests.GetUsers_SortByACaseExactAttribute_OrdersByTheConfiguredTextOrder",
+            "Doka.EntityFrameworkCore.Scim.Specification.ScimTextOrderSpecification.SearchAsync_SortedByACaseExactText_ReturnsTheConfiguredOrder",
+            "Doka.EntityFrameworkCore.Scim.Specification.ScimTextOrderSpecification.SearchAsync_SortedByAnIdentifierOrReference_ReturnsTheConfiguredOrder"
           ],
           "review": {
-            "date": "2026-12-21",
+            "date": "2026-12-22",
             "verdict": "proven"
           }
         }
@@ -6181,9 +6196,9 @@
           "applies": true,
           "tests": [
             "Doka.AspNetCore.Scim.Tests.SearchRate.ScimSearchRateTests.Search_PasswordComparisonBeyondTheCandidateBudget_Returns429",
-            "Doka.AspNetCore.Scim.Tests.SearchRate.ScimSearchRateTests.Search_PasswordComparisonWithinTheCandidateBudget_Returns503AfterAdmission",
+            "Doka.AspNetCore.Scim.Tests.SearchRate.ScimSearchRateTests.Search_PasswordComparisonWithinTheCandidateBudget_Returns400AfterAdmission",
             "Doka.AspNetCore.Scim.Tests.SearchRate.ScimSearchRateTests.Search_OtherClientAfterTheDefaultPasswordReserveWasSpent_Returns429",
-            "Doka.AspNetCore.Scim.Tests.SearchRate.ScimSearchRateTests.Search_PasswordComparisonUnderTheDefaultPolicy_Returns403"
+            "Doka.AspNetCore.Scim.Tests.SearchRate.ScimSearchRateTests.Search_PasswordComparisonUnderTheDefaultPolicy_Returns400"
           ],
           "review": {
             "date": "2026-12-21",
@@ -6229,7 +6244,7 @@
           "applies": true,
           "tests": [
             "Doka.AspNetCore.Scim.Tests.SearchRate.ScimSearchRateTests.Search_OneHundredPasswordOccurrencesOneMinuteAfterTheReserveWasSpent_Returns429",
-            "Doka.AspNetCore.Scim.Tests.SearchRate.ScimSearchRateTests.Search_OneHundredOccurrencesTenMinutesAfterTheReserveWasSpent_Returns503AfterAdmission"
+            "Doka.AspNetCore.Scim.Tests.SearchRate.ScimSearchRateTests.Search_OneHundredOccurrencesTenMinutesAfterTheReserveWasSpent_Returns400AfterAdmission"
           ],
           "review": {
             "date": "2026-12-21",
