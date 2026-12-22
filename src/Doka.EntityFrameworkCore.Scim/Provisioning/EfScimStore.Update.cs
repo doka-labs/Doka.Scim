@@ -196,8 +196,10 @@ public sealed partial class EfScimStore<TContext>
         if (IsUser(type)
             || IsGroup(type))
         {
+            var displayName = String(fields, ScimAttributeNames.DisplayName);
+            ValidateGroupName(type, displayName);
             entry.Property(row => row.DisplayName)
-                .CurrentValue = String(fields, ScimAttributeNames.DisplayName);
+                .CurrentValue = displayName;
         }
 
         entry.Property(row => row.ModifiedUtcTicks)

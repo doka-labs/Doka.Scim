@@ -15,6 +15,23 @@ public sealed partial class EfScimStore<TContext>
         }
     }
 
+    // WHY: RFC 7643 section 4.2 requires a human-readable name for every group; blank text names nothing.
+    // https://www.rfc-editor.org/rfc/rfc7643.html#section-4.2
+    private static void ValidateGroupName(
+        ScimResourceTypeDefinition type,
+        string? displayName
+    )
+    {
+        if (IsGroup(type)
+            && string.IsNullOrWhiteSpace(displayName))
+        {
+            throw new ScimProtocolException(
+                ScimHttpStatusCodes.BadRequest,
+                ScimErrorKeywords.InvalidValue,
+                "A group requires a human-readable display name.");
+        }
+    }
+
     private string PrepareName(
         string name
     )

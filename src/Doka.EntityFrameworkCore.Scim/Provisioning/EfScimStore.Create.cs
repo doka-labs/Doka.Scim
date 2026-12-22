@@ -42,6 +42,7 @@ public sealed partial class EfScimStore<TContext>
             reservedId);
 
         ValidateExternalId(resource.ExternalId);
+        ValidateGroupName(type, resource.DisplayName);
         var key = ScimIdentityReservation.KeyFor(scope.TenantId, scope.SourceId, resource.Id);
 
         // WHY: The members are judged once the store knows the resources they name, inside the unit; checking every

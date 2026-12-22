@@ -789,42 +789,6 @@
     },
     {
       "tester": "scim-validator",
-      "check": "RFC7643-4.2-36465a",
-      "profiles": [
-        "standard",
-        "extended"
-      ],
-      "result": "FAIL",
-      "category": "tester-assumption",
-      "reason": "The check expects 400 for a Group with displayName \"\". The RFC makes displayName REQUIRED and treats only null and an empty array as unassigned; unlike userName it does not ask for a non-empty value. A Group without displayName is rejected.",
-      "rfc": [
-        {
-          "document": "RFC 7643",
-          "section": "4.2",
-          "lines": "1410-1411",
-          "quote": "displayName A human-readable name for the Group. REQUIRED.",
-          "url": "https://www.rfc-editor.org/rfc/rfc7643.txt"
-        },
-        {
-          "document": "RFC 7643",
-          "section": "2.5",
-          "lines": "681-687",
-          "quote": "Unassigned attributes, the null value, or an empty array (in the case of a multi-valued attribute) SHALL be considered to be equivalent in \"state\". Assigning an attribute with the value \"null\" or an empty array (in the case of multi-valued attributes) has the effect of making the attribute \"unassigned\". When a resource is expressed in JSON format, unassigned attributes, although they are defined in schema, MAY be omitted for compactness.",
-          "url": "https://www.rfc-editor.org/rfc/rfc7643.txt"
-        }
-      ],
-      "sources": [
-        {
-          "title": "scim-validator Rfc7643UserGroupSchemasSpec",
-          "url": "https://github.com/scimsandbox/scim-validator/blob/0f626c5a42d8b32ab0e063930248e0973050b38e/src/main/groovy/de/palsoftware/scim/validator/specs/Rfc7643UserGroupSchemasSpec.groovy",
-          "retrieved": "2026-12-22"
-        }
-      ],
-      "adr": null,
-      "issue": null
-    },
-    {
-      "tester": "scim-validator",
       "check": "RFC7644-3.8-325a8b",
       "profiles": [
         "standard",
