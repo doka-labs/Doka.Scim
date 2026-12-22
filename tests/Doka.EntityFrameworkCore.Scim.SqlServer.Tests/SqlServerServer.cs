@@ -34,20 +34,42 @@ public sealed class SqlServerServer : IScimConcurrentWriteServer, IAsyncDisposab
     /// <summary>
     /// Gets every supported pair of database compatibility level and Entity Framework level of the target: the
     /// database level reaches up to the level the engine introduced, and Entity Framework never generates SQL for
-    /// a higher level than the database has.
+    /// a higher level than the database has. DOKA_SCIM_SQLSERVER_LINE, written as database level and Entity
+    /// Framework level such as <c>160/150</c>, keeps one of these pairs.
     /// </summary>
+    /// <exception cref="InvalidOperationException">The selected pair is not a pair of the target.</exception>
     public static IEnumerable<TheoryDataRow<int, int>> Lines
     {
         get
         {
             var max = Target switch { "sqlserver2019" => 150, "sqlserver2022" => 160, _ => 170 };
+            var lines = new List<(int DatabaseLevel, int EfLevel)>();
             for (var databaseLevel = 150; databaseLevel <= max; databaseLevel += 10)
             {
                 for (var efLevel = 150; efLevel <= databaseLevel; efLevel += 10)
                 {
-                    yield return new TheoryDataRow<int, int>(databaseLevel, efLevel);
+                    lines.Add((databaseLevel, efLevel));
                 }
             }
+
+            // WHY: CI runs each pair in jobs of its own; a pair outside the target must fail the run instead of
+            // leaving it without database cases.
+            if (Environment.GetEnvironmentVariable("DOKA_SCIM_SQLSERVER_LINE") is { Length: > 0 } selected)
+            {
+                lines = lines
+                    .Where(line => selected == FormattableString.Invariant($"{line.DatabaseLevel}/{line.EfLevel}"))
+                    .ToList();
+
+                if (lines.Count == 0)
+                {
+                    throw new InvalidOperationException(
+                        $"DOKA_SCIM_SQLSERVER_LINE {selected} is not a line of the target {Target}.");
+                }
+            }
+
+            return lines
+                .Select(line => new TheoryDataRow<int, int>(line.DatabaseLevel, line.EfLevel))
+                .ToList();
         }
     }
 

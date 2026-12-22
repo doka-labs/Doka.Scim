@@ -25,6 +25,18 @@ inputs:
     description: The DOKA_SCIM_SQLSERVER_TARGET selection, a service of docker/compose.yml; empty keeps the default.
     required: false
     default: ""
+  sqlserver-line:
+    description: >-
+      The DOKA_SCIM_SQLSERVER_LINE selection, a database level and an EF level such as 160/150; empty keeps every
+      pair of the target.
+    required: false
+    default: ""
+  test-arguments:
+    description: >-
+      Further arguments of every test application, separated by spaces, such as filters that select a shard of the
+      test classes; empty adds none.
+    required: false
+    default: ""
 
 runs:
   using: composite
@@ -50,13 +62,16 @@ runs:
         DOKA_SCIM_MYSQL_TARGET: ${{ inputs.mysql-target }}
         DOKA_SCIM_POSTGRESQL_TARGET: ${{ inputs.postgresql-target }}
         DOKA_SCIM_SQLSERVER_TARGET: ${{ inputs.sqlserver-target }}
+        DOKA_SCIM_SQLSERVER_LINE: ${{ inputs.sqlserver-line }}
+        TEST_ARGUMENTS: ${{ inputs.test-arguments }}
       run: |
         mkdir -p "$RUNNER_TEMP/trx" "$RUNNER_TEMP/coverage"
+        read -r -a extra <<< "$TEST_ARGUMENTS"
         failed=0
         while read -r project name coverage; do
           [ -n "$project" ] || continue
           echo "::group::$project"
-          arguments=(--report-xunit-trx --report-xunit-trx-filename "$name.trx")
+          arguments=(--report-xunit-trx --report-xunit-trx-filename "$name.trx" "${extra[@]}")
           if [ "$coverage" = "true" ]; then
             arguments+=(--coverlet)
           fi

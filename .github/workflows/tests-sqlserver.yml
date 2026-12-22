@@ -1,9 +1,8 @@
 name: SQL Server tests
 
-# Runs the SQL Server adapter suite once per SQL Server release year of
-# docker/compose.yml with every compatibility-level and EF profile the fixture
-# derives for it. The images publish only amd64 manifests, which the hosted x64
-# runner executes natively. CI and the release candidate call it.
+# Runs the SQL Server adapter suite for every pair of database compatibility level and EF level that a SQL Server
+# release year of docker/compose.yml offers, each pair split into shards of test classes. The images publish only
+# amd64 manifests, which the hosted x64 runner executes natively. CI and the release candidate call it.
 
 on:
   workflow_call:
@@ -13,10 +12,11 @@ permissions:
 
 jobs:
   tests:
-    name: ${{ matrix.name }}
+    name: ${{ matrix.line.name }} ${{ matrix.line.database }}/${{ matrix.line.ef }} (${{ matrix.shard }}/5)
     runs-on: ubuntu-26.04
-    # WHY: A bound against hangs; no CI duration is measured yet, and a release year runs up to six profiles.
-    timeout-minutes: 90
+    # WHY: A bound against hangs. One pair of levels took about 126 test minutes in one job at two parallel tests,
+    # so a fifth of it runs about 13 minutes after about 3 minutes of setup.
+    timeout-minutes: 30
     # WHY: Starting the SQL Server Developer container accepts Microsoft's license terms, and the fixture skips
     # every database case until the operator states that acceptance. The maintainers accept them for this CI job
     # only, which runs SQL Server solely as a test target; a local run still requires its own explicit setting.
@@ -24,25 +24,26 @@ jobs:
     env:
       DOKA_SCIM_SQLSERVER_ACCEPT_EULA: "Y"
     strategy:
-      # WHY: Every engine reports its own result instead of stopping at the first failure.
+      # WHY: Every pair and shard reports its own result instead of stopping at the first failure.
       fail-fast: false
       matrix:
-        include:
-          - name: SQL Server 2019
-            artifact: sqlserver-sqlserver2019
-            target: sqlserver2019
-            suites: |
-              Doka.EntityFrameworkCore.Scim.SqlServer.Tests sqlserver-sqlserver2019 true
-          - name: SQL Server 2022
-            artifact: sqlserver-sqlserver2022
-            target: sqlserver2022
-            suites: |
-              Doka.EntityFrameworkCore.Scim.SqlServer.Tests sqlserver-sqlserver2022 true
-          - name: SQL Server 2025
-            artifact: sqlserver-sqlserver2025
-            target: sqlserver2025
-            suites: |
-              Doka.EntityFrameworkCore.Scim.SqlServer.Tests sqlserver-sqlserver2025 true
+        # WHY: The database level reaches up to the level the release year introduced, and EF never generates SQL
+        # for a higher level than the database has; SqlServerServer.Lines derives the same pairs and fails a pair
+        # outside the target.
+        line:
+          - { name: SQL Server 2019, target: sqlserver2019, database: 150, ef: 150 }
+          - { name: SQL Server 2022, target: sqlserver2022, database: 150, ef: 150 }
+          - { name: SQL Server 2022, target: sqlserver2022, database: 160, ef: 150 }
+          - { name: SQL Server 2022, target: sqlserver2022, database: 160, ef: 160 }
+          - { name: SQL Server 2025, target: sqlserver2025, database: 150, ef: 150 }
+          - { name: SQL Server 2025, target: sqlserver2025, database: 160, ef: 150 }
+          - { name: SQL Server 2025, target: sqlserver2025, database: 160, ef: 160 }
+          - { name: SQL Server 2025, target: sqlserver2025, database: 170, ef: 150 }
+          - { name: SQL Server 2025, target: sqlserver2025, database: 170, ef: 160 }
+          - { name: SQL Server 2025, target: sqlserver2025, database: 170, ef: 170 }
+        # WHY: .github/sqlserver-shards.txt assigns test classes to the shards before the last one; the last shard
+        # runs every other class.
+        shard: [1, 2, 3, 4, 5]
 
     steps:
       - name: Check out the repository
@@ -50,9 +51,41 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Select the test classes of the shard
+        id: shard
+        env:
+          SHARD: ${{ matrix.shard }}
+          SHARDS: "5"
+        run: |
+          set -f
+          namespace=Doka.EntityFrameworkCore.Scim.SqlServer.Tests
+          listed=0
+          arguments=()
+          while read -r shard class; do
+            case "$shard" in "" | "#"*) continue ;; esac
+            if [ "$shard" -ge "$SHARDS" ]; then
+              echo "::error::.github/sqlserver-shards.txt assigns $class to shard $shard; the last shard is implicit."
+              exit 1
+            fi
+            listed=1
+            if [ "$shard" = "$SHARD" ]; then
+              arguments+=(--filter-class "$namespace.$class")
+            elif [ "$SHARD" = "$SHARDS" ]; then
+              arguments+=(--filter-not-class "$namespace.$class")
+            fi
+          done < .github/sqlserver-shards.txt
+          if [ "$listed" = 0 ] || [ "${#arguments[@]}" = 0 ]; then
+            echo "::error::Shard $SHARD of $SHARDS selects no test class."
+            exit 1
+          fi
+          echo "arguments=${arguments[*]}" >> "$GITHUB_OUTPUT"
+
       - name: Run the test suites
         uses: $/.github/actions/run-tests
         with:
-          suites: ${{ matrix.suites }}
-          artifact: ${{ matrix.artifact }}
-          sqlserver-target: ${{ matrix.target }}
+          suites: |
+            Doka.EntityFrameworkCore.Scim.SqlServer.Tests sqlserver-${{ matrix.line.target }}-${{ matrix.line.database }}-${{ matrix.line.ef }}-${{ matrix.shard }} true
+          artifact: sqlserver-${{ matrix.line.target }}-${{ matrix.line.database }}-${{ matrix.line.ef }}-${{ matrix.shard }}
+          sqlserver-target: ${{ matrix.line.target }}
+          sqlserver-line: ${{ matrix.line.database }}/${{ matrix.line.ef }}
+          test-arguments: ${{ steps.shard.outputs.arguments }}
