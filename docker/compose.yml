@@ -206,6 +206,26 @@ services:
       retries: 20
       start_period: 10s
 
+  postgres19:
+    image: postgres:19.0-bookworm@sha256:4883da92f5782327992f60b6ce96c4f20040c73bad8486cf8c40f9ed4c0b578b
+    environment:
+      POSTGRES_DB: "${DOKA_SCIM_DEV_DATABASE:-scim}"
+      POSTGRES_USER: "${DOKA_SCIM_DEV_USER:-scim}"
+      POSTGRES_PASSWORD: "${DOKA_SCIM_DEV_PASSWORD:-scim-local}"
+    ports:
+      - "127.0.0.1:${DOKA_SCIM_DEV_POSTGRES19_PORT:-55419}:5432"
+    volumes:
+      # WHY: PostgreSQL 18 and later images keep their data in a versioned directory below
+      # /var/lib/postgresql.
+      # https://github.com/docker-library/postgres/pull/1259
+      - postgres19-data:/var/lib/postgresql
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready --username="$${POSTGRES_USER}" --dbname="$${POSTGRES_DB}"']
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 10s
+
   sqlserver2019:
     image: mcr.microsoft.com/mssql/server:2019-CU32-GDR13-ubuntu-20.04@sha256:debdc21628cddd1a4433371c601c8dee9bad3533ae8b18fe9dc8c5596368b10d
     # WHY: The image is published for linux/amd64 only.
@@ -259,6 +279,7 @@ volumes:
   postgres16-data:
   postgres17-data:
   postgres18-data:
+  postgres19-data:
   sqlserver2019-data:
   sqlserver2022-data:
   sqlserver2025-data:

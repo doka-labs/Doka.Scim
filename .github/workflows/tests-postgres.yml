@@ -40,6 +40,11 @@ jobs:
             target: postgres18
             suites: |
               Doka.EntityFrameworkCore.Scim.PostgreSql.Tests postgresql-postgres18 true
+          - name: PostgreSQL 19
+            artifact: postgresql-postgres19
+            target: postgres19
+            suites: |
+              Doka.EntityFrameworkCore.Scim.PostgreSql.Tests postgresql-postgres19 true
 
     steps:
       - name: Check out the repository
