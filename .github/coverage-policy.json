@@ -1,0 +1,223 @@
+{
+  "schemaVersion": 1,
+  "evidenceMaxAgeSeconds": null,
+  "assemblies": [
+    {
+      "name": "Doka.Scim",
+      "minimumLinePercent": 93,
+      "minimumBranchPercent": 82
+    },
+    {
+      "name": "Doka.Scim.Protocol",
+      "minimumLinePercent": 95,
+      "minimumBranchPercent": 86
+    },
+    {
+      "name": "Doka.Scim.Testing",
+      "minimumLinePercent": 86,
+      "minimumBranchPercent": 66
+    },
+    {
+      "name": "Doka.AspNetCore.Scim",
+      "minimumLinePercent": 96,
+      "minimumBranchPercent": 88
+    },
+    {
+      "name": "Doka.EntityFrameworkCore.Scim",
+      "minimumLinePercent": 95,
+      "minimumBranchPercent": 80
+    },
+    {
+      "name": "Doka.EntityFrameworkCore.Scim.MySql",
+      "minimumLinePercent": 91,
+      "minimumBranchPercent": 75
+    },
+    {
+      "name": "Doka.EntityFrameworkCore.Scim.PostgreSql",
+      "minimumLinePercent": 93,
+      "minimumBranchPercent": null
+    },
+    {
+      "name": "Doka.EntityFrameworkCore.Scim.Sqlite",
+      "minimumLinePercent": 90,
+      "minimumBranchPercent": null
+    },
+    {
+      "name": "Doka.EntityFrameworkCore.Scim.SqlServer",
+      "minimumLinePercent": 89,
+      "minimumBranchPercent": 88
+    }
+  ],
+  "criticalClasses": [
+    {
+      "assembly": "Doka.Scim",
+      "name": "Doka.Scim.PrecisIdentifier",
+      "minimumLinePercent": 98,
+      "minimumBranchPercent": 83
+    },
+    {
+      "assembly": "Doka.Scim",
+      "name": "Doka.Scim.PrecisNormalizer",
+      "minimumLinePercent": 98,
+      "minimumBranchPercent": 98
+    },
+    {
+      "assembly": "Doka.Scim",
+      "name": "Doka.Scim.ScimPasswordBlocklist",
+      "minimumLinePercent": 94,
+      "minimumBranchPercent": 91
+    },
+    {
+      "assembly": "Doka.Scim",
+      "name": "Doka.Scim.ScimPasswordPreparation",
+      "minimumLinePercent": 98,
+      "minimumBranchPercent": 97
+    },
+    {
+      "assembly": "Doka.Scim.Protocol",
+      "name": "Doka.Scim.Protocol.Admission.ScimBulkAdmission",
+      "minimumLinePercent": 98,
+      "minimumBranchPercent": 98
+    },
+    {
+      "assembly": "Doka.Scim.Protocol",
+      "name": "Doka.Scim.Protocol.Async.ScimSetCodec",
+      "minimumLinePercent": 98,
+      "minimumBranchPercent": 91
+    },
+    {
+      "assembly": "Doka.Scim.Protocol",
+      "name": "Doka.Scim.Protocol.Async.ScimSetGcm",
+      "minimumLinePercent": 94,
+      "minimumBranchPercent": 56
+    },
+    {
+      "assembly": "Doka.Scim.Protocol",
+      "name": "Doka.Scim.Protocol.Bulk.ScimBulkReferences",
+      "minimumLinePercent": 96,
+      "minimumBranchPercent": 84
+    },
+    {
+      "assembly": "Doka.Scim.Protocol",
+      "name": "Doka.Scim.Protocol.Bulk.ScimBulkRequest",
+      "minimumLinePercent": 96,
+      "minimumBranchPercent": 96
+    },
+    {
+      "assembly": "Doka.Scim.Protocol",
+      "name": "Doka.Scim.Protocol.Discovery.ScimDiscoveryAccess",
+      "minimumLinePercent": 98,
+      "minimumBranchPercent": 98
+    },
+    {
+      "assembly": "Doka.Scim.Protocol",
+      "name": "Doka.Scim.Protocol.Filters.ScimFilterBinder",
+      "minimumLinePercent": 87,
+      "minimumBranchPercent": 76
+    },
+    {
+      "assembly": "Doka.Scim.Protocol",
+      "name": "Doka.Scim.Protocol.Filters.ScimFilterEvaluator",
+      "minimumLinePercent": 93,
+      "minimumBranchPercent": 80
+    },
+    {
+      "assembly": "Doka.Scim.Protocol",
+      "name": "Doka.Scim.Protocol.Filters.ScimReferenceComparison",
+      "minimumLinePercent": 93,
+      "minimumBranchPercent": 86
+    },
+    {
+      "assembly": "Doka.Scim.Protocol",
+      "name": "Doka.Scim.Protocol.Filters.ScimTemporalComparison",
+      "minimumLinePercent": 98,
+      "minimumBranchPercent": 98
+    },
+    {
+      "assembly": "Doka.Scim.Protocol",
+      "name": "Doka.Scim.Protocol.Patch.ScimPatchApplicator",
+      "minimumLinePercent": 98,
+      "minimumBranchPercent": 86
+    },
+    {
+      "assembly": "Doka.Scim.Protocol",
+      "name": "Doka.Scim.Protocol.Patch.ScimPatchOwners",
+      "minimumLinePercent": 98,
+      "minimumBranchPercent": 92
+    },
+    {
+      "assembly": "Doka.Scim.Protocol",
+      "name": "Doka.Scim.Protocol.Patch.ScimPatchParser",
+      "minimumLinePercent": 97,
+      "minimumBranchPercent": 95
+    },
+    {
+      "assembly": "Doka.Scim.Protocol",
+      "name": "Doka.Scim.Protocol.Patch.ScimPatchPathResolver",
+      "minimumLinePercent": 95,
+      "minimumBranchPercent": 92
+    },
+    {
+      "assembly": "Doka.Scim.Protocol",
+      "name": "Doka.Scim.Protocol.Provisioning.ScimFieldWriteAuthorization",
+      "minimumLinePercent": 98,
+      "minimumBranchPercent": 95
+    },
+    {
+      "assembly": "Doka.Scim.Protocol",
+      "name": "Doka.Scim.Protocol.Provisioning.ScimPatchSelectorAuthorization",
+      "minimumLinePercent": 87,
+      "minimumBranchPercent": 83
+    },
+    {
+      "assembly": "Doka.Scim.Protocol",
+      "name": "Doka.Scim.Protocol.Resources.ScimJsonInput",
+      "minimumLinePercent": 93,
+      "minimumBranchPercent": 96
+    },
+    {
+      "assembly": "Doka.Scim.Protocol",
+      "name": "Doka.Scim.Protocol.Search.ScimPasswordCandidateAdmission",
+      "minimumLinePercent": 94,
+      "minimumBranchPercent": 82
+    },
+    {
+      "assembly": "Doka.Scim.Protocol",
+      "name": "Doka.Scim.Protocol.Search.ScimSearchCursors",
+      "minimumLinePercent": 95,
+      "minimumBranchPercent": 85
+    },
+    {
+      "assembly": "Doka.AspNetCore.Scim",
+      "name": "Doka.AspNetCore.Scim.ScimRequestPath",
+      "minimumLinePercent": 98,
+      "minimumBranchPercent": 84
+    },
+    {
+      "assembly": "Doka.EntityFrameworkCore.Scim",
+      "name": "Doka.EntityFrameworkCore.Scim.ScimCredentialProcessor",
+      "minimumLinePercent": 91,
+      "minimumBranchPercent": 84
+    },
+    {
+      "assembly": "Doka.EntityFrameworkCore.Scim",
+      "name": "Doka.EntityFrameworkCore.Scim.ScimDeviceCredentialStore",
+      "minimumLinePercent": 94,
+      "minimumBranchPercent": 80
+    },
+    {
+      "assembly": "Doka.EntityFrameworkCore.Scim",
+      "name": "Doka.EntityFrameworkCore.Scim.ScimDeviceGrants",
+      "minimumLinePercent": 98,
+      "minimumBranchPercent": 54
+    },
+    {
+      "assembly": "Doka.EntityFrameworkCore.Scim",
+      "name": "Doka.EntityFrameworkCore.Scim.ScimUniquePolicy",
+      "minimumLinePercent": 98,
+      "minimumBranchPercent": 85
+    }
+  ],
+  "patch": null,
+  "regression": null
+}
