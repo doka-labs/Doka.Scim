@@ -88,13 +88,13 @@ public abstract class ScimSharedSearchRateSpecification<TServer> : ScimDatabaseS
                 .ToArray());
 
         // Assert
-        Assert.Equal(2, candidates.Count(result => result.Status == HttpStatusCode.ServiceUnavailable));
+        Assert.Equal(2, candidates.Count(result => result.Status == HttpStatusCode.BadRequest));
         Assert.Equal(2, candidates.Count(result => result.Status == HttpStatusCode.TooManyRequests));
     }
 
     [Theory]
     [DatabaseLines]
-    public async Task SendAsync_AdmittedCandidateSearchWithoutAComparer_Returns503(
+    public async Task SendAsync_AdmittedCandidateSearchWithoutAComparer_Returns400InvalidFilter(
         int databaseLevel,
         int efLevel
     )
@@ -108,12 +108,12 @@ public abstract class ScimSharedSearchRateSpecification<TServer> : ScimDatabaseS
         var admitted = await lab.SearchCandidatesAsync(0, cancellationToken);
 
         // Assert
-        Assert.Equal(HttpStatusCode.ServiceUnavailable, admitted.Status);
+        Assert.Equal(HttpStatusCode.BadRequest, admitted.Status);
         Assert.Equal(
-            "Confidential credential comparison is unavailable.",
+            "invalidFilter",
             admitted
                 .Body
-                .GetProperty("detail")
+                .GetProperty("scimType")
                 .GetString());
     }
 

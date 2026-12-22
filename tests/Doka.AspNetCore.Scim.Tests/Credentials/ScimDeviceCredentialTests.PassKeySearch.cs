@@ -102,16 +102,19 @@ public sealed partial class ScimDeviceCredentialTests
     }
 
     [Theory]
-    [InlineData("disclosureWithoutQueryGrant", 403)]
-    [InlineData("keyFieldNotReadable", 403)]
-    [InlineData("bluetoothSchemaNotReadable", 403)]
-    [InlineData("equalityOnTheSealedValue", 503)]
-    [InlineData("sortOnTheSealedValue", 503)]
-    [InlineData("markerSortWithoutSchemaGrant", 403)]
-    [InlineData("markerSortWithoutFieldGrant", 403)]
+    [InlineData("disclosureWithoutQueryGrant", 403, null)]
+    [InlineData("keyFieldNotReadable", 403, null)]
+    [InlineData("bluetoothSchemaNotReadable", 403, null)]
+    [InlineData("equalityOnTheSealedValue", 400, "invalidFilter")]
+    [InlineData("orderingOnTheSealedValue", 400, "invalidFilter")]
+    [InlineData("equalityOnTheSealedConfirmation", 400, "invalidFilter")]
+    [InlineData("sortOnTheSealedValue", 400, "invalidFilter")]
+    [InlineData("markerSortWithoutSchemaGrant", 403, null)]
+    [InlineData("markerSortWithoutFieldGrant", 403, null)]
     public async Task SearchAsync_PassKeyQueryNotPermittedOrNotAnswerableFromSealedRows_ThrowsTheProtocolError(
         string variant,
-        int status
+        int status,
+        string? keyword
     )
     {
         // Arrange
@@ -133,6 +136,11 @@ public sealed partial class ScimDeviceCredentialTests
             "keyFieldNotReadable" => journey.Request with { CanReadField = (_, name) => name != "key" },
             "bluetoothSchemaNotReadable" => journey.Request with { CanReadSchema = schema => schema != Ble },
             "equalityOnTheSealedValue" => journey.Request with { Filter = KeyFilter("eq 2") },
+            "orderingOnTheSealedValue" => journey.Request with { Filter = KeyFilter("gt 2") },
+            "equalityOnTheSealedConfirmation" => journey.Request with
+            {
+                Filter = PairingFilter(OutOfBand + ":confirmationNumber eq 2"),
+            },
             "sortOnTheSealedValue" => journey.Request with
             {
                 Filter = null,
@@ -147,10 +155,9 @@ public sealed partial class ScimDeviceCredentialTests
         var error = await Record.ExceptionAsync(() => search.SearchAsync(request, cancellationToken));
 
         // Assert
-        Assert.Equal(
-            status,
-            Assert.IsType<ScimProtocolException>(error)
-                .Status);
+        var refusal = Assert.IsType<ScimProtocolException>(error);
+        Assert.Equal(status, refusal.Status);
+        Assert.Equal(keyword, refusal.ScimType);
     }
 
     [Theory]
@@ -243,7 +250,11 @@ public sealed partial class ScimDeviceCredentialTests
 
     private static ScimFilter KeyFilter(
         string expression
-    ) => ScimFilterParser.TryParse(PassKey + ":key " + expression, out var filter, out _)
+    ) => PairingFilter(PassKey + ":key " + expression);
+
+    private static ScimFilter PairingFilter(
+        string expression
+    ) => ScimFilterParser.TryParse(expression, out var filter, out _)
         ? filter
         : throw new InvalidOperationException("The arranged filter is expected to parse.");
 

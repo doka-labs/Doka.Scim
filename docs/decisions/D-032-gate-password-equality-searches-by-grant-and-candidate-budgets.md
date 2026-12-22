@@ -1,7 +1,7 @@
 ---
 id: D-032
 status: accepted
-date: 2026-12-20
+date: 2026-12-22
 decision-makers: ["Dominic Kalkbrenner"]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
@@ -66,6 +66,11 @@ The provisions of this decision are:
   GET and POST, cursor and offset, `count=0` and local calls all count; the
   number of users and internal SQL subqueries do not multiply the unit, and
   there is no discount by result.
+- The provider supports no password comparison until the search state of
+  [D-035](D-035-keep-protected-password-search-state-in-the-ef-store.md) is
+  delivered. A comparison in a search body then returns HTTP 400 with
+  `invalidFilter`. A caller without the grant receives that answer before any
+  charge, a caller with the grant after it.
 - Candidates draw on their own token buckets in addition to the general search
   budgets: per client 100 units capacity with 10 units per minute, and for the
   installation 100 units capacity with 100 units per minute, each configurable.
@@ -83,7 +88,7 @@ The provisions of this decision are:
   for the installation, independent of other search traffic.
 - Good, because a candidate never appears in URLs, logs or stored rows.
 - Bad, because the comparison itself is deferred and not delivered; the
-  grant and the budgets guard a feature that does not answer yet.
+  grant and the budgets guard a feature the provider does not support yet.
 - Bad, because hosts that need password comparison have to manage one more
   grant and its budgets.
 
@@ -92,11 +97,14 @@ The provisions of this decision are:
 Checks already performed by the tests in
 `tests/Doka.AspNetCore.Scim.Tests/SearchRate`:
 
-- `ScimSearchRateTests.Passwords` returns HTTP 403 for a comparison without
-  the grant, under the default policy even with full field access, in a query
-  string even for a permitted actor, and after the field grant was withdrawn.
+- `ScimSearchRateTests.Passwords` returns HTTP 400 `invalidFilter` for a
+  comparison without the grant, under the default policy even with full field
+  access. It returns HTTP 403 after the field grant was withdrawn.
+- `ScimSearchRateTests.Candidates` returns HTTP 403 for a comparison in a query
+  string, even for a permitted actor.
 - `ScimSearchRateTests.Candidates` and `.CandidateBudget` admit comparisons
-  within the candidate budget, return HTTP 429 beyond it and for another
+  within the candidate budget and return HTTP 400 `invalidFilter` for them.
+  They return HTTP 429 beyond it and for another
   client after the shared reserve was spent, count repeated candidates on
   another host against the shared budget, and keep the plain search budget
   apart.
@@ -107,8 +115,6 @@ Checks already performed by the tests in
 Deferred: the comparison itself. RFC 7643 section 4.1.1 names comparison as
 an intended use of `password` but sets no duty, and its delivery was
 deferred on 2026-12-18. It needs the production password equality index.
-This record promises no response for an admitted comparison before that
-delivery.
 
 ## Pros and Cons of the Options
 
@@ -145,6 +151,9 @@ How verifiers are stored is recorded in
   candidate counting and budgets, and the shared cursor and offset budgets.
 - 2026-12-20: The comparison is recorded as deferred since 2026-12-18; the
   record no longer describes an HTTP 503 answer as its contract.
+- 2026-12-22: A comparison in a search body returns HTTP 400 `invalidFilter`,
+  because the provider does not support it. It replaces HTTP 403 without the
+  grant and HTTP 503 with it.
 
 ### Implementation References
 
@@ -155,4 +164,5 @@ How verifiers are stored is recorded in
 ### Sources
 
 - [RFC 7644, section 3.4.2.2, Filtering](https://www.rfc-editor.org/rfc/rfc7644.html#section-3.4.2.2) (primary source; retrieved 2026-10-24). Filter syntax that can name `password`.
+- [RFC 7644, section 3.12, HTTP Status and Error Response Handling](https://www.rfc-editor.org/rfc/rfc7644.html#section-3.12) (primary source; retrieved 2026-12-22). Table 9: `invalidFilter` also covers "the specified attribute and filter comparison combination is not supported".
 - [RFC 7643, section 4.1.1, Singular Attributes](https://www.rfc-editor.org/rfc/rfc7643.html#section-4.1.1) (primary source; retrieved 2026-10-24). `password` is used to set, replace or compare a password by an equality filter.

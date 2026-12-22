@@ -400,6 +400,8 @@ other than `SearchFirst`. Native admission supports the other budget orders.
 
 For an authenticated binding, `ScimSearchHosting.InspectAsync` also reports
 `search.collection.<type>.password.eq` when filtering and the dedicated
-comparison grant apply to that User-based resource type. A missing comparison
+comparison grant apply to that User-based resource type. Until such an index
+exists, the host answers a password filter in a search body with HTTP 400
+`invalidFilter`, and one in a query string with HTTP 403. A missing comparison
 index leaves ordinary collection search available and allows the host's
 ordinary search validation to pass.

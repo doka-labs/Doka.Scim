@@ -384,7 +384,7 @@ public sealed partial class ScimSearchHttpTests
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
-    public async Task PostSearch_PasswordComparisonDeniedOrWithoutPolicy_ReturnsForbiddenAfterAskingAnExistingPolicy(
+    public async Task PostSearch_PasswordComparisonDeniedOrWithoutPolicy_Returns400AfterAskingAnExistingPolicy(
         bool hasPolicy
     )
     {
@@ -397,7 +397,8 @@ public sealed partial class ScimSearchHttpTests
         using var response = await host.SendAsync("Users/.search", "all", PasswordEqualitySearch(), cancellationToken);
 
         // Assert
-        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal("invalidFilter", (string?)(await BodyAsync(response, cancellationToken))["scimType"]);
         Assert.Equal(hasPolicy, calls.Value > 0);
     }
 
@@ -553,7 +554,7 @@ public sealed partial class ScimSearchHttpTests
     [Theory]
     [InlineData("Users/.search")]
     [InlineData(".search")]
-    public async Task PostSearch_PasswordEqualityWithoutComparisonIndex_ReturnsServiceUnavailableAndKeepsCapacity(
+    public async Task PostSearch_PasswordEqualityWithoutComparisonIndex_ReturnsInvalidFilterAndKeepsCapacity(
         string target
     )
     {
@@ -577,10 +578,8 @@ public sealed partial class ScimSearchHttpTests
 
         // Assert
         var exhausted = Assert.IsType<ScimProtocolException>(exhaustedFailure);
-        Assert.Equal(HttpStatusCode.ServiceUnavailable, comparison.StatusCode);
-        Assert.Equal(
-            "Confidential credential comparison is unavailable.",
-            (string?)(await BodyAsync(comparison, cancellationToken))["detail"]);
+        Assert.Equal(HttpStatusCode.BadRequest, comparison.StatusCode);
+        Assert.Equal("invalidFilter", (string?)(await BodyAsync(comparison, cancellationToken))["scimType"]);
 
         Assert.Equal(429, exhausted.Status);
     }

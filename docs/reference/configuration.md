@@ -272,7 +272,7 @@ without a registration the defaults below apply. Pass a policy to
 | `GatewayAdmission` | `Func<...>?` | null | - | External admission that attests prior trusted admission. |
 | `Emergency` | `ScimSearchRateEmergency?` | null | needs `Instance` | Failover for a proven coordination outage. |
 | `CorrectBeforeExecution` | `Func<...>?` | null | - | Authorizes refunding a debit after a proven provider failure. |
-| `CanComparePassword` | `Func<ScimProvisioningScope, bool>?` | null | - | Grants `User.password` equality comparisons. |
+| `CanComparePassword` | `Func<ScimProvisioningScope, bool>?` | null | - | Grants `User.password` equality comparisons. No store delivers them yet; a granted comparison is charged and answered with HTTP 400 `invalidFilter`. |
 | `CandidateClient` | `ScimSearchRateBudget` | 100, 10 per minute | see below | Password candidate budget per client. |
 | `CandidateAggregate` | `ScimSearchRateBudget` | 100, 100 per minute | see below | Password candidate budget of the installation. |
 | `CandidateOrder` | `ScimPasswordBudgetOrder` | `Atomic` | `Atomic`, `SearchFirst`, `CandidatesFirst` | Order across search and candidate budgets; a gateway needs `SearchFirst`. |

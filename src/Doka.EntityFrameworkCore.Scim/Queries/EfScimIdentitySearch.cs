@@ -139,20 +139,14 @@ public sealed class EfScimIdentitySearch<TContext> : IScimIdentitySearch, IScimM
             if (_candidateAdmission is null)
             {
                 ScimPasswordSearchLog.Denied(_context, request.Scope, occurrences);
-                throw new ScimProtocolException(
-                    ScimHttpStatusCodes.Forbidden,
-                    null,
-                    "Credential comparison requires a separate authorization.");
+                throw ScimPasswordCandidates.Unsupported();
             }
 
             await _candidateAdmission
                 .AdmitLocalSearchAsync(ComparisonScopes(requests), occurrences, cancellationToken)
                 .ConfigureAwait(false);
 
-            throw new ScimProtocolException(
-                ScimHttpStatusCodes.ServiceUnavailable,
-                null,
-                "Confidential credential comparison is unavailable.");
+            throw ScimPasswordCandidates.Unsupported();
         }
 
         var run = new ScimIdentitySearchRun(

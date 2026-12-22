@@ -201,7 +201,7 @@ public sealed partial class ScimSearchRateTests : IAsyncLifetime
         }
 
         using var response = await client.SendAsync(request, cancellationToken);
-        var error = (int)response.StatusCode is 429 or 503
+        var error = (int)response.StatusCode is 400 or 429 or 503
             ? JsonNode.Parse(await response.Content.ReadAsStringAsync(cancellationToken))
             : null;
 
@@ -218,6 +218,16 @@ public sealed partial class ScimSearchRateTests : IAsyncLifetime
         Assert.Null(reply.Error["scimType"]);
         Assert.Equal(((int)expected).ToString(CultureInfo.InvariantCulture), (string?)reply.Error["status"]);
         Assert.True(reply.NoStore);
+    }
+
+    private static void AssertUnsupported(
+        Reply reply
+    )
+    {
+        Assert.Equal(HttpStatusCode.BadRequest, reply.Status);
+        Assert.NotNull(reply.Error);
+        Assert.Equal("invalidFilter", (string?)reply.Error["scimType"]);
+        Assert.Equal("400", (string?)reply.Error["status"]);
     }
 
     private static string PasswordSearch(

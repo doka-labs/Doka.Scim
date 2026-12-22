@@ -9,7 +9,7 @@ public sealed partial class ScimSearchRateTests
     private const string Twice = Atom + " and not (" + Atom + ")";
 
     [Fact]
-    public async Task Search_PasswordComparisonByAnActorWithoutThePermission_Returns403()
+    public async Task Search_PasswordComparisonByAnActorWithoutThePermission_Returns400()
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
@@ -19,7 +19,7 @@ public sealed partial class ScimSearchRateTests
         var reply = await journey.DeniedActorAsync(cancellationToken);
 
         // Assert
-        Assert.Equal(HttpStatusCode.Forbidden, reply.Status);
+        AssertUnsupported(reply);
     }
 
     [Fact]
@@ -38,7 +38,7 @@ public sealed partial class ScimSearchRateTests
     }
 
     [Fact]
-    public async Task Search_RepeatedPasswordAtomWithinTheCandidateBudget_Returns503AfterAdmission()
+    public async Task Search_RepeatedPasswordAtomWithinTheCandidateBudget_Returns400AfterAdmission()
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
@@ -49,7 +49,7 @@ public sealed partial class ScimSearchRateTests
         var reply = await journey.RepeatedAtomAsync(cancellationToken);
 
         // Assert
-        AssertRejected(HttpStatusCode.ServiceUnavailable, reply);
+        AssertUnsupported(reply);
     }
 
     [Fact]
@@ -68,7 +68,7 @@ public sealed partial class ScimSearchRateTests
     }
 
     [Fact]
-    public async Task SearchAsync_SinglePasswordAtomWithinTheSharedCandidateBudget_Throws503AfterAdmission()
+    public async Task SearchAsync_SinglePasswordAtomWithinTheSharedCandidateBudget_Throws400AfterAdmission()
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
@@ -82,7 +82,7 @@ public sealed partial class ScimSearchRateTests
         // Assert
         Assert.True(parsed);
         Assert.Equal(
-            503,
+            400,
             Assert.IsType<ScimProtocolException>(error)
                 .Status);
     }
@@ -178,7 +178,7 @@ public sealed partial class ScimSearchRateTests
 
         Assert.Contains(
             journey.Evidence.Entries,
-            entry => entry.Contains("actor b occurrences 1 status 403", StringComparison.Ordinal));
+            entry => entry.Contains("actor b occurrences 1 status 400", StringComparison.Ordinal));
 
         Assert.Contains(
             journey.Evidence.Entries,

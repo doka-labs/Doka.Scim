@@ -139,8 +139,7 @@ public sealed partial class ScimDeviceCredentialTests
             IReadOnlyCollection<string>? allowedIds
         ) => scope.SourceId == s_scope.SourceId
             && scope.ActorId == s_scope.ActorId
-            && schemaId == ScimSchemaUris.PairingPassKey
-            && attribute == "key";
+            && (schemaId, attribute) is (ScimSchemaUris.PairingPassKey, "key") or (OutOfBand, "confirmationNumber");
     }
 
     private sealed class CredentialDenial : IScimDeviceCredentialDisclosure

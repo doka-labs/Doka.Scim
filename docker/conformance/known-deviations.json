@@ -543,7 +543,7 @@
       ],
       "result": "FAIL",
       "category": "tester-assumption",
-      "reason": "The check sends a password comparison in a GET query string. A password is confidential, so the provider answers HTTP 403 scimType sensitive (RFC 7644 section 7.5.2) and supports the comparison only in a POST search body under a grant. RFC 7643 makes filtering on the password a MAY.",
+      "reason": "The check sends a password comparison in a GET query string. A password is confidential, so the provider answers HTTP 403 scimType sensitive (RFC 7644 section 7.5.2). It supports no password comparison, which RFC 7643 makes a MAY; the same filter in a POST search body returns HTTP 400 invalidFilter (RFC 7644 table 9).",
       "rfc": [
         {
           "document": "RFC 7643",
@@ -591,7 +591,7 @@
       ],
       "result": "FAIL",
       "category": "tester-assumption",
-      "reason": "The check sends a password comparison in a GET query string. A password is confidential, so the provider answers HTTP 403 scimType sensitive (RFC 7644 section 7.5.2) and supports the comparison only in a POST search body under a grant. RFC 7643 makes filtering on the password a MAY.",
+      "reason": "The check sends a password comparison in a GET query string. A password is confidential, so the provider answers HTTP 403 scimType sensitive (RFC 7644 section 7.5.2). It supports no password comparison, which RFC 7643 makes a MAY; the same filter in a POST search body returns HTTP 400 invalidFilter (RFC 7644 table 9).",
       "rfc": [
         {
           "document": "RFC 7643",

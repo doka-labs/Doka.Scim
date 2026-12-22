@@ -3,7 +3,7 @@ namespace Doka.AspNetCore.Scim.Tests.SearchRate;
 public sealed partial class ScimSearchRateTests
 {
     [Fact]
-    public async Task Search_OneHundredPasswordOccurrencesUnderTheDefaultReserve_Returns503AfterAdmission()
+    public async Task Search_OneHundredPasswordOccurrencesUnderTheDefaultReserve_Returns400AfterAdmission()
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
@@ -13,7 +13,7 @@ public sealed partial class ScimSearchRateTests
         var reply = await PostAsync(client, "Users/.search", "first", RepeatedPassword(100), cancellationToken);
 
         // Assert
-        AssertRejected(HttpStatusCode.ServiceUnavailable, reply);
+        AssertUnsupported(reply);
     }
 
     [Fact]
@@ -49,7 +49,7 @@ public sealed partial class ScimSearchRateTests
     }
 
     [Fact]
-    public async Task Search_OneHundredOccurrencesTenMinutesAfterTheReserveWasSpent_Returns503AfterAdmission()
+    public async Task Search_OneHundredOccurrencesTenMinutesAfterTheReserveWasSpent_Returns400AfterAdmission()
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
@@ -64,14 +64,14 @@ public sealed partial class ScimSearchRateTests
         var reply = await PostAsync(client, "Users/.search", "first/rotated", RepeatedPassword(100), cancellationToken);
 
         // Assert
-        AssertRejected(HttpStatusCode.ServiceUnavailable, reply);
+        AssertUnsupported(reply);
     }
 
     [Theory]
     [InlineData(ScimPasswordBudgetOrder.Atomic)]
     [InlineData(ScimPasswordBudgetOrder.CandidatesFirst)]
     [InlineData(ScimPasswordBudgetOrder.SearchFirst)]
-    public async Task Search_PasswordComparisonWithinTheCandidateBudget_Returns503AfterAdmission(
+    public async Task Search_PasswordComparisonWithinTheCandidateBudget_Returns400AfterAdmission(
         ScimPasswordBudgetOrder order
     )
     {
@@ -83,7 +83,7 @@ public sealed partial class ScimSearchRateTests
         var reply = await PostAsync(client, "Users/.search", "same", RawSampleSearch, cancellationToken);
 
         // Assert
-        AssertRejected(HttpStatusCode.ServiceUnavailable, reply);
+        AssertUnsupported(reply);
     }
 
     [Theory]
@@ -190,7 +190,7 @@ public sealed partial class ScimSearchRateTests
 
         // Assert
         var admitted = replies
-            .Where(reply => reply.Status == HttpStatusCode.ServiceUnavailable)
+            .Where(reply => reply.Status == HttpStatusCode.BadRequest)
             .ToArray();
 
         var exhausted = replies
@@ -199,16 +199,17 @@ public sealed partial class ScimSearchRateTests
 
         Assert.Equal(2, admitted.Length);
         Assert.Equal(4, exhausted.Length);
-        Assert.All(admitted, reply => AssertRejected(HttpStatusCode.ServiceUnavailable, reply));
+        Assert.All(admitted, AssertUnsupported);
         Assert.All(exhausted, reply => AssertRejected(HttpStatusCode.TooManyRequests, reply));
     }
 
     [Theory]
-    [InlineData(ScimPasswordBudgetOrder.SearchFirst)]
-    [InlineData(ScimPasswordBudgetOrder.Atomic)]
-    [InlineData(ScimPasswordBudgetOrder.CandidatesFirst)]
-    public async Task Search_PasswordComparisonBehindAnAttestingGateway_Returns503AfterAdmission(
-        ScimPasswordBudgetOrder order
+    [InlineData(ScimPasswordBudgetOrder.SearchFirst, HttpStatusCode.BadRequest)]
+    [InlineData(ScimPasswordBudgetOrder.Atomic, HttpStatusCode.ServiceUnavailable)]
+    [InlineData(ScimPasswordBudgetOrder.CandidatesFirst, HttpStatusCode.ServiceUnavailable)]
+    public async Task Search_PasswordComparisonBehindAnAttestingGateway_AnswersUnsupportedOnlyWhenSearchIsDebitedFirst(
+        ScimPasswordBudgetOrder order,
+        HttpStatusCode expected
     )
     {
         // Arrange
@@ -225,7 +226,7 @@ public sealed partial class ScimSearchRateTests
             cancellationToken);
 
         // Assert
-        AssertRejected(HttpStatusCode.ServiceUnavailable, reply);
+        Assert.Equal(expected, reply.Status);
     }
 
     [Theory]

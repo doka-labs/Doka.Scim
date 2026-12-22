@@ -78,7 +78,7 @@ internal static class ScimPairingQuery
         if (pairing.Id != ScimSchemaUris.PairingPassKey
             || field.Name != ScimAttributeNames.Key)
         {
-            throw Unavailable();
+            throw Unsupported();
         }
 
         var literal = atom.Literal.GetRawText();
@@ -109,11 +109,14 @@ internal static class ScimPairingQuery
             _ => null,
         };
 
-        return result switch { true => present, false => Expression.Constant(false), null => throw Unavailable() };
+        return result switch { true => present, false => Expression.Constant(false), null => throw Unsupported() };
     }
 
-    internal static ScimProtocolException Unavailable() => new(
-        ScimHttpStatusCodes.ServiceUnavailable,
-        null,
-        "Confidential credential comparison is unavailable.");
+    // WHY: Pairing values are stored sealed without an index, so RFC 7644 table 9 names the answer: the attribute and
+    // comparison combination is not supported.
+    // https://www.rfc-editor.org/rfc/rfc7644.html#section-3.12
+    internal static ScimProtocolException Unsupported() => new(
+        ScimHttpStatusCodes.BadRequest,
+        ScimErrorKeywords.InvalidFilter,
+        "The provider does not support comparing or sorting by this pairing value.");
 }

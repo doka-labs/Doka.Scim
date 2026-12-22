@@ -191,9 +191,6 @@ internal static partial class ScimSearchOperation
                 cancellationToken)
             .ConfigureAwait(false);
 
-        throw new ScimProtocolException(
-            ScimHttpStatusCodes.ServiceUnavailable,
-            null,
-            "Confidential credential comparison is unavailable.");
+        throw ScimPasswordCandidates.Unsupported();
     }
 }

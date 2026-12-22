@@ -45,10 +45,7 @@ internal static class ScimSearchFields
             ScimAttributeNames.Active => ScimSearchField.Active,
             ScimAttributePaths.MetaCreated => ScimSearchField.Created,
             ScimAttributePaths.MetaLastModified => ScimSearchField.Modified,
-            ScimAttributeNames.Password => throw new ScimProtocolException(
-                ScimHttpStatusCodes.Forbidden,
-                null,
-                "Credential comparison requires a separate authorization."),
+            ScimAttributeNames.Password => throw ScimPasswordCandidates.Unsupported(),
             _ => throw Unsupported(),
         };
     }

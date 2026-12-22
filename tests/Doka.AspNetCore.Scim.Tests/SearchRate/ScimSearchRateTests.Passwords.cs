@@ -3,7 +3,7 @@ namespace Doka.AspNetCore.Scim.Tests.SearchRate;
 public sealed partial class ScimSearchRateTests
 {
     [Fact]
-    public async Task Search_PasswordComparisonUnderTheDefaultPolicy_Returns403()
+    public async Task Search_PasswordComparisonUnderTheDefaultPolicy_Returns400()
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
@@ -13,7 +13,7 @@ public sealed partial class ScimSearchRateTests
         var reply = await PostAsync(client, "Users/.search", "one", RawSyntheticSearch, cancellationToken);
 
         // Assert
-        Assert.Equal(HttpStatusCode.Forbidden, reply.Status);
+        AssertUnsupported(reply);
     }
 
     [Fact]
@@ -32,7 +32,7 @@ public sealed partial class ScimSearchRateTests
     }
 
     [Fact]
-    public async Task SearchAsync_PasswordComparisonUnderTheDefaultPolicyWithFullFieldAccess_Throws403()
+    public async Task SearchAsync_PasswordComparisonUnderTheDefaultPolicyWithFullFieldAccess_Throws400()
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
@@ -53,7 +53,7 @@ public sealed partial class ScimSearchRateTests
         // Assert
         Assert.True(parsed);
         Assert.Equal(
-            403,
+            400,
             Assert.IsType<ScimProtocolException>(error)
                 .Status);
     }
@@ -77,7 +77,7 @@ public sealed partial class ScimSearchRateTests
     }
 
     [Fact]
-    public async Task Search_RootPasswordComparisonWithTheUserGrantWhenGroupsComeFirst_Returns503AfterAdmission()
+    public async Task Search_RootPasswordComparisonWithTheUserGrantWhenGroupsComeFirst_Returns400AfterAdmission()
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
@@ -88,11 +88,11 @@ public sealed partial class ScimSearchRateTests
         var reply = await PostAsync(client, ".search", "one", RawSyntheticSearch, cancellationToken);
 
         // Assert
-        AssertRejected(HttpStatusCode.ServiceUnavailable, reply);
+        AssertUnsupported(reply);
     }
 
     [Fact]
-    public async Task Search_RootPasswordComparisonWithOnlyTheGroupGrantWhenGroupsComeFirst_Returns403()
+    public async Task Search_RootPasswordComparisonWithOnlyTheGroupGrantWhenGroupsComeFirst_Returns400()
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
@@ -103,11 +103,11 @@ public sealed partial class ScimSearchRateTests
         var reply = await PostAsync(client, ".search", "one", RawSyntheticSearch, cancellationToken);
 
         // Assert
-        Assert.Equal(HttpStatusCode.Forbidden, reply.Status);
+        AssertUnsupported(reply);
     }
 
     [Fact]
-    public async Task SearchAsync_RootSearchWithOneUserScopeLackingThePasswordGrant_Throws403()
+    public async Task SearchAsync_RootSearchWithOneUserScopeLackingThePasswordGrant_Throws400()
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
@@ -119,13 +119,13 @@ public sealed partial class ScimSearchRateTests
         // Assert
         Assert.True(root.Parsed);
         Assert.Equal(
-            403,
+            400,
             Assert.IsType<ScimProtocolException>(error)
                 .Status);
     }
 
     [Fact]
-    public async Task SearchAsync_RootSearchWithEveryUserScopeGranted_Throws503AfterChargingTheCandidate()
+    public async Task SearchAsync_RootSearchWithEveryUserScopeGranted_Throws400AfterChargingTheCandidate()
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
@@ -137,7 +137,7 @@ public sealed partial class ScimSearchRateTests
 
         // Assert
         Assert.Equal(
-            503,
+            400,
             Assert.IsType<ScimProtocolException>(error)
                 .Status);
     }

@@ -35,9 +35,10 @@ sequenceDiagram
     E->>E: choose pagination method and options
     E->>E: parse filter, sort, count (400 on invalid input, nothing charged)
     opt password filter
-        E->>E: URI transport or no comparison grant (403, nothing charged)
+        E->>E: URI transport (403, nothing charged)
+        E->>E: no comparison grant (400 invalidFilter, nothing charged)
         E->>Q: charge search and candidate budgets per occurrence
-        E-->>C: 503, comparison unavailable
+        E-->>C: 400 invalidFilter, comparison not supported
     end
     E->>Q: charge the search budgets
     Q-->>E: acquired, wait, or exhausted (429)
@@ -63,14 +64,13 @@ Points that are easy to miss:
   a `POST /.search`.
 - **Password filters** go through the separate candidate admission of
   [D-032](../decisions/D-032-gate-password-equality-searches-by-grant-and-candidate-budgets.md)
-  before the ordinary charge. A password literal in the URI, or a caller
-  without the comparison grant, gets HTTP 403 before any budget is charged.
-  Otherwise each occurrence is charged to the search and candidate budgets,
-  and the comparison then ends in HTTP 503, because the protected search
-  state of
+  before the ordinary charge. A password literal in the URI gets HTTP 403 and
+  a caller without the comparison grant gets HTTP 400 `invalidFilter`, both
+  before any budget is charged. Otherwise each occurrence is charged to the
+  search and candidate budgets. The comparison then also ends in HTTP 400
+  `invalidFilter`, because the protected search state of
   [D-035](../decisions/D-035-keep-protected-password-search-state-in-the-ef-store.md)
-  is not yet qualified. Only a comparison that passed admission reaches this
-  503.
+  is not delivered and the provider supports no comparison.
 - **Pairing credentials of devices**, such as `pairingPassKey.key` of the BLE
   extension, are searchable only in a narrow form, shown in the table below.
 - **The release check** at the end compares grants, the cursor epoch and the
@@ -90,11 +90,11 @@ never compared in the database:
 | --- | --- |
 | `pr`, `eq null`, `ne null` | Evaluated from the presence of the value |
 | `pairingPassKey.key` compared with a number outside 0 to 999999 that decides the result, for example `eq 1000000` or `ge 0` | Decided without reading the stored key |
-| `pairingPassKey.key` compared with a number from 0 to 999999 | HTTP 503 |
-| Any comparison with a value on another pairing field | HTTP 503 |
+| `pairingPassKey.key` compared with a number from 0 to 999999 | HTTP 400 `invalidFilter` |
+| Any comparison with a value on another pairing field | HTTP 400 `invalidFilter` |
 | `sortBy` on a pairing field that only marks an explicit null | Runs, with field access only |
 | `sortBy` on another pairing field, `count=0` without a cursor | Runs, no rows are ordered |
-| `sortBy` on another pairing field for a page with rows | HTTP 503 |
+| `sortBy` on another pairing field for a page with rows | HTTP 400 `invalidFilter` |
 
 The format of a supplied key is validated separately when it is written.
 Use synthetic values when testing these filters, and keep real pass keys out

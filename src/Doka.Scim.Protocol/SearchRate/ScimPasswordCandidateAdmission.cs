@@ -173,10 +173,7 @@ internal sealed partial class ScimPasswordCandidateAdmission : IScimPasswordCand
     {
         if (!IsAuthorized(services, scope))
         {
-            throw new ScimProtocolException(
-                ScimHttpStatusCodes.Forbidden,
-                null,
-                "Credential comparison requires a separate authorization.");
+            throw ScimPasswordCandidates.Unsupported();
         }
     }
 

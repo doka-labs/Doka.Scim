@@ -185,7 +185,7 @@ internal sealed partial class ScimIdentitySearchRun
             return true;
         }
 
-        throw ScimPairingQuery.Unavailable();
+        throw ScimPairingQuery.Unsupported();
     }
 
     /// <summary>Configures sorts on metadata, the schema list and the resource type name of the base schema.</summary>

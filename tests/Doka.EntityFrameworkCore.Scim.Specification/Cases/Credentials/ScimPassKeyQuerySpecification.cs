@@ -117,7 +117,7 @@ public abstract class ScimPassKeyQuerySpecification<TServer> : ScimDatabaseSpeci
 
     [Theory]
     [DatabaseLines]
-    public async Task SearchAsync_SealedKeyValueFilter_Throws503(
+    public async Task SearchAsync_SealedKeyValueFilter_Throws400(
         int databaseLevel,
         int efLevel
     )
@@ -133,7 +133,7 @@ public abstract class ScimPassKeyQuerySpecification<TServer> : ScimDatabaseSpeci
 
         // Assert
         Assert.Equal(
-            503,
+            400,
             Assert.IsType<ScimProtocolException>(error)
                 .Status);
     }

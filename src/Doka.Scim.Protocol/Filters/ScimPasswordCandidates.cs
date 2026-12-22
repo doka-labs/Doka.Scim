@@ -47,4 +47,12 @@ public static class ScimPasswordCandidates
 
         return cost;
     }
+
+    // WHY: No store ships the protected index a comparison needs, so RFC 7644 table 9 names the answer: the attribute
+    // and comparison combination is not supported.
+    // https://www.rfc-editor.org/rfc/rfc7644.html#section-3.12
+    internal static ScimProtocolException Unsupported() => new(
+        ScimHttpStatusCodes.BadRequest,
+        ScimErrorKeywords.InvalidFilter,
+        "The provider does not support filtering by password.");
 }

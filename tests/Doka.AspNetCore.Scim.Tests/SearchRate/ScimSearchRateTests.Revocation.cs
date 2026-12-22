@@ -2,6 +2,24 @@ namespace Doka.AspNetCore.Scim.Tests.SearchRate;
 
 public sealed partial class ScimSearchRateTests
 {
+    [Fact]
+    public async Task AdmitLocalSearchAsync_SeveralScopesWithoutAnOverride_Throws400InvalidFilter()
+    {
+        // Arrange
+        IScimPasswordCandidateAdmission admission = new SingleScopeAdmission();
+
+        // Act
+        var error = await Record.ExceptionAsync(() => admission.AdmitLocalSearchAsync(
+            [new("tenant", "first", "actor"), new("tenant", "second", "actor")],
+            1,
+            TestContext.Current.CancellationToken));
+
+        // Assert
+        var refusal = Assert.IsType<ScimProtocolException>(error);
+        Assert.Equal(400, refusal.Status);
+        Assert.Equal("invalidFilter", refusal.ScimType);
+    }
+
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
@@ -23,7 +41,7 @@ public sealed partial class ScimSearchRateTests
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
-    public async Task AdmitLocalAsync_ComparisonRevokedAfterTheQuotaCommitted_Throws403AndLogsOnlyDenials(
+    public async Task AdmitLocalAsync_ComparisonRevokedAfterTheQuotaCommitted_Throws400AndLogsOnlyDenials(
         bool revokeComparison
     )
     {
@@ -40,14 +58,14 @@ public sealed partial class ScimSearchRateTests
 
         // Assert
         Assert.Equal(
-            403,
+            400,
             Assert.IsType<ScimProtocolException>(error)
                 .Status);
 
-        Assert.Equal(2, revocation.Evidence.Entries.Count);
-        Assert.All(
+        Assert.Collection(
             revocation.Evidence.Entries,
-            entry => Assert.Contains("status 403", entry, StringComparison.Ordinal));
+            search => Assert.Contains("status 403", search, StringComparison.Ordinal),
+            local => Assert.Contains("status 400", local, StringComparison.Ordinal));
     }
 
     [Theory]
@@ -140,4 +158,13 @@ public sealed partial class ScimSearchRateTests
         Flag Permitted,
         AdmissionLog Evidence
     );
+
+    private sealed class SingleScopeAdmission : IScimPasswordCandidateAdmission
+    {
+        public Task AdmitLocalAsync(
+            ScimProvisioningScope scope,
+            int occurrences,
+            CancellationToken cancellationToken
+        ) => Task.CompletedTask;
+    }
 }

@@ -32,9 +32,6 @@ public interface IScimPasswordCandidateAdmission
             return AdmitLocalAsync(scopes[0], occurrences, cancellationToken);
         }
 
-        throw new ScimProtocolException(
-            ScimHttpStatusCodes.ServiceUnavailable,
-            null,
-            "Multi-resource credential comparison admission is unavailable.");
+        throw ScimPasswordCandidates.Unsupported();
     }
 }
