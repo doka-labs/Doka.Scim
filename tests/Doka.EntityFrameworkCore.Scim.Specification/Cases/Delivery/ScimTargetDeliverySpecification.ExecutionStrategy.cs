@@ -15,8 +15,8 @@ public abstract partial class ScimTargetDeliverySpecification<TServer>
             Server,
             databaseLevel,
             efLevel,
-            builder => builder
-                .ReplaceService<IExecutionStrategyFactory, ScimRetryingExecutionStrategyFactory>()
+            builder => ScimRetryingExecutionStrategy
+                .Use(builder)
                 .AddInterceptors(failure),
             TestCancellationToken);
 
@@ -51,8 +51,8 @@ public abstract partial class ScimTargetDeliverySpecification<TServer>
             Server,
             databaseLevel,
             efLevel,
-            builder => builder
-                .ReplaceService<IExecutionStrategyFactory, ScimRetryingExecutionStrategyFactory>()
+            builder => ScimRetryingExecutionStrategy
+                .Use(builder)
                 .AddInterceptors(failure),
             TestCancellationToken);
 

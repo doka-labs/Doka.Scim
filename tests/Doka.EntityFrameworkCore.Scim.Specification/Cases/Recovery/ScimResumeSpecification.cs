@@ -180,6 +180,15 @@ public abstract class ScimResumeSpecification<TServer> : ScimDatabaseSpecificati
         ) : base(options) { }
 
         public DbSet<Account> Accounts => Set<Account>();
+
+        // WHY: The seed gives the account its key, and SQL Server rejects an explicit value for an identity column;
+        // the key is therefore not generated on any engine.
+        protected override void OnModelCreating(
+            ModelBuilder modelBuilder
+        ) => modelBuilder
+            .Entity<Account>()
+            .Property(row => row.Id)
+            .ValueGeneratedNever();
     }
 
     /// <summary>

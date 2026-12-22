@@ -100,8 +100,13 @@ public abstract partial class ScimMembershipReferenceSpecification<TServer>
         await using var collection = await VersionShapedCollection.StartAsync(Server, databaseLevel, efLevel);
         var groupId = IdOf(await collection.CreateTeamAsync(TestCancellationToken));
         await using var db = new DbContext(collection.Options);
+
+        // WHY: Repeatable read on SQL Server admits phantom rows, so a multi-step graph read refuses it there;
+        // serializable is the host transaction that keeps the read stable on that engine.
         await using var transaction = await db.Database.BeginTransactionAsync(
-            IsolationLevel.RepeatableRead,
+            db.Database.ProviderName == "Microsoft.EntityFrameworkCore.SqlServer"
+                ? IsolationLevel.Serializable
+                : IsolationLevel.RepeatableRead,
             TestCancellationToken);
 
         var nodes = await db

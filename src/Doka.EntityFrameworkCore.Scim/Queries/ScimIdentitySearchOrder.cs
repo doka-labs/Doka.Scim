@@ -50,9 +50,13 @@ internal static partial class ScimIdentitySearchOrder
                 collation);
         }
 
-        order = reversePrimary
-            ? order.ThenByDescending(row => EF.Functions.Collate(row.Sort, collation))
-            : order.ThenBy(row => EF.Functions.Collate(row.Sort, collation));
+        // WHY: The text key of a field that orders by its bucket alone is NULL; SQL Server rejects a collation on it.
+        if (!OrdersByBucketAlone(field))
+        {
+            order = reversePrimary
+                ? order.ThenByDescending(row => EF.Functions.Collate(row.Sort, collation))
+                : order.ThenBy(row => EF.Functions.Collate(row.Sort, collation));
+        }
 
         return backward
             ? order
@@ -62,6 +66,11 @@ internal static partial class ScimIdentitySearchOrder
                 .ThenBy(row => row.Row.Resource.IdBucket)
                 .ThenBy(row => EF.Functions.Collate(row.Row.Resource.IdSort, collation));
     }
+
+    /// <summary>Reports whether the field orders by its numeric bucket alone and has no text key.</summary>
+    private static bool OrdersByBucketAlone(
+        ScimSearchField field
+    ) => field is ScimSearchField.Active or ScimSearchField.Created or ScimSearchField.Modified;
 
     /// <summary>Projects the sort key, the numeric bucket and the missing flag of the selected field.</summary>
     private static IQueryable<ScimSortRow> Keys(
@@ -132,7 +141,7 @@ internal static partial class ScimIdentitySearchOrder
                     : item.Bucket,
             });
 
-        if (field is ScimSearchField.Active or ScimSearchField.Created or ScimSearchField.Modified)
+        if (OrdersByBucketAlone(field))
         {
             // WHY: These fields order by their bucket alone. A text key that is NULL in every branch is typed as
             // binary by MySQL 8.4, which then rejects the collation on it; a plain NULL lets the comparison fold away.
@@ -265,7 +274,7 @@ internal static partial class ScimIdentitySearchOrder
     {
         // WHY: MariaDB/MySQL filesort can truncate long text keys. Rank full-key collisions inside an indexed numeric
         // bucket.
-        if (field is not (ScimSearchField.Active or ScimSearchField.Created or ScimSearchField.Modified))
+        if (!OrdersByBucketAlone(field))
         {
             order = reversePrimary
                 ? order.ThenByDescending(row => all.LongCount(other => other.Bucket == row.Bucket

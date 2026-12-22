@@ -309,11 +309,17 @@ public sealed partial class EfScimStore<TContext>
         }
     }
 
+    // WHY: SqlClient reports no SQLSTATE; it records the engine error number of the first error under
+    // HelpLink.EvtID. SQL Server rolls back the whole transaction of a deadlock victim (1205).
+    // https://github.com/dotnet/SqlClient/blob/main/src/Microsoft.Data.SqlClient/src/Microsoft/Data/SqlClient/SqlException.cs
+    // https://learn.microsoft.com/en-us/sql/relational-databases/errors-events/mssqlserver-1205-database-engine-error
     internal bool IsSerializationConflict(
         DbException error
     ) => error.SqlState is "40001" or "40P01"
         || (_context.Database.ProviderName == "Doka.EntityFrameworkCore.MySql"
-            && error.Data["Server Error Code"] is 1020 or 1213);
+            && error.Data["Server Error Code"] is 1020 or 1213)
+        || (_context.Database.ProviderName == "Microsoft.EntityFrameworkCore.SqlServer"
+            && error.Data["HelpLink.EvtID"] is "1205");
 
     private bool IsInventoryLockWaitTimeout(
         Exception error

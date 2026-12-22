@@ -1311,6 +1311,15 @@ public abstract partial class ScimStoreIntegrationSpecification<TServer> : ScimD
 
         [UsedImplicitly]
         public DbSet<ScimGroup> ScimGroups => Set<ScimGroup>();
+
+        // WHY: The cases give the host rows their keys, and SQL Server rejects an explicit value for an identity
+        // column; the key is therefore not generated on any engine.
+        protected override void OnModelCreating(
+            ModelBuilder modelBuilder
+        ) => modelBuilder
+            .Entity<HostUser>()
+            .Property(row => row.Id)
+            .ValueGeneratedNever();
     }
 
     private sealed class HostUser

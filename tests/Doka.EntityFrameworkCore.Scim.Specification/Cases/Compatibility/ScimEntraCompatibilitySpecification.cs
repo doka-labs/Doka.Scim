@@ -156,7 +156,13 @@ public abstract partial class ScimEntraCompatibilitySpecification<TServer> : Sci
 
         // Assert
         var scan = Assert.Single(lab.Log.Commands, sql => sql.Contains(column, StringComparison.Ordinal));
-        Assert.StartsWith("SELECT EXISTS", scan.TrimStart(), StringComparison.OrdinalIgnoreCase);
+
+        // WHY: SQL Server has no Boolean select item, so its existence query wraps EXISTS in CASE WHEN.
+        var statement = string.Join(' ', scan.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+        Assert.True(
+            statement.StartsWith("SELECT EXISTS", StringComparison.OrdinalIgnoreCase)
+            || statement.StartsWith("SELECT CASE WHEN EXISTS (", StringComparison.OrdinalIgnoreCase),
+            scan);
     }
 
     [Theory]

@@ -281,7 +281,19 @@ public abstract partial class ScimStoreIntegrationSpecification<TServer>
 
         if (retryOnce)
         {
-            options.ReplaceService<IExecutionStrategyFactory, RetryOnceStrategies>();
+            // WHY: As in ScimRetryingExecutionStrategy.Use, SQL Server takes the strategy as an option of its
+            // provider extension, so its compatibility levels need no further internal service providers.
+            if (ScimRetryingExecutionStrategy.SetsStrategyAsOption(options))
+            {
+                ((IDbContextOptionsBuilderInfrastructure)options).AddOrUpdateExtension(
+                    RelationalOptionsExtension
+                        .Extract(options.Options)
+                        .WithExecutionStrategyFactory(dependencies => new RetryOnce(dependencies)));
+            }
+            else
+            {
+                options.ReplaceService<IExecutionStrategyFactory, RetryOnceStrategies>();
+            }
         }
 
         return new HostContext(options.Options);

@@ -17,7 +17,7 @@ public abstract partial class ScimEntraUniquenessSpecification<TServer>
             options =>
             {
                 database.UseHost(options);
-                options.ReplaceService<IExecutionStrategyFactory, ScimRetryingExecutionStrategyFactory>();
+                ScimRetryingExecutionStrategy.Use(options);
                 options.AddInterceptors(failure);
             },
             ScimEntraRuleHost.Setup.QueuedWrites,

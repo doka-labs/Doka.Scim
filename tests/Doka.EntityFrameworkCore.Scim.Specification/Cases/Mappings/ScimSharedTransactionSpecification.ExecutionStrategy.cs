@@ -16,7 +16,7 @@ public abstract partial class ScimSharedTransactionSpecification<TServer>
             efLevel,
             new Behavior(false, false),
             false,
-            options => options.ReplaceService<IExecutionStrategyFactory, ScimRetryingExecutionStrategyFactory>());
+            options => ScimRetryingExecutionStrategy.Use(options));
 
         // Act
         var created = await rig.CreateAliceAsync();

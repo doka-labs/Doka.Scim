@@ -192,6 +192,9 @@ public abstract partial class ScimAccountProjectionHostConcurrentWriteSpecificat
 
         private HttpClient Client { get; }
 
+        /// <summary>Gets the engine family of the database of the case.</summary>
+        internal string Engine => _database.Engine;
+
         internal Dictionary<string, string> Groups { get; }
 
         internal Dictionary<string, string> Users { get; } = new(StringComparer.Ordinal);

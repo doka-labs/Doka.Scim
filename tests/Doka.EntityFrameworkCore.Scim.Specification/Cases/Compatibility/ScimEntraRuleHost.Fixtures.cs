@@ -20,6 +20,7 @@ internal sealed partial class ScimEntraRuleHost
         private readonly TaskCompletionSource _contended = new(TaskCreationOptions.RunContinuationsAsynchronously);
         private readonly TaskCompletionSource _reached = new(TaskCreationOptions.RunContinuationsAsynchronously);
         private readonly TaskCompletionSource _released = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private volatile bool _readsLock;
         private volatile string? _table;
         private volatile bool _waiting = true;
 
@@ -39,7 +40,8 @@ internal sealed partial class ScimEntraRuleHost
 
         /// <summary>
         /// Completes when another unit asks the database for the lock this unit owns: the write of the inventory
-        /// coordination row, or the transaction itself on an engine that admits one writing transaction.
+        /// coordination row, on SQL Server also its read, or the transaction itself on an engine that admits one
+        /// writing transaction.
         /// </summary>
         internal Task Contended => _contended.Task;
 
@@ -56,6 +58,10 @@ internal sealed partial class ScimEntraRuleHost
                 ? null
                 : (context.Model.FindEntityType(typeof(ScimEntraBindingState))
                     ?? throw new InvalidOperationException("The model has no binding state.")).GetTableName();
+
+            // WHY: SQL Server runs the units serializable without row versions, so a read of the coordination row
+            // already waits for the key-range lock of a unit that wrote that key, even before the row exists.
+            _readsLock = context.Database.ProviderName == "Microsoft.EntityFrameworkCore.SqlServer";
 
             Context = context;
             _reached.TrySetResult();
@@ -86,7 +92,8 @@ internal sealed partial class ScimEntraRuleHost
                 : statement is not null
                 && statement.Contains(_table, StringComparison.Ordinal)
                 && (statement.Contains("UPDATE", StringComparison.OrdinalIgnoreCase)
-                    || statement.Contains("INSERT", StringComparison.OrdinalIgnoreCase));
+                    || statement.Contains("INSERT", StringComparison.OrdinalIgnoreCase)
+                    || (_readsLock && statement.Contains("SELECT", StringComparison.OrdinalIgnoreCase)));
 
             if (requestsLock)
             {

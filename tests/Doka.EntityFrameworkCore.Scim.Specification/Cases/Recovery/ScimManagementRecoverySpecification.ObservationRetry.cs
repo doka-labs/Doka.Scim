@@ -40,8 +40,8 @@ public abstract partial class ScimManagementRecoverySpecification<TServer>
             Server,
             databaseLevel,
             efLevel,
-            builder => builder
-                .ReplaceService<IExecutionStrategyFactory, ScimRetryingExecutionStrategyFactory>()
+            builder => ScimRetryingExecutionStrategy
+                .Use(builder)
                 .AddInterceptors(conflict));
 
         // Act

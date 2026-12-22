@@ -161,7 +161,7 @@ public abstract partial class ScimEntraCompatibilitySpecification<TServer>
     ) => options =>
     {
         configure(options);
-        options.ReplaceService<IExecutionStrategyFactory, ScimRetryingExecutionStrategyFactory>();
+        ScimRetryingExecutionStrategy.Use(options);
         options.AddInterceptors(interceptors);
     };
 }

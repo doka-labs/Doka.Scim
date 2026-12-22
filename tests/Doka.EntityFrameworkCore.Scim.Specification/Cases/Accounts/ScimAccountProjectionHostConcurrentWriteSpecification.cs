@@ -4,9 +4,37 @@ public abstract partial class
     ScimAccountProjectionHostConcurrentWriteSpecification<TServer> : ScimAccountProjectionHostSpecification<TServer>
     where TServer : IScimConcurrentWriteServer
 {
+    // WHY: The membership save of the second replacement waits on the locks of the first on SQL Server, and the
+    // serializable unit there reads the committed state instead of a snapshot from before the wait. The second
+    // replacement therefore succeeds as it would after the first, and the race has no loser.
+    private const string SerialOnSqlServer = "SQL Server runs the two replacements one after the other.";
+
     protected ScimAccountProjectionHostConcurrentWriteSpecification(
         TServer server
     ) : base(server) { }
+
+    [Theory]
+    [DatabaseLines]
+    public async Task PutGroup_ConcurrentReplacementsOnSqlServer_SucceedAndRecordBothRightsAsInSeries(
+        int databaseLevel,
+        int efLevel
+    )
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var host = await StartProjectionHostAsync(databaseLevel, efLevel, cancellationToken);
+        Assert.SkipUnless(host.Engine == "sqlserver", "Only SQL Server runs the two replacements one after the other.");
+
+        // Act
+        var race = await host.RaceGroupReplacementsAsync(cancellationToken);
+
+        // Assert
+        Assert.Equal((HttpStatusCode.OK, HttpStatusCode.OK), (race.Owner.Status, race.Csv.Status));
+        Assert.Equal(race.InitialEvents + 2, await host.CountAccountEventsAsync(cancellationToken));
+        Assert.Equal(
+            host.Groups.Values.Order(StringComparer.Ordinal),
+            (await host.ReadRightGroupsAsync(cancellationToken)).Order(StringComparer.Ordinal));
+    }
 
     [Theory]
     [DatabaseLines]
@@ -36,6 +64,7 @@ public abstract partial class
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var host = await StartProjectionHostAsync(databaseLevel, efLevel, cancellationToken);
+        Assert.SkipWhen(host.Engine == "sqlserver", SerialOnSqlServer);
 
         // Act
         var race = await host.RaceGroupReplacementsAsync(cancellationToken);
@@ -108,6 +137,7 @@ public abstract partial class
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var host = await StartProjectionHostAsync(databaseLevel, efLevel, cancellationToken);
+        Assert.SkipWhen(host.Engine == "sqlserver", SerialOnSqlServer);
         var race = await host.RaceGroupReplacementsAsync(cancellationToken);
 
         // Act
@@ -132,6 +162,7 @@ public abstract partial class
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var host = await StartProjectionHostAsync(databaseLevel, efLevel, cancellationToken);
+        Assert.SkipWhen(host.Engine == "sqlserver", SerialOnSqlServer);
 
         // Act
         var race = await host.RaceGroupReplacementsAsync(cancellationToken);
@@ -151,6 +182,7 @@ public abstract partial class
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var host = await StartProjectionHostAsync(databaseLevel, efLevel, cancellationToken);
+        Assert.SkipWhen(host.Engine == "sqlserver", SerialOnSqlServer);
         var race = await host.RaceGroupReplacementsAsync(cancellationToken);
 
         // Act

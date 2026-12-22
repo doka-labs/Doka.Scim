@@ -161,8 +161,13 @@ public abstract class ScimRootSearchSpecification<TServer> : ScimDatabaseSpecifi
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var lab = await CreateLabAsync(databaseLevel, efLevel, cancellationToken);
+
+        // WHY: Repeatable read on SQL Server admits phantom rows, so the store refuses it for a search page there;
+        // serializable is the host transaction that keeps the page stable on that engine.
         await using var stable = await lab.Db.Database.BeginTransactionAsync(
-            IsolationLevel.RepeatableRead,
+            lab.Db.Database.ProviderName == "Microsoft.EntityFrameworkCore.SqlServer"
+                ? IsolationLevel.Serializable
+                : IsolationLevel.RepeatableRead,
             cancellationToken);
 
         // Act

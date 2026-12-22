@@ -1,7 +1,7 @@
 ---
 id: D-054
 status: implemented
-date: 2026-12-21
+date: 2026-12-22
 decision-makers: ["Dominic Kalkbrenner"]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
@@ -124,7 +124,8 @@ The provisions of this decision are:
   provisioning inventory is busy."; it retries with a fresh context, and the
   account mapping then recomputes the rights from the current contributions.
   Letting both writes succeed at once would need a lock on the account across
-  tenants, which this record does not provide.
+  tenants, which this record does not provide. SQL Server runs such writes one
+  after another, so both succeed and no write is lost.
 - A configured takeover links a user that was never linked to the account
   of a user with the same key in a listed inventory and ends the old link in
   the same operation. The key resolves through the normal search with `eq`,
@@ -288,6 +289,8 @@ supplement model and its code are removed.
 - 2026-12-21: The owner kept one winner for concurrent group writes of two
   tenants on one linked account; the record states the 503 for the other write
   as a deliberate limit and names its tests.
+- 2026-12-22: SQL Server runs concurrent group writes of two tenants one after
+  another, so both succeed; the record states this engine behavior.
 
 ### Implementation References
 

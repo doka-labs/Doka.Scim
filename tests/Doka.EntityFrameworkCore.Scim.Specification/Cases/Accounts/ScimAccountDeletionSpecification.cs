@@ -250,12 +250,22 @@ public abstract partial class ScimAccountDeletionSpecification<TServer> : ScimDa
 
         protected override void OnModelCreating(
             ModelBuilder builder
-        ) => builder
-            .Entity<LocalDependency>()
-            .HasOne<LocalAccount>()
-            .WithMany()
-            .HasForeignKey(row => row.AccountId)
-            .OnDelete(DeleteBehavior.Restrict);
+        )
+        {
+            // WHY: The cases give the account its key, and SQL Server rejects an explicit value for an identity
+            // column; the key is therefore not generated on any engine.
+            builder
+                .Entity<LocalAccount>()
+                .Property(row => row.Id)
+                .ValueGeneratedNever();
+
+            builder
+                .Entity<LocalDependency>()
+                .HasOne<LocalAccount>()
+                .WithMany()
+                .HasForeignKey(row => row.AccountId)
+                .OnDelete(DeleteBehavior.Restrict);
+        }
     }
 
     private protected sealed class LocalAccount
