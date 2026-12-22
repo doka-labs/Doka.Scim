@@ -5,8 +5,9 @@ Usage: python report.py <results directory of one profile>
 Inputs are the directories that run-tester.sh writes, one per tester, the results of check_profile.py and the
 gate settings of the run. Outputs under html/ are scim-compliance.html, the interactive report that
 scim2/test-suite generates from its own results, and scim-conformance-checks.html, a self-contained table of the
-profile checks and of every scim-validator and scim2-tester check with its result and RFC reference. summary.txt
-and summary.json list the counts, every non-passing check and every skipped or untested check with its reason.
+profile checks and of every scim-validator and scim2-tester check with its result and RFC reference. summary.json
+lists the counts, every non-passing check and every skipped or untested check with its reason; summary.txt, which
+the job prints, holds the counts and names only the deviations that known-deviations.json does not list.
 
 known-deviations.json next to this script lists the non-passing results that are expected, each with its reason,
 RFC lines and sources. Both HTML reports show those rows separately as expected; the summary flags every
@@ -598,25 +599,22 @@ def main():
     failed_profile = [check for check in profile_checks["checks"] if check["result"] != "PASS"]
     lines = [f"profile {meta['profile']}: {len(profile_checks['checks'])} checks, {len(failed_profile)} failed"]
     lines += [f"  FAIL profile {check['check']}: {check['observed']}" for check in failed_profile]
-    for tool, run in runs.items():
-        lines.append(f"{tool} {run['version']}: exit {run['exitCode']}, {run['total']} checks, "
-                     + ", ".join(f"{key} {value}" for key, value in sorted(run["counts"].items())))
-        lines += [f"  NOTE {tool}: {run['note']}"] if run["note"] else []
-
-    lines.append(f"scim2-test-suite {summary['suite']['version'][:12]}: exit {summary['suite']['exitCode']}, "
-                 + ", ".join(f"{key} {value}" for key, value in suite_counts.items()) + " requirements")
-    lines += [f"  {check['result']} {check['tool']} {check['check']}" for check in summary["notPassing"]]
-    lines += [f"  FAIL scim2-test-suite {ident}" for ident in summary["suite"]["failures"]]
-    lines += [f"  SKIP {check['tool']} {check['check']}: {check['message']}" for check in summary["skipped"]]
-    lines += [f"  UNTESTED scim2-test-suite {ident}" for ident in summary["untested"]]
     expected, unlisted, stale = deviations
+    suite_total = sum(suite_counts[key] for key in ("failures", "warnings", "passed"))
+    passed = {tool: (run["counts"].get("PASS", 0), run["total"]) for tool, run in runs.items()}
+    passed["scim2-test-suite"] = (suite_counts["passed"], suite_total)
+    for tool, (good, total) in passed.items():
+        known_rows = sum(entry["tester"] == tool for entry in expected)
+        new_rows = sum(row["tool"] == tool for row in unlisted)
+        lines.append(f"{tool}: {good} of {total} passed, {known_rows} known deviations, {new_rows} new")
+
+    lines += [f"scim2-test-suite: {suite_counts['untested']} untested"] if suite_counts["untested"] else []
     lines.append(f"known deviations: {len(expected)} non-passing rows listed as expected, {len(unlisted)} not "
                  f"listed, {len(stale)} stale entries")
     lines += [f"  UNLISTED {row['tool']} {row['check']} {row['result']}"
               + (f" (listed as {row['listed']})" if row["listed"] else "") for row in unlisted]
     lines += [f"  STALE {row['tool']} {row['check']} listed {row['listed']}, observed {row['observed']}"
               for row in stale]
-    suite_total = sum(suite_counts[key] for key in ("failures", "warnings", "passed"))
     aborted = [tool for tool, run in runs.items() if not run["total"]] + (["scim2-test-suite"] if not suite_total else [])
     lines += [f"ABORTED {tool}: no result; the run is not usable" for tool in aborted]
     lines += ["PROFILE NOT IN PLACE: a profile check failed; the run is not usable"] if failed_profile else []

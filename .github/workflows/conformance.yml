@@ -2,12 +2,11 @@ name: SCIM conformance
 
 # Runs the external SCIM testers of docker/conformance/compose.yml against the
 # standard and the extended profile of the reference host and turns their
-# results into the public HTML reports. The
-# testers are diagnostic: their failures are listed in the reports and the job
-# summary, but do not fail the job. A missing, stale or empty result, a broken
-# stack or a secret in a report does. CI calls it for every full-scope pull
-# request; the release candidate calls it as the producer of the quality
-# reports.
+# results into the public HTML reports. The testers are diagnostic: the reports
+# list their failures and the job summary names the ones not yet judged, but
+# they do not fail the job. A missing, stale or empty result, a broken stack or
+# a secret in a report does. CI calls it for every full-scope pull request; the
+# release candidate calls it as the producer of the quality reports.
 
 on:
   workflow_call:

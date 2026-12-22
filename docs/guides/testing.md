@@ -43,9 +43,9 @@ two profiles of the same host image:
 A failed profile check fails the run, because the counts of the testers say nothing about a profile that is not
 in place. Each profile is its own compose project. Results land in
 `artifacts/conformance/<CONFORMANCE_RUN>/<CONFORMANCE_PROFILE>/` (`local` by default): the raw output of each
-tester, the profile check, `summary.txt` and `summary.json` with every non-passing, skipped and untested check
-and its reason, and the two public reports under `html/`. `DOKA_SCIM_COMMIT` and `DOKA_SCIM_VERSION` name the
-tested commit and version in the reports.
+tester, the profile check, `summary.json` with every non-passing, skipped and untested check and its reason,
+`summary.txt` with the counts and the deviations nobody has judged yet, and the two public reports under `html/`.
+`DOKA_SCIM_COMMIT` and `DOKA_SCIM_VERSION` name the tested commit and version in the reports.
 
 | Report | Content |
 |---|---|
