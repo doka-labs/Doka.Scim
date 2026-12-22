@@ -35,7 +35,8 @@ updates:
           - version-update:semver-major
       # WHY: Each SQL Server release year is a separate engine line, like the major of the other
       # engines; cumulative updates within a line stay proposed.
-      - dependency-name: mcr.microsoft.com/mssql/server
+      # Dependabot names an image without its registry host.
+      - dependency-name: mssql/server
         update-types:
           - version-update:semver-major
       # WHY: The conformance fixtures and testers were checked on one Python line; a new Python line is a
@@ -61,20 +62,20 @@ updates:
           - "*"
     ignore:
       # WHY: The SDK and runtime images follow global.json and the EF Core packages of the repository.
-      - dependency-name: mcr.microsoft.com/dotnet/*
+      # Dependabot names an image without its registry host.
+      - dependency-name: dotnet/*
         update-types:
           - version-update:semver-major
           - version-update:semver-minor
-      # WHY: The testers were checked on one Python line and one Maven and Temurin line; a new line is a
-      # toolchain decision of its own, so only its patches are proposed.
+      # WHY: The testers were checked on one Python line; a new line is a toolchain decision of its own, so only its
+      # patches are proposed.
       - dependency-name: python
         update-types:
           - version-update:semver-major
           - version-update:semver-minor
+      # WHY: The Java line is part of the Maven tag's suffix (3.9.11-eclipse-temurin-25), which update types do not
+      # compare, so Dependabot would propose a new Java line as a patch; this image moves only by hand.
       - dependency-name: maven
-        update-types:
-          - version-update:semver-major
-          - version-update:semver-minor
     open-pull-requests-limit: 1
     commit-message:
       prefix: chore
