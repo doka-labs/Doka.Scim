@@ -93,11 +93,11 @@ LIMITS = {"BulkMaxOperations": 1000, "BulkMaxPayloadBytes": 1048576, "DefaultPag
 GROUP_EXTENSION = "urn:example:scim:schemas:extension:conformance:2.0:Group"
 TEST_RESOURCE = "urn:ietf:params:scim:schemas:test:2.0:TestResource"
 TEST_EXTENSION = "urn:ietf:params:scim:schemas:extension:test:2.0:TestResource"
-TEST_FIELDS = ["identifier", "caseExactString", "caseInsensitiveString", "integerAttr", "booleanAttr",
-               "dateTimeAttr", "binaryAttr", "referenceAttr", "immutableAttr", "writeOnlyAttr", "requestOnlyAttr",
-               "alwaysReturnedAttr", "multiStrings", "complexAttr", "complexAttr.sub1", "complexAttr.sub2",
-               "complexAttr.sub3", "multiComplex", "multiComplex.value", "multiComplex.type", "multiComplex.primary",
-               "uniqueString"]
+TEST_FIELDS = ["externalId", "identifier", "caseExactString", "caseInsensitiveString", "integerAttr",
+               "booleanAttr", "dateTimeAttr", "binaryAttr", "referenceAttr", "immutableAttr", "writeOnlyAttr",
+               "requestOnlyAttr", "alwaysReturnedAttr", "multiStrings", "complexAttr", "complexAttr.sub1",
+               "complexAttr.sub2", "complexAttr.sub3", "multiComplex", "multiComplex.value", "multiComplex.type",
+               "multiComplex.primary", "uniqueString"]
 TEST_READ_ONLY = ["readOnlyAttr"]
 TEST_EXTENSION_FIELDS = ["extString", "extRequired", "extInteger"]
 
