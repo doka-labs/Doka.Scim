@@ -1,5 +1,3 @@
-using System.Text.Json.Nodes;
-
 namespace Doka.AspNetCore.Scim.Tests.Search;
 
 /// <summary>
@@ -55,10 +53,10 @@ public sealed partial class ScimSearchHttpTests
     }
 
     [Theory]
-    [InlineData(false, "inline-count", null, "invalidCount")]
-    [InlineData(true, "inline-count", null, "invalidCount")]
-    [InlineData(false, "reference", null, "invalidCount")]
-    [InlineData(true, "reference", null, "invalidCount")]
+    [InlineData(false, "inline-count", "", "invalidCount")]
+    [InlineData(true, "inline-count", "", "invalidCount")]
+    [InlineData(false, "reference", "", "invalidCount")]
+    [InlineData(true, "reference", "", "invalidCount")]
     [InlineData(false, "inline-count", "foreign", "invalidCursor")]
     [InlineData(true, "inline-count", "foreign", "invalidCursor")]
     [InlineData(false, "reference", "foreign", "invalidCursor")]

@@ -1,5 +1,3 @@
-using System.Collections.Generic;
-using System.Linq;
 using System.Text.Json;
 using Doka.Scim.Protocol.Filters;
 using Doka.Scim.Protocol.Search;
@@ -114,10 +112,22 @@ public sealed partial class ScimSearchRequestTests
     }
 
     [Fact]
+    public void Parse_DefaultCursorCountAboveTheMaximum_CapsTheCount()
+    {
+        // Act
+        var request = Query(("count", "1001"));
+
+        // Assert
+        Assert.Equal(ScimPaginationMethod.Cursor, request.Method);
+        Assert.False(request.InvalidCount);
+        Assert.Equal(1000, request.Count);
+    }
+
+    [Fact]
     public void Parse_InitialCursorCountAboveTheMaximum_ThrowsInvalidCount()
     {
         // Act
-        var error = Record.Exception(() => Query(("count", "1001")));
+        var error = Record.Exception(() => Query(("cursor", ""), ("count", "1001")));
 
         // Assert
         var protocolError = Assert.IsType<ScimProtocolException>(error);

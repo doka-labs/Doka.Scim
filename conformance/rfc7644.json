@@ -2277,7 +2277,8 @@
           "tests": [
             "Doka.AspNetCore.Scim.Tests.Search.ScimQueryResponseTests.GetUsers_ZeroOrNegativeCount_ReturnsOnlyTheTotal",
             "Doka.AspNetCore.Scim.Tests.Search.ScimQueryResponseTests.GetUsers_Count_ReturnsNoMoreResourcesThanRequested",
-            "Doka.Scim.Protocol.Tests.Search.ScimSearchRequestTests.Parse_NegativeCountBeyondEveryIntegerRange_ReturnsCountZero"
+            "Doka.Scim.Protocol.Tests.Search.ScimSearchRequestTests.Parse_NegativeCountBeyondEveryIntegerRange_ReturnsCountZero",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimCursorPaginationTests.GetUsers_DefaultCursorCountAboveTheMaximum_ReturnsTheMaximumAndContinuesWithTheSameCount"
           ],
           "review": {
             "date": "2026-12-21",

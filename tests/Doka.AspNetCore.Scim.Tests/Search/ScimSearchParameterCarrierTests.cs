@@ -159,8 +159,8 @@ public sealed class ScimSearchParameterCarrierTests
     }
 
     [Theory]
-    [InlineData("/Users?count=x&count=x", "invalidCount", "The requested cursor count is invalid.")]
-    [InlineData("/Users?count=&count=", "invalidCount", "The requested cursor count is invalid.")]
+    [InlineData("/Users?count=x&count=x", null, "Expected an integer search value.")]
+    [InlineData("/Users?count=&count=", null, "Expected an integer search value.")]
     [InlineData("/Users?startIndex=x&startIndex=x", null, "Expected an integer search value.")]
     [InlineData("/Users?filter=userName%20eq&filter=userName%20eq", "invalidFilter", "The search filter is invalid.")]
     public async Task GetSearch_HostAllowsIdenticalDuplicates_StillChecksTheMergedValue(
@@ -211,7 +211,7 @@ public sealed class ScimSearchParameterCarrierTests
     }
 
     [Theory]
-    [InlineData("/Users?count=%2535", "invalidCount", "The requested cursor count is invalid.")]
+    [InlineData("/Users?count=%2535", null, "Expected an integer search value.")]
     [InlineData("/Users?startIndex=%2531", null, "Expected an integer search value.")]
     [InlineData("/Users?sortOrder=%2561scending", null, "The requested sort order is invalid.")]
     public async Task GetSearch_PercentEncodedPercentInAKnownParameter_IsNotDecodedTwice(
@@ -302,7 +302,7 @@ public sealed class ScimSearchParameterCarrierTests
 
         // Assert
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-        AssertError(text, "invalidCount", "The requested cursor count is invalid.");
+        AssertError(text, null, "Expected an integer search value.");
     }
 
     [Theory]

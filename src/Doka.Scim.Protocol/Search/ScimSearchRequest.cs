@@ -40,7 +40,7 @@ public sealed partial class ScimSearchRequest
             ? BigInteger.One
             : Integer(rawStart);
 
-        var requestedCount = RequestedCount(rawCount, invalidCountType, options, Method, out var invalidCount);
+        var requestedCount = RequestedCount(rawCount, invalidCountType, options, Cursor, out var invalidCount);
         InvalidCount = invalidCount;
         if (InvalidCount && (!deferCount || string.IsNullOrEmpty(Cursor)))
         {
@@ -419,11 +419,20 @@ public sealed partial class ScimSearchRequest
     }
 
     /// <summary>Reads the requested page size and reports whether it is invalid for a cursor request.</summary>
+    /// <remarks>
+    ///     RFC 9865 invokes its additions, invalidCount among them, through the cursor parameter. A request without
+    ///     it, also one the provider pages by cursor by default, keeps the count rule of RFC 7644 section 3.4.2.4:
+    ///     the provider returns at most the requested number and may return fewer. A count above the maximum is
+    ///     invalid only on a first page that names the cursor parameter; a continuation compares its count with the
+    ///     binding of its first page.
+    ///     https://www.rfc-editor.org/rfc/rfc9865#section-1
+    ///     https://www.rfc-editor.org/rfc/rfc7644#section-3.4.2.4
+    /// </remarks>
     private static BigInteger RequestedCount(
         string? rawCount,
         bool invalidCountType,
         ScimSearchOptions options,
-        ScimPaginationMethod method,
+        string? cursor,
         out bool invalid
     )
     {
@@ -432,7 +441,7 @@ public sealed partial class ScimSearchRequest
         if (rawCount is not null
             && (invalidCountType || !TryInteger(rawCount, out requestedCount)))
         {
-            if (method != ScimPaginationMethod.Cursor)
+            if (cursor is null)
             {
                 throw Error("Expected an integer search value.");
             }
@@ -440,7 +449,7 @@ public sealed partial class ScimSearchRequest
             invalid = true;
         }
 
-        if (method == ScimPaginationMethod.Cursor
+        if (cursor is { Length: 0 }
             && requestedCount > options.MaximumPageSize)
         {
             invalid = true;

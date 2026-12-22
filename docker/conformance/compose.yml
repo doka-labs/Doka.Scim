@@ -15,7 +15,8 @@ name: doka-scim-conformance-${CONFORMANCE_PROFILE:-standard}
 # password, host settings and one token per tester and per profile checker into the material volume; db, issuer,
 # receiver and scim start in an internal network without published ports; gate proves TLS, authentication and the
 # field grants; check-profile proves what the profile promises; the three testers run one after another under
-# their own tenant; report checks the results and writes the HTML reports. The standard profile answers
+# their own tenant; report checks the results, marks the non-passing results listed in known-deviations.json as
+# expected and writes the HTML reports. The standard profile answers
 # synchronously; the extended profile accepts asynchronous requests and pushes the security events of the
 # checker's tenant to the receiver (RFC 8935). The results land in
 # artifacts/conformance/<CONFORMANCE_RUN>/<CONFORMANCE_PROFILE>/. Each profile is its own compose project, so their
@@ -183,6 +184,7 @@ services:
     volumes:
       - {type: volume, source: material, target: /gate, read_only: true, volume: {subpath: gate}}
       - ./report.py:/conformance/report.py:ro
+      - ./known-deviations.json:/conformance/known-deviations.json:ro
       - ../../artifacts/conformance/${CONFORMANCE_RUN:-local}/${CONFORMANCE_PROFILE:-standard}:/results
     depends_on:
       scim2-test-suite: {condition: service_completed_successfully}

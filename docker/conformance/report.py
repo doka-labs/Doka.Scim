@@ -8,6 +8,11 @@ scim2/test-suite generates from its own results, and scim-conformance-checks.htm
 profile checks and of every scim-validator and scim2-tester check with its result and RFC reference. summary.txt
 and summary.json list the counts, every non-passing check and every skipped or untested check with its reason.
 
+known-deviations.json next to this script lists the non-passing results that are expected, each with its reason,
+RFC lines and sources. Both HTML reports show those rows separately as expected; the summary flags every
+non-passing row that the file does not list and every listed row whose check passed or did not run. These flags
+are report-only for now and do not change the exit code.
+
 The run fails (exit 1) when a tester left no status, a status belongs to another run, an expected result file is
 missing, a tester produced no result, a profile check failed or is missing, or a report would publish a token or
 key. Failing tester checks do not fail the run: the reports are diagnostic. A tester without results is shown as
@@ -41,6 +46,7 @@ FEATURE = re.compile(r'^\s*def\s+"((?:[^"\\]|\\.)*)"\s*\(')
 # WHY: The run's tokens are checked by value; RFC 7644 examples in the suite report quote placeholder bearer
 # headers, so the header text alone is not a leak.
 SECRET_MARKERS = ["PRIVATE KEY-----", "BEGIN CERTIFICATE"]
+KNOWN_DEVIATIONS = Path(__file__).with_name("known-deviations.json")
 
 
 class RunError(Exception):
@@ -230,6 +236,63 @@ def suite_results(root):
     return json.loads(path.read_text(encoding="utf-8"))
 
 
+def check_id(tool, check):
+    """Return the stable ID of a check: the requirement ID for scim-validator, the tool's own ID otherwise."""
+    if tool == "scim-validator":
+        name = check.split(": ", 1)[-1]
+        if match := REQUIREMENT_ID.match(name):
+            return match.group(1)
+
+    return check
+
+
+def read_known_deviations(path):
+    """Return the entries of the known deviations file, keyed by tool, check ID and profile."""
+    if not path.is_file():
+        raise RunError(f"{path.name} is missing; it lists the expected non-passing results")
+
+    entries = {}
+    for entry in json.loads(path.read_text(encoding="utf-8"))["entries"]:
+        for profile in entry["profiles"]:
+            key = (entry["tester"], entry["check"], profile)
+            if key in entries:
+                raise RunError(f"{path.name} lists {key} twice")
+
+            entries[key] = entry
+
+    return entries
+
+
+def match_deviations(rows, entries, profile):
+    """Split the results of one profile against the known deviations.
+
+    rows holds (tool, check ID, result) for every result of the run, passing ones included. A non-passing row is
+    expected when an entry for this profile names the same check and result; otherwise it is unlisted. An entry of
+    this profile is stale when its check passed, returned another result, or did not run.
+    """
+    expected, unlisted, seen = [], [], {}
+    for tool, ident, result in rows:
+        seen.setdefault((tool, ident), set()).add(result)
+        if result == "PASS":
+            continue
+
+        entry = entries.get((tool, ident, profile))
+        if entry and entry["result"] == result:
+            expected.append(entry)
+        else:
+            unlisted.append({"tool": tool, "check": ident, "result": result,
+                             "listed": entry["result"] if entry else None})
+
+    stale = []
+    for (tool, ident, owner), entry in entries.items():
+        results = seen.get((tool, ident), set())
+        if owner == profile and entry["result"] not in results:
+            stale.append({"tool": tool, "check": ident, "listed": entry["result"],
+                          "observed": ", ".join(sorted(results)) or "not run"})
+
+    return expected, unlisted, stale
+
+
 def count(checks):
     """Count the checks per result."""
     counts = {}
@@ -295,6 +358,76 @@ SCRIPT = """
 """
 
 
+def render_expected(expected, tools):
+    """Return the table of the expected non-passing results of the given tools, with reasons and sources."""
+    rows = [entry for entry in expected if entry["tester"] in tools]
+    out = ["<h2>Expected non-passing results</h2>",
+           '<p class="note">Listed in docker/conformance/known-deviations.json: the tester expects behavior the RFC '
+           "does not require, sends values the RFC forbids, has a defect, or needs an optional feature this "
+           f"profile does not use. {len(rows)} rows.</p>",
+           "<table><thead><tr><th>Tool</th><th>Check</th><th>Result</th><th>Category</th><th>Reason</th>"
+           "<th>RFC text</th><th>Sources</th></tr></thead><tbody>"]
+    for entry in rows:
+        quotes = "".join(
+            f'<p><a href="{html.escape(ref["url"])}">{html.escape(ref["document"])} section '
+            f'{html.escape(ref["section"])}, lines {html.escape(ref["lines"])}</a>: '
+            f'"{html.escape(ref["quote"])}"</p>' for ref in entry["rfc"])
+        sources = "<br>".join(
+            f'<a href="{html.escape(source["url"])}">{html.escape(source["title"])}</a> '
+            f'(retrieved {html.escape(source["retrieved"])})' for source in entry["sources"])
+        decision = f'<br>Decision record {html.escape(entry["adr"])}' if entry["adr"] else ""
+        issue = (f'<br><a href="{html.escape(entry["issue"])}">upstream issue</a>' if entry["issue"] else "")
+        out.append(f'<tr><td>{html.escape(entry["tester"])}</td><td>{html.escape(entry["check"])}</td>'
+                   f'<td class="{entry["result"]}">{entry["result"]} (expected)</td>'
+                   f'<td>{html.escape(entry["category"])}</td><td>{html.escape(entry["reason"])}</td>'
+                   f"<td>{quotes}</td><td>{sources}{decision}{issue}</td></tr>")
+
+    out.append("</tbody></table>")
+
+    return out
+
+
+def render_unexpected(unlisted, stale, tools):
+    """Return banners for non-passing rows missing from the known deviations and for stale entries."""
+    out = []
+    missing = [row for row in unlisted if row["tool"] in tools]
+    if missing:
+        out.append(f'<p class="banner">{len(missing)} non-passing results are not listed as expected: '
+                   + "; ".join(html.escape(f'{row["tool"]} {row["check"]} {row["result"]}') for row in missing)
+                   + "</p>")
+
+    old = [row for row in stale if row["tool"] in tools]
+    if old:
+        out.append(f'<p class="banner">{len(old)} expected entries no longer match the run: '
+                   + "; ".join(html.escape(f'{row["tool"]} {row["check"]} listed {row["listed"]}, observed '
+                                           f'{row["observed"]}') for row in old) + "</p>")
+
+    return out
+
+
+SUITE_STYLE = ("font-family:system-ui,sans-serif;font-size:.875rem;margin:1.5rem;padding:1rem;"
+               "border:1px solid #d0d7de;background:#fff;color:#1b1f24")
+
+
+def annotate_suite_report(page, expected, unlisted, stale):
+    """Insert the expected, unlisted and stale rows of scim2/test-suite into its own interactive report."""
+    tools = ("scim2-test-suite",)
+    block = "\n".join([f'<section id="known-deviations" style="{SUITE_STYLE}">',
+                        f"<style>#known-deviations table{{border-collapse:collapse;width:100%}}"
+                        f"#known-deviations td,#known-deviations th{{border:1px solid #d0d7de;padding:.3rem .5rem;"
+                        f"text-align:left;vertical-align:top}}#known-deviations .banner{{color:#cf222e;"
+                        f"font-weight:600}}</style>",
+                        *render_unexpected(unlisted, stale, tools), *render_expected(expected, tools),
+                        "</section>"])
+    marker = "</body>"
+    if marker not in page:
+        raise RunError("the scim2/test-suite report has no </body>; the expected rows cannot be added")
+
+    head, tail = page.rsplit(marker, 1)
+
+    return head + block + marker + tail
+
+
 def render_profile(profile_checks):
     """Return the section of the profile checks, which state what this profile of the host must show."""
     out = ["<h2>Profile checks</h2>",
@@ -310,8 +443,10 @@ def render_profile(profile_checks):
     return out
 
 
-def render(runs, checks, meta, profile_checks):
+def render(runs, checks, meta, profile_checks, deviations):
     """Return the self-contained HTML of the check table."""
+    expected, unlisted, stale = deviations
+    tools = ("scim-validator", "scim2-tester")
     out = ["<!DOCTYPE html>", '<html lang="en"><head><meta charset="utf-8">',
            '<meta name="viewport" content="width=device-width, initial-scale=1">',
            "<title>SCIM conformance checks</title>", f"<style>{STYLE}</style></head><body>",
@@ -336,6 +471,7 @@ def render(runs, checks, meta, profile_checks):
             + "</tr>")
 
     out.append("</tbody></table>")
+    out += render_unexpected(unlisted, stale, tools)
     for tool, run in runs.items():
         if run["note"]:
             out.append(f'<p class="note">{html.escape(TOOLS[tool][0])}: {html.escape(run["note"])}.</p>')
@@ -344,6 +480,7 @@ def render(runs, checks, meta, profile_checks):
             out.append(f'<p class="banner">{html.escape(TOOLS[tool][0])} aborted before its first result '
                        f'(exit code {run["exitCode"]}). This run is not a passing result.</p>')
 
+    out += render_expected(expected, tools)
     out.append('<h2>Checks</h2><div class="filters">'
                '<label>Tool <select id="tool"><option value="">all</option>'
                + "".join(f'<option value="{tool}">{html.escape(TOOLS[tool][0])}</option>' for tool in runs)
@@ -354,9 +491,10 @@ def render(runs, checks, meta, profile_checks):
                '<table id="checks"><thead><tr><th>Tool</th><th>Check</th><th>Result</th><th>RFC reference</th>'
                "<th>Message</th></tr></thead><tbody>")
     for check in checks:
+        label = check["result"] + (" (expected)" if check.get("expected") else "")
         out.append(
             f'<tr data-tool="{check["tool"]}" data-result="{check["result"]}"><td>{check["tool"]}</td>'
-            f'<td>{html.escape(check["check"])}</td><td class="{check["result"]}">{check["result"]}</td>'
+            f'<td>{html.escape(check["check"])}</td><td class="{check["result"]}">{label}</td>'
             f'<td>{render_refs(check["refs"])}</td><td>{html.escape(check["message"])}</td></tr>')
 
     out.append(f"</tbody></table><script>{SCRIPT}</script></body></html>")
@@ -393,7 +531,10 @@ def main():
 
     try:
         statuses = {tool: read_status(root, tool, settings["nonce"]) for tool in TOOLS}
+        known = read_known_deviations(KNOWN_DEVIATIONS)
         profile_checks = read_profile_checks(root, settings["nonce"])
+        # WHY: Compose mounts every profile at /results, so the directory name does not tell the profile.
+        meta["profile"] = profile_checks.get("profile") or meta["profile"]
         checks = validator_checks(root) + tester_checks(root)
         redact(checks, secrets)
         suite = suite_results(root)
@@ -407,13 +548,24 @@ def main():
             runs[tool] = {"version": statuses[tool]["version"], "exitCode": statuses[tool]["exitCode"],
                           "total": len(own), "counts": count(own), "note": statuses[tool].get("note") or ""}
 
+        rows = [(check["tool"], check_id(check["tool"], check["check"]), check["result"]) for check in checks]
+        for key, result in (("passed", "PASS"), ("failures", "FAIL"), ("warnings", "WARN")):
+            rows += [("scim2-test-suite", entry.get("id"), result) for entry in suite.get(key) or []]
+
+        deviations = match_deviations(rows, known, meta["profile"])
+        listed = {(entry["tester"], entry["check"]) for entry in deviations[0]}
+        for check in checks:
+            check["expected"] = (check["tool"], check_id(check["tool"], check["check"])) in listed
+
         out = root / "html"
         out.mkdir(exist_ok=True)
         for old in out.iterdir():
             old.unlink()
 
-        (out / "scim-conformance-checks.html").write_text(render(runs, checks, meta, profile_checks), encoding="utf-8")
-        (out / "scim-compliance.html").write_bytes(suite_html.read_bytes())
+        (out / "scim-conformance-checks.html").write_text(
+            render(runs, checks, meta, profile_checks, deviations), encoding="utf-8")
+        (out / "scim-compliance.html").write_text(
+            annotate_suite_report(suite_html.read_text(encoding="utf-8"), *deviations), encoding="utf-8")
         for path in out.iterdir():
             check_public(path, secrets)
     except RunError as error:
@@ -434,6 +586,12 @@ def main():
         "skipped": [{key: check[key] for key in ("tool", "check", "message")}
                     for check in checks if check["result"] == "SKIP"],
         "untested": [entry.get("id") for entry in suite.get("untested") or []],
+        "knownDeviations": {
+            "expected": [{key: entry[key] for key in ("tester", "check", "result", "category")}
+                         for entry in deviations[0]],
+            "unlisted": deviations[1],
+            "stale": deviations[2],
+        },
     }
 
     (root / "summary.json").write_text(json.dumps(summary, indent=2))
@@ -451,6 +609,13 @@ def main():
     lines += [f"  FAIL scim2-test-suite {ident}" for ident in summary["suite"]["failures"]]
     lines += [f"  SKIP {check['tool']} {check['check']}: {check['message']}" for check in summary["skipped"]]
     lines += [f"  UNTESTED scim2-test-suite {ident}" for ident in summary["untested"]]
+    expected, unlisted, stale = deviations
+    lines.append(f"known deviations: {len(expected)} non-passing rows listed as expected, {len(unlisted)} not "
+                 f"listed, {len(stale)} stale entries")
+    lines += [f"  UNLISTED {row['tool']} {row['check']} {row['result']}"
+              + (f" (listed as {row['listed']})" if row["listed"] else "") for row in unlisted]
+    lines += [f"  STALE {row['tool']} {row['check']} listed {row['listed']}, observed {row['observed']}"
+              for row in stale]
     suite_total = sum(suite_counts[key] for key in ("failures", "warnings", "passed"))
     aborted = [tool for tool, run in runs.items() if not run["total"]] + (["scim2-test-suite"] if not suite_total else [])
     lines += [f"ABORTED {tool}: no result; the run is not usable" for tool in aborted]

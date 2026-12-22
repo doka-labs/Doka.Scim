@@ -66,6 +66,46 @@ ServiceProviderConfig without `securityEvents` as its discovery input, because i
 that RFC 9967 attribute; its own ServiceProviderConfig check still reads the full document, and the report notes
 the change.
 
+### Known deviations
+
+`docker/conformance/known-deviations.json` lists every non-passing result that is expected, so a red check of a
+tester is either explained there or is a defect of Doka.Scim. Each entry names the tester, the check ID, the
+profiles, the expected result (FAIL, WARN or SKIP), a category, the reason, the RFC lines with their exact
+text, further sources with their retrieval date, the decision record where one applies, and the upstream issue
+once it exists. The check ID is the requirement ID for scim-validator (for example `RFC7644-3.14-d7fe9f`), the
+check name for scim2-tester (for example `check_add_attribute[User][locale]`) and the requirement ID for
+scim2/test-suite (for example `RFC7643-3.1-L940`).
+
+| Category | Meaning |
+|---|---|
+| `tester-defect` | The tester or its client library has a bug. |
+| `invalid-test-data` | The tester sends values the RFC forbids; the rejection is the correct answer. |
+| `tester-assumption` | The tester expects behavior the RFC does not require or that contradicts it. |
+| `tester-limit` | The tester cannot reach a feature the host offers, for example an attribute outside User and Group. |
+| `may-not-used` | The check needs an optional feature that the profile does not use. |
+| `adr-decision` | The RFC leaves the behavior open and a decision record chooses it. |
+| `environment-tradeoff` | The conformance environment deliberately differs from a production host. |
+
+How to read the reports: `scim-conformance-checks.html` shows a section "Expected non-passing results" with
+the reason, the quoted RFC text and the sources of each listed scim-validator and scim2-tester row, and marks
+those rows as "(expected)" in the check table. `scim-compliance.html` gets the same section for scim2/test-suite
+at the end of the page. A red banner at the top names every non-passing result that the file does not list and
+every entry that no longer matches the run, because its check passed, returned another result, or did not run.
+`summary.txt` ends with the line `known deviations: <n> non-passing rows listed as expected, <n> not listed,
+<n> stale entries` followed by one `UNLISTED` or `STALE` line per finding; `summary.json` carries the same lists
+under `knownDeviations`. These flags are report-only for now and do not change the exit code.
+
+How to update the file after a run:
+
+1. Investigate every `UNLISTED` row before anything else. Fix Doka.Scim when the RFC requires the behavior the
+   check expects; add an entry only when the tester is wrong, sends invalid data, cannot reach the feature, or
+   checks an optional feature, and quote the RFC lines that say so.
+2. Remove an entry reported as `STALE` because its check passed, and re-examine one whose check returned
+   another result.
+3. Keep one entry per check and result; list both profiles in `profiles` when the reason is the same, and add a
+   separate entry when the reason differs per profile.
+4. Set `issue` to the upstream issue once it is filed, and rerun the profile to confirm the counts.
+
 CI runs the testers for every pull request that is not documentation-only, outside the required gate. The
 release candidate runs them as `product-reports`, and the release qualification binds both reports to the
 release; the quality dashboard shows them under Quality > Reports.

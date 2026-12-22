@@ -167,7 +167,9 @@
             "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.Search_CursorWalkForward_ReturnsEveryPageInOrderWithItsLinksAndTheTotal",
             "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.Search_CursorWalkBackFromTheLastPage_ReturnsEveryPageInOrderWithItsLinksAndTheTotal",
             "Doka.AspNetCore.Scim.Tests.Search.ScimCursorPaginationTests.GetUsers_HostChoosesIndexAsDefault_ServesARequestWithoutPaginationParameterByIndex",
-            "Doka.AspNetCore.Scim.Tests.Search.ScimCursorPaginationTests.GetUsers_HostChoosesIndexAsDefault_StillServesAnExplicitCursorRequest"
+            "Doka.AspNetCore.Scim.Tests.Search.ScimCursorPaginationTests.GetUsers_HostChoosesIndexAsDefault_StillServesAnExplicitCursorRequest",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimCursorPaginationTests.GetUsers_DefaultCursorCountAboveTheMaximum_ReturnsTheMaximumAndContinuesWithTheSameCount",
+            "Doka.Scim.Protocol.Tests.Search.ScimSearchRequestTests.Parse_DefaultCursorCountAboveTheMaximum_CapsTheCount"
           ],
           "review": {
             "date": "2026-12-21",
@@ -396,7 +398,9 @@
             "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.List_ByteTargetOfThreeLargeRows_TrimsTheFarthestRowFromEveryForwardPage",
             "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.List_ByteTargetOfThreeLargeRows_TrimsTheFarthestRowFromEveryBackwardPage",
             "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.Search_CursorWalkForward_ReturnsEveryPageInOrderWithItsLinksAndTheTotal",
-            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.Search_CursorWalkBackFromTheLastPage_ReturnsEveryPageInOrderWithItsLinksAndTheTotal"
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.Search_CursorWalkBackFromTheLastPage_ReturnsEveryPageInOrderWithItsLinksAndTheTotal",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimCursorPaginationTests.GetUsers_DefaultCursorCountAboveTheMaximum_ReturnsTheMaximumAndContinuesWithTheSameCount",
+            "Doka.Scim.Protocol.Tests.Search.ScimSearchRequestTests.Parse_DefaultCursorCountAboveTheMaximum_CapsTheCount"
           ],
           "review": {
             "date": "2026-12-21",
@@ -982,7 +986,8 @@
             "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.InspectAsync_GrantDefaultTheServiceDisables_ReportsTheDefaultAsMissingPrerequisite",
             "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.List_GrantDefaultTheServiceDisables_Returns503WithoutScimTypeOrResources",
             "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.List_EnabledMethodSelectedUnderADisabledGrantDefault_Returns503",
-            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.List_GrantDefaultClearedAfterARefusal_ReturnsThePage"
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.List_GrantDefaultClearedAfterARefusal_ReturnsThePage",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimCursorPaginationTests.GetUsers_DefaultCursorCountAboveTheMaximum_ReturnsTheMaximumAndContinuesWithTheSameCount"
           ],
           "review": {
             "date": "2026-12-21",

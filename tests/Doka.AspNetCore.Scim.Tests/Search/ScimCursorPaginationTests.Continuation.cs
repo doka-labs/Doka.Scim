@@ -1,5 +1,3 @@
-using System.Net.Http.Headers;
-using Doka.AspNetCore.Scim.Search;
 using Doka.AspNetCore.Scim.Tests.Hosting;
 
 namespace Doka.AspNetCore.Scim.Tests.Search;
@@ -270,7 +268,7 @@ public sealed partial class ScimCursorPaginationTests
             cancellationToken);
 
         var (pageStatus, page) = await host.AnswerAsync(HttpMethod.Get, "/Users?sortBy=userName", cancellationToken);
-        using var oversized = await host.SendAsync(HttpMethod.Get, "/Users?count=3", cancellationToken);
+        using var oversized = await host.SendAsync(HttpMethod.Get, "/Users?cursor=&count=3", cancellationToken);
         var text = await oversized.Content.ReadAsStringAsync(cancellationToken);
 
         // Assert

@@ -1,5 +1,3 @@
-using System.Text.Json.Nodes;
-
 namespace Doka.AspNetCore.Scim.Tests.Search;
 
 /// <summary>
@@ -127,7 +125,7 @@ public sealed partial class ScimSearchHttpTests
     }
 
     [Fact]
-    public async Task PostSearch_FirstPageWithAMalformedOverriddenUriCount_IsRejectedAsInvalidCount()
+    public async Task PostSearch_FirstPageWithAMalformedOverriddenUriCount_IsRejected()
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
@@ -146,7 +144,10 @@ public sealed partial class ScimSearchHttpTests
             cancellationToken);
 
         // Assert
-        Assert.Equal("invalidCount", (string?)(await BodyAsync(invalidInitial, cancellationToken))["scimType"]);
+        var error = await BodyAsync(invalidInitial, cancellationToken);
+        Assert.Equal(HttpStatusCode.BadRequest, invalidInitial.StatusCode);
+        Assert.Null(error["scimType"]);
+        Assert.Equal("Expected an integer search value.", (string?)error["detail"]);
     }
 
     [Fact]

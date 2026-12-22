@@ -231,12 +231,8 @@ public sealed partial class ScimCursorPaginationTests
         Assert.True(page.TryGetProperty("nextCursor", out _));
     }
 
-    [Theory]
-    [InlineData("/Users?count=3&sortBy=userName")]
-    [InlineData("/Users?cursor=&count=3&sortBy=userName")]
-    public async Task GetUsers_CountAboveTheMaximumPageSize_Returns400InvalidCount(
-        string target
-    )
+    [Fact]
+    public async Task GetUsers_CountAboveTheMaximumPageSize_Returns400InvalidCount()
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
@@ -249,7 +245,11 @@ public sealed partial class ScimCursorPaginationTests
             cancellationToken);
 
         // Act
-        using var response = await host.SendAsync(HttpMethod.Get, target, cancellationToken);
+        using var response = await host.SendAsync(
+            HttpMethod.Get,
+            "/Users?cursor=&count=3&sortBy=userName",
+            cancellationToken);
+
         var text = await response.Content.ReadAsStringAsync(cancellationToken);
 
         // Assert
@@ -258,7 +258,7 @@ public sealed partial class ScimCursorPaginationTests
     }
 
     [Theory]
-    [InlineData("/Users?count=x", "invalidCount", InvalidCount)]
+    [InlineData("/Users?count=x", null, "Expected an integer search value.")]
     [InlineData("/Users?cursor=&count=x", "invalidCount", InvalidCount)]
     [InlineData("/Users?startIndex=1&count=x", null, "Expected an integer search value.")]
     [InlineData("/Users?startIndex=1&count=1.5", null, "Expected an integer search value.")]

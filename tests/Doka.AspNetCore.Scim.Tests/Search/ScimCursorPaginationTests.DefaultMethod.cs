@@ -121,4 +121,37 @@ public sealed partial class ScimCursorPaginationTests
                 .Select(page => Integer(page, "startIndex"))
                 .ToArray());
     }
+
+    [Fact]
+    public async Task GetUsers_DefaultCursorCountAboveTheMaximum_ReturnsTheMaximumAndContinuesWithTheSameCount()
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var host = await StartAsync(
+            new ScimSearchOptions
+            {
+                DefaultPageSize = 2,
+                MaximumPageSize = 2,
+            },
+            cancellationToken);
+
+        // Act
+        var (firstStatus, first) = await host.AnswerAsync(
+            HttpMethod.Get,
+            "/Users?count=3&sortBy=userName",
+            cancellationToken);
+
+        var cursor = Text(first, "nextCursor");
+        var (nextStatus, next) = await host.AnswerAsync(
+            HttpMethod.Get,
+            "/Users?cursor=" + cursor + "&count=3&sortBy=userName",
+            cancellationToken);
+
+        // Assert
+        Assert.Equal(HttpStatusCode.OK, firstStatus);
+        Assert.Equal(["alice", "bob"], UserNames(first));
+        Assert.Equal(2, Integer(first, "itemsPerPage"));
+        Assert.Equal(HttpStatusCode.OK, nextStatus);
+        Assert.Equal(["carol"], UserNames(next));
+    }
 }

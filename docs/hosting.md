@@ -1006,8 +1006,11 @@ same protected continuation and expiry contract.
 `ScimSearchOptions` defaults to live keyset pagination, with cursor and offset
 available, a 100-resource default (`DefaultPageSize`) and a 1000-resource
 maximum (`MaximumPageSize`). An administrator bounds every page of a client
-grant with `MaximumPageSize`: a cursor request with a larger `count` receives
-`400 invalidCount`, an offset request is capped. `CursorLifetime` bounds how
+grant with `MaximumPageSize`: a first page that names the `cursor` parameter
+with a larger `count` receives `400 invalidCount`; an offset request and a
+request without a pagination parameter are capped, also when the default
+method serves them by cursor, because RFC 9865 takes effect through the
+`cursor` parameter. A continuation repeats the `count` of its first page. `CursorLifetime` bounds how
 long each cursor stays valid. There is no separate ceiling on the number of
 open cursors.
 `ScimSearchOptions.FilterLimits` sets three independent limits per complete
