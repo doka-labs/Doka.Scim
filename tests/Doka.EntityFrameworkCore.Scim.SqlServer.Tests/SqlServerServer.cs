@@ -82,7 +82,7 @@ public sealed class SqlServerServer : IScimConcurrentWriteServer, IAsyncDisposab
         RequireSupportedHost();
         var container = await StartAsync(cancellationToken);
         var name = $"scim_{Guid.NewGuid():N}";
-        await ExecuteAsync(container, $"CREATE DATABASE [{name}]", cancellationToken);
+        await CreateDatabaseAsync(container, name, cancellationToken);
         await ExecuteAsync(
             container,
             databaseLevel switch
@@ -160,6 +160,32 @@ public sealed class SqlServerServer : IScimConcurrentWriteServer, IAsyncDisposab
         finally
         {
             _start.Release();
+        }
+    }
+
+    // WHY: A failed CREATE DATABASE can reach the client without its cause. The log of the server may name it and is
+    // lost with the container.
+    private async Task CreateDatabaseAsync(
+        MsSqlContainer container,
+        string name,
+        CancellationToken cancellationToken
+    )
+    {
+        var started = DateTime.UtcNow;
+        try
+        {
+            await ExecuteAsync(container, $"CREATE DATABASE [{name}]", cancellationToken);
+        }
+        catch (SqlException failure)
+        {
+            var (output, errors) = await container.GetLogsAsync(
+                started,
+                timestampsEnabled: false,
+                ct: CancellationToken.None);
+
+            throw new InvalidOperationException(
+                $"The server did not create {name}. Its log since the attempt:\n{output}\n{errors}",
+                failure);
         }
     }
 
