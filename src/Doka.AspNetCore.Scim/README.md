@@ -107,9 +107,9 @@ builder.Services.AddSingleton(new ScimAdmissionOptions
 ## Documentation
 
 - [Repository README](https://github.com/doka-labs/Doka.Scim/blob/main/README.md)
-- [Doka.AspNetCore.Scim reference](https://github.com/doka-labs/Doka.Scim/blob/main/docs/hosting.md)
-- [Access and security audit](https://github.com/doka-labs/Doka.Scim/blob/main/docs/guides/access-audit.md)
-- [Temporal limits on SCIM searches](https://github.com/doka-labs/Doka.Scim/blob/main/docs/guides/search-rate.md)
+- [Documentation](https://github.com/doka-labs/Doka.Scim/blob/main/docs/README.md)
+- [Audit access to SCIM endpoints](https://github.com/doka-labs/Doka.Scim/blob/main/docs/guides/access-audit.md)
+- [Limit the rate of SCIM searches](https://github.com/doka-labs/Doka.Scim/blob/main/docs/guides/search-rate.md)
 - [API reference](https://doka-labs.github.io/Doka.Scim/)
 
 ## Feedback and support

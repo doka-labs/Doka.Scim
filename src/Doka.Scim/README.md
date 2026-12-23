@@ -89,7 +89,7 @@ static ScimResourceCatalog Catalog(ScimResourceTypeDefinition asset)
 ## Documentation
 
 - [Repository README](https://github.com/doka-labs/Doka.Scim/blob/main/README.md)
-- [Doka.AspNetCore.Scim reference](https://github.com/doka-labs/Doka.Scim/blob/main/docs/hosting.md)
+- [Documentation](https://github.com/doka-labs/Doka.Scim/blob/main/docs/README.md)
 - [RFC conformance](https://github.com/doka-labs/Doka.Scim/blob/main/docs/conformance/README.md)
 - [API reference](https://doka-labs.github.io/Doka.Scim/)
 

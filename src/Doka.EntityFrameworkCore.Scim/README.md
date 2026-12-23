@@ -82,10 +82,10 @@ services.AddScimSharedTransactionMapping<ApplicationContext, BillingContext, Bil
 
 - [Repository README](https://github.com/doka-labs/Doka.Scim/blob/main/README.md)
 - [Configure a database adapter](https://github.com/doka-labs/Doka.Scim/blob/main/docs/guides/database-adapters.md)
-- [Customer JSON and a later CSV with extra fields](https://github.com/doka-labs/Doka.Scim/blob/main/docs/guides/customer-imports.md)
+- [Import customer JSON and a later CSV with extra fields](https://github.com/doka-labs/Doka.Scim/blob/main/docs/guides/customer-imports.md)
 - [Link more than one source to an application account](https://github.com/doka-labs/Doka.Scim/blob/main/docs/guides/account-links.md)
-- [Administrative recovery](https://github.com/doka-labs/Doka.Scim/blob/main/docs/guides/administrative-recovery.md)
-- [Resource change history](https://github.com/doka-labs/Doka.Scim/blob/main/docs/journal.md)
+- [Resume a detached link or a mapping generation](https://github.com/doka-labs/Doka.Scim/blob/main/docs/guides/administrative-recovery.md)
+- [Resource change history](https://github.com/doka-labs/Doka.Scim/blob/main/docs/reference/change-journal.md)
 - [API reference](https://doka-labs.github.io/Doka.Scim/)
 
 ## Feedback and support

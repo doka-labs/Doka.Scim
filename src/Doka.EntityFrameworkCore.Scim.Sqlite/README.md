@@ -13,7 +13,7 @@ Doka.EntityFrameworkCore.Scim.Sqlite configures a host-owned SQLite database for
 
 | Package | .NET | EF Core | Databases |
 | --- | --- | --- | --- |
-| 10.x | `net10.0` | 10 | SQLite |
+| 10.x | `net10.0` | 10 | SQLite, file and in-memory |
 
 ## Installation
 

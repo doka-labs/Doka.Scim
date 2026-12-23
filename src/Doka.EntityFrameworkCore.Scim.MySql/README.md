@@ -13,7 +13,7 @@ Doka.EntityFrameworkCore.Scim.MySql configures a host-owned MariaDB or MySQL dat
 
 | Package | .NET | EF Core | Databases |
 | --- | --- | --- | --- |
-| 10.x | `net10.0` | 10 | MariaDB 12.3 by default; another MariaDB or MySQL line with its server version |
+| 10.x | `net10.0` | 10 | MariaDB 10.11, 11.4, 11.8 and 12.3; MySQL 8.4 and 9.7. MariaDB 12.3 is the default; the others need their server version |
 
 ## Installation
 

@@ -14,7 +14,7 @@ Doka.EntityFrameworkCore.Scim.PostgreSql configures a host-owned PostgreSQL data
 
 | Package | .NET | EF Core | Databases |
 | --- | --- | --- | --- |
-| 10.x | `net10.0` | 10 | PostgreSQL 18.0 by default; another version with its server version |
+| 10.x | `net10.0` | 10 | PostgreSQL 15 to 19. Version 18 is the default; the others need their server version |
 
 ## Installation
 

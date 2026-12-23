@@ -1,3 +1,9 @@
-# Support and issue reports
+# Support
 
-For packages obtained directly from the project, report reproducible defects to the maintainer through the same private project channel that supplied the package. Include the package, target framework, database provider and version, expected outcome and steps using synthetic data. Remove credentials, tokens, connection strings and real user records before sharing output.
+Support channels and the issue process are in the [Doka Labs support guide](https://github.com/doka-labs/.github/blob/main/SUPPORT.md).
+This file adds what applies to Doka.Scim only.
+
+## Maintenance
+
+Which releases receive fixes is stated in
+[Support and qualification](docs/support-and-qualification.md#maintenance).

@@ -1,24 +1,38 @@
 # Doka.Scim
 
+[![CI](https://github.com/doka-labs/Doka.Scim/actions/workflows/ci.yml/badge.svg)](https://github.com/doka-labs/Doka.Scim/actions/workflows/ci.yml)
 [![License: AGPL-3.0-only](https://img.shields.io/badge/license-AGPL--3.0--only-blue.svg)](LICENSE)
 
-Doka.Scim provisions SCIM resources in an application's relational EF Core 10 store.
-The HTTP endpoints, imports and local writes use the same resource service.
-Hosts own the authenticated tenant, provisioning source, object grants and field grants.
+Doka.Scim is a SCIM 2.0 provider library for ASP.NET Core applications that
+keep their users and groups in a relational EF Core 10 store. Identity
+providers and HR systems create, change and deactivate users through it, and
+the application reacts in the same database transaction. The HTTP endpoints,
+imports and local writes use the same resource service.
 
-- SCIM 2.0 provider for ASP.NET Core with discovery, resource, search, PATCH and Bulk endpoints.
-- Resources, memberships, change history and delivery state stored in the application's own DbContext.
-- Database adapters for MariaDB and MySQL, PostgreSQL, SQLite and SQL Server.
-- Nested group membership within each tenant and source through Doka.EntityFrameworkCore.Graph.
-- Device schema extensions, cursor-based pagination and Security Event Tokens.
-- Configured channels for SCIM, REST, CSV and JSON clients with field rights, ranks and versions per channel.
-- Compatibility profiles per channel, including Microsoft Entra ID and Okta.
-- A testing package that runs application assertions against an isolated loopback host.
+- **SCIM 2.0 endpoints:** discovery, resources, search, PATCH, Bulk and `/Me`
+  below one ASP.NET Core route group.
+- **Your database:** resources, memberships, change history and delivery state
+  live in the application's own DbContext, on MariaDB, MySQL, PostgreSQL,
+  SQLite or SQL Server.
+- **Channels:** each client has its own operations, field rights, ranks and
+  versions, whether it sends SCIM, REST, CSV or JSON.
+- **Client profiles:** Microsoft Entra ID and Okta conventions apply only to
+  the channels that select them.
+- **Accounts and rights:** source users become local accounts, and group
+  membership, also nested, becomes application rights.
+- **Events and deliveries:** committed changes reach other systems as Security
+  Event Tokens or through durable target deliveries.
+- **More than users:** custom resource types, custom schema extensions, and the
+  Device and EndpointApp resources of RFC 9944.
+- **Large results and long work:** cursor pagination (RFC 9865) and
+  asynchronous requests (RFC 9967).
+- **Testing:** a package that runs the application's own assertions against an
+  isolated loopback host.
 
 ## Contents
 
 - [When to consider](#when-to-consider)
-- [Status](#status)
+- [Release lines](#release-lines)
 - [Packages](#packages)
 - [Prerequisites](#prerequisites)
 - [Installation](#installation)
@@ -31,26 +45,59 @@ Hosts own the authenticated tenant, provisioning source, object grants and field
 
 Consider Doka.Scim when an application keeps its accounts in a relational
 EF Core 10 context and wants to receive SCIM provisioning into that same
-context, so that a SCIM change and the application's own effects commit
-together. The application authenticates the provisioning clients and decides
-which tenant, source and fields each client may read and write.
+context. These points set it apart:
 
-The provider implements RFC 7642, RFC 7643, RFC 7644, RFC 9865, RFC 9944 and
-RFC 9967, SET delivery by push and poll (RFC 8935 and RFC 8936), and for the REST
-channel JSON Merge Patch, problem details and the Idempotency-Key header. The
-[conformance view](docs/conformance/README.md) lists every statement of these
-standards with its proof review.
+- **One transaction:** a SCIM change, the application's own effects and the
+  record of outgoing deliveries commit together or not at all. See
+  [Architecture](docs/architecture.md).
+- **Rights per client and field:** a field that a channel does not list does
+  not exist for that client. When several clients write one field, a
+  configured rank decides. See
+  [D-055](docs/decisions/D-055-resolve-concurrent-writers-by-a-configured-rank-per-field.md).
+- **One path for every source:** SCIM, REST, CSV and JSON input run the same
+  validation, field rights and history. The application writes one mapping. See
+  [D-054](docs/decisions/D-054-route-every-input-channel-through-scim-as-a-configured-client.md).
+- **Traceable conformance:** every statement of RFC 7642, 7643, 7644, 9865,
+  9944, 9967, 8935 and 8936 is listed with its state and tests in the
+  [conformance view](docs/conformance/README.md).
+- **Documented client conventions:** behavior that a client needs but the RFCs
+  do not allow is an opt-in per channel, not a general relaxation. See
+  [Activate the Entra profile of a connection](docs/guides/entra-profile.md).
 
-Consider an alternative when the application does not use a relational EF Core
-context. The resource service is an interface, and a host can supply its own
-`IScimResourceService`, but it then implements the store behavior that the EF
-store provides, as described in [D-002](docs/decisions/D-002-persist-resources-in-the-host-dbcontext.md).
-HTTP/3 is not qualified for this provider.
+Consider an alternative in these cases:
 
-## Status
+- **You want to own all of the endpoint code.** Microsoft publishes
+  [SCIM reference code](https://github.com/AzureAD/SCIMReferenceCode) as a
+  starting point for an endpoint of your own.
+- **Your resources live outside a relational EF Core context.** A host can
+  supply its own `IScimResourceService`, but then implements the store
+  behavior itself, see
+  [D-002](docs/decisions/D-002-persist-resources-in-the-host-dbcontext.md).
+- **The AGPL does not fit your product** and a commercial license is not an
+  option either, see [License](#license).
 
-The implementation and its qualification are in progress. Coverage claims apply to
-the resource paths, configurations and assertions actually exercised.
+These limits matter most when you choose:
+
+- The library needs .NET 10, ASP.NET Core 10 and EF Core 10.
+- The application authenticates its clients. The library contains no identity
+  provider and issues no tokens.
+- HTTP/3 is not qualified.
+- Password equality searches are not available.
+- On MariaDB and MySQL, the cost of a group write grows with the number of
+  resources in its tenant and source.
+
+[Limitations](docs/limitations.md) lists all known limits.
+
+## Release lines
+
+| Doka line | .NET / EF Core | Branch | Maintenance scope |
+| --- | --- | --- | --- |
+| 10.x | .NET 10 / EF Core 10 | [`main`](https://github.com/doka-labs/Doka.Scim/tree/main) | Only the latest release receives fixes. |
+
+No version is published yet. Until the first release the packages are built
+from this repository.
+[Maintenance](docs/support-and-qualification.md#maintenance) states what is
+maintained.
 
 ## Packages
 
@@ -68,181 +115,348 @@ the resource paths, configurations and assertions actually exercised.
 
 ## Prerequisites
 
-| Component | Supported |
-| --- | --- |
-| Target framework | `net10.0` |
-| ASP.NET Core runtime | 10.0.16 or later |
-| EF Core | 10 |
-| MariaDB and MySQL | MariaDB 12.3 by default; pass the server version for another MariaDB or MySQL line |
-| PostgreSQL | Version 18.0 by default; pass the server version when it differs |
-| SQLite | Through the SQLite adapter |
-| SQL Server | EF SQL compatibility level 150, 160 or 170 |
+- An ASP.NET Core application targeting `net10.0` on runtime 10.0.16 or later;
+  [D-006](docs/decisions/D-006-rely-on-kestrel-for-slow-request-bodies.md)
+  gives the reason for that patch.
+- EF Core 10 and one of the databases below.
+- An authentication scheme of the application for its provisioning clients.
+- HTTPS, terminated by Kestrel or by a reverse proxy that the application
+  registers as trusted.
 
-ASP.NET Core 10.0.16 resets a slow HTTP/2 request stream on its own, as
-described in [D-006](docs/decisions/D-006-rely-on-kestrel-for-slow-request-bodies.md).
+### Supported databases
+
+| Database | Supported versions | Adapter package |
+| --- | --- | --- |
+| MariaDB | 10.11, 11.4, 11.8, 12.3 | `Doka.EntityFrameworkCore.Scim.MySql` |
+| MySQL | 8.4, 9.7 | `Doka.EntityFrameworkCore.Scim.MySql` |
+| PostgreSQL | 15, 16, 17, 18, 19 | `Doka.EntityFrameworkCore.Scim.PostgreSql` |
+| SQLite | the version that `Microsoft.EntityFrameworkCore.Sqlite` 10 brings | `Doka.EntityFrameworkCore.Scim.Sqlite` |
+| SQL Server | 2019, 2022, 2025 with compatibility level 150, 160 or 170 | `Doka.EntityFrameworkCore.Scim.SqlServer` |
+
+The [platform matrix](docs/support-and-qualification.md#platform-matrix) lists
+the tested patches.
 
 ## Installation
 
-Reference the HTTP provider and the adapter for your database from the web
-application, for example for MariaDB:
+Reference the HTTP provider and the adapter of your database from the web
+application, for example for SQLite:
 
 ```sh
 dotnet add package Doka.AspNetCore.Scim
-dotnet add package Doka.EntityFrameworkCore.Scim.MySql
+dotnet add package Doka.EntityFrameworkCore.Scim.Sqlite
 ```
+
+The adapter brings the EF store and the membership graph.
 
 ## Quick start
 
-For the MariaDB example, reference `Doka.AspNetCore.Scim` and
-`Doka.EntityFrameworkCore.Scim.MySql` from the web application.
-Configure the database using the application's ordinary AddDbContext call. Register
-the SCIM store against that context, declare the channels with their callers,
-operations and field grants, and map the endpoints below the application's SCIM prefix.
+The host registers its own context with the adapter, authenticates its
+clients, declares one channel per client and maps the endpoints. The tutorial
+[Set up a first SCIM endpoint](docs/tutorials/first-endpoint.md) walks through
+the same host step by step, up to the first request.
 
 ```csharp
 using Doka.AspNetCore.Scim;
 using Doka.AspNetCore.Scim.Hosting;
 using Doka.EntityFrameworkCore.Scim;
-using Doka.EntityFrameworkCore.Scim.MySql;
+using Doka.EntityFrameworkCore.Scim.Sqlite;
 using Doka.Scim;
 using Doka.Scim.Protocol.Channels;
-using Doka.Scim.Protocol.Provisioning;
+using Doka.Scim.Protocol.Discovery;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 
+var builder = WebApplication.CreateBuilder(args);
+
 builder.Services.AddDbContext<ApplicationContext>(options =>
-    options.UseScimMySql(connectionString, tablePrefix: "MyApp_"));
+    options.UseScimSqlite("Data Source=app.db", tablePrefix: "MyApp_"));
 builder.Services.AddScimResourceStore<ApplicationContext>();
+
+builder.Services
+    .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(options =>
+    {
+        options.Authority = "https://idp.example/";
+        options.Audience = "scim";
+    });
+
 builder.Services.AddScimProvider();
 builder.Services.AddScimChannels(ScimResourceCatalog.Standard, channels =>
 {
     channels.ServiceBase = new Uri("https://scim.example/scim/v2/");
+    channels.Capabilities = new ScimServiceCapabilities(
+        [new ScimAuthenticationScheme("oauthbearertoken", "OAuth Bearer Token", "Token of the identity provider.")]);
     channels.Add(new ScimChannel(
         "hr",
         ScimChannelKind.Scim,
         ScimChannelOperations.Read | ScimChannelOperations.Create | ScimChannelOperations.Patch,
-        [ScimChannelCallerMatch.ByIssuer("https://idp.example", "azp", "hr-client")],
-        [new ScimChannelResourceGrant("User", ["userName", "displayName"], ["userName", "displayName"])])
-    {
-        TenantId = "contoso",
-    });
+        [ScimChannelCallerMatch.ByIssuer("https://idp.example/", "azp", "hr-client")],
+        [
+            new ScimChannelResourceGrant(
+                "User",
+                ["schemas", "id", "meta", "userName", "displayName", "active"],
+                ["userName", "displayName", "active"]),
+        ]));
 });
-// Optional: resolvers that may only narrow the channels, for example per object.
-builder.Services.AddSingleton<IScimProvisioningAccessResolver, ApplicationResourceAccess>();
-// Register the host's authentication scheme and its validated issuer and audience.
 
 var app = builder.Build();
 app.UseScimTransportSecurity();
 app.UseAuthentication();
 app.MapGroup("/scim/v2").MapScimProvider();
+app.Run();
 ```
 
-The example assumes direct HTTPS termination at Kestrel. When a reverse proxy
-terminates TLS, register a trusted `IScimProxyTransportAuthority` that verifies
-the forwarding peer and the original connection before authentication.
+The context stays an ordinary EF Core context. It holds the application's own
+entities, and the adapter adds the SCIM tables with the prefix:
 
-The [account quickstart](samples/Doka.Scim.Accounts/README.md) shows how a User
-becomes a local account, how a Group adds an application right and how deactivation
-affects that account. The sample includes a MariaDB migration for the application's
-own DbContext.
+```csharp
+public sealed class ApplicationContext : DbContext
+{
+    public ApplicationContext(DbContextOptions<ApplicationContext> options) : base(options) { }
 
-### Choose the database adapter
+    public DbSet<Employee> Employees => Set<Employee>();
+}
 
-The MySql adapter defaults to MariaDB 12.3. Pass the selected MySqlServerVersion for
-another MariaDB or MySQL line. Dedicated adapter packages supply UseScimPostgreSql,
-UseScimSqlite and UseScimSqlServer. A host that already configured its database
-provider calls UseScim() from the matching adapter package inside the provider
-callback, for example `UseMySql(connectionString, serverVersion, mysql => mysql.UseScim())`,
-and registers AddScimResourceStore with a table prefix. Use the same prefix in the
-design-time DbContext when generating application migrations.
-[Configure a database adapter](docs/guides/database-adapters.md) describes each adapter.
+public sealed class Employee
+{
+    public int Id { get; set; }
+    public required string ScimId { get; set; }
+    public string? Name { get; set; }
+}
+```
 
-### Use an existing connection
-
-If your application already owns a database connection, pass it to
-`UseScimMySqlConnection`, `UseScimPostgreSqlConnection`,
-`UseScimSqliteConnection` or `UseScimSqlServerConnection`. Each adapter
-configures Graph and the prefixed SCIM model on that connection. The host
-owns its lifetime. For a mapping that writes through a second DbContext,
-`AddScimSharedTransactionMapping` enlists that context in the SCIM transaction.
-
-### Enable nested group membership
-
-The database adapters enable Doka.EntityFrameworkCore.Graph for nested group
-membership within each tenant and source. [Configure a database adapter](docs/guides/database-adapters.md#enable-group-memberships)
-describes the generated migration.
+The complete, runnable projects are the [samples](samples/README.md).
 
 ### Generate the application migration
 
-For a host that keeps its context and migrations in the web project, run
-`dotnet ef migrations add EnableScim --context ApplicationContext` from
-that project after configuring the adapter. Review the generated migration
-and apply it through the application's usual deployment process. The
-[account example](samples/Doka.Scim.Accounts/README.md#use-the-applications-migration)
-also shows the commands for a separate migrations project.
+The SCIM tables are part of the application's own migrations:
 
-### Serve custom resources
+```sh
+dotnet ef migrations add AddScim --context ApplicationContext
+dotnet ef database update --context ApplicationContext
+```
 
-To serve custom resources alongside the standard collections, include both
-in the mounted catalog, for example
-`MapScimProvider([.. ScimResourceCatalog.Standard.ResourceTypes, asset, badge])`.
-The explicit list defines every resource collection for that route group.
-When a Badge attribute declares Asset as its reference type, the HTTP provider uses
-the mounted Asset collection to resolve that reference during writes, searches and
-PATCH. An explicit reference catalog in the host's provisioning scope takes precedence.
+Use the same adapter and table prefix at design time and at run time. The
+[account sample](samples/Doka.Scim.Accounts/README.md#use-the-applications-migration)
+also shows a separate migrations project.
+
+### Choose the database adapter
+
+Each adapter has one method for a connection string and one for a connection
+that the application owns:
+
+```csharp
+options.UseScimMySql(connectionString, tablePrefix: "MyApp_");
+options.UseScimPostgreSql(connectionString, tablePrefix: "MyApp_");
+options.UseScimSqlServer(connectionString, tablePrefix: "MyApp_");
+```
+
+A host that already configures its provider calls `UseScim()` inside the
+provider callback instead:
+
+```csharp
+options.UseNpgsql(connectionString, npgsql => npgsql.UseScim());
+```
+
+[Configure a database adapter](docs/guides/database-adapters.md) describes
+server versions, existing connections, compiled models and the membership
+graph.
+
+### React to a change in the same transaction
+
+A mapping runs inside the SCIM transaction and writes to the application's own
+entities:
+
+```csharp
+builder.Services.AddScoped<IScimResourceMapping<ApplicationContext>, EmployeeMapping>();
+
+public sealed class EmployeeMapping : IScimResourceMapping<ApplicationContext>
+{
+    public async Task StageAsync(
+        ApplicationContext context,
+        ScimProvisioningScope scope,
+        ScimResourceTypeDefinition type,
+        ScimResourceSnapshot? before,
+        ScimResourceSnapshot? after,
+        CancellationToken cancellationToken)
+    {
+        if (type.Name != "User" || after is null)
+        {
+            return;
+        }
+
+        var id = after.Resource.GetProperty("id").GetString()!;
+        var employee = await context.Employees.SingleOrDefaultAsync(e => e.ScimId == id, cancellationToken);
+        if (employee is null)
+        {
+            employee = new Employee { ScimId = id };
+            context.Employees.Add(employee);
+        }
+
+        employee.Name = after.Resource.TryGetProperty("displayName", out var name) ? name.GetString() : null;
+    }
+}
+```
+
+`before` is null for a new resource and `after` is null for a deleted one. For
+a mapping that writes through a second context, see
+[Doka.EntityFrameworkCore.Scim](src/Doka.EntityFrameworkCore.Scim/README.md#examples).
+
+### Link accounts and grant rights
+
+The account projection turns the users of one or more tenants into local
+accounts and group membership into application rights:
+
+```csharp
+builder.Services.AddScimAccountProjection<ApplicationContext, ApplicationAccountHost>(
+    new ScimAccountPolicy(
+        "tenant-1",
+        "accounts",
+        1,
+        "scim",
+        [new ScimGroupRight("scim", readersGroupId, "readers", "reader")]));
+```
+
+[Link users of separate tenants to an application account](docs/guides/account-links.md)
+covers takeover, field ownership and local overrides.
 
 ### Write resources from the application
 
-Resolve IScimResourceService to perform authorized local writes. Register an
-IScimResourceMapping for transactional effects in the same context. Use
-AddScimSharedTransactionMapping to enlist a second context on the same connection
-and transaction. Durable delivery has separate registration and retry semantics.
+Local writes use the same service as the HTTP endpoints and follow the same
+rules:
+
+```csharp
+var scope = new ScimProvisioningScope("tenant-1", "scim", "application");
+var created = await service.CreateAsync(scope, ScimIdentityResourceTypes.User, input, cancellationToken);
+```
+
 [Apply SCIM operations without the HTTP provider](docs/guides/without-http-provider.md)
 lists what a direct caller supplies.
 
-### Import and link accounts
+### Import CSV and JSON files
 
-A customer without SCIM can deliver its Users and Groups as CSV or JSON files, and a
-second system can add fields by file next to SCIM; the [file channel](docs/guides/file-channel.md)
-runs every record as a SCIM operation of its configured channel. See
-[customer imports](docs/guides/customer-imports.md) for a JSON main source and a CSV extra source.
-The [account linking guide](docs/guides/account-links.md) describes how the Users of
-separate tenants feed one account, how a new User takes an account over, and field
-ownership, local overrides and access grants. The [REST channel](docs/guides/rest-channel.md)
-serves customer records in their own format through the same channel rules.
-The [access audit](docs/guides/access-audit.md) and [change journal](docs/journal.md)
-explain how to trace a request and its committed resource changes.
+A customer without SCIM delivers files. Every record runs as a SCIM operation
+of a channel of kind `File`:
 
-### Connect Microsoft Entra ID
+```csharp
+var users = await ScimCsvSource.ReadAsync(format, stream, userMap, SelectUser, cancellationToken);
+var snapshot = new ScimSourceSnapshot(users.Rows, []) { UnreadUsers = users.Unread };
+var report = await hr.RunAsync(host, snapshot, ScimSourceSyncMode.Complete, cancellationToken);
+```
 
-See [Entra connection activation](docs/guides/entra-profile.md) for the authorized inventory scan, protected diagnostics, and write behavior for a source shared by several provisioning connections.
+[Feed users and groups from CSV or JSON files](docs/guides/file-channel.md)
+describes keys, removals and the safeguard against mass removal.
 
-### Run the reference host and tests
+### Serve customer records over REST
 
-The [MariaDB reference host](samples/Doka.Scim.ReferenceHost/README.md) shows a
-concrete JWT, tenant, source and field policy. The [playground](samples/Doka.Scim.Playground/README.md)
-starts it with Docker alone, so an external SCIM tester can run against it. The [testing package](src/Doka.Scim.Testing/README.md)
-runs application assertions against an isolated loopback host. Database qualification
-tests use disposable databases; the SQL Server cases require a native x64 Linux
-runner and an accepted Developer EULA.
+The REST channel serves users and groups in the customer's own field names:
+
+```csharp
+var userMap = new ScimImportMap(
+    ScimIdentityResourceTypes.User,
+    [
+        new ScimImportField(["personnelNumber"], new ScimFilterPath(null, "externalId", null)),
+        new ScimImportField(["login"], new ScimFilterPath(null, "userName", null)),
+    ]);
+var users = new ScimRestResource(userMap, ["personnelNumber"], new ScimFilterPath(null, "externalId", null));
+
+app.MapGroup("/scim/v2").MapScimRest(new ScimRestChannelOptions("crm", users, null));
+```
+
+[Serve customer records through the REST channel](docs/guides/rest-channel.md) lists the
+routes, lists and conditional requests.
+
+### Connect Microsoft Entra ID and Okta
+
+Give each service a channel of its own and select its profile there:
+
+```csharp
+channels.Add(new ScimChannel("entra", ScimChannelKind.Scim, operations, callers, grants)
+{
+    CompatibilityProfile = ScimCompatibilityProfile.Entra,
+});
+```
+
+The Entra profile is active only after an inventory scan, see
+[Activate the Entra profile of a connection](docs/guides/entra-profile.md).
+[Configuration](docs/reference/configuration.md#scimchannel) lists the
+settings of a channel, also those for Okta.
+
+### Serve custom resources
+
+Declare the type and mount it next to the standard collections:
+
+```csharp
+var asset = new ScimResourceTypeDefinition(
+    "Asset",
+    "/Assets",
+    new ScimSchemaDefinition(
+        "urn:example:params:scim:schemas:Asset",
+        "Asset",
+        [new ScimAttributeDefinition("label", ScimAttributeType.Text, required: true)]));
+
+app.MapGroup("/scim/v2").MapScimProvider([.. ScimResourceCatalog.Standard.ResourceTypes, asset]);
+```
+
+The channels need the same catalog and a grant for the new type.
+[Enforce uniqueness of custom attributes](docs/guides/custom-attribute-uniqueness.md)
+describes unique values.
+
+### Publish changes as security events
+
+A feed belongs to a channel and receives only what that channel may read. The
+application decides who subscribes and who may use a feed:
+
+```csharp
+channels.AddFeed("hr-events", "hr");
+
+builder.Services.AddSingleton<IScimPublicationSubscriptions, ApplicationSubscriptions>();
+builder.Services.AddSingleton<IScimSetFeedAuthority, ApplicationFeeds>();
+builder.Services.AddSingleton<IScimPushFeedDirectory, ApplicationFeeds>();
+```
+
+[Publish Security Event Tokens](docs/guides/set-push.md) describes push, poll
+and recovery.
+
+### Test the application
+
+`Doka.Scim.Testing` starts the application's registrations on a loopback port:
+
+```csharp
+await using var host = await ScimTestHost.StartAsync(
+    services => ConfigureApplication(services),
+    app => app.MapGroup("/scim/v2").MapScimProvider(),
+    cancellationToken);
+```
+
+[Test the application against an isolated host](docs/guides/testing.md) covers
+authentication and transport in tests. The
+[playground](samples/Doka.Scim.Playground/README.md) runs a complete server
+with Docker alone, for trying an external SCIM client.
 
 ## Documentation
 
-Start with the tutorial [Set up a first SCIM endpoint](docs/tutorials/first-endpoint.md).
-The [documentation overview](docs/README.md) lists every guide, the
-[configuration](docs/reference/configuration.md), [extension point](docs/reference/extension-points.md)
-and [feature](docs/reference/features.md) references, the provider
-reference, the RFC conformance view and the
-[architecture decisions](docs/decisions/README.md).
+- The [documentation index](docs/README.md) lists every tutorial, guide,
+  reference and explanation.
+- [Configuration](docs/reference/configuration.md) lists every option with its
+  default and range.
+- The [samples](samples/README.md) are runnable projects for the common tasks.
+- The [changelog](CHANGELOG.md) lists the changes of every version.
 
 ## Community and support
 
-Report defects as described in [SUPPORT.md](SUPPORT.md). The general
-[support policy](https://github.com/doka-labs/.github/blob/main/SUPPORT.md),
-[contributing guide](https://github.com/doka-labs/.github/blob/main/CONTRIBUTING.md),
-[code of conduct](https://github.com/doka-labs/.github/blob/main/CODE_OF_CONDUCT.md),
-[security policy](https://github.com/doka-labs/.github/blob/main/SECURITY.md) and
-[governance](https://github.com/doka-labs/.github/blob/main/GOVERNANCE.md) apply to
-this repository. The maintainer is named in the governance document.
+Use [GitHub Issues](https://github.com/doka-labs/Doka.Scim/issues) for
+reproducible defects, feature requests and usage questions. Report suspected
+vulnerabilities privately as [SECURITY.md](SECURITY.md) describes.
+
+- [Support](SUPPORT.md) describes the channels and what is maintained.
+- [Contributing](CONTRIBUTING.md) covers setup, build, tests and the required
+  checks.
+- The [roadmap](ROADMAP.md) names the direction and the non-goals.
+- The [code of conduct](https://github.com/doka-labs/.github/blob/main/CODE_OF_CONDUCT.md)
+  applies to all project spaces.
+- The [governance](https://github.com/doka-labs/.github/blob/main/GOVERNANCE.md)
+  names the maintainer and how decisions are made.
 
 ## License
 

@@ -13,7 +13,7 @@ Doka.EntityFrameworkCore.Scim.SqlServer configures a host-owned SQL Server datab
 
 | Package | .NET | EF Core | Databases |
 | --- | --- | --- | --- |
-| 10.x | `net10.0` | 10 | SQL Server with EF SQL compatibility level 150, 160 or 170 |
+| 10.x | `net10.0` | 10 | SQL Server 2019, 2022 and 2025 at compatibility level 150, 160 or 170 |
 
 ## Installation
 
