@@ -243,6 +243,7 @@ public sealed partial class SchemaDiscoveryTests
     [Theory]
     [InlineData("member-identities", new[] { "User", "Group" })]
     [InlineData("member-devices", new[] { "User", "Group", "Device", "EndpointApp" })]
+    [InlineData("narrow-members", new[] { "User" })]
     public async Task GetSchema_GroupSchema_NamesOnlyTheServedMemberTypes(
         string grant,
         string[] expected
@@ -270,6 +271,43 @@ public sealed partial class SchemaDiscoveryTests
             .EnumerateArray()
             .Select(name => name.GetString())
             .ToArray();
+    }
+
+    [Theory]
+    [InlineData("users-only", UserSchemaId, "groups.$ref", null)]
+    [InlineData("member-identities", UserSchemaId, "groups.$ref", "Group")]
+    [InlineData("devices-only", DeviceSchemaId, "groups.$ref", null)]
+    [InlineData("devices-only", EndpointAppsSchemaId, "applications.$ref", null)]
+    [InlineData("member-devices", EndpointAppsSchemaId, "applications.$ref", "EndpointApp")]
+    [InlineData("employees", EnterpriseSchemaId, "manager.$ref", null)]
+    [InlineData("users-only", EnterpriseSchemaId, "manager.$ref", "User")]
+    [InlineData("users-only", UserSchemaId, "profileUrl", "external")]
+    [InlineData("users-only", UserSchemaId, "meta.location", "uri")]
+    public async Task GetSchema_ReferenceAttribute_NamesOnlyTheServedTargets(
+        string grant,
+        string schemaId,
+        string path,
+        string? expected
+    )
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+
+        // Act
+        using var response = await GetAsync("Schemas/" + schemaId, grant, cancellationToken);
+        response.EnsureSuccessStatusCode();
+        using var body = await BodyAsync(response, cancellationToken);
+
+        // Assert
+        var descriptor = RepresentedDescriptor(body.RootElement, path);
+        Assert.Equal("reference", Text(descriptor, "type"));
+        var published = descriptor.TryGetProperty("referenceTypes", out var types)
+            ? Assert
+                .Single(types.EnumerateArray())
+                .GetString()
+            : null;
+
+        Assert.Equal(expected, published);
     }
 
     [Theory]

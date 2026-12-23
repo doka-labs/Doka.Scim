@@ -3246,7 +3246,9 @@
             "Doka.Scim.Tests.ScimSchemaRegistryTests.SchemaConstructor_ReferenceWithoutDeclaredTarget_ThrowsArgumentException",
             "Doka.Scim.Tests.ScimSchemaRegistryTests.DiscoverySchema_ReferenceTypesCharacteristic_IsOptionalAndMultiValued",
             "Doka.AspNetCore.Scim.Tests.Provisioning.ScimIdentityJourneyTests.GetCustomSchema_ReferenceAttributes_PublishesTheExactTargetContract",
-            "Doka.AspNetCore.Scim.Tests.SchemaDiscoveryTests.GetSchema_GroupSchema_NamesOnlyTheServedMemberTypes"
+            "Doka.AspNetCore.Scim.Tests.SchemaDiscoveryTests.GetSchema_GroupSchema_NamesOnlyTheServedMemberTypes",
+            "Doka.AspNetCore.Scim.Tests.SchemaDiscoveryTests.GetSchema_ReferenceAttribute_NamesOnlyTheServedTargets",
+            "Doka.AspNetCore.Scim.Tests.Hosting.ScimMountedCatalogDiscoveryTests.GetSchemas_HostPassesNoCatalog_NamesGroupsAsTargetOnlyWhenMapped"
           ],
           "review": {
             "date": "2026-12-21",

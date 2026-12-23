@@ -1049,7 +1049,12 @@ public sealed partial class ScimIdentityJourneyTests : IAsyncLifetime
         app.MapGet("/reference-document", () => Interlocked.Increment(ref _referenceFetches));
         app
             .MapGroup("/cache-proof")
-            .MapScimProvider([s_privateType, ScimDeviceResourceTypes.Device]);
+            .MapScimProvider(
+            [
+                s_privateType,
+                ScimDeviceResourceTypes.Device,
+                ScimDeviceResourceTypes.EndpointApp,
+            ]);
     }
 
     private Task<HttpResponseMessage> SendAsync(

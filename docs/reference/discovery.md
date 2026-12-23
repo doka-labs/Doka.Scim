@@ -70,6 +70,16 @@ for discovery and Bulk, including asynchronous Bulk acceptance. A caller that
 can discover an optional extension may still have restricted access to its
 values.
 
+A schema names a resource type as the target of a reference only when its
+definition declares it and the caller's view contains that type. This applies to
+`referenceTypes` of every attribute, for example `groups.$ref`, `members.$ref`,
+`manager.$ref` and `applications.$ref`, and to the `canonicalValues` of
+`members.type`. When no target remains, the descriptor leaves the characteristic
+out. The values `external` and `uri` always stay. A schema keeps every declared
+target when the view has no resource types, for example with `MapScimDiscovery`
+and an access that names none. [RFC 7643 section
+7](https://www.rfc-editor.org/rfc/rfc7643.html#section-7)
+
 ## Capabilities
 
 The host names the schemes it accepts in `ScimServiceCapabilities`. A descriptor

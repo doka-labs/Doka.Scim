@@ -177,6 +177,43 @@ public sealed class ScimMountedCatalogDiscoveryTests
         Assert.DoesNotContain(ScimIdentitySchemas.Group.Id, ids);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task GetSchemas_HostPassesNoCatalog_NamesGroupsAsTargetOnlyWhenMapped(
+        bool mapsGroups
+    )
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var policy = new ScimProviderTestPolicy
+        {
+            MountedTypes = mapsGroups
+                ? [ScimIdentityResourceTypes.User, ScimIdentityResourceTypes.Group]
+                : [ScimIdentityResourceTypes.User],
+        };
+
+        await using var host = await ScimProviderTestHost.StartAsync(policy, cancellationToken);
+
+        // Act
+        var (listStatus, list) = await host.AnswerAsync(HttpMethod.Get, "/Schemas", cancellationToken);
+
+        // Assert
+        Assert.Equal(HttpStatusCode.OK, listStatus);
+        var user = Named(list.GetProperty("Resources"), "id", ScimIdentitySchemas.User.Id);
+        var groups = Named(user.GetProperty("attributes"), "name", "groups");
+        var reference = Named(groups.GetProperty("subAttributes"), "name", "$ref");
+        Assert.Equal(mapsGroups, reference.TryGetProperty("referenceTypes", out var targets));
+        if (mapsGroups)
+        {
+            Assert.Equal(
+                "Group",
+                Assert
+                    .Single(targets.EnumerateArray())
+                    .GetString());
+        }
+    }
+
     [Fact]
     public async Task PostBulk_HostPassesNoCatalog_CreatesTheUserThroughTheMappedEndpoint()
     {
@@ -254,6 +291,17 @@ public sealed class ScimMountedCatalogDiscoveryTests
                 .GetProperty("status")
                 .GetString());
     }
+
+    private static JsonElement Named(
+        JsonElement items,
+        string member,
+        string value
+    ) => Assert.Single(
+        items.EnumerateArray(),
+        item => item
+                .GetProperty(member)
+                .GetString()
+            == value);
 
     private static string[] ResourceIds(
         JsonElement list
