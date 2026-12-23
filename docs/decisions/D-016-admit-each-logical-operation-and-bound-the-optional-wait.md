@@ -139,7 +139,7 @@ Checks already performed by the test suites:
 ## More Information
 
 The admission options, the permit uses and the failure responses are described
-in [hosting.md, Bulk dispatch and admission](../hosting.md#bulk-dispatch-and-admission).
+in [Bulk operations and admission](../reference/bulk-and-admission.md).
 The equal number 32 of other limits, such as the outgoing push attempts of a
 feed, is a separate limit with a different unit and is not shared with this
 budget.

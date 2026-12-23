@@ -28,13 +28,12 @@ static void ConfigureMySqlServer(DbContextOptionsBuilder options, string connect
 
 ### Keep the utf8mb4 character set
 
-The adapter declares `utf8mb4` as the character set of every SCIM table, so
-the store works in a database whose default character set is another one,
+The adapter declares `utf8mb4` as the character set of every SCIM table. The
+store therefore works in a database whose default character set is another one,
 for example `latin1`. The tables take the collation the server uses for
-`utf8mb4`. Host tables keep the default of the database. A host table with
-a string foreign key to a SCIM table needs the character set and collation
-of the column it references. Declare `HasCharSet("utf8mb4")` on that
-entity.
+`utf8mb4`. Host tables keep the default of the database. A host table with a
+string foreign key to a SCIM table needs the character set and collation of the
+column it references. Declare `HasCharSet("utf8mb4")` on that entity.
 
 ### Supply an existing MySQL connection
 
@@ -49,12 +48,11 @@ the default GUID transport format itself.
 ### Index user lookups and cursor pages
 
 The host's EF migration creates the indexes used by the adapter. An exact
-`userName eq` search uses the scoped user-name key and checks the prepared
-value in SQL. With the default ID ordering, a cursor page uses an index on
-the inventory and the first 128 bytes of the ID sort key, then compares
-complete keys to resolve ties. The prefix is a virtual generated column, so
-every row carries it without a database plugin or server configuration
-change.
+`userName eq` search uses the scoped user-name key and checks the prepared value
+in SQL. With the default ID ordering, a cursor page uses an index on the
+inventory and the first 128 bytes of the ID sort key. It then compares complete
+keys to resolve ties. The prefix is a virtual generated column, so every row
+carries it without a database plugin or server configuration change.
 
 MariaDB 12.3.4 tests used two sets of 20,000 users, one with UUID-shaped IDs
 and one with sequential IDs sharing a customer prefix. On both sets the
@@ -82,25 +80,27 @@ static void ConfigurePostgreSql17(DbContextOptionsBuilder options, string connec
 }
 ```
 
-For a host-owned connection, call `options.UseScimPostgreSqlConnection(connection, tablePrefix: "MyApp_")`.
-The adapter registers the membership graph and leaves connection disposal to the host.
-The PostgreSQL application role needs permission to create temporary tables in
-its database for graph traversals.
+For a host-owned connection, call
+`options.UseScimPostgreSqlConnection(connection, tablePrefix: "MyApp_")`. The
+adapter registers the membership graph and leaves connection disposal to the
+host. The PostgreSQL application role needs permission to create temporary
+tables in its database for graph traversals.
 
 Units run at serializable isolation. PostgreSQL can end one of two concurrent
 resource creations with a serialization failure even when they share no
-resource, because its predicate locks cover whole index pages. When the commit
-of a creation reports a serialization failure or a deadlock and a fresh read
-finds none of the identity reservations the creation wrote, the provider records
-the creation as rolled back and repeats it like any other replayable unit
+resource. The cause is that its predicate locks cover whole index pages. The
+commit of a creation can report a serialization failure or a deadlock while a
+fresh read finds none of the identity reservations the creation wrote. The
+provider then records the creation as rolled back and repeats it like any other
+replayable unit
 ([D-010](../decisions/D-010-run-provider-units-through-the-host-execution-strategy.md)).
 Any other commit failure keeps the outcome unknown and is never repeated.
 
 ### Store resource profile strings as bytea
 
-The adapter stores `externalId`, `displayName` and `Group.members.display` as UTF-8 in PostgreSQL
-`bytea` columns so these strings can contain U+0000. The EF properties
-remain strings. SCIM filters and sorting use their comparison keys.
+The adapter stores `externalId`, `displayName` and `Group.members.display` as
+UTF-8 in PostgreSQL `bytea` columns so these strings can contain U+0000. The EF
+properties remain strings. SCIM filters and sorting use their comparison keys.
 
 ## Configure SQLite
 
@@ -140,18 +140,21 @@ static void ConfigureSqlServer(DbContextOptionsBuilder options, string connectio
 }
 ```
 
-For a host-owned connection, call `options.UseScimSqlServerConnection(connection, tablePrefix: "MyApp_")`.
-The adapter registers the membership graph and leaves connection disposal to the host.
+For a host-owned connection, call
+`options.UseScimSqlServerConnection(connection, tablePrefix: "MyApp_")`. The
+adapter registers the membership graph and leaves connection disposal to the
+host.
 
 ### Check the compatibility level
 
-For a readiness check, await `context.ReadScimSqlServerCompatibilityAsync(cancellationToken)`.
-It reads the connected server's product version and engine edition, the current
-database's compatibility level, and the effective EF generator level.
-`IsWithinMatrix` is true for a supported combination, false for a known mismatch,
-and null for insufficient evidence. The probe performs a read on demand. Database
-level changes remain under host administration. See the
-[Microsoft SQL Server database catalog](https://learn.microsoft.com/en-us/sql/relational-databases/system-catalog-views/sys-databases-transact-sql).
+For a readiness check, await
+`context.ReadScimSqlServerCompatibilityAsync(cancellationToken)`. It reads the
+connected server's product version and engine edition, the current database's
+compatibility level, and the effective EF generator level. `IsWithinMatrix` is
+true for a supported combination, false for a known mismatch, and null for
+insufficient evidence. The probe performs a read on demand. Database level
+changes remain under host administration. See the [Microsoft SQL Server database
+catalog](https://learn.microsoft.com/en-us/sql/relational-databases/system-catalog-views/sys-databases-transact-sql).
 
 ## Enable group memberships
 
@@ -168,17 +171,17 @@ database adapter, graph services and SCIM model with the configured prefix.
 
 ### Keep the membership delta to one save
 
-A group write hands Graph the edge changes of its save. Graph derives the
-change of the transitive memberships from these edges alone, so the walk does
+A group write hands Graph the edge changes of its save. Graph derives the change
+of the transitive memberships from these edges alone. The walk therefore does
 not read the other memberships of the tenant and source. The write still grows
 with the tenant: on MariaDB, Graph locks the range of the tenant and source in
 the resource table with a count over all its resources before it writes. On
-MariaDB 12.3 with about 10,000 resources in one tenant, this lock took about
-120 to 160 ms of every group write, and a PUT of a group with 10 members took
-about 220 ms instead of about 46 ms in a tenant with 60 resources. Graph falls
-back to a comparison of the whole graph instance when it cannot prove that the
-save is the only writer of the membership tables. The result is exact either
-way; only the cost differs, so the fallback shows only in the duration of
+MariaDB 12.3 with about 10,000 resources in one tenant, this lock took about 120
+to 160 ms of every group write. A PUT of a group with 10 members took about 220
+ms instead of about 46 ms in a tenant with 60 resources. Graph must prove that
+the save is the only writer of the membership tables. Without that proof it
+falls back to a comparison of the whole graph instance. The result is exact
+either way; only the cost differs, so the fallback shows only in the duration of
 group writes.
 
 The proof needs:
@@ -196,26 +199,27 @@ The proof needs:
   same reason.
 
 PostgreSQL and SQLite need no additional privilege. See
-[Doka.EntityFrameworkCore.Graph: delta of one save](https://github.com/doka-labs/Doka.EntityFrameworkCore.Graph/blob/v10.1.0/docs/performance/scalability.md#delta-of-one-save).
+[Doka.EntityFrameworkCore.Graph: delta of one
+save](https://github.com/doka-labs/Doka.EntityFrameworkCore.Graph/blob/v10.1.0/docs/performance/scalability.md#delta-of-one-save).
 
 ### Leave Graph's change journal off
 
-Graph offers an optional change journal of its own, separate from the
-[resource change history](../journal.md). Its documentation (Scalability,
+Graph offers an optional change journal of its own, separate from the [resource
+change history](../reference/change-journal.md). Its documentation (Scalability,
 sections "Delta of one save" and "When to enable capture") recommends the
-journal for frequent, local structural deltas that are not one save, and
-states for the delta of one save that no journal and no migration is
-necessary. Doka.Scim writes every group change as one save, so it does not
-enable the journal and needs none.
+journal for frequent, local structural deltas that are not one save. For the
+delta of one save it states that no journal and no migration is necessary.
+Doka.Scim writes every group change as one save, so it does not enable the
+journal and needs none.
 
-Do not enable it from the host model. On MariaDB and MySQL, the journal
-installs triggers in the database. The delta of one save requires a database
-without triggers, so every group write would then take the comparison of the
-whole graph instance, and every writer of the graph tables would pay for the
-triggers. Graph also does not accept the SCIM model for the journal on these
-servers: `PreferChangeJournal()` keeps the model without a journal, and
-`UseMariaDbChangeJournal()` rejects it, because the journal requires the
-primary key of the resource table to consist of the tenant and resource keys.
+Do not enable it from the host model. On MariaDB and MySQL, the journal installs
+triggers in the database. The delta of one save requires a database without
+triggers. Every group write would then take the comparison of the whole graph
+instance, and every writer of the graph tables would pay for the triggers. Graph
+also does not accept the SCIM model for the journal on these servers:
+`PreferChangeJournal()` keeps the model without a journal, and
+`UseMariaDbChangeJournal()` rejects it. The journal requires the primary key of
+the resource table to consist of the tenant and resource keys.
 
 ### Generate the migration
 
@@ -229,12 +233,12 @@ build without an import of `Doka.EntityFrameworkCore.Scim`, and a host type
 named `ScimMembershipGraph` in the migration or compiled-model namespace does
 not replace it. The package-consumer check in
 `tests/PackageConsumer/graph_type_identity.py` generates both with such
-same-name host types, compares the access type in the snapshot, migration
-target and selected compiled model, then applies the migration and reads a
-nested group membership through the same model the application uses.
-Pass `--model-only` to check the three generated type identities and
-pending model changes without opening a database. This also works for
-the SQL Server adapter on a machine without a SQL Server instance.
+same-name host types. It compares the access type in the snapshot, migration
+target and selected compiled model. It then applies the migration and reads a
+nested group membership through the same model the application uses. Pass
+`--model-only` to check the three generated type identities and pending model
+changes without opening a database. This also works for the SQL Server adapter
+on a machine without a SQL Server instance.
 
 ## Use a compiled EF model
 
@@ -275,7 +279,7 @@ order. A host configured for another order receives HTTP 503 on searches and
 writes instead of wrongly sorted results.
 
 To change the order of a database that already holds resources, stop the hosts
-of the previous order, configure the new one and call the store once from a
+of the previous order and configure the new one. Then call the store once from a
 host administration service:
 
 ```csharp

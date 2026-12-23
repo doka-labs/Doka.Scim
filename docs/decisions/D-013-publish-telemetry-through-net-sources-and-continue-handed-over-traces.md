@@ -126,7 +126,7 @@ asynchronous operations, and exposes it as `ScimPushAttempt.TraceParent` and
 
 - [Store telemetry](../../src/Doka.EntityFrameworkCore.Scim/Telemetry/ScimTelemetry.cs)
 - [Host telemetry](../../src/Doka.AspNetCore.Scim/Telemetry/ScimHostTelemetry.cs)
-- [Hosting guide: trace and measure the store](../hosting.md#trace-and-measure-the-store)
+- [Metrics and traces of the store](../reference/telemetry.md)
 
 ### Sources
 

@@ -94,7 +94,7 @@ continues from the sort key of the previous page.
 ## More Information
 
 The search options and their defaults are described in
-[hosting.md, Search authorization and continuation](../hosting.md#search-authorization-and-continuation).
+[Page size and pagination method](../reference/search.md#page-size-and-pagination-method).
 
 ### Re-evaluation Triggers
 

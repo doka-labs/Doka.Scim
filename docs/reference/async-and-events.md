@@ -1,0 +1,194 @@
+# Asynchronous requests and security events
+
+This reference describes the modes, workers and results of asynchronous requests
+and the parts of security event handling that `AddScimProvider()` registers.
+[Bulk and asynchronous requests](../architecture/bulk-and-async.md) and [Events
+and deliveries](../architecture/events-and-deliveries.md) explain both with
+diagrams.
+
+## Activation
+
+`AddScimProvider()` also registers asynchronous execution and every part of
+security event handling. Each capability becomes active once the host registers
+the contracts it cannot run without; no further call switches it on. The host
+switches it off through its options. The [feature
+matrix](features.md#capabilities-reported-by-the-diagnostics) lists the
+contracts, feature IDs and switches.
+
+With asynchronous requests switched off, new requests run synchronously and
+discovery publishes `asyncRequest` as `none`; the worker still completes the
+operations accepted earlier, and their results stay retrievable.
+
+With security events switched off, no change is published, `MapScimProvider`
+maps no push and poll routes, and push delivery and recovery stop. Routes mapped
+on their own with `MapScimSetDelivery` stay mapped and answer HTTP 404.
+Retention keeps removing stored tokens.
+
+`MapScimProvider` includes SET delivery endpoints when an
+`IScimSetFeedAuthority` is registered and security events are not switched off.
+It includes async result routes when an `IScimAsyncAuthority` is registered.
+
+## Request modes
+
+For a host with an `IScimAsyncAuthority` registered, the authorized connection's
+`ScimServiceCapabilities.AsyncRequest` selects the response mode for both
+individual writes and Bulk. Without an explicit binding mode,
+`ScimAsyncOptions.Mode` supplies the host default. Discovery accepts the three
+mode names case-insensitively and publishes their lowercase spelling.
+
+- Under `request`, a write without an asynchronous preference completes
+  synchronously.
+- Under `long`, the provider can return an accepted operation once the waiting
+  interval measured from HTTP reception is exhausted.
+- Under `none`, writes complete synchronously even with an explicit asynchronous
+  preference.
+
+Existing accepted work retains its completion and delivery contracts. [RFC 9967
+section 4](https://www.rfc-editor.org/rfc/rfc9967.html#section-4)
+
+With a capability descriptor and no binding-specific async mode, the full
+provider publishes the configured host mode under the discovery field grants. It
+defaults to `request`. A connection that declares `asyncRequest: "none"`
+executes a supported request synchronously even if another connection uses the
+worker.
+
+On a synchronous full provider, an authorized discovery declaration of `request`
+or `long` is published as `none`. Host diagnostic 4013 identifies the
+registration mismatch and the remedy.
+
+Independently configured event delivery URIs retain their field grants.
+Standalone discovery can describe implementations hosted elsewhere. [RFC 9967
+section 4](https://www.rfc-editor.org/rfc/rfc9967.html#section-4).
+
+[HTTP preferences](https://www.rfc-editor.org/rfc/rfc7240.html#section-2)
+
+## Workers
+
+| Worker | New work | Work accepted or stored earlier | Idle without a contract or switched off |
+|---|---|---|---|
+| `ScimAsyncWorker` | Only while `ScimAsyncOptions.Enabled` is true | Completes it and purges it while the `IScimAsyncAuthority` is registered, also when switched off | Without the authority: no query, event 4020 once |
+| `ScimPushWorker` | Pushes while the feed authority and the push directory are registered and security events are on | - | No query, event 4020 once |
+| `ScimPublicationRecoveryWorker` | Recovers while the feed authority and the correction authority are registered and security events are on | - | No query, event 4020 once |
+| `ScimSetRetention` | - | Removes stored tokens while subscriptions or a feed authority are registered, also when switched off | Without both: no query and no event; tokens stored earlier are then no longer removed |
+| `ScimDeliveryWorker` | Dispatches the registered delivery targets while `ScimDeliveryWorkerOptions.Enabled` is true | Delivers the deliveries recorded earlier once a process with the worker enabled runs | Switched off: no query, event 4020 once |
+
+Before removing the subscriptions and the feed authority for good, the host lets
+retention remove the stored tokens or removes them itself.
+
+### Delivery worker in a separate process
+
+The delivery worker that `AddScimProvider()` and `AddScimDeliveryWorker()`
+register dispatches the delivery targets in every process by default; its
+feature ID is `deliveryWorker`.
+
+An installation can dispatch in a separate process, for example because only
+that process may reach the target systems or holds their credentials. It then
+registers `new ScimDeliveryWorkerOptions { Enabled = false }` in the other
+processes. Writes there still record their deliveries; the dispatching process
+calls `AddScimDeliveryWorker()` with the same delivery registrations and store.
+Several processes with the worker enabled do not deliver twice, because a
+dispatcher claims a delivery before it sends it.
+
+## Binding of accepted work
+
+An accepted write belongs to the original tenant, source, resource type,
+endpoint and base schema. Moving a type from `/Users` to `/People` while keeping
+its name leaves the original command pending. The new mount cannot execute it or
+read its completion. Restoring the original mount allows the worker to resume
+after it rechecks the caller's current authorization.
+
+The worker also binds the effective reference catalog. For example, a queued
+`POST /Sites` with a member at `nested/Teams/<id>` stays pending if the Group
+collection moves. The Site endpoint itself continues to serve requests. A change
+before commit rolls back the write. Restoring the original catalog lets the
+worker complete the operation once.
+
+The binding covers all registered target collections. Changing another type's
+name, endpoint or base schema can therefore also hold an outstanding request.
+Reordering the same registrations preserves the binding.
+
+If the write grant and the async authority already specify different catalogs
+when the client submits the request, the provider uses the synchronous write
+path. It returns the normal write result without allocating a pending job.
+
+The catalog is stored inside the protected request envelope and uses the EF
+source-key format. Every accepted command also records its collection, which the
+worker compares with the current grant before it runs the write.
+
+## Worker scans
+
+The worker reads pending writes in acceptance order, with the transaction ID as
+a tie-breaker. Each scan captures the last pending key before it starts. Writes
+with a later key enter a subsequent scan. The worker revisits older, previously
+unavailable operations after reaching the bound.
+
+The configured write budget covers each execution attempt, including restoration
+of the caller. Host authority implementations must honor the supplied
+cancellation token. For a custom `IScimAsyncStore`, implement
+`FindPendingEndAsync` and `ReadPendingWindowAsync` using the same ordering and
+inclusive upper bound.
+
+Each scan first looks for the end of the pending work, which reads no request
+data, and takes a permit only when there is some. A scan that finds nothing
+occupies no capacity and never shows as a `Worker` permit.
+
+### Claims
+
+The worker restores the caller and its access first. Immediately before the
+execution starts, it records the time as a claim on the stored operation; the
+members of a Bulk dependency component are claimed together. An operation that
+cannot be executed in a scan, for example because its caller cannot be restored,
+is not claimed and costs no write.
+
+`ScimAsyncRecord.Started` is null while an operation only waits and carries the
+claim while a worker executes it; for a completed operation it is the start of
+the execution that produced the result, written with the terminal state. An
+attempt that ends without a terminal state withdraws its claim, so the operation
+reads as waiting again. A worker that stops inside an attempt leaves its claim
+behind.
+
+The claim is a diagnostic mark and reserves nothing. A claimed operation stays
+in the pending scan of every worker and is recovered as before. Two hosts can
+still attempt the same operation at the same time; only the commit of the
+terminal state decides which attempt takes effect.
+
+The claim does not name the worker or host that recorded it, and the counts
+carry no tenant, source or request data. Pending results keep their HTTP 202, or
+404 under `ConcealPending`, whether claimed or not. A custom `IScimAsyncStore`
+implements `ClaimAsync`, `ReleaseClaimAsync` and `GetBacklogAsync` with these
+meanings.
+
+### Backlog
+
+`IScimAsyncStore.GetBacklogAsync(activeSince)` counts the pending operations of
+the store as `Waiting`, `Active` (claimed at or after `activeSince`) and `Stale`
+(claimed before it). With the current time minus
+`ScimOperationBudgetOptions.Write` as the argument, stale claims belong to
+stopped workers: no attempt outlasts its write budget.
+
+## Completions
+
+The worker selects completion fields using the intersection of the original read
+grant, the asynchronous operation scope and the optional completion feed scope.
+This also applies to optional subject identifiers. For membership attributes,
+the provider intersects permitted target IDs before removing unrequested fields
+from individual entries.
+
+Write authorization and the client's original `If-Match` still use the
+provisioning context.
+
+For historical completions, `IScimAsyncAuthority.ResolveAsync` authorizes the
+specific operation and subject for the requesting principal. Its
+`ScimAsyncGrant.DisclosureRevision` must cover every field in the stored result,
+including permission to read a referenced manager's display name. The host
+changes that revision when the effective disclosure policy changes.
+
+A completed SET preserves its signed historical bytes. The result endpoint
+rechecks the caller, grant and retention deadline before evaluating HTTP
+preconditions. A withdrawn grant returns 404 even when the caller supplies the
+previous ETag.
+
+Protected results record the completion feed binding or its explicit absence. If
+the feed, incarnation, receiver, issuer, audience or disclosure revision
+changes, retrieval of the signed original is withheld and the endpoint returns
+404.

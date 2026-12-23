@@ -192,8 +192,8 @@ enforce.
 The schema readings of devices are recorded in
 [D-025](D-025-read-ambiguous-rfc-9944-device-attribute-rules.md).
 The configuration is described in
-[EndpointApp credentials at control and telemetry services](../guides/endpoint-services.md)
-and [hosting.md, Device and EndpointApp delegations](../hosting.md#device-and-endpointapp-delegations).
+[Admit EndpointApps at control and telemetry services](../guides/endpoint-services.md)
+and [Delegate device access and map device identifiers](../guides/device-delegation.md).
 
 ### Re-evaluation Triggers
 

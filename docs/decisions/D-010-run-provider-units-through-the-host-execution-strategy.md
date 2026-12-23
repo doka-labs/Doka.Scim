@@ -162,7 +162,7 @@ part of the complete host unit, without a Graph-owned retry.
 - [ScimStoreExecution](../../src/Doka.EntityFrameworkCore.Scim/Provisioning/ScimStoreExecution.cs)
 - [ScimConflictBackoff](../../src/Doka.EntityFrameworkCore.Scim/Provisioning/ScimConflictBackoff.cs)
 - [Unit transaction and replay loops](../../src/Doka.EntityFrameworkCore.Scim/Provisioning/EfScimStore.Transaction.cs)
-- [Hosting guide: retrying execution strategies](../hosting.md#retrying-execution-strategies)
+- [Retrying execution strategies](../reference/transactions.md#retrying-execution-strategies)
 - [Concurrent first memberships under EnableRetryOnFailure](../../tests/Doka.EntityFrameworkCore.Scim.MySql.Tests/MySqlFirstMembershipRaceTests.cs)
 - [Commit failures of a creation on PostgreSQL](../../tests/Doka.EntityFrameworkCore.Scim.PostgreSql.Tests/PostgreSqlScimCommitFailureTests.cs)
 

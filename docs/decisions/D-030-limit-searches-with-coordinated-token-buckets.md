@@ -143,7 +143,7 @@ Checks already performed by the tests in
 ## More Information
 
 The options are described in
-[Temporal limits on SCIM searches](../guides/search-rate.md). Password
+[Limit the rate of SCIM searches](../guides/search-rate.md). Password
 equality searches have additional candidate budgets, recorded with the
 password search decisions.
 

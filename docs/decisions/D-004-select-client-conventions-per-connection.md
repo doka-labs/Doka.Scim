@@ -182,7 +182,7 @@ The `Default` answer to a remove of `members` with a `value` list is part of
 [D-027](D-027-limit-client-conventions-to-named-profiles-and-agreements.md).
 
 The email behavior is described in
-[hosting.md](../hosting.md#extension-schema-urns-and-regional-values-in-requests);
+[Attribute values](../reference/attribute-values.md);
 the activation and the rule matrix of the Entra profile are described in
 [entra-profile.md](../guides/entra-profile.md). The RFC statement and its tests are
 listed in the conformance view for

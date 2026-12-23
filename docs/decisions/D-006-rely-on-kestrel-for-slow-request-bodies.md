@@ -122,7 +122,7 @@ The provisions of this decision are:
 ## More Information
 
 The native limits and the provider's own reception and operation budgets are
-described in [hosting.md, Transport and operation limits](../hosting.md#transport-and-operation-limits).
+described in [Body data rate](../reference/request-limits.md#body-data-rate).
 
 ### Re-evaluation Triggers
 

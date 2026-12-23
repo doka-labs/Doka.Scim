@@ -1,11 +1,13 @@
-# Customer JSON and a later CSV with extra fields
+# Import customer JSON and a later CSV with extra fields
 
-> How it works: [Accounts, imports and file channels](../architecture/accounts-and-file-channels.md#file-channel) shows in a diagram how a file is resolved and applied.
+> How it works: [Accounts, imports and file
+> channels](../architecture/accounts-and-file-channels.md#file-channel) shows in
+> a diagram how a file is resolved and applied.
 
-A customer's identity directory cannot speak SCIM. It sends a personnel
-number, a login and a display name as a JSON file. Its personnel system
-supplies the locale of the same people as a CSV file later. Both are file
-channels of the customer's tenant; they write the same SCIM Users
+A customer's identity directory cannot speak SCIM. It sends a personnel number,
+a login and a display name as a JSON file. Its personnel system supplies the
+locale of the same people as a CSV file later. Both are file channels of the
+customer's tenant; they write the same SCIM Users
 ([D-054](../decisions/D-054-route-every-input-channel-through-scim-as-a-configured-client.md)).
 
 | Input | Channel | Effect |
@@ -39,8 +41,8 @@ services.AddScimChannels(catalog, channels => channels
 ```
 
 The caller match of each channel maps its job to that channel; both channels
-work on the one inventory of the tenant. A field that several channels write needs a rank for
-each of them
+work on the one inventory of the tenant. A field that several channels write
+needs a rank for each of them
 ([D-055](../decisions/D-055-resolve-concurrent-writers-by-a-configured-rank-per-field.md)).
 
 ## Run the directory file

@@ -124,7 +124,7 @@ Checks already performed by the test suites:
 ## More Information
 
 The SET push guide describes the confirmed lifecycle effects in
-[Committed application lifecycle effects](../guides/set-push.md#committed-application-lifecycle-effects).
+[Publish committed lifecycle effects](../guides/set-push.md#publish-committed-lifecycle-effects).
 Event validation is recorded in
 [D-028](D-028-sign-and-verify-security-events-with-strict-profiles.md).
 

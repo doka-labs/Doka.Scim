@@ -1790,7 +1790,7 @@
           "role": "provider/publisher",
           "statement": "The administrator or installation guide documents how to configure the cursor ceiling and maxPageSize values.",
           "applies": false,
-          "reason": "Obligation on the content of the administrator documentation, not on runtime behavior; docs/hosting.md describes MaximumPageSize, CursorLifetime and the absence of a cursor ceiling.",
+          "reason": "Obligation on the content of the administrator documentation, not on runtime behavior; docs/reference/configuration.md describes MaximumPageSize, CursorLifetime and the absence of a cursor ceiling.",
           "tests": []
         },
         {

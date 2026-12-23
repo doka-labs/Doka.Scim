@@ -1,14 +1,16 @@
 # Feed users and groups from CSV or JSON files
 
-> How it works: [Accounts, imports and file channels](../architecture/accounts-and-file-channels.md#file-channel) shows in a diagram how a file is resolved, guarded against mass removal and applied.
+> How it works: [Accounts, imports and file
+> channels](../architecture/accounts-and-file-channels.md#file-channel) shows in
+> a diagram how a file is resolved, guarded against mass removal and applied.
 
-Some customers cannot provision over SCIM, and some deliver extra fields next
-to SCIM. Both send a CSV or JSON file. The file channel runs every record of
-such a file as a SCIM operation of a configured channel
+Some customers cannot provision over SCIM, and some deliver extra fields next to
+SCIM. Both send a CSV or JSON file. The file channel runs every record of such a
+file as a SCIM operation of a configured channel
 ([D-054](../decisions/D-054-route-every-input-channel-through-scim-as-a-configured-client.md)).
-Mappings, field rights, validation, the change journal, durable delivery and
-the account projection apply as they do for a SCIM client. The application
-keeps one mapping for every channel.
+Mappings, field rights, validation, the change journal, durable delivery and the
+account projection apply as they do for a SCIM client. The application keeps one
+mapping for every channel.
 
 | Concept | Behavior |
 | --- | --- |
@@ -56,10 +58,10 @@ removal rule and the safeguard. `ScimFileResource` binds a `ScimImportMap` to
 the key field of the record and the SCIM attribute the key resolves through. A
 map cannot map `externalId`: a main source sets it from the key, and an extra
 source never sets it. A main source keys its records by `externalId`, which is
-the default. An extra source may name any writable single-valued text
-attribute, also of an extension or a custom schema. A Group format cannot map
-`members`; the channel resolves the members from the member keys of the
-record through the key of the Users, and then through the key of the Groups.
+the default. An extra source may name any writable single-valued text attribute,
+also of an extension or a custom schema. A Group format cannot map `members`;
+the channel resolves the members from the member keys of the record. It uses the
+key of the Users first, and then the key of the Groups.
 
 ```csharp
 var hr = new ScimFileChannel(
@@ -94,7 +96,7 @@ var finance = new ScimFileChannel(
     ScimSourceRemoval.Deactivate);
 ```
 
-### Member keys of a Group record
+### Set the member keys of a Group
 
 A main source replaces the resource of a record: a field the record leaves out
 is cleared, as with a SCIM PUT. The member keys are the one exception in a
@@ -147,17 +149,17 @@ var host = new ScimFileRunHost(jobPrincipal, scope.ServiceProvider, catalog, adm
 var report = await hr.RunAsync(host, snapshot, ScimSourceSyncMode.Complete, cancellationToken);
 ```
 
-The run resolves the key of every record first. In a complete run it then
-lists the removals: a main source searches every resource of a kind and
-removes those whose `externalId` the file does not list; an extra source asks
-the store which Users carry fields it wrote, and clears those fields on the
-Users the file does not list. Then it writes the Users, then the Groups, then
-removes or clears the Groups and finally the Users. Each operation commits on
-its own, so a failed record rolls back only its own write. A Group whose
-member is a Group of the same file that does not exist yet receives that
-member in a second pass, so nested and cyclic Groups resolve. When the member
-Group could not be created, the second pass reports `MissingMember` for the
-Group and the committed first state stays.
+The run resolves the key of every record first. In a complete run it then lists
+the removals: a main source searches every resource of a kind and removes those
+whose `externalId` the file does not list; an extra source asks the store which
+Users carry fields it wrote, and clears those fields on the Users the file does
+not list. Then it writes the Users, then the Groups, then removes or clears the
+Groups and finally the Users. Each operation commits on its own, so a failed
+record rolls back only its own write. A member can be a Group of the same file
+that does not exist yet. The Group receives that member in a second pass, so
+nested and cyclic Groups resolve. When the member Group could not be created,
+the second pass reports `MissingMember` for the Group and the committed first
+state stays.
 
 A second run with the same file writes nothing. A write with unchanged input
 keeps the version, and the report says `Unchanged`.
@@ -169,7 +171,7 @@ protects the search endpoint from clients). The key attribute of a file
 channel needs no read grant: the key search may filter on it and returns only
 the resource ids.
 
-## Safeguards
+## Limit removals with safeguards
 
 | Situation | Behavior |
 | --- | --- |
@@ -180,16 +182,16 @@ the resource ids.
 | No resource has the key | A main source creates it; an extra source reports `MissingTarget`. |
 | A member key matches no User or Group | The Group reports `MissingMember` and is not written. |
 
-Microsoft Entra's inbound provisioning works on changes: a CSV becomes SCIM
-bulk payloads, and a leaver is sent as a disabled record
+Microsoft Entra's inbound provisioning works on changes: a CSV becomes SCIM bulk
+payloads, and a leaver is sent as a disabled record
 ([concepts](https://learn.microsoft.com/entra/identity/app-provisioning/inbound-provisioning-api-concepts),
 [FAQ](https://learn.microsoft.com/entra/identity/app-provisioning/inbound-provisioning-api-faqs)).
 That matches a change run. Okta imports the complete state of a directory and
-stops an import that would unassign more than 20 percent of the users
-([import safeguards](https://help.okta.com/en-us/Content/Topics/users-groups-profiles/usgp-import-safeguard.htm)).
+stops an import that would unassign more than 20 percent of the users ([import
+safeguards](https://help.okta.com/en-us/Content/Topics/users-groups-profiles/usgp-import-safeguard.htm)).
 That matches a complete run with the default safeguard.
 
-## Report
+## Read the report
 
 `ScimSourceSyncReport` lists one result per record of an executed run and one
 per removed or cleared resource: the kind, the record position or null for a
@@ -204,7 +206,7 @@ only for records that failed planning.
 | `Deactivated`, `Deleted` | A complete run of a main source removed a resource the file no longer lists. |
 | `Cleared` | A complete run of an extra source cleared its fields on a User the file no longer lists. |
 | `InvalidRow`, `MissingKey` | The record is not an object, a field failed its mapping or validation, or the key is missing. |
-| `DuplicateKey`, `AmbiguousTarget`, `MissingTarget`, `MissingMember` | See the safeguards above. |
+| `DuplicateKey`, `AmbiguousTarget`, `MissingTarget`, `MissingMember` | See [Limit removals with safeguards](#limit-removals-with-safeguards). |
 | `Denied` | The channel may not write the field or the resource, or a channel of a higher rank holds the field ([D-055](../decisions/D-055-resolve-concurrent-writers-by-a-configured-rank-per-field.md)). |
 | `Conflict` | The write conflicted with another identity or a concurrent write. A later run retries it. |
 
@@ -213,7 +215,7 @@ configuration fault, would fail every later record alike. It ends the run:
 `RunAsync` throws the `ScimProtocolException`, and the records written before
 it stay committed.
 
-## Concurrent runs
+## Run files concurrently
 
 A creation claims the key of its record in the store, as the REST channel
 does. When two runs create the same new key at once, one creation wins; the

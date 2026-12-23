@@ -158,8 +158,7 @@ cloud APIs use such a key.
 ## More Information
 
 The host binding is described in
-[hosting.md, Confirm a repeated conditional write](../hosting.md#confirm-a-repeated-conditional-write)
-and [journal.md, Confirmation of a conditional write](../journal.md#confirmation-of-a-conditional-write).
+[Repeats of a conditional write](../reference/conditional-requests.md#repeats-of-a-conditional-write).
 Validators per representation are recorded in
 [D-009](D-009-version-each-authorized-representation.md).
 

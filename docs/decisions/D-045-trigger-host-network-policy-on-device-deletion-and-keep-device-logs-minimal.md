@@ -130,8 +130,8 @@ log it like any other resource.
 ## More Information
 
 The setup is described in
-[Device deletion and application network access](../guides/device-deletion.md)
-and [EndpointApp credentials at control and telemetry services](../guides/endpoint-services.md).
+[Decide network access when a Device is deleted](../guides/device-deletion.md)
+and [Admit EndpointApps at control and telemetry services](../guides/endpoint-services.md).
 
 ### Re-evaluation Triggers
 

@@ -116,7 +116,7 @@ Checks already performed by the test suites:
 ## More Information
 
 The search grants are described in
-[hosting.md, Search authorization and continuation](../hosting.md#search-authorization-and-continuation).
+[Authorized inventory](../reference/search.md#authorized-inventory).
 
 ### Re-evaluation Triggers
 

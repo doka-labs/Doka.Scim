@@ -119,7 +119,7 @@ Checks already performed by the test suites:
 ## More Information
 
 The Bulk options and limits are described in
-[hosting.md, Bulk dispatch and admission](../hosting.md#bulk-dispatch-and-admission).
+[Bulk operations and admission](../reference/bulk-and-admission.md).
 How a client retrieves the completion events of an asynchronous Bulk request
 is recorded in
 [D-018](D-018-answer-asynchronous-bulk-requests-with-a-result-directory.md).

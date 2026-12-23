@@ -98,7 +98,7 @@ and the scope is fixed when the host is built.
 
 The admission behavior, the queue options, the permit uses and the failure
 responses are described in
-[hosting.md, Bulk dispatch and admission](../hosting.md#bulk-dispatch-and-admission).
+[Bulk operations and admission](../reference/bulk-and-admission.md).
 Admission does not cover accepted asynchronous work that waits for a worker;
 the asynchronous store counts that work.
 

@@ -1,16 +1,18 @@
-# REST channel for customer records
+# Serve customer records through the REST channel
 
-The REST channel serves the users and groups of a tenant in the customer's
-own record format. Every request runs through the same SCIM operations,
-configured channel, optional access resolver and field rules as SCIM over HTTP. The
-request resolves its channel the same way: the channel whose caller match
-fits the caller decides which operations and fields it may use. That
-channel must be declared with `ScimChannelKind.Rest`; a REST request whose
-caller maps to a SCIM or file channel receives 403, and the host logs the
-mismatch. Only the answer format differs. [ADR D-054](../decisions/D-054-route-every-input-channel-through-scim-as-a-configured-client.md),
-[ADR D-057](../decisions/D-057-run-every-channel-through-one-scim-pipeline-without-http.md)
+The REST channel serves the users and groups of a tenant in the customer's own
+record format. Every request runs through the same SCIM operations, configured
+channel, optional access resolver and field rules as SCIM over HTTP. The request
+resolves its channel the same way: the channel whose caller match fits the
+caller decides which operations and fields it may use. That channel must be
+declared with `ScimChannelKind.Rest`; a REST request whose caller maps to a SCIM
+or file channel receives 403, and the host logs the mismatch. Only the answer
+format differs. [ADR
+D-054](../decisions/D-054-route-every-input-channel-through-scim-as-a-configured-client.md),
+[ADR
+D-057](../decisions/D-057-run-every-channel-through-one-scim-pipeline-without-http.md)
 
-## Routes
+## Map the routes
 
 `MapScimRest` maps two record routes below the channel prefix:
 
@@ -20,7 +22,7 @@ mismatch. Only the answer format differs. [ADR D-054](../decisions/D-054-route-e
 The record routes accept GET, HEAD, PUT, PATCH, DELETE, POST and OPTIONS.
 [RFC 9110 section 9.1](https://www.rfc-editor.org/rfc/rfc9110#section-9.1)
 Each collection also has a list route, `/{prefix}/users` or
-`/{prefix}/groups`; see [Lists](#lists).
+`/{prefix}/groups`; see [List records](#list-records).
 
 - HEAD answers like GET, with the same header fields and no body.
 - OPTIONS answers 204 with `Allow`, which lists the methods the caller
@@ -51,7 +53,7 @@ The host must register the SCIM store with `AddScimResourceStore<TContext>()`,
 which provides the idempotency store, data protection and the channels with
 `AddScimChannels`. Without them the host fails at start.
 
-## Key resolution
+## Resolve record keys
 
 Each request resolves its key through the normal SCIM search with `eq` on
 the key attribute. The search applies the channel's search grant and rate
@@ -80,9 +82,9 @@ within the tenant and source. The first later change of the record
 releases it. From then on the key search finds the record before any
 creation.
 
-A write that would change a field whose value a channel of a higher rank
-wrote receives 409, and the record keeps the value. Over SCIM the same
-refusal receives 403
+A write that would change a field whose value a channel of a higher rank wrote
+receives 409, and the record keeps the value. Over SCIM the same refusal
+receives 403
 ([D-055](../decisions/D-055-resolve-concurrent-writers-by-a-configured-rank-per-field.md)).
 
 A key field in the body must name the key of the route. Otherwise the
@@ -93,7 +95,7 @@ resolves through the key of the user collection. A key that matches no user
 receives 400. Members the format cannot name, such as nested groups, are
 kept when a request changes the member keys.
 
-## Lists
+## List records
 
 GET on `/{prefix}/users` or `/{prefix}/groups` lists the records of the
 collection. The list runs as a SCIM search with cursor pagination, under the
@@ -154,23 +156,23 @@ HEAD answers like GET without a body. OPTIONS answers 204 with
 `Allow`. A caller whose channel may not search the collection receives
 404.
 
-## Replacement and merge patch
+## Replace and patch records
 
 PUT replaces the record. A record can express only the fields of its
 format, so PUT replaces only those. It runs as a SCIM PUT of the stored
 resource, in which the mapped fields take the values of the body:
 
 - A mapped field the body lacks is removed.
-- An attribute outside the record format keeps its value, even when the
-  channel may write it. This includes attributes the schema returns only
-  on request; the channel reads them for the replacement.
+- An attribute outside the record format keeps its value, even when the channel
+  may write it. This includes attributes the schema returns only on request; the
+  channel reads them for the replacement.
 - The SCIM PUT applies the field rules of the channel
   ([D-054](../decisions/D-054-route-every-input-channel-through-scim-as-a-configured-client.md)):
-  an attribute the channel can read but not write keeps its value when
-  the body lacks it, and a different value receives 403. An attribute the
-  channel cannot see is ignored and keeps its value.
-- Without conditions the SCIM PUT is bound to the version of the stored
-  resource it carries over. A change in between receives 409.
+  an attribute the channel can read but not write keeps its value when the body
+  lacks it, and a different value receives 403. An attribute the channel cannot
+  see is ignored and keeps its value.
+- Without conditions the SCIM PUT is bound to the version of the stored resource
+  it carries over. A change in between receives 409.
 
 PATCH applies a JSON merge patch to the record.
 [RFC 7396](https://www.rfc-editor.org/rfc/rfc7396)
@@ -194,7 +196,7 @@ PATCH applies a JSON merge patch to the record.
 - A body that is no JSON receives 400. A PUT or POST body must be one
   JSON object; any other body receives 400.
 
-## Fields with a conversion
+## Convert field values
 
 A record returns each mapped field with the stored SCIM value. A field with
 a conversion in `ScimImportField` returns a value only when the field also
@@ -204,7 +206,7 @@ POST. Without `convertBack` the field is absent from returned records, but
 a write still sets it. A `convertBack` that returns JSON null leaves the
 field out. One that fails answers 500 without its error detail.
 
-## Problem details
+## Read problem details
 
 Errors are problem details with the media type `application/problem+json`.
 [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457)
@@ -217,7 +219,7 @@ A SCIM error keyword travels in the extension member `scimType`.
 The idempotency problems have types of their own; see the problem types
 of the idempotency key policy below.
 
-## Conditional requests
+## Send conditional requests
 
 The channel evaluates `If-Match`, `If-None-Match`, `If-Modified-Since` and
 `If-Unmodified-Since` itself, for the method of the REST request.
@@ -231,13 +233,12 @@ changes. Conditions compare this tag.
 
 - GET, HEAD, PATCH and POST answers carry the `ETag` of the record they
   return.
-- GET, HEAD, PATCH and POST answers of a user record carry
-  `Last-Modified` when the host supplies a modification time for the
-  representation. A time after the current time is sent as the current
-  time, and such an answer sends a `Date` from the same reading of the
-  clock. Group records carry none, because no modification time of the
-  group covers its member keys.
-  [RFC 9110 section 8.8.2.1](https://www.rfc-editor.org/rfc/rfc9110#section-8.8.2.1)
+- GET, HEAD, PATCH and POST answers of a user record carry `Last-Modified` when
+  the host supplies a modification time for the representation. A time after the
+  current time is sent as the current time. Such an answer sends a `Date` from
+  the same reading of the clock. Group records carry none, because no
+  modification time of the group covers its member keys. [RFC 9110 section
+  8.8.2.1](https://www.rfc-editor.org/rfc/rfc9110#section-8.8.2.1)
 - PUT answers carry no `ETag` and no `Last-Modified`. The stored record is
   a transformation of the PUT body, so a validator would wrongly claim that
   the client holds the new representation.
@@ -269,25 +270,25 @@ conditions held.
 When a write carries conditions, the SCIM write is bound to the version
 that was evaluated. A change of the resource in between receives 412.
 
-Without conditions, a merge patch of fields applies to the current state
-and receives no 409 or 412. A PUT carries the stored attributes outside
-the record format over, and a change of the member keys of a group joins
-the member groups read just before. Both SCIM writes are bound to the
-version read; a change in between receives 409.
-[RFC 5789 section 2.2](https://www.rfc-editor.org/rfc/rfc5789#section-2.2)
+Without conditions, a merge patch of fields applies to the current state and
+receives no 409 or 412. A PUT carries over the stored attributes outside the
+record format. A change of the member keys of a group joins the member groups
+read just before. Both SCIM writes are bound to the version read; a change in
+between receives 409. [RFC 5789 section
+2.2](https://www.rfc-editor.org/rfc/rfc5789#section-2.2)
 
-Known limit of the derived validator: the SCIM write of a group is bound
-to the version of the group, not to the member users. When a member
-user's key changes after the conditions held and before the group is
-written, the write still succeeds, although the record tag the client
-named no longer matches. The next GET returns the new tag.
+Known limit of the derived validator: the SCIM write of a group is bound to the
+version of the group, not to the member users. A member user's key can change
+after the conditions held and before the group is written. The write still
+succeeds, although the record tag the client named no longer matches. The next
+GET returns the new tag.
 
-## Idempotency key policy
+## Send idempotency keys
 
 POST requires the `Idempotency-Key` header field. The channel follows the
-Internet-Draft draft-ietf-httpapi-idempotency-key-header-09. The draft is
-not an RFC.
-[draft 09](https://datatracker.ietf.org/doc/draft-ietf-httpapi-idempotency-key-header/09/)
+Internet-Draft draft-ietf-httpapi-idempotency-key-header-09. The draft is not an
+RFC. [draft
+09](https://datatracker.ietf.org/doc/draft-ietf-httpapi-idempotency-key-header/09/)
 
 Format:
 
@@ -340,14 +341,14 @@ Core data protection.
 
 Problem types (RFC 9457 sections 3.1.3 and 4):
 
-The draft defines no problem type; its examples use one illustrative URL.
-Each idempotency problem therefore has a type URI of its own, so that its
-title stays the same for every occurrence. Each type URI resolves to the
-section below that explains how to resolve the problem, so the body of
-every idempotency problem carries a link to its documentation. Other
-problems use `about:blank`.
-[RFC 9457 section 4](https://www.rfc-editor.org/rfc/rfc9457#section-4),
-[draft section 2.7](https://datatracker.ietf.org/doc/html/draft-ietf-httpapi-idempotency-key-header-09#section-2.7)
+The draft defines no problem type; its examples use one illustrative URL. Each
+idempotency problem therefore has a type URI of its own, so that its title stays
+the same for every occurrence. Each type URI resolves to the section below that
+explains how to resolve the problem. The body of every idempotency problem
+therefore carries a link to its documentation. Other problems use `about:blank`.
+[RFC 9457 section 4](https://www.rfc-editor.org/rfc/rfc9457#section-4), [draft
+section
+2.7](https://datatracker.ietf.org/doc/html/draft-ietf-httpapi-idempotency-key-header-09#section-2.7)
 
 | Status | Type | Title |
 |---|---|---|

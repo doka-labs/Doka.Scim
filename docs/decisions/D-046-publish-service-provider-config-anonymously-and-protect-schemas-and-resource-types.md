@@ -127,7 +127,7 @@ Checks already performed by the test suites:
 
 The responses to discovery query parameters are recorded in
 [D-021](D-021-answer-unsupported-methods-paths-and-capabilities-with-scim-errors.md).
-The options are described in [hosting.md](../hosting.md).
+The options are described in [Access](../reference/discovery.md#access).
 
 ### Re-evaluation Triggers
 

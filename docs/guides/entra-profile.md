@@ -1,10 +1,35 @@
-# Entra connection activation
+# Activate the Entra profile of a connection
 
-Select the profile with `CompatibilityProfile = ScimCompatibilityProfile.Entra` on the client's `ScimChannel`; the access resolver cannot select it. Bind the connection to a tenant, provisioning source and stable credential-independent connection ID using the application's authenticated configuration. An Entra grant uses the actor ID as its connection ID by default. Use `scope.WithEntraConnection(connectionId)` before constructing `ScimProvisioningAccess` to supply a separate stable ID. Register the relational store with `AddScimResourceStore<TContext>()` and an application implementation of `IScimEntraProfileAuthority`. The latter authorizes configuration changes and diagnostic identifiers and supplies the client-safe detail text of a write conflict. The status and error type of a write conflict are fixed by the provider.
+Select the profile with `CompatibilityProfile = ScimCompatibilityProfile.Entra`
+on the client's `ScimChannel`; the access resolver cannot select it. Bind the
+connection to a tenant, provisioning source and stable credential-independent
+connection ID using the application's authenticated configuration. An Entra
+grant uses the actor ID as its connection ID by default. Use
+`scope.WithEntraConnection(connectionId)` before constructing
+`ScimProvisioningAccess` to supply a separate stable ID. Register the relational
+store with `AddScimResourceStore<TContext>()` and an application implementation
+of `IScimEntraProfileAuthority`. The latter authorizes configuration changes and
+diagnostic identifiers and supplies the client-safe detail text of a write
+conflict. The status and error type of a write conflict are fixed by the
+provider.
 
-Call `EfScimEntraProfiles<TContext>.ChangeAsync(scope, connectionId, expectedRevision, true, cancellationToken)` from the application's authorized administrative service. Use `GetRevisionAsync` to read the current authorized revision, which starts at zero. An unsuccessful inventory check returns `Accepted = false` and the current revision. Inspect the released resource IDs and rule names after checking the administrator's object and field grants. Both an empty diagnostic list and a refused activation are possible when conflicts exist beyond those grants. The prior active bindings and resource revisions are retained.
+Call `EfScimEntraProfiles<TContext>.ChangeAsync(scope, connectionId,
+expectedRevision, true, cancellationToken)` from the application's authorized
+administrative service. Use `GetRevisionAsync` to read the current authorized
+revision, which starts at zero. An unsuccessful inventory check returns
+`Accepted = false` and the current revision. Inspect the released resource IDs
+and rule names after checking the administrator's object and field grants. Both
+an empty diagnostic list and a refused activation are possible when conflicts
+exist beyond those grants. The prior active bindings and resource revisions are
+retained.
 
-The scan checks canonically equivalent Group display names in the source and multiple assigned User email addresses with the work type. Correct the affected groups or users through the ordinary resource service or HTTP provisioning APIs. Retry using the returned revision. Once active, these invariants cover other clients and local writers to the same inventory. Deactivation applies to the selected connection and preserves other active bindings. The operation has no resource-cleanup effects.
+The scan checks canonically equivalent Group display names in the source and
+multiple assigned User email addresses with the work type. Correct the affected
+groups or users through the ordinary resource service or HTTP provisioning APIs.
+Retry using the returned revision. Once active, these invariants cover other
+clients and local writers to the same inventory. Deactivation applies to the
+selected connection and preserves other active bindings. The operation has no
+resource-cleanup effects.
 
 The work email check follows the core User schema for both activation and
 subsequent writes. For example, an `Employee` resource at `/Employees`
@@ -16,9 +41,11 @@ for the requested connection before reading the database and again before
 returning the result. If the grant is withdrawn during the read, both
 methods raise a SCIM error with status 403.
 
-## Rule matrix
+## Check the enforced rules
 
-The matrix lists what an active binding enforces in its inventory, which is one tenant and one provisioning source. Equal values in another source or tenant never collide, and each source is activated and deactivated on its own.
+The matrix lists what an active binding enforces in its inventory, which is one
+tenant and one provisioning source. Equal values in another source or tenant
+never collide, and each source is activated and deactivated on its own.
 
 | Rule | Checked resources | Attribute | Values treated as equal | Conflict | Write error |
 |---|---|---|---|---|---|
@@ -36,8 +63,28 @@ The matrix lists what an active binding enforces in its inventory, which is one 
 | Write that arrives after the inventory check of an activation | The write waits for the activation and is then rejected with the error of its rule; the activation is accepted. |
 | Activation that arrives while a conflicting write is pending | The activation waits for the write, finds it in its scan and is not accepted; the write succeeds. PostgreSQL differs for the first activation of an inventory only: the activation is accepted and the pending write fails without effect with status 503, detail `The provisioning inventory is busy.`; a repeated write is then rejected with the error of its rule. |
 
-The profile adds no uniqueness rule for `members.type` of a Group or `groups.type` of a User: a group keeps several members of type `User`, and a user keeps several `direct` memberships. A user with one work address and further entries of another type, without a type, or with a work label but no address passes both the scan and later writes. Entries whose `type` is missing or null are outside the rule in any number: several such addresses, also beside one work address, pass the scan and later writes, and a null `type` is stored as no type. Several entries of another type such as `home` pass as well. Outside an active inventory the general schema rules apply unchanged, so equal group names are accepted there.
+The profile adds no uniqueness rule for `members.type` of a Group or
+`groups.type` of a User: a group keeps several members of type `User`, and a
+user keeps several `direct` memberships. A user with one work address passes
+both the scan and later writes. The user may have further entries of another
+type, without a type, or with a work label but no address. Entries whose `type`
+is missing or null are outside the rule in any number: several such addresses,
+also beside one work address, pass the scan and later writes, and a null `type`
+is stored as no type. Several entries of another type such as `home` pass as
+well. Outside an active inventory the general schema rules apply unchanged, so
+equal group names are accepted there.
 
-On a channel with this profile a search filter may also compare a sub-attribute with `eq` after a value path. Entra uses `emails[type eq "work"].value eq "ada@example.org"` when users are matched by email address. It selects the same users as `emails[type eq "work" and value eq "ada@example.org"]`. Every other channel receives HTTP 400 `invalidFilter`, because the filter grammar of [RFC 7644 section 3.4.2.2](https://www.rfc-editor.org/rfc/rfc7644.html#section-3.4.2.2) does not contain this form.
+On a channel with this profile a search filter may also compare a sub-attribute
+with `eq` after a value path. Entra uses `emails[type eq "work"].value eq
+"ada@example.org"` when users are matched by email address. It selects the same
+users as `emails[type eq "work" and value eq "ada@example.org"]`. Every other
+channel receives HTTP 400 `invalidFilter`, because the filter grammar of [RFC
+7644 section
+3.4.2.2](https://www.rfc-editor.org/rfc/rfc7644.html#section-3.4.2.2) does not
+contain this form.
 
-The two rules cover documented Entra interoperability cases. Entra addresses email values through `emails[type eq "work"].value` and its documented requests carry one work address, so entries without a type are left to the general schema rules. [Microsoft Entra SCIM endpoint tutorial](https://learn.microsoft.com/en-us/entra/identity/app-provisioning/use-scim-to-provision-users-and-groups)
+The two rules cover documented Entra interoperability cases. Entra addresses
+email values through `emails[type eq "work"].value` and its documented requests
+carry one work address. Entries without a type are therefore left to the general
+schema rules. [Microsoft Entra SCIM endpoint
+tutorial](https://learn.microsoft.com/en-us/entra/identity/app-provisioning/use-scim-to-provision-users-and-groups)

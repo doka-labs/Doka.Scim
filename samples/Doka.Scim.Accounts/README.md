@@ -136,7 +136,7 @@ dotnet test --project tests/Doka.EntityFrameworkCore.Scim.MySql.Tests -c Release
 ```
 
 The quickstart registers its fields as a
-[managed profile](../../docs/guides/account-links.md#profile-ownership-and-local-edits),
+[managed profile](../../docs/guides/account-links.md#assign-profile-ownership-and-local-edits),
 which follows the account link, so after the takeover the name comes from
 the new User. The [account linking guide](../../docs/guides/account-links.md#take-an-account-over)
 describes the matching rules.

@@ -165,7 +165,7 @@ use the documented request forms.
 ## More Information
 
 The activation and its rule matrix are described in
-[Entra connection activation](../guides/entra-profile.md). The email exception
+[Activate the Entra profile of a connection](../guides/entra-profile.md). The email exception
 of the Entra profile is recorded in
 [D-023](D-023-validate-references-lists-and-language-values-by-their-own-rules.md).
 

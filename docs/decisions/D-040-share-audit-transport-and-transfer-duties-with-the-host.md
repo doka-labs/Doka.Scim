@@ -238,9 +238,11 @@ consent rules entirely outside the provider.
 ## More Information
 
 The audit contract is described in
-[Access and security audit](../guides/access-audit.md), the journal in
-[journal.md](../journal.md), TLS and transfers in [hosting.md](../hosting.md),
-and SET delivery in [set-push.md](../guides/set-push.md). Telemetry is
+[Audit access to SCIM endpoints](../guides/access-audit.md), the journal in
+[Resource change history](../reference/change-journal.md), TLS in
+[Transport and client authentication](../reference/client-authentication.md),
+transfers in [Protect stored data and its keys](../guides/protect-stored-data.md)
+and SET delivery in [Publish Security Event Tokens](../guides/set-push.md). Telemetry is
 recorded in
 [D-013](D-013-publish-telemetry-through-net-sources-and-continue-handed-over-traces.md).
 
@@ -279,7 +281,7 @@ recorded in
 
 - [docs/guides/access-audit.md](../guides/access-audit.md)
 - [docs/guides/set-push.md](../guides/set-push.md)
-- [docs/journal.md](../journal.md)
+- [Resource change history](../reference/change-journal.md)
 - [tests/Doka.AspNetCore.Scim.Tests/Provisioning/ScimIdentityJourneyTests.Audit.cs](../../tests/Doka.AspNetCore.Scim.Tests/Provisioning/ScimIdentityJourneyTests.Audit.cs)
 - [src/Doka.AspNetCore.Scim/Hosting/ScimTransportSecurity.cs](../../src/Doka.AspNetCore.Scim/Hosting/ScimTransportSecurity.cs)
 - [tests/Doka.AspNetCore.Scim.Tests/Hosting/ScimTransportSecurityTests.cs](../../tests/Doka.AspNetCore.Scim.Tests/Hosting/ScimTransportSecurityTests.cs)

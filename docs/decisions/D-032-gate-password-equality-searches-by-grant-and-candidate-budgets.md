@@ -134,7 +134,7 @@ deferred on 2026-12-18. It needs the production password equality index.
 ## More Information
 
 The candidate options are described in
-[Temporal limits on SCIM searches, Password equality candidates](../guides/search-rate.md#password-equality-candidates).
+[Budget password equality candidates](../guides/search-rate.md#budget-password-equality-candidates).
 How verifiers are stored is recorded in
 [D-014](D-014-derive-argon2id-password-verifiers-with-bouncycastle.md).
 

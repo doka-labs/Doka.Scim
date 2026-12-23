@@ -231,7 +231,7 @@ are their own resources, and every EndpointApp identifier is a UUID.
 Service access, enterprise endpoints, voucher delivery, creators and deletion
 are recorded in
 [D-026](D-026-bind-device-service-access-to-one-authorized-enrollment.md).
-The guide [EndpointApp credentials at control and telemetry services](../guides/endpoint-services.md)
+The guide [Admit EndpointApps at control and telemetry services](../guides/endpoint-services.md)
 describes the configuration.
 
 ### Re-evaluation Triggers

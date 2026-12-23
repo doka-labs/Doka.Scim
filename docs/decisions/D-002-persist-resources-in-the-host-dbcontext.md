@@ -78,7 +78,7 @@ supported engine through its EF Core provider.
   that day.
 - A negative case: a write while the host holds an open transaction or unsaved
   changes on the request's context is refused, as described in
-  [hosting.md](../hosting.md#bulk-dispatch-and-admission).
+  [Bulk operations and admission](../reference/bulk-and-admission.md).
 
 ## Pros and Cons of the Options
 
@@ -111,7 +111,7 @@ Registration and adapter usage are described in the
 guide [src/Doka.EntityFrameworkCore.Scim/README.md](../../src/Doka.EntityFrameworkCore.Scim/README.md).
 The behavior of the HTTP provider on top of the store, including the
 capabilities a custom resource service has to implement, is described in
-[hosting.md](../hosting.md).
+[Extension points](../reference/extension-points.md).
 
 ### Re-evaluation Triggers
 

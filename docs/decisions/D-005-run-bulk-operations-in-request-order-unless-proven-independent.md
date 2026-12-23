@@ -110,7 +110,7 @@ second writer.
 
 The dispatch rules, the admission of the second operation of a pair and the
 reconciliation of a lost commit are described in
-[hosting.md, Bulk dispatch and admission](../hosting.md#bulk-dispatch-and-admission).
+[Bulk operations and admission](../reference/bulk-and-admission.md).
 The RFC statements and their tests are listed in the conformance view for
 [RFC 7644 section 3.7](../conformance/rfc7644.md#section-3-7).
 

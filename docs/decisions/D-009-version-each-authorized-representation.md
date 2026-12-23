@@ -84,7 +84,7 @@ RFC 9110 binds an entity tag to the selected representation.
 ## More Information
 
 The validator is described in
-[hosting.md, Strong validators with independent disclosure policies](../hosting.md#strong-validators-with-independent-disclosure-policies).
+[Revision of a release policy](../reference/conditional-requests.md#revision-of-a-release-policy).
 
 ### Re-evaluation Triggers
 
@@ -112,7 +112,7 @@ The validator is described in
 ### Implementation References
 
 - [src/Doka.EntityFrameworkCore.Scim/Queries/ScimVersionValueQuery.cs](../../src/Doka.EntityFrameworkCore.Scim/Queries/ScimVersionValueQuery.cs)
-- [docs/hosting.md](../hosting.md#strong-validators-with-independent-disclosure-policies)
+- [Revision of a release policy](../reference/conditional-requests.md#revision-of-a-release-policy)
 
 ### Sources
 

@@ -159,7 +159,7 @@ the rows its own checks depend on.
 - [Row locking helpers](../../src/Doka.EntityFrameworkCore.Scim/Engines/ScimRowLocking.cs)
 - [Coordination locks](../../src/Doka.EntityFrameworkCore.Scim/Engines/ScimCoordinationLock.cs)
 - [Error mapping of a unit](../../src/Doka.EntityFrameworkCore.Scim/Provisioning/EfScimStore.Transaction.cs)
-- [Hosting guide: transaction isolation](../hosting.md#transaction-isolation)
+- [Transactions: isolation](../reference/transactions.md#isolation)
 
 ### Sources
 

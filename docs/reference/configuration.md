@@ -1,13 +1,13 @@
 # Configuration
 
-This reference lists the settings of the Doka.Scim packages: every option
-type (`*Options`), the service capabilities, the channel configuration, the
-per-request access settings, the registration parameters and the
-configuration keys of the samples, each with its type, default, allowed
-range, check and effect. Configuration objects that a host builds for one
-feature, such as policies, grants and agreements, are listed at the end with
-the guide that describes their members. The guides linked per section
-explain the behavior in context.
+This reference lists the settings of the Doka.Scim packages: every option type
+(`*Options`), the service capabilities, the channel configuration, the
+per-request access settings, the registration parameters and the configuration
+keys of the samples, each with its type, default, allowed range, check and
+effect. Configuration objects that a host builds for one feature, such as
+policies, grants and agreements, are listed at the end. Each entry links the
+guide that describes its members. The guides linked per section explain the
+behavior in context.
 
 ## How options are registered
 
@@ -22,17 +22,18 @@ builder.Services.AddSingleton(new ScimBulkOptions { MaxOperations = 200 });
 Without a registration the defaults below apply. "Checked at startup" means a
 `Map...` entry point (or `WithScimRequestTargetLimit()`) stops the host with
 an error naming the option, the value and the range; see
-[Option values checked at startup](../hosting.md#option-values-checked-at-startup).
+[Option values](startup-checks.md#option-values).
 Time limits checked at startup accept at most 4294967294 milliseconds, the
 longest delay a .NET timer accepts. Option types passed to a registration
 method or constructor are checked there.
 
 ## ScimAdmissionOptions
 
-Namespace `Doka.Scim.Protocol.Admission`. Bounds how many logical operations
-run at once per host, or per installation with `AddScimSharedAdmission<TContext>()`.
+Namespace `Doka.Scim.Protocol.Admission`. Bounds how many logical operations run
+at once per host, or per installation with `AddScimSharedAdmission<TContext>()`.
 Checked at startup, except when the host registers its own
-`IScimAdmissionCoordinator`. Guide: [Bulk dispatch and admission](../hosting.md#bulk-dispatch-and-admission).
+`IScimAdmissionCoordinator`. Guide: [Bulk operations and
+admission](bulk-and-admission.md).
 
 | Property | Type | Default | Allowed range | Effect |
 | --- | --- | --- | --- | --- |
@@ -49,7 +50,7 @@ effect once an `IScimAsyncAuthority` is registered. Checked by
 `ScimProviderDiagnostics.Inspect`, when the worker starts, and by the entry
 points while an `IScimAsyncAuthority` is registered. Guides:
 [Bulk and asynchronous requests](../architecture/bulk-and-async.md),
-[Asynchronous requests and security events](../hosting.md#asynchronous-requests-and-security-events).
+[Asynchronous requests and security events](async-and-events.md).
 
 | Property | Type | Default | Allowed range | Effect |
 | --- | --- | --- | --- | --- |
@@ -70,7 +71,7 @@ points while an `IScimAsyncAuthority` is registered. Guides:
 ## ScimBulkOptions
 
 Namespace `Doka.Scim.Protocol.Bulk`. Checked at startup. Guide:
-[Bulk dispatch and admission](../hosting.md#bulk-dispatch-and-admission).
+[Bulk operations and admission](bulk-and-admission.md).
 
 | Property | Type | Default | Allowed range | Effect |
 | --- | --- | --- | --- | --- |
@@ -117,7 +118,7 @@ invalid policy throws `ArgumentOutOfRangeException`. Guide:
 
 Namespace `Doka.AspNetCore.Scim.Delivery`. Registered by `AddScimProvider()`
 and `AddScimDeliveryWorker()`. Guide:
-[Asynchronous requests and security events](../hosting.md#asynchronous-requests-and-security-events).
+[Asynchronous requests and security events](async-and-events.md).
 
 | Property | Type | Default | Allowed range | Effect |
 | --- | --- | --- | --- | --- |
@@ -130,7 +131,7 @@ due, 1 second by default and more than zero.
 
 Namespace `Doka.Scim.Protocol.Discovery`. Read when `MapScimDiscovery` or
 `MapScimProvider` maps the routes. Guide:
-[Generated help page](../hosting.md#generated-help-page).
+[Generated help page](discovery.md#generated-help-page).
 
 | Property | Type | Default | Allowed range | Effect |
 | --- | --- | --- | --- | --- |
@@ -139,7 +140,7 @@ Namespace `Doka.Scim.Protocol.Discovery`. Read when `MapScimDiscovery` or
 ## ScimOperationBudgetOptions
 
 Namespace `Doka.Scim.Protocol.Provisioning`. Checked at startup. Guide:
-[Transport and operation limits](../hosting.md#transport-and-operation-limits).
+[Processing time](request-limits.md#processing-time).
 
 | Property | Type | Default | Allowed range | Effect |
 | --- | --- | --- | --- | --- |
@@ -149,7 +150,7 @@ Namespace `Doka.Scim.Protocol.Provisioning`. Checked at startup. Guide:
 ## ScimPutValidatorOptions
 
 Namespace `Doka.AspNetCore.Scim.Conditions`. Guide:
-[Validators after a PUT](../hosting.md#validators-after-a-put).
+[Validators after a PUT](conditional-requests.md#validators-after-a-put).
 
 | Property | Type | Default | Allowed range | Checked | Effect |
 | --- | --- | --- | --- | --- | --- |
@@ -158,7 +159,7 @@ Namespace `Doka.AspNetCore.Scim.Conditions`. Guide:
 ## ScimRequestBodyOptions
 
 Namespace `Doka.AspNetCore.Scim.Provisioning`. Guide:
-[Transport and operation limits](../hosting.md#transport-and-operation-limits).
+[Request limits](request-limits.md).
 
 | Property | Type | Default | Allowed range | Checked | Effect |
 | --- | --- | --- | --- | --- | --- |
@@ -188,8 +189,8 @@ its constructor. Guide: [REST channel](../guides/rest-channel.md).
 | `IdempotencyRetention` | `TimeSpan` | 24 hours | more than zero | How long a POST answer stays replayable under its idempotency key. |
 
 `ScimRestResource(map, keyField, keyAttribute, memberKeysField)` names the
-record format, the key field of the record, the SCIM attribute the key
-resolves through and, for groups, the field with the member keys.
+record format, the key field of the record and the SCIM attribute the key
+resolves through. For groups it also names the field with the member keys.
 
 `ScimImportField(sourcePath, target, convert, convertBack)` maps one field
 of the record format:
@@ -213,16 +214,17 @@ List parameters of `/{prefix}/users` and `/{prefix}/groups`:
 | `cursor` | `nextCursor` of the previous page (RFC 9865). |
 
 Any other parameter, a repeated parameter or an unfit value receives HTTP
-400. Guide: [Lists](../guides/rest-channel.md#lists).
+400. Guide: [List records](../guides/rest-channel.md#list-records).
 
 ## ScimSearchOptions
 
 Namespace `Doka.Scim.Protocol.Search`. Part of the `ScimSearchGrant` a host
-access resolver returns for a request, so it cannot be checked at startup;
-a value outside its range answers the search with HTTP 503 and logs event
-4014. `ScimSearchHosting.ValidateAsync` checks a configured binding before
-requests arrive. Guides: [Search and pagination](../architecture/search-and-pagination.md),
-[Check configured search bindings](../hosting.md#check-configured-search-bindings).
+access resolver returns for a request, so it cannot be checked at startup; a
+value outside its range answers the search with HTTP 503 and logs event 4014.
+`ScimSearchHosting.ValidateAsync` checks a configured binding before requests
+arrive. Guides: [Search and
+pagination](../architecture/search-and-pagination.md), [Search
+bindings](startup-checks.md#search-bindings).
 
 | Property | Type | Default | Allowed range | Effect |
 | --- | --- | --- | --- | --- |
@@ -251,7 +253,7 @@ Namespace `Doka.Scim.Protocol.Search`. Every search applies the search rate;
 without a registration the defaults below apply. Pass a policy to
 `AddScimSearchRate`, which checks it; an invalid policy throws
 `InvalidOperationException`. Guide:
-[Temporal limits on SCIM searches](../guides/search-rate.md).
+[Limit the rate of SCIM searches](../guides/search-rate.md).
 
 | Property | Type | Default | Allowed range | Effect |
 | --- | --- | --- | --- | --- |
@@ -319,12 +321,12 @@ sliding window at most 10000 segments that divide the period evenly.
 
 ## Service capabilities
 
-`ScimServiceCapabilities` (namespace `Doka.Scim.Protocol.Discovery`)
-describes what a caller's service context executes and what
-`/ServiceProviderConfig` publishes. Set it as `ScimChannelsBuilder.Capabilities`
-or return it from a discovery resolver. An omitted argument never switches a
-function off. The constructor checks its arguments. Guide:
-[Disabled operations on an active endpoint](../hosting.md#disabled-operations-on-an-active-endpoint).
+`ScimServiceCapabilities` (namespace `Doka.Scim.Protocol.Discovery`) describes
+what a caller's service context executes and what `/ServiceProviderConfig`
+publishes. Set it as `ScimChannelsBuilder.Capabilities` or return it from a
+discovery resolver. An omitted argument never switches a function off. The
+constructor checks its arguments. Guide: [Functions switched off for a
+caller](discovery.md#functions-switched-off-for-a-caller).
 
 | Parameter | Type | Default | Allowed range | Effect |
 | --- | --- | --- | --- | --- |
@@ -333,10 +335,10 @@ function off. The constructor checks its arguments. Guide:
 | `filter` | `bool` | true | - | False switches explicit filters off. |
 | `sort` | `bool` | true | - | False switches explicit sorting off. |
 | `changePassword` | `bool` | true | - | False switches User password assignment off. |
-| `etag` | `bool` | true | - | False when the described service issues no entity tags. |
+| `etag` | `bool` | true | - | False when the described separate service issues no entity tags; served resource routes keep theirs. |
 | `maxPageSize` | `int` | 1000 | positive | Service-level upper bound of a search page. |
-| `bulkMaxOperations` | `int?` | null (host or product limit 1000) | zero or positive; zero with the other limit zero | Zero switches Bulk off. |
-| `bulkMaxPayloadSize` | `int?` | null (host or product limit 10485760) | zero or positive; zero with the other limit zero | Zero switches Bulk off. |
+| `bulkMaxOperations` | `int?` | null (host or product limit 1000) | zero or positive; zero not beside a positive other limit | Zero switches Bulk off. |
+| `bulkMaxPayloadSize` | `int?` | null (host or product limit 10485760) | zero or positive; zero not beside a positive other limit | Zero switches Bulk off. |
 | `pagination` | `ScimPaginationCapabilities?` | null (derived from the search grants) | consistent with `maxPageSize` | Pagination support and published details. |
 | `asyncRequest` | `string?` | null (host default) | `none`, `request`, `long`, case-insensitive | Asynchronous mode of this binding. |
 | `eventUris` | `IEnumerable<string>?` | none | valid event URIs | Security events this binding delivers. |
@@ -354,14 +356,14 @@ publishes the RFC 9865 pagination details; a null detail is omitted.
 ## Channels
 
 `AddScimChannels(catalog, configure)` (namespace `Doka.Scim.Protocol.Channels`)
-registers the channels. Every SCIM, REST and file operation runs as exactly
-one channel. The host start fails with an `OptionsValidationException` for an
-unknown resource type or field path, a write grant on a `readOnly` attribute,
-a grant per type value on an attribute without a `type` sub-attribute, a
-duplicate channel id, an identical caller match of two channels, a channel
-without operations, a field several channels write without a rank for each,
-and a SET feed bound to an unknown channel or to two channels of one tenant.
-Guides: [D-054](../decisions/D-054-route-every-input-channel-through-scim-as-a-configured-client.md),
+registers the channels. Every SCIM, REST and file operation runs as exactly one
+channel. The host start fails with an `OptionsValidationException` for an
+unknown resource type or field path, a write grant on a `readOnly` attribute, a
+grant per type value on an attribute without a `type` sub-attribute, a duplicate
+channel id, an identical caller match of two channels, a channel without
+operations, a field several channels write without a rank for each, and a SET
+feed bound to an unknown channel or to two channels of one tenant. Guides:
+[D-054](../decisions/D-054-route-every-input-channel-through-scim-as-a-configured-client.md),
 [D-055](../decisions/D-055-resolve-concurrent-writers-by-a-configured-rank-per-field.md),
 [D-056](../decisions/D-056-version-each-resource-per-channel.md).
 
@@ -386,13 +388,14 @@ Guides: [D-054](../decisions/D-054-route-every-input-channel-through-scim-as-a-c
 | `TenantId` | `string?` | null (default tenant) | - | Inventory the channel works on. |
 | `RequireIfMatch` | `bool` | false | - | Requires `If-Match` on PUT, PATCH and DELETE; a missing one receives HTTP 428. |
 | `RejectUnknownMembers` | `bool` | false | - | Rejects members no schema defines instead of ignoring them. |
-| `CompatibilityProfile` | `ScimCompatibilityProfile` | `Default` | `Default`, `Entra`, `Okta` | Client profile; see [Entra connection activation](../guides/entra-profile.md). |
+| `CompatibilityProfile` | `ScimCompatibilityProfile` | `Default` | `Default`, `Entra`, `Okta` | Client profile; see [Activate the Entra profile of a connection](../guides/entra-profile.md). |
 | `AcceptBasicAuthentication` | `bool` | false | only with the `Okta` profile | Accepts HTTP Basic from the channel's callers. |
 
-`ScimChannelCallerMatch.ByIssuer(issuer, claimType, claimValue)` matches a
-claim from the named token issuer; `ScimChannelCallerMatch.ByScheme(authenticationScheme,
-claimType, claimValue)` matches a claim of a caller authenticated by the
-named scheme. An `IScimChannelResolver` maps a caller when no match applies.
+`ScimChannelCallerMatch.ByIssuer(issuer, claimType, claimValue)` matches a claim
+from the named token issuer;
+`ScimChannelCallerMatch.ByScheme(authenticationScheme, claimType, claimValue)`
+matches a claim of a caller authenticated by the named scheme. An
+`IScimChannelResolver` maps a caller when no match applies.
 
 `ScimChannelResourceGrant(resourceType, read, write, ranks)` grants the field
 paths a channel may read and write on one resource type, such as
@@ -430,11 +433,11 @@ per operation. Besides the scope and the grants, it can set:
 | `RequireIfMatch` | `bool` | false | Requires `If-Match` for this operation, as `ScimChannel.RequireIfMatch` does for a channel. |
 | `RejectUnknownMembers` | `bool` | false | Rejects undefined members for this operation. |
 | `PreferNoContentForPatch` | `bool` | false | Answers a successful PATCH with HTTP 204 when the projection permits it. |
-| `LogicalWrite` | `ScimLogicalWriteIdentity?` | null | Retry identity that lets a proven repeat of a conditional write return its original success; see [Confirm a repeated conditional write](../hosting.md#confirm-a-repeated-conditional-write). |
+| `LogicalWrite` | `ScimLogicalWriteIdentity?` | null | Retry identity that lets a proven repeat of a conditional write return its original success; see [Repeats of a conditional write](conditional-requests.md#repeats-of-a-conditional-write). |
 | `StrictWritePreconditions` | `bool` | false | Answers HTTP 412 even when the evidence proves the same write. |
 | `RepresentationLastModified` | `Func<...>?` | null | Trusted modification time for date preconditions. |
-| `PrivateResponseCache` | `ScimPrivateResponseCache?` | null | Field agreement for private revalidation; see [Private HTTP revalidation](../hosting.md#private-http-revalidation). |
-| `ProtectedWriteCommitment` | `Func<...>?` | null | Keyed commitment for comparisons involving protected data; see [Resource change history](../journal.md). |
+| `PrivateResponseCache` | `ScimPrivateResponseCache?` | null | Field agreement for private revalidation; see [Allow private caching of resource responses](../guides/private-caching.md). |
+| `ProtectedWriteCommitment` | `Func<...>?` | null | Keyed commitment for comparisons involving protected data; see [Protected values](conditional-requests.md#protected-values). |
 | `AllowDirectBulkCredentials` | `bool` | false | Lets synchronous Bulk return native credentials directly to this recipient. |
 
 ## Registration parameters
@@ -451,18 +454,18 @@ per operation. Besides the scope and the grants, it can set:
 | `UseScimTextOrder` on the context options | `order` | `ScimTextOrder.CodePoint` | Order of `caseExact: true` strings and references in sorting and `gt`, `ge`, `lt`, `le`: `CodePoint` (`A B C a b`) or `UnicodeCollation` (UTS #10, `a A b B C`). See [Select the order of case-exact strings](../guides/database-adapters.md#select-the-order-of-case-exact-strings). |
 
 The account projection takes a `ScimAccountPolicy` (namespace
-`Doka.Scim.Protocol.Accounts`) with the home tenant, target, generation,
-leading source and group rights, and the settings `LinkedTenants`,
-`Takeover`, `NewAccountActive` (false), `ExistingAccountActive` (null),
-`RemovedActiveStatus` (null), `LostLeaderStatus` (false),
-`PauseWhenInactive` (true), `RetainPauseWhenMissing` (true),
-`IncludeWhenMissing` (true), `AutomaticallyRelink` (false),
-`DeleteOwnedAccountOnLastSource` (false), `TransferWithdrawnRightsOnDetach`
-(false), `DetachMarker`, `DeletionMarker`, `ReleaseDeletionOriginToTarget`
-(false), `HandoverStatus`, `AggregateStatus` and `AggregateRights`. The guide
-[Link users of separate tenants to an application account](../guides/account-links.md)
-and [Accounts, imports and file channels](../architecture/accounts-and-file-channels.md#account-status)
-describe them.
+`Doka.Scim.Protocol.Accounts`) with the home tenant, target, generation, leading
+source and group rights, and the settings `LinkedTenants`, `Takeover`,
+`NewAccountActive` (false), `ExistingAccountActive` (null),
+`RemovedActiveStatus` (null), `LostLeaderStatus` (false), `PauseWhenInactive`
+(true), `RetainPauseWhenMissing` (true), `IncludeWhenMissing` (true),
+`AutomaticallyRelink` (false), `DeleteOwnedAccountOnLastSource` (false),
+`TransferWithdrawnRightsOnDetach` (false), `DetachMarker`, `DeletionMarker`,
+`ReleaseDeletionOriginToTarget` (false), `HandoverStatus`, `AggregateStatus` and
+`AggregateRights`. The guide [Link users of separate tenants to an application
+account](../guides/account-links.md) and [Accounts, imports and file
+channels](../architecture/accounts-and-file-channels.md#account-status) describe
+them.
 
 ## Feature configuration objects
 
@@ -471,25 +474,25 @@ members, defaults and checks.
 
 | Type | Namespace | Purpose | Guide |
 | --- | --- | --- | --- |
-| `ScimSearchGrant` | `Doka.Scim.Protocol.Search` | Search inventory, policy revision, `ScimSearchOptions`, field profiles, `Consistency` and `CursorEstimator` of a caller. | [Search authorization and continuation](../hosting.md#search-authorization-and-continuation) |
-| `ScimSearchRateEmergency` | `Doka.Scim.Protocol.Search` | Instance budgets and recovery proof for a shared-store outage of the search rate. | [Temporal limits on SCIM searches](../guides/search-rate.md) |
-| `ScimPrivateResponseCache` | `Doka.Scim.Protocol.Conditions` | Field agreement for private revalidation of read responses. | [Private HTTP revalidation](../hosting.md#private-http-revalidation) |
-| `ScimLogicalWriteIdentity` | `Doka.Scim.Protocol.Provisioning` | Operation, client incarnation and authorization revision of a logical write. | [Confirmation of a conditional write](../journal.md#confirmation-of-a-conditional-write) |
+| `ScimSearchGrant` | `Doka.Scim.Protocol.Search` | Search inventory, policy revision, `ScimSearchOptions`, field profiles, `Consistency` and `CursorEstimator` of a caller. | [Authorized inventory](search.md#authorized-inventory) |
+| `ScimSearchRateEmergency` | `Doka.Scim.Protocol.Search` | Instance budgets and recovery proof for a shared-store outage of the search rate. | [Limit the rate of SCIM searches](../guides/search-rate.md) |
+| `ScimPrivateResponseCache` | `Doka.Scim.Protocol.Conditions` | Field agreement for private revalidation of read responses. | [Allow private caching of resource responses](../guides/private-caching.md) |
+| `ScimLogicalWriteIdentity` | `Doka.Scim.Protocol.Provisioning` | Operation, client incarnation and authorization revision of a logical write. | [Identity of a logical write](conditional-requests.md#identity-of-a-logical-write) |
 | `ScimProvisioningScope` | `Doka.Scim.Protocol.Provisioning` | Tenant, source, actor and policies of one operation. | [Apply SCIM operations without the HTTP provider](../guides/without-http-provider.md) |
-| `ScimPutRule` | `Doka.Scim.Protocol.Resources` | Omission rule for a named optional attribute on PUT of one client. | [PUT omission rules for a named client](../hosting.md#put-omission-rules-for-a-named-client) |
+| `ScimPutRule` | `Doka.Scim.Protocol.Resources` | Omission rule for a named optional attribute on PUT of one client. | [Keep values a client omits from a PUT](../guides/put-rules.md) |
 | `ScimDuplicateAgreement` | `Doka.Scim.Protocol.Provisioning` | Choice among duplicate JSON members for one client, method and route. | [Duplicate JSON members](../guides/json-duplicate-agreements.md) |
 | `ScimMemberAgreement` | `Doka.Scim.Protocol.Provisioning` | Mapping of members outside the schema for one client and resource type. | [Client member agreements](../guides/client-member-agreements.md) |
 | `ScimAccountPolicy`, `ScimGroupRight`, `ScimAccountTakeover`, `ScimAccountInventory` | `Doka.Scim.Protocol.Accounts` | Account projection: tenants, leading source, group rights and takeover. | [Link users of separate tenants to an application account](../guides/account-links.md) |
 | `ScimImportMap`, `ScimImportField`, `ScimFileResource` | `Doka.Scim.Protocol.Importing` | Record formats of the file and REST channels. | [Feed users and groups from CSV or JSON files](../guides/file-channel.md) |
-| `ScimJournalPolicy` | `Doka.EntityFrameworkCore.Scim` | Audit reads, captured values and retention of the change journal. | [Resource change history](../journal.md) |
+| `ScimJournalPolicy` | `Doka.EntityFrameworkCore.Scim` | Audit reads, captured values and retention of the change journal. | [Resource change history](change-journal.md) |
 | `ScimDeliveryProfile` | `Doka.EntityFrameworkCore.Scim` | Fields a target recipient receives and its mapping generation. | [Events and deliveries](../architecture/events-and-deliveries.md) |
-| `ScimPasswordProfile` | `Doka.EntityFrameworkCore.Scim` | Argon2id parameters of new verifiers and accepted historical profiles. | [Source-owned password verifiers](../hosting.md#source-owned-password-verifiers) |
-| `ScimDeviceDeleteTarget` | `Doka.EntityFrameworkCore.Scim` | Service mapping of a Device deletion policy. | [Device deletion and application network access](../guides/device-deletion.md) |
+| `ScimPasswordProfile` | `Doka.EntityFrameworkCore.Scim` | Argon2id parameters of new verifiers and accepted historical profiles. | [Password verifiers](password-verifiers.md) |
+| `ScimDeviceDeleteTarget` | `Doka.EntityFrameworkCore.Scim` | Service mapping of a Device deletion policy. | [Decide network access when a Device is deleted](../guides/device-deletion.md) |
 | `ScimFdoOwnerRoute` | `Doka.EntityFrameworkCore.Scim` | Assignment of an FDO owner to a source inventory. | [Device and EndpointApp services](../architecture/device-services.md) |
-| `ScimEndpointCertificate` | `Doka.EntityFrameworkCore.Scim` | Anchors, peer name, revocation and name matching of a certificate enrollment. | [EndpointApp credentials at control and telemetry services](../guides/endpoint-services.md) |
+| `ScimEndpointCertificate` | `Doka.EntityFrameworkCore.Scim` | Anchors, peer name, revocation and name matching of a certificate enrollment. | [Admit EndpointApps at control and telemetry services](../guides/endpoint-services.md) |
 | `ScimPushPolicy`, `ScimSetFeedGrant`, `ScimPublicationTarget` | `Doka.Scim.Protocol.Events` | Push installation binding, feed keys and authorization, and publication recipients. | [Publish Security Event Tokens](../guides/set-push.md) |
 | `ScimAsyncGrant`, `ScimSetEventPolicy` | `Doka.Scim.Protocol.Async` | Feed keys and disclosure revision of asynchronous completions, and the receiver's event agreement. | [Bulk and asynchronous requests](../architecture/bulk-and-async.md) |
-| `ScimResourceTypeDefinition`, `ScimSchemaDefinition`, `ScimSchemaExtension`, `ScimAttributeDefinition`, `ScimResourceCatalog` | `Doka.Scim` | Resource types, schemas, extensions and attributes the host mounts. | [Doka.AspNetCore.Scim](../hosting.md#schema-resource-type-and-capability-discovery) |
+| `ScimResourceTypeDefinition`, `ScimSchemaDefinition`, `ScimSchemaExtension`, `ScimAttributeDefinition`, `ScimResourceCatalog` | `Doka.Scim` | Resource types, schemas, extensions and attributes the host mounts. | [Add custom resource types and attributes](../guides/custom-resource-types.md) |
 
 ## Configuration keys of the samples
 
@@ -515,9 +518,10 @@ binds these keys from the ASP.NET Core configuration:
 | `Scim:Limits` | no | `BulkMaxOperations` (1000), `BulkMaxPayloadBytes` (10485760), `DefaultPageSize` (100) and `MaxPageSize` (1000), each a positive whole number; the values are published in `/ServiceProviderConfig`, with `filter.maxResults` equal to `MaxPageSize`, and enforced. |
 | `Scim:Clients` | yes | List of client entries. |
 
-Each entry of `Scim:SecurityEvents:Feeds` has the keys `Id` (feed ID, unique), `Client` (`Subject` of the
-client whose channel the feed serves), `Endpoint` (HTTPS address of the RFC 8935 receiver), `Audience` (`aud` of
-its SETs) and `Token` (bearer token sent to the receiver); all are required.
+Each entry of `Scim:SecurityEvents:Feeds` has the keys `Id` (feed ID, unique),
+`Client` (`Subject` of the client whose channel the feed serves), `Endpoint`
+(HTTPS address of the RFC 8935 receiver), `Audience` (`aud` of its SETs) and
+`Token` (bearer token sent to the receiver); all are required.
 
 Each entry of `Scim:Clients` has the keys:
 
