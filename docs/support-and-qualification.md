@@ -17,7 +17,7 @@ upper bound of their own.
 | `Doka.AspNetCore.Scim` | `Doka.Scim.Protocol`; the shared framework `Microsoft.AspNetCore.App` |
 | `Doka.Scim.Testing` | `Doka.AspNetCore.Scim`; the shared framework `Microsoft.AspNetCore.App` |
 | `Doka.EntityFrameworkCore.Scim` | `Doka.Scim.Protocol`; `Microsoft.EntityFrameworkCore.Relational` 10.0.16; `Doka.EntityFrameworkCore.Graph` 10.1.0; `Doka.Tabular` 1.2.0; `BouncyCastle.Cryptography` 2.7.0 |
-| `Doka.EntityFrameworkCore.Scim.MySql` | `Doka.EntityFrameworkCore.Scim`; `Doka.EntityFrameworkCore.MySql` 10.7.1; `Doka.EntityFrameworkCore.Graph.MySql` 10.1.0 |
+| `Doka.EntityFrameworkCore.Scim.MySql` | `Doka.EntityFrameworkCore.Scim`; `Doka.EntityFrameworkCore.MySql` 10.7.2; `Doka.EntityFrameworkCore.Graph.MySql` 10.1.0 |
 | `Doka.EntityFrameworkCore.Scim.PostgreSql` | `Doka.EntityFrameworkCore.Scim`; `Npgsql.EntityFrameworkCore.PostgreSQL` 10.0.4; `Doka.EntityFrameworkCore.Graph.Postgres` 10.1.0 |
 | `Doka.EntityFrameworkCore.Scim.Sqlite` | `Doka.EntityFrameworkCore.Scim`; `Microsoft.EntityFrameworkCore.Sqlite` 10.0.16; `Doka.EntityFrameworkCore.Graph.Sqlite` 10.1.0 |
 | `Doka.EntityFrameworkCore.Scim.SqlServer` | `Doka.EntityFrameworkCore.Scim`; `Microsoft.EntityFrameworkCore.SqlServer` 10.0.16; `Doka.EntityFrameworkCore.Graph.SqlServer` 10.1.0 |
