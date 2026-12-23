@@ -4,6 +4,7 @@ global using System.Data.Common;
 global using System.Globalization;
 global using System.Linq;
 global using System.Net;
+global using System.Text;
 global using System.Threading;
 global using System.Threading.Tasks;
 global using Doka.EntityFrameworkCore.Scim.Specification;

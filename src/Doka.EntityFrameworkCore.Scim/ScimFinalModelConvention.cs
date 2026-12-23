@@ -19,7 +19,20 @@ internal sealed class ScimFinalModelConvention : IConventionSetPlugin, IModelFin
     )
     {
         conventions.EntityTypeAddedConventions.Add(new ScimStorageMetadataConvention());
-        conventions.ModelFinalizingConventions.Add(this);
+
+        // WHY: The last convention of the graph library captures the final names of keys and indexes and rejects a
+        // model that changes afterwards. This convention shortens such names, so it runs before the capture.
+        var graph = typeof(GraphAccess).Assembly;
+        var capture = conventions.ModelFinalizingConventions.FindLastIndex(convention
+            => convention.GetType()
+                .Assembly
+            == graph);
+
+        conventions.ModelFinalizingConventions.Insert(
+            capture < 0
+                ? conventions.ModelFinalizingConventions.Count
+                : capture,
+            this);
 
         return conventions;
     }
