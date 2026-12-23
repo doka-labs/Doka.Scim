@@ -1,7 +1,7 @@
 ---
 id: D-011
-status: accepted
-date: 2026-12-18
+status: implemented
+date: 2026-12-23
 decision-makers: ["Dominic Kalkbrenner"]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
@@ -74,7 +74,19 @@ the explicit locks keep the results of all engines equal.
 - Performed 2026-12-18: the full MySQL test project against MySQL 9.7.4,
   4823 cases without failure; 367 cases are skipped by their own condition
   because they cover MariaDB, PostgreSQL or SQLite only.
-- Pending: SQL Server on Linux x64.
+- Performed 2026-12-23: CI run 51197360004 of commit 59fd6609884f on Linux x64
+  covered SQLite and all configured MariaDB, MySQL and PostgreSQL versions. It
+  also covered SQL Server 2019, 2022 and 2025 in ten pairs of database and EF
+  compatibility levels.
+- Each SQL Server pair passed at least 3470 cases without a failure in the final
+  results. The 14 or 15 skipped cases per pair name their reason, such as
+  behavior only PostgreSQL shows.
+- Four host cases of concurrent group replacements are skipped on SQL Server,
+  because it runs the two replacements one after the other. The overlapping
+  rename cases are skipped too; they are qualified on SQLite, MariaDB and MySQL.
+- In the first attempt of that run one SQL Server 2022 test failed: the server
+  could not create the test database. The repeated job passed; the cause is not
+  known.
 
 ## Pros and Cons of the Options
 
@@ -138,6 +150,9 @@ the rows its own checks depend on.
 - 2026-12-17: Status changed from proposed to accepted.
 - 2026-12-17: Accepted by Dominic Kalkbrenner in the review of the decision records.
 - 2026-12-18: Full test project passed on MySQL 9.7.4.
+- 2026-12-23: The CI matrix including SQL Server on Linux x64 confirms the
+  decision; no check is pending.
+- 2026-12-23: Status changed from accepted to implemented.
 
 ### Implementation References
 

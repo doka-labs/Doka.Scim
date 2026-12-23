@@ -1,7 +1,7 @@
 ---
 id: D-031
 status: implemented
-date: 2026-12-22
+date: 2026-12-23
 decision-makers: ["Dominic Kalkbrenner"]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
@@ -116,8 +116,9 @@ Checks already performed by the test suites:
   compatibility width and accent variants distinct, and orders canonically
   equivalent texts by their original scalars.
 - `ScimTextOrderSpecification` sorts, filters and pages in both orders, rejects
-  a host with another order and converts stored keys. It ran on SQLite, MariaDB
-  and PostgreSQL; the SQL Server run is pending in CI.
+  a host with another order and converts stored keys. It passed on SQLite,
+  MariaDB, MySQL, PostgreSQL and SQL Server in CI run 51197360004 of
+  2026-12-23.
 - `ScimTextOrderConcurrentWriteSpecification` lets writers of different orders
   and a conversion overlap and finds the keys of one order only.
 - `ScimStringSortTests` sorts case-exact values over HTTP in both orders.
@@ -178,6 +179,8 @@ The case characteristics of the individual attributes are recorded in
 - 2026-12-22: Case-exact strings are ordered by code point by default. The
   Unicode Collation Algorithm, the only order before, becomes a host setting.
   Accepted by Dominic Kalkbrenner.
+- 2026-12-23: The confirmation names the CI run of the text order checks on SQL
+  Server; no check is pending.
 
 ### Implementation References
 

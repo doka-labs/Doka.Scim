@@ -1,7 +1,7 @@
 ---
 id: D-010
-status: accepted
-date: 2026-12-21
+status: implemented
+date: 2026-12-23
 decision-makers: ["Dominic Kalkbrenner"]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
@@ -74,7 +74,16 @@ transactions with host data stay possible.
   MySQL provider's `EnableRetryOnFailure` saves both groups after a deadlock
   (MariaDB 10.11 and 12.3, MySQL 8.4, three runs each; without the strategy 8
   of 9 runs end with HTTP 503).
-- Pending: the full matrix including SQL Server on Linux x64.
+- Performed 2026-12-23: CI run 51197360004 of commit 59fd6609884f on Linux x64
+  covered SQLite and all configured MariaDB, MySQL and PostgreSQL versions. It
+  also covered SQL Server 2019, 2022 and 2025 in ten pairs of database and EF
+  compatibility levels.
+- The retry cases listed above for a host strategy passed on every SQL Server
+  pair. The first membership race under `EnableRetryOnFailure` stays a MariaDB
+  and MySQL case.
+- In the first attempt of that run one SQL Server 2022 test failed: the server
+  could not create the test database. The repeated job passed; the cause is not
+  known.
 
 ## Pros and Cons of the Options
 
@@ -144,6 +153,9 @@ part of the complete host unit, without a Graph-owned retry.
 - 2026-12-21: A PostgreSQL serialization failure or deadlock at the commit of a
   creation counts as a rollback when the unit's own reservations are absent;
   the creation is repeated instead of reported as unconfirmed.
+- 2026-12-23: The CI matrix including SQL Server on Linux x64 confirms the
+  decision; no check is pending.
+- 2026-12-23: Status changed from accepted to implemented.
 
 ### Implementation References
 

@@ -1,7 +1,7 @@
 ---
 id: D-013
-status: accepted
-date: 2026-12-17
+status: implemented
+date: 2026-12-23
 decision-makers: ["Dominic Kalkbrenner"]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
@@ -62,7 +62,16 @@ library keeps its dependency set.
   repeated unit activities in the caller's trace; delivery, push and
   asynchronous execution in the trace of the request that handed them over.
   With telemetry disabled each of the five tests fails.
-- Pending: the full matrix including SQL Server on Linux x64.
+- Performed 2026-12-23: CI run 51197360004 of commit 59fd6609884f on Linux x64
+  covered SQLite and all configured MariaDB, MySQL and PostgreSQL versions. It
+  also covered SQL Server 2019, 2022 and 2025 in ten pairs of database and EF
+  compatibility levels.
+- The conflict counters, the unit activities and the delivery trace passed on
+  every engine of that run. The push and asynchronous execution traces belong
+  to the HTTP suite, which runs on SQLite only.
+- In the first attempt of that run one SQL Server 2022 test failed: the server
+  could not create the test database. The repeated job passed; the cause is not
+  known.
 
 ## Pros and Cons of the Options
 
@@ -109,6 +118,9 @@ asynchronous operations, and exposes it as `ScimPushAttempt.TraceParent` and
   record is pending.
 - 2026-12-17: Status changed from proposed to accepted.
 - 2026-12-17: Accepted by Dominic Kalkbrenner in the review of the decision records.
+- 2026-12-23: The CI matrix including SQL Server on Linux x64 confirms the
+  decision; no check is pending.
+- 2026-12-23: Status changed from accepted to implemented.
 
 ### Implementation References
 
