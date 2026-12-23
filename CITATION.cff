@@ -1,0 +1,8 @@
+cff-version: 1.2.0
+message: If you use this software, please cite it as below.
+title: Doka.Scim
+authors:
+  - given-names: Dominic
+    family-names: Kalkbrenner
+license: AGPL-3.0-only
+repository-code: https://github.com/doka-labs/Doka.Scim
