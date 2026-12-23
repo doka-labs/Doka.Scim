@@ -27,8 +27,8 @@ inputs:
     default: ""
   sqlserver-line:
     description: >-
-      The DOKA_SCIM_SQLSERVER_LINE selection, a database level and an EF level such as 160/150; empty keeps every
-      pair of the target.
+      The DOKA_SCIM_SQLSERVER_LINE selection, a database level and an EF level such as 160/150, or all for every
+      pair of the target; empty keeps the highest pair.
     required: false
     default: ""
   test-arguments:

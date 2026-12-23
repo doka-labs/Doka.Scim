@@ -32,16 +32,17 @@ public sealed class SqlServerServer : IScimConcurrentWriteServer, IAsyncDisposab
     }
 
     /// <summary>
-    /// Gets every supported pair of database compatibility level and Entity Framework level of the target: the
-    /// database level reaches up to the level the engine introduced, and Entity Framework never generates SQL for
-    /// a higher level than the database has. DOKA_SCIM_SQLSERVER_LINE, written as database level and Entity
-    /// Framework level such as <c>160/150</c>, keeps one of these pairs.
+    /// Gets the pairs of database compatibility level and Entity Framework level this run covers: by default the
+    /// highest pair of the target. DOKA_SCIM_SQLSERVER_LINE, written as database level and Entity Framework level
+    /// such as <c>160/150</c>, selects another pair, and <c>all</c> selects every pair.
     /// </summary>
     /// <exception cref="InvalidOperationException">The selected pair is not a pair of the target.</exception>
     public static IEnumerable<TheoryDataRow<int, int>> Lines
     {
         get
         {
+            // WHY: The database level reaches up to the level the engine introduced, and Entity Framework never
+            // generates SQL for a higher level than the database has.
             var max = Target switch { "sqlserver2019" => 150, "sqlserver2022" => 160, _ => 170 };
             var lines = new List<(int DatabaseLevel, int EfLevel)>();
             for (var databaseLevel = 150; databaseLevel <= max; databaseLevel += 10)
@@ -52,9 +53,16 @@ public sealed class SqlServerServer : IScimConcurrentWriteServer, IAsyncDisposab
                 }
             }
 
-            // WHY: CI runs each pair in jobs of its own; a pair outside the target must fail the run instead of
-            // leaving it without database cases.
-            if (Environment.GetEnvironmentVariable("DOKA_SCIM_SQLSERVER_LINE") is { Length: > 0 } selected)
+            // WHY: Every pair repeats the whole suite, so a run without a selection takes one pair. CI names each
+            // pair in jobs of its own; a pair outside the target must fail the run instead of leaving it without
+            // database cases.
+            var selected = Environment.GetEnvironmentVariable("DOKA_SCIM_SQLSERVER_LINE");
+            if (string.IsNullOrEmpty(selected))
+            {
+                selected = FormattableString.Invariant($"{max}/{max}");
+            }
+
+            if (selected != "all")
             {
                 lines = lines
                     .Where(line => selected == FormattableString.Invariant($"{line.DatabaseLevel}/{line.EfLevel}"))
@@ -144,6 +152,7 @@ public sealed class SqlServerServer : IScimConcurrentWriteServer, IAsyncDisposab
                 .Build();
 
             await container.StartAsync(cancellationToken);
+
             // WHY: Each readiness attempt needs a limit, because an attempt against a starting server may never be
             // answered; the next attempt then finds the started server.
             var attempt = new SqlConnectionStringBuilder(Connection(container, "master"))
@@ -151,9 +160,7 @@ public sealed class SqlServerServer : IScimConcurrentWriteServer, IAsyncDisposab
                 ConnectTimeout = 15,
             }.ConnectionString;
 
-            await DatabaseContainer.WaitUntilReadyAsync(
-                () => new SqlConnection(attempt),
-                cancellationToken);
+            await DatabaseContainer.WaitUntilReadyAsync(() => new SqlConnection(attempt), cancellationToken);
 
             return _container = container;
         }

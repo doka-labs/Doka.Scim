@@ -161,7 +161,8 @@ they concern.
 | Packages | `python3 eng/package-consumer/qualify.py` | packs the repository and runs a separate host with the packages on SQLite |
 | Scripts | `eng/python-checks/run.sh` | the Python scripts; needs Python 3.13 or later and Node.js |
 
-The full qualification is every level, with every version of each database.
+The full qualification is every level, with every version of each database and,
+on SQL Server, every pair of compatibility levels.
 These variables select the version:
 
 | Variable | Values | Default |
@@ -169,7 +170,7 @@ These variables select the version:
 | `DOKA_SCIM_MYSQL_TARGET` | `mariadb1011`, `mariadb114`, `mariadb118`, `mariadb123`, `mysql84`, `mysql97` | `mariadb123` |
 | `DOKA_SCIM_POSTGRESQL_TARGET` | `postgres15`, `postgres16`, `postgres17`, `postgres18`, `postgres19` | `postgres18` |
 | `DOKA_SCIM_SQLSERVER_TARGET` | `sqlserver2019`, `sqlserver2022`, `sqlserver2025` | `sqlserver2025` |
-| `DOKA_SCIM_SQLSERVER_LINE` | a database level and an EF Core level, for example `160/150` | every pair of the target |
+| `DOKA_SCIM_SQLSERVER_LINE` | a database level and an EF Core level, for example `160/150`, or `all` for every pair of the target | the highest pair of the target, `170/170` for SQL Server 2025 |
 
 The SQL Server cases with a database run only on native Linux x64 and only with
 `DOKA_SCIM_SQLSERVER_ACCEPT_EULA=Y`, which accepts the license of the container
