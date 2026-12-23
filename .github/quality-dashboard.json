@@ -9,6 +9,8 @@
     {"id": "scim-compliance-extended", "title": "SCIM 2.0 Compliance (async and security events)",
      "asset": "scim-compliance-extended.html"},
     {"id": "scim-conformance-checks-extended", "title": "SCIM Conformance Checks (async and security events)",
-     "asset": "scim-conformance-checks-extended.html"}
+     "asset": "scim-conformance-checks-extended.html"},
+    {"id": "scim-expected-deviations", "title": "SCIM Checks That Do Not Pass and Why",
+     "asset": "scim-expected-deviations.html"}
   ]
 }

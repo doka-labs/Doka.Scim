@@ -93,7 +93,8 @@ jobs:
           path: artifacts/conformance/run-${{ github.run_attempt }}
           if-no-files-found: error
 
-      # WHY: The reports of both profiles share one flat artifact; the extended ones get a suffix.
+      # WHY: The reports of both profiles share one flat artifact; the extended ones get a suffix. The report of the
+      # expected deviations covers both profiles, so one copy is enough.
       - name: Collect the public reports
         if: inputs.upload-reports
         env:
@@ -101,7 +102,7 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/reports"
           cp "$RESULTS/standard/html/scim-compliance.html" "$RESULTS/standard/html/scim-conformance-checks.html" \
-            "$RUNNER_TEMP/reports/"
+            "$RESULTS/standard/html/scim-expected-deviations.html" "$RUNNER_TEMP/reports/"
           cp "$RESULTS/extended/html/scim-compliance.html" "$RUNNER_TEMP/reports/scim-compliance-extended.html"
           cp "$RESULTS/extended/html/scim-conformance-checks.html" \
             "$RUNNER_TEMP/reports/scim-conformance-checks-extended.html"
@@ -120,4 +121,5 @@ jobs:
             ${{ runner.temp }}/reports/scim-conformance-checks.html
             ${{ runner.temp }}/reports/scim-compliance-extended.html
             ${{ runner.temp }}/reports/scim-conformance-checks-extended.html
+            ${{ runner.temp }}/reports/scim-expected-deviations.html
           if-no-files-found: error

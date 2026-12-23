@@ -1,7 +1,7 @@
 # External testers
 
 This folder runs four SCIM testers that Doka.Scim did not write against the
-repository's reference host and turns their results into two HTML reports.
+repository's reference host and turns their results into HTML reports.
 [Run the external conformance testers](../../docs/guides/testing.md#run-the-external-conformance-testers)
 describes the commands, the two host profiles, the reports and the update of the
 known deviations.
@@ -15,6 +15,9 @@ known deviations.
 | [check_profile.py](check_profile.py) | Proof that the host profile is in place before the first tester starts |
 | [testers/](testers/) | One folder per tester with its pinned image, and `run-tester.sh`, which starts a tester and records its result |
 | [report/](report/) | The result reader, the HTML pages and `known-deviations.json`, the judged non-passing results |
+
+[External SCIM testers](../../docs/reference/external-testers.md) explains the
+checks that do not pass.
 
 The host itself is not part of this folder. Its image, database, token issuer,
 event receiver and readiness check are in

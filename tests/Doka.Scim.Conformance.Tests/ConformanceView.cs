@@ -39,6 +39,8 @@ internal static class ConformanceView
             .AppendLine("[D-059](../decisions/D-059-count-a-statement-as-covered-only-when-a-test-proves-it.md).")
             .AppendLine("Every other applicable statement is open: its review found it not proven, or no review")
             .AppendLine("is recorded.")
+            .AppendLine("[External SCIM testers](../reference/external-testers.md) shows the results of testers")
+            .AppendLine("from other projects and why some of their checks do not pass.")
             .AppendLine()
             .AppendLine("| RFC | Title | Sections | Statements | Not applicable | Proven | Open |")
             .AppendLine("| --- | --- | ---: | ---: | ---: | ---: | ---: |");

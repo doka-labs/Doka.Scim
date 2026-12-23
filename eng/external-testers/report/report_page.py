@@ -1,4 +1,4 @@
-"""Render the two HTML reports of a conformance run.
+"""Render the two reports of a conformance run that show its checks.
 
 Why Python: report.py uses it; the pages are self-contained text and need no template library.
 """

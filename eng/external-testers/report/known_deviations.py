@@ -1,6 +1,6 @@
 """Compare the results of a run with the expected non-passing results in known-deviations.json.
 
-Why Python: report.py uses it; reading JSON needs only the standard library.
+Why Python: the report scripts use it; reading JSON needs only the standard library.
 """
 
 import json
@@ -34,7 +34,7 @@ class Source(TypedDict):
 
 
 class Entry(TypedDict):
-    """An expected non-passing result."""
+    """An expected non-passing result with its reason."""
 
     tester: str
     check: str
@@ -46,6 +46,36 @@ class Entry(TypedDict):
     sources: list[Source]
     adr: str | None
     issue: str | None
+
+
+class ReasonRecord(TypedDict):
+    """A reason in the file, shared by every entry that names it."""
+
+    title: str
+    category: str
+    reason: str
+    rfc: list[Quote]
+    sources: list[Source]
+    adr: str | None
+    issue: str | None
+
+
+class EntryRecord(TypedDict):
+    """An entry in the file; reason is the ID of a reason record."""
+
+    tester: str
+    check: str
+    profiles: list[str]
+    result: str
+    reason: str
+
+
+class DeviationFile(TypedDict):
+    """The content of known-deviations.json that the reports use."""
+
+    categories: dict[str, str]
+    reasons: dict[str, ReasonRecord]
+    entries: list[EntryRecord]
 
 
 class Unlisted(TypedDict):
@@ -84,18 +114,46 @@ class Deviations:
     stale: list[Stale]
 
 
-def read_known_deviations(path: Path) -> dict[Key, Entry]:
-    """Return the entries of the known deviations file, keyed by tester, check ID and profile."""
+def read_deviation_file(path: Path) -> DeviationFile:
+    """Return the known deviations file; every reason must have a known category and at least one entry."""
     if not path.is_file():
         raise RunError(f"{path.name} is missing; it lists the expected non-passing results")
 
-    listed: list[Entry] = json.loads(path.read_text(encoding="utf-8"))["entries"]
+    document: DeviationFile = json.loads(path.read_text(encoding="utf-8"))
+    used = {entry["reason"] for entry in document["entries"]}
+    if used != set(document["reasons"]):
+        names = ", ".join(sorted(used ^ set(document["reasons"])))
+        raise RunError(f"{path.name} has reasons without an entry or entries without a reason: {names}")
+
+    unknown = {reason["category"] for reason in document["reasons"].values()} - set(document["categories"])
+    if unknown:
+        raise RunError(f"{path.name} uses unknown categories: {', '.join(sorted(unknown))}")
+
+    return document
+
+
+def known_entries(document: DeviationFile) -> dict[Key, Entry]:
+    """Return the entries with their reasons, keyed by tester, check ID and profile."""
     entries: dict[Key, Entry] = {}
-    for entry in listed:
+    for record in document["entries"]:
+        reason = document["reasons"][record["reason"]]
+        entry: Entry = {
+            "tester": record["tester"],
+            "check": record["check"],
+            "profiles": record["profiles"],
+            "result": record["result"],
+            "category": reason["category"],
+            "reason": reason["reason"],
+            "rfc": reason["rfc"],
+            "sources": reason["sources"],
+            "adr": reason["adr"],
+            "issue": reason["issue"],
+        }
+
         for profile in entry["profiles"]:
             key = (entry["tester"], entry["check"], profile)
             if key in entries:
-                raise RunError(f"{path.name} lists {key} twice")
+                raise RunError(f"known-deviations.json lists {key} twice")
 
             entries[key] = entry
 

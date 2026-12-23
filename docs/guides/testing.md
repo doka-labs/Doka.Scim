@@ -55,7 +55,7 @@ project. Results land in
 `artifacts/conformance/<CONFORMANCE_RUN>/<CONFORMANCE_PROFILE>/` (`local` by
 default): the raw output of each tester, the profile check, `summary.json` with
 every non-passing, skipped and untested check and its reason, `summary.txt` with
-the counts and the deviations nobody has judged yet, and the two public reports
+the counts and the deviations nobody has judged yet, and the three public reports
 under `html/`. `DOKA_SCIM_COMMIT` and `DOKA_SCIM_VERSION` name the tested commit
 and version in the reports.
 
@@ -63,9 +63,12 @@ and version in the reports.
 |---|---|
 | `scim-compliance.html` | The interactive report of scim2/test-suite: its requirements of RFC 7642, 7643 and 7644 with the RFC text. |
 | `scim-conformance-checks.html` | The profile checks and every check of scim-validator, scim2-tester and the Okta spec test with its result and, where the tool names one, its RFC reference. |
+| `scim-expected-deviations.html` | Why checks do not pass: every reason with its RFC text and the checks it explains, for both profiles. |
 
-The release publishes both reports of each profile; the extended ones carry the
-suffix `-extended`.
+The release publishes the first two reports of each profile; the extended ones
+carry the suffix `-extended`. The third report covers both profiles and is
+published once. [External SCIM testers](../reference/external-testers.md) shows
+the same reasons in this documentation.
 
 The testers are diagnostic. Their failures appear in the reports and do not fail
 the run or a release. The run fails when a tester leaves no result, a result
@@ -99,10 +102,11 @@ with an Okta organization.
 `eng/external-testers/report/known-deviations.json` lists every non-passing
 result that is expected, so a red check of a tester is either explained there or
 is a defect of Doka.Scim. Each entry names the tester, the check ID, the profiles, the
-expected result (FAIL, WARN or SKIP), a category and the reason. It quotes the
-RFC lines with their exact text and lists further sources with their retrieval
-date. It names the decision record where one applies, and the upstream issue
-once it exists. The check ID is the requirement ID for scim-validator (for
+expected result (FAIL, WARN or SKIP) and the ID of a reason. `reasons` states
+each reason once, with a title and a category. A reason quotes the RFC lines
+with their exact text and lists further sources with their retrieval date. It
+names the decision record where one applies, and the upstream issue once it
+exists. The check ID is the requirement ID for scim-validator (for
 example `RFC7644-3.14-d7fe9f`), the check name for scim2-tester (for example
 `check_add_attribute[User][locale]`), the request note for the Okta spec test
 and the requirement ID for scim2/test-suite (for example `RFC7643-3.1-L940`).
@@ -140,13 +144,17 @@ How to update the file after a run:
    one whose check returned another result.
 3. Keep one entry per check and result; list both profiles in `profiles` when
    the reason is the same, and add a separate entry when the reason differs per
-   profile.
-4. Set `issue` to the upstream issue once it is filed, and rerun the profile to
-   confirm the counts.
+   profile. Use an existing reason when it applies; a reason without an entry
+   stops the report.
+4. Set `issue` of the reason to the upstream issue once it is filed, and rerun
+   the profile to confirm the counts.
+5. Run `python3 eng/external-testers/report/reason_page.py`, which writes
+   [External SCIM testers](../reference/external-testers.md) again, and commit
+   the page with the file.
 
 CI runs the testers for every pull request that is not documentation-only,
 outside the required gate. The release candidate runs them as `product-reports`,
-and the release qualification binds both reports to the release; the quality
+and the release qualification binds the five reports to the release; the quality
 dashboard shows them under Quality > Reports.
 
 ### Review the third-party tools

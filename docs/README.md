@@ -75,6 +75,7 @@ integration.
 | [Support and qualification](support-and-qualification.md) | States the supported platforms, release lines, maintenance and the extent of the tests. |
 | [Limitations](limitations.md) | Lists unsupported functions and known limits by responsibility. |
 | [RFC conformance](conformance/README.md) | Lists every statement of the implemented SCIM, SET delivery and REST channel standards with its proof review and its tests. |
+| [External SCIM testers](reference/external-testers.md) | Explains which checks of the external testers do not pass and why. |
 | [Repository settings](operations/repository-settings.md) | Lists the settings of the repository, its environments, GitHub Pages and nuget.org. |
 
 ## Explanation

@@ -111,7 +111,8 @@ jobs:
          "reports":[{"id":"scim-compliance","asset":"scim-compliance.html"},
                     {"id":"scim-conformance-checks","asset":"scim-conformance-checks.html"},
                     {"id":"scim-compliance-extended","asset":"scim-compliance-extended.html"},
-                    {"id":"scim-conformance-checks-extended","asset":"scim-conformance-checks-extended.html"}]}
+                    {"id":"scim-conformance-checks-extended","asset":"scim-conformance-checks-extended.html"},
+                    {"id":"scim-expected-deviations","asset":"scim-expected-deviations.html"}]}
 
   candidate:
     needs: [preflight, qualification]

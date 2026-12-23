@@ -46,8 +46,8 @@ Expected in `release`:
 - `candidate.json`, `release-notes.md`, `symbol-probes.json`,
   `coverage-evidence.json` and `quality-evidence.json`;
 - the conformance reports `scim-compliance.html`,
-  `scim-conformance-checks.html`, `scim-compliance-extended.html` and
-  `scim-conformance-checks-extended.html`.
+  `scim-conformance-checks.html`, `scim-compliance-extended.html`,
+  `scim-conformance-checks-extended.html` and `scim-expected-deviations.html`.
 
 ## Verify build provenance
 

@@ -1,4 +1,4 @@
-"""Turn the raw results of one conformance run into the two public HTML reports and a text summary.
+"""Turn the raw results of one conformance run into the three public HTML reports and a text summary.
 
 Usage: python report.py <results directory of one profile>
 
@@ -6,12 +6,12 @@ Inputs are the directories that run-tester.sh writes, one per tester, the result
 gate settings of the run. Outputs under html/ are scim-compliance.html, the interactive report that
 scim2/test-suite generates from its own results, and scim-conformance-checks.html, a self-contained table of
 the profile checks and of every scim-validator, scim2-tester and Okta spec test check with its result and RFC
-reference. summary.json lists the counts, every non-passing check and every skipped or untested check with its
-reason; summary.txt, which the job prints, holds the counts and names only the deviations that
-known-deviations.json does not list.
+reference. scim-expected-deviations.html explains every known deviation of both profiles. summary.json lists the
+counts, every non-passing check and every skipped or untested check with its reason; summary.txt, which the job
+prints, holds the counts and names only the deviations that known-deviations.json does not list.
 
 known-deviations.json next to this script lists the non-passing results that are expected, each with its reason,
-RFC lines and sources. Both HTML reports show those rows separately as expected; the summary flags every
+RFC lines and sources. The two reports of the checks show those rows separately as expected; the summary flags every
 non-passing row that the file does not list and every listed row whose check passed or did not run. These flags
 are report-only for now and do not change the exit code.
 
@@ -37,7 +37,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import NotRequired, TypedDict
 
-from known_deviations import Row, match_deviations, read_known_deviations
+from known_deviations import DeviationFile, Row, known_entries, match_deviations, read_deviation_file
+from reason_page import render_reason_report
 from report_page import TOOLS, CheckReport, RunInfo, ToolRun, annotate_suite_report, render_check_report
 from tester_results import (
     Check,
@@ -75,6 +76,7 @@ class RunResults:
     report: CheckReport
     suite: SuiteReport
     suite_status: Status
+    known: DeviationFile
 
     @property
     def failed_profile_checks(self) -> list[ProfileCheckResult]:
@@ -113,7 +115,7 @@ def redacted(check: Check, secrets: Iterable[str]) -> Check:
 def evaluate(root: Path, nonce: str, secrets: Sequence[str]) -> RunResults:
     """Read every result of the run and compare it with the known deviations."""
     statuses = {tool: read_status(root, tool, nonce) for tool in TOOLS}
-    known = read_known_deviations(Path(__file__).with_name("known-deviations.json"))
+    known = read_deviation_file(Path(__file__).with_name("known-deviations.json"))
     profile_checks = read_profile_checks(root, nonce)
     checks = [redacted(check, secrets) for check in read_checks(root)]
     suite = read_suite_report(root)
@@ -139,13 +141,15 @@ def evaluate(root: Path, nonce: str, secrets: Sequence[str]) -> RunResults:
     )
 
     rows = [*(Row(check.tool, check.ident, check.result) for check in checks), *suite_rows(suite)]
-    deviations = match_deviations(rows, known, info.profile)
+    deviations = match_deviations(rows, known_entries(known), info.profile)
 
-    return RunResults(CheckReport(info, runs, checks, profile_checks["checks"], deviations), suite, statuses[SUITE])
+    report = CheckReport(info, runs, checks, profile_checks["checks"], deviations)
+
+    return RunResults(report, suite, statuses[SUITE], known)
 
 
 def write_pages(root: Path, results: RunResults, secrets: Sequence[str]) -> None:
-    """Write both HTML reports and check that they are safe to publish."""
+    """Write the HTML reports and check that they are safe to publish."""
     suite_page = root / SUITE / "scim-compliance.html"
     if not suite_page.is_file():
         raise RunError("scim2/test-suite wrote no HTML report; see its website.log")
@@ -155,6 +159,7 @@ def write_pages(root: Path, results: RunResults, secrets: Sequence[str]) -> None
         "scim-compliance.html": annotate_suite_report(
             suite_page.read_text(encoding="utf-8"), results.report.deviations
         ),
+        "scim-expected-deviations.html": render_reason_report(results.known, results.report.info),
     }
 
     folder = root / "html"

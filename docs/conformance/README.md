@@ -9,6 +9,8 @@ verdict proven, see
 [D-059](../decisions/D-059-count-a-statement-as-covered-only-when-a-test-proves-it.md).
 Every other applicable statement is open: its review found it not proven, or no review
 is recorded.
+[External SCIM testers](../reference/external-testers.md) shows the results of testers
+from other projects and why some of their checks do not pass.
 
 | RFC | Title | Sections | Statements | Not applicable | Proven | Open |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
