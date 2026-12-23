@@ -73,7 +73,7 @@ Only the latest release receives fixes.
 | SQLite | `tests/Doka.EntityFrameworkCore.Scim.Sqlite.Tests` | CI, `tests-sqlite.yml` |
 | SQL Server | `tests/Doka.EntityFrameworkCore.Scim.SqlServer.Tests` | CI, `tests-sqlserver.yml`, sharded jobs per pair of levels |
 | Packed packages in a separate host | `tests/PackageConsumer` | CI, `pack.yml` |
-| External SCIM testers against the reference host | `docker/conformance` | CI, `conformance.yml`; it reports results and is no required check |
+| External SCIM testers against the reference host | `eng/external-testers` | CI, `conformance.yml`; it reports results and is no required check |
 
 The CI runs for every pull request, once a week on `main` and on request. A
 pull request that changes only documentation skips the jobs above.

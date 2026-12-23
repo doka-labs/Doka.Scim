@@ -23,10 +23,10 @@ index. SQL Server images exist for amd64 only.
 | `sqlserver2022` | `mcr.microsoft.com/mssql/server:2022-CU28-GDR1-ubuntu-22.04` | `Doka.EntityFrameworkCore.Scim.SqlServer.Tests` on an x64 host |
 | `sqlserver2025` | `mcr.microsoft.com/mssql/server:2025-CU11-GDR1-ubuntu-24.04` | `Doka.EntityFrameworkCore.Scim.SqlServer.Tests` on an x64 host |
 
-The images of the external SCIM testers are pinned in
-`conformance/compose.yml` and the Dockerfiles next to it.
-[Test the application against an isolated host](../docs/guides/testing.md#run-the-external-conformance-testers)
-describes that run.
+This folder holds the database images only. The images of the external SCIM
+testers are pinned in [eng/external-testers](../eng/external-testers/README.md),
+and those of the reference host in
+[its container files](../samples/Doka.Scim.ReferenceHost/Docker/host/compose.yml).
 
 ## How tests use the images
 

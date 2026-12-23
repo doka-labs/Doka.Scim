@@ -1,6 +1,6 @@
 name: SCIM conformance
 
-# Runs the external SCIM testers of docker/conformance/compose.yml against the
+# Runs the external SCIM testers of eng/external-testers/compose.yml against the
 # standard and the extended profile of the reference host and turns their
 # results into the public HTML reports. The testers are diagnostic: the reports
 # list their failures and the job summary names the ones not yet judged, but
@@ -65,7 +65,7 @@ jobs:
         run: |
           failed=0
           for profile in standard extended; do
-            CONFORMANCE_PROFILE="$profile" docker compose -f docker/conformance/compose.yml run --build --rm report \
+            CONFORMANCE_PROFILE="$profile" docker compose -f eng/external-testers/compose.yml run --build --rm report \
               || failed=1
             {
               echo "### SCIM conformance, $profile profile (diagnostic)"
@@ -80,7 +80,7 @@ jobs:
         if: always()
         run: |
           for profile in standard extended; do
-            CONFORMANCE_PROFILE="$profile" docker compose -f docker/conformance/compose.yml down --volumes \
+            CONFORMANCE_PROFILE="$profile" docker compose -f eng/external-testers/compose.yml down --volumes \
               --remove-orphans
           done
 

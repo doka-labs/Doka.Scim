@@ -1,5 +1,5 @@
 #!/bin/sh
-# Runs one external tester against the reference host and records its outcome for report.py.
+# Runs one external tester against the reference host and records its outcome for report/report.py.
 #
 # Usage: run-tester.sh scim-validator | scim2-tester | scim2-test-suite | okta-spec-test
 #
@@ -61,7 +61,7 @@ case "$tool" in
     # host's own document without that attribute as its discovery input, and the report names the change.
     set --
     discovery=0
-    SCIM_AUTH_TOKEN="$token" python /conformance/discovery_input.py "$SCIM_BASE_URL" \
+    SCIM_AUTH_TOKEN="$token" python /scripts/discovery_input.py "$SCIM_BASE_URL" \
       /tmp/service-provider-config.json || discovery=$?
     if [ "$discovery" -gt 1 ]; then
       echo "run-tester: the discovery input of $tool could not be created" >&2

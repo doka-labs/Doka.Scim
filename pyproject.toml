@@ -31,9 +31,13 @@ reportUnnecessaryTypeIgnoreComment = "error"
 # WHY: The compose files mount these scripts next to each other in one container directory; in the repository each
 # module stays with the sample or run that owns it.
 [[tool.pyright.executionEnvironments]]
-root = "docker/conformance"
+root = "eng/external-testers"
+extraPaths = ["samples/Doka.Scim.ReferenceHost/Docker/host", "samples/Doka.Scim.ReferenceHost/Docker"]
+
+[[tool.pyright.executionEnvironments]]
+root = "samples/Doka.Scim.ReferenceHost/Docker/host"
 extraPaths = ["samples/Doka.Scim.ReferenceHost/Docker"]
 
 [[tool.pyright.executionEnvironments]]
 root = "samples/Doka.Scim.Playground"
-extraPaths = ["docker/conformance", "samples/Doka.Scim.ReferenceHost/Docker"]
+extraPaths = ["samples/Doka.Scim.ReferenceHost/Docker/host", "samples/Doka.Scim.ReferenceHost/Docker"]

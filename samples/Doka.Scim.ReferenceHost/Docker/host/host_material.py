@@ -1,4 +1,4 @@
-"""Create the material volume of the conformance containers: certificates, keys and the receiver's secrets.
+"""Create the material volume of the containerized reference host: certificates, keys and the receiver's secrets.
 
 Each service mounts only its own directory of the volume, so private keys reach only the service that presents
 them.

@@ -1,11 +1,11 @@
-"""Check that the reference host is ready and reached as intended before any tester starts.
+"""Check that the reference host is ready and reached as intended before anything else uses it.
 
 The gate waits for the host, verifies its certificate chain and service name, rejects an anonymous request and
-proves that every tester token reaches /scim/v2 under its own binding. It also compares the attributes the host
+proves that every token of the material reaches /scim/v2 under its own binding. It also compares the attributes the host
 serves in /Schemas with the field grants of the material, so a drifted grant list fails here and not as a
-flood of authorization failures in the testers.
+flood of authorization failures in a tester.
 
-Why Python: the testers use different stacks; this independent client needs only the standard library.
+Why Python: an independent client that is not built on .NET; it needs only the standard library.
 """
 
 import http.client

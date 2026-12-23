@@ -1,6 +1,6 @@
-"""A minimal HTTPS client for the checks that run before the testers.
+"""A minimal HTTPS client for the checks of the containerized reference host.
 
-Why Python: the testers use different stacks; this independent client needs only the standard library.
+Why Python: an independent client that is not built on .NET; it needs only the standard library.
 """
 
 import http.client

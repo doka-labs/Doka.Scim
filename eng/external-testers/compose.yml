@@ -1,0 +1,144 @@
+name: doka-scim-conformance-${CONFORMANCE_PROFILE:-standard}
+
+# WHY: External SCIM testers check the real reference host from a fresh checkout with Docker alone: the host, its
+#      schema script and every tester are built in containers, and no SDK, EF tool, JVM, Python or OpenSSL is
+#      needed on the machine. The host and the services it needs come from the reference host sample, which the
+#      playground uses as well; this file adds the material of the run, the testers and the report.
+#
+# Run from the repository root, once per profile of the reference host (standard by default):
+#   docker compose -f eng/external-testers/compose.yml run --build --rm report
+#   docker compose -f eng/external-testers/compose.yml down --volumes
+#   CONFORMANCE_PROFILE=extended docker compose -f eng/external-testers/compose.yml run --build --rm report
+#   CONFORMANCE_PROFILE=extended docker compose -f eng/external-testers/compose.yml down --volumes
+#
+# "run" starts the services in dependency order: fixture writes the run's CA, certificates, signing keys, database
+# password, host settings and one token per tester and per profile checker into the material volume; db, issuer,
+# receiver and scim start in an internal network without published ports; gate proves TLS, authentication and the
+# field grants; check-profile proves what the profile promises; the four testers run one after another under
+# their own tenant; report checks the results, marks the non-passing results listed in
+# report/known-deviations.json as expected and writes the HTML reports. The standard profile answers synchronously;
+# the extended profile accepts asynchronous requests and pushes the security events of the
+# checker's tenant to the receiver (RFC 8935). The results land in
+# artifacts/conformance/<CONFORMANCE_RUN>/<CONFORMANCE_PROFILE>/. Each profile is its own compose project, so their
+# containers and volumes never mix. Every image is pinned by version and multi-platform digest; the testers are
+# built from fixed commits, hash-pinned wheels or files. Tester failures do not fail the run; a failed profile
+# check, a missing, stale or empty result, or a secret in a report, does.
+
+x-tester: &tester
+  networks: [scim]
+  environment:
+    SCIM_BASE_URL: https://scim:8443/scim/v2
+  entrypoint: [sh, /scripts/run-tester.sh]
+
+services:
+  fixture:
+    extends: {file: ../../samples/Doka.Scim.ReferenceHost/Docker/host/compose.yml, service: fixture}
+    command: [python, /scripts/fixture.py]
+    environment:
+      CONFORMANCE_PROFILE: ${CONFORMANCE_PROFILE:-standard}
+    volumes:
+      - ./fixture.py:/scripts/fixture.py:ro
+
+  schema:
+    extends: {file: ../../samples/Doka.Scim.ReferenceHost/Docker/host/compose.yml, service: schema}
+
+  db:
+    extends: {file: ../../samples/Doka.Scim.ReferenceHost/Docker/host/compose.yml, service: db}
+
+  issuer:
+    extends: {file: ../../samples/Doka.Scim.ReferenceHost/Docker/host/compose.yml, service: issuer}
+
+  receiver:
+    extends: {file: ../../samples/Doka.Scim.ReferenceHost/Docker/host/compose.yml, service: receiver}
+
+  scim:
+    extends: {file: ../../samples/Doka.Scim.ReferenceHost/Docker/host/compose.yml, service: scim}
+
+  gate:
+    extends: {file: ../../samples/Doka.Scim.ReferenceHost/Docker/host/compose.yml, service: gate}
+
+  check-profile:
+    image: python:3.13.18-slim-trixie@sha256:608ead88b4be5e5f73e861b3fc7cc07076c9565a907051140a252e4d7be36534
+    command: [python, /scripts/check_profile.py]
+    networks: [scim]
+    environment:
+      SCIM_BASE_URL: https://scim:8443/scim/v2
+    volumes:
+      - {type: volume, source: material, target: /profile-check, read_only: true, volume: {subpath: profile-check}}
+      - ./check_profile.py:/scripts/check_profile.py:ro
+      - ../../samples/Doka.Scim.ReferenceHost/Docker/host/scim_client.py:/scripts/scim_client.py:ro
+      - ../../artifacts/conformance/${CONFORMANCE_RUN:-local}/${CONFORMANCE_PROFILE:-standard}/profile-check:/results
+    depends_on:
+      gate: {condition: service_completed_successfully}
+
+  scim-validator:
+    <<: *tester
+    build:
+      context: testers/scim-validator
+    command: [scim-validator]
+    volumes:
+      - {type: volume, source: material, target: /tester, read_only: true, volume: {subpath: scim-validator}}
+      - ./testers/run-tester.sh:/scripts/run-tester.sh:ro
+      - ../../artifacts/conformance/${CONFORMANCE_RUN:-local}/${CONFORMANCE_PROFILE:-standard}/scim-validator:/results
+    depends_on:
+      check-profile: {condition: service_completed_successfully}
+
+  scim2-tester:
+    <<: *tester
+    build:
+      context: testers/scim2-tester
+    command: [scim2-tester]
+    volumes:
+      - {type: volume, source: material, target: /tester, read_only: true, volume: {subpath: scim2-tester}}
+      - ./testers/run-tester.sh:/scripts/run-tester.sh:ro
+      - ./testers/scim2-tester/discovery_input.py:/scripts/discovery_input.py:ro
+      - ../../artifacts/conformance/${CONFORMANCE_RUN:-local}/${CONFORMANCE_PROFILE:-standard}/scim2-tester:/results
+    depends_on:
+      scim-validator: {condition: service_completed_successfully}
+
+  scim2-test-suite:
+    <<: *tester
+    build:
+      context: testers/scim2-test-suite
+    command: [scim2-test-suite]
+    volumes:
+      - {type: volume, source: material, target: /tester, read_only: true, volume: {subpath: scim2-test-suite}}
+      - ./testers/run-tester.sh:/scripts/run-tester.sh:ro
+      - ../../artifacts/conformance/${CONFORMANCE_RUN:-local}/${CONFORMANCE_PROFILE:-standard}/scim2-test-suite:/results
+    depends_on:
+      scim2-tester: {condition: service_completed_successfully}
+
+  okta-spec-test:
+    <<: *tester
+    build:
+      context: testers/okta-spec-test
+    command: [okta-spec-test]
+    volumes:
+      - {type: volume, source: material, target: /tester, read_only: true, volume: {subpath: okta-spec-test}}
+      - ./testers/run-tester.sh:/scripts/run-tester.sh:ro
+      - ../../artifacts/conformance/${CONFORMANCE_RUN:-local}/${CONFORMANCE_PROFILE:-standard}/okta-spec-test:/results
+    depends_on:
+      scim2-test-suite: {condition: service_completed_successfully}
+
+  report:
+    image: python:3.13.18-slim-trixie@sha256:608ead88b4be5e5f73e861b3fc7cc07076c9565a907051140a252e4d7be36534
+    network_mode: none
+    command: [python, /scripts/report.py, /results]
+    environment:
+      DOKA_SCIM_COMMIT: ${DOKA_SCIM_COMMIT:-}
+      DOKA_SCIM_VERSION: ${DOKA_SCIM_VERSION:-}
+    volumes:
+      - {type: volume, source: material, target: /gate, read_only: true, volume: {subpath: gate}}
+      - ./report:/scripts:ro
+      - ../../artifacts/conformance/${CONFORMANCE_RUN:-local}/${CONFORMANCE_PROFILE:-standard}:/results
+    depends_on:
+      okta-spec-test: {condition: service_completed_successfully}
+
+networks:
+  # WHY: No route out of the network: the testers reach only the host, and the run needs no outside service.
+  scim:
+    internal: true
+
+volumes:
+  material:
+  schema:

@@ -8,7 +8,7 @@ folder that the compose file mounts from the sample directory. With PLAYGROUND_P
 accepts asynchronous requests and pushes the security events of the playground client to the receiver, which
 appends them to output/events.jsonl.
 
-Why Python: it uses the material and settings modules of docker/conformance; the rest needs only the standard library
+Why Python: it uses the material and settings modules of the reference host; the rest needs only the standard library
 and the OpenSSL command line.
 """
 

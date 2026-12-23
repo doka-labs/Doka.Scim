@@ -341,7 +341,7 @@ ServiceProviderConfig read list must include `securityEvents` and
 `securityEvents.asyncRequest` once asynchronous requests are on; without
 them the host cannot describe the active mode to that client and answers its
 ServiceProviderConfig request with 404. The
-[conformance run](../../docker/conformance/compose.yml) and the
+[external tester run](../../eng/external-testers/README.md) and the
 [playground](../Doka.Scim.Playground/README.md) use this section in their
 extended profile.
 

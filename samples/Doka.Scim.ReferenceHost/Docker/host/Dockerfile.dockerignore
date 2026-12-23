@@ -11,5 +11,7 @@
 !samples/
 # WHY: The playground holds no build input, and its output folder changes on every start.
 samples/Doka.Scim.Playground/
+# WHY: The scripts of the containers are mounted, so a change to them needs no new host build.
+samples/Doka.Scim.ReferenceHost/Docker/
 **/bin/
 **/obj/

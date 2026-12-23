@@ -30,10 +30,10 @@ the host, its MariaDB schema and every tester are built in containers. From the
 repository root:
 
 ```sh
-docker compose -f docker/conformance/compose.yml run --build --rm report
-docker compose -f docker/conformance/compose.yml down --volumes
-CONFORMANCE_PROFILE=extended docker compose -f docker/conformance/compose.yml run --build --rm report
-CONFORMANCE_PROFILE=extended docker compose -f docker/conformance/compose.yml down --volumes
+docker compose -f eng/external-testers/compose.yml run --build --rm report
+docker compose -f eng/external-testers/compose.yml down --volumes
+CONFORMANCE_PROFILE=extended docker compose -f eng/external-testers/compose.yml run --build --rm report
+CONFORMANCE_PROFILE=extended docker compose -f eng/external-testers/compose.yml down --volumes
 ```
 
 The run creates a CA, TLS certificates, the signing keys and one bearer token
@@ -85,19 +85,20 @@ the full document, and the report notes the change.
 
 The Okta spec test is the SCIM 2.0 test file Okta publishes for the BlazeMeter
 Runscope service. The run downloads the file at build time, checks its SHA-256
-and sends its 12 requests with `docker/conformance/okta_spec_test.py`, so it
-needs no account. Its client uses the Okta compatibility profile, because the
-test looks users up by email address through GET; the other testers use no
-profile. The script creates the one user Okta asks for and leaves out the pauses
-between the requests. It does not run the JavaScript of the Groups request,
-which only logs. A passing run shows that the published test passes; it does not
-replace a test with an Okta organization.
+and sends its 12 requests with
+`eng/external-testers/testers/okta-spec-test/okta_spec_test.py`, so it needs no
+account. Its client uses the Okta compatibility profile, because the test looks
+users up by email address through GET; the other testers use no profile. The
+script creates the one user Okta asks for and leaves out the pauses between the
+requests. It does not run the JavaScript of the Groups request, which only logs.
+A passing run shows that the published test passes; it does not replace a test
+with an Okta organization.
 
 ### Update the known deviations
 
-`docker/conformance/known-deviations.json` lists every non-passing result that
-is expected, so a red check of a tester is either explained there or is a defect
-of Doka.Scim. Each entry names the tester, the check ID, the profiles, the
+`eng/external-testers/report/known-deviations.json` lists every non-passing
+result that is expected, so a red check of a tester is either explained there or
+is a defect of Doka.Scim. Each entry names the tester, the check ID, the profiles, the
 expected result (FAIL, WARN or SKIP), a category and the reason. It quotes the
 RFC lines with their exact text and lists further sources with their retrieval
 date. It names the decision record where one applies, and the upstream issue
@@ -151,8 +152,8 @@ dashboard shows them under Quality > Reports.
 ### Review the third-party tools
 
 Each tool is pinned by version or commit; each image by version and
-multi-platform digest in `docker/conformance/`. The tools run only in CI and in
-local containers; none ships in a package.
+multi-platform digest in `eng/external-testers/`. The tools run only in CI and
+in local containers; none ships in a package.
 
 | Tool | Version | License | Source |
 |---|---|---|---|

@@ -1,0 +1,110 @@
+# WHY: The reference host in containers, with its database, token issuer, SET receiver and readiness check. This
+#      file is no run of its own: the external testers (eng/external-testers/compose.yml) and the playground
+#      (samples/Doka.Scim.Playground/compose.yml) extend its services, so both start the same host. Each of them
+#      declares the network scim and the volumes material and schema, and gives the fixture its script.
+#
+# The host, its schema script and all material are built in containers, so a run needs Docker alone. Every image is
+# pinned by version and multi-platform digest.
+
+services:
+  # WHY: The run that extends this service mounts its own script next to these modules and sets the command.
+  fixture:
+    image: python:3.13.18-slim-trixie@sha256:608ead88b4be5e5f73e861b3fc7cc07076c9565a907051140a252e4d7be36534
+    network_mode: none
+    volumes:
+      - material:/material
+      - ./host_material.py:/scripts/host_material.py:ro
+      - ./host_settings.py:/scripts/host_settings.py:ro
+      - ../material.py:/scripts/material.py:ro
+
+  # WHY: Copies the schema script of the build into the volume the database initializes from.
+  schema:
+    build:
+      context: ../../../..
+      dockerfile: samples/Doka.Scim.ReferenceHost/Docker/host/Dockerfile
+      target: schema
+    network_mode: none
+    volumes:
+      - schema:/schema
+
+  # WHY: The database is the mariadb123 test target, so its image stays pinned in docker/compose.yml alone; the
+  #      keys below replace what a local test server sets differently.
+  db:
+    extends: {file: ../../../../docker/compose.yml, service: mariadb123}
+    command: !override
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+      - --ssl-ca=/tls/ca.crt
+      - --ssl-cert=/tls/db.crt
+      - --ssl-key=/tls/db.key
+      - --require-secure-transport=ON
+    environment: !override
+      MARIADB_DATABASE: scim
+      MARIADB_USER: fixture
+      MARIADB_PASSWORD_FILE: /tls/password
+      MARIADB_RANDOM_ROOT_PASSWORD: "1"
+    ports: !reset []
+    tmpfs: [/var/lib/mysql]
+    networks: [scim]
+    volumes: !override
+      - {type: volume, source: material, target: /tls, read_only: true, volume: {subpath: database}}
+      - {type: volume, source: schema, target: /docker-entrypoint-initdb.d, read_only: true}
+    depends_on:
+      fixture: {condition: service_completed_successfully}
+      schema: {condition: service_completed_successfully}
+    healthcheck: !override
+      test: [CMD, healthcheck.sh, --connect, --innodb_initialized]
+      interval: 2s
+      timeout: 5s
+      retries: 60
+      start_period: 60s
+
+  issuer:
+    image: python:3.13.18-slim-trixie@sha256:608ead88b4be5e5f73e861b3fc7cc07076c9565a907051140a252e4d7be36534
+    command: [python, /scripts/issuer.py]
+    networks: [scim]
+    volumes:
+      - {type: volume, source: material, target: /identity, read_only: true, volume: {subpath: identity}}
+      - ../issuer.py:/scripts/issuer.py:ro
+    depends_on:
+      fixture: {condition: service_completed_successfully}
+
+  # WHY: The push receiver of the extended profile's feed; the standard profile configures no feed, so it stays idle.
+  receiver:
+    image: python:3.13.18-slim-trixie@sha256:608ead88b4be5e5f73e861b3fc7cc07076c9565a907051140a252e4d7be36534
+    command: [python, /scripts/receiver.py]
+    networks: [scim]
+    volumes:
+      - {type: volume, source: material, target: /receiver, read_only: true, volume: {subpath: receiver}}
+      - ./receiver.py:/scripts/receiver.py:ro
+    depends_on:
+      fixture: {condition: service_completed_successfully}
+
+  scim:
+    build:
+      context: ../../../..
+      dockerfile: samples/Doka.Scim.ReferenceHost/Docker/host/Dockerfile
+      target: host
+    environment:
+      # WHY: The host fetches the issuer's metadata over HTTPS and trusts only the run's CA for it.
+      SSL_CERT_FILE: /config/ca.crt
+    networks: [scim]
+    volumes:
+      - {type: volume, source: material, target: /config, read_only: true, volume: {subpath: app}}
+    depends_on:
+      db: {condition: service_healthy}
+      issuer: {condition: service_started}
+      receiver: {condition: service_started}
+
+  gate:
+    image: python:3.13.18-slim-trixie@sha256:608ead88b4be5e5f73e861b3fc7cc07076c9565a907051140a252e4d7be36534
+    command: [python, /scripts/gate.py]
+    networks: [scim]
+    environment:
+      SCIM_BASE_URL: https://scim:8443/scim/v2
+    volumes:
+      - {type: volume, source: material, target: /gate, read_only: true, volume: {subpath: gate}}
+      - ./gate.py:/scripts/gate.py:ro
+      - ./scim_client.py:/scripts/scim_client.py:ro
+    depends_on:
+      scim: {condition: service_started}

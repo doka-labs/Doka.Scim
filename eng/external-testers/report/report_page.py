@@ -250,8 +250,8 @@ def render_expected(expected: Iterable[Entry], tools: Collection[str]) -> list[s
 
     return [
         "<h2>Expected non-passing results</h2>",
-        '<p class="note">Listed in docker/conformance/known-deviations.json: the tester expects behavior the RFC '
-        "does not require, sends values the RFC forbids, has a defect, or needs an optional feature this "
+        '<p class="note">Listed in eng/external-testers/report/known-deviations.json: the tester expects behavior the '
+        "RFC does not require, sends values the RFC forbids, has a defect, or needs an optional feature this "
         f"profile does not use. {len(rows)} rows.</p>",
         table_head("Tool", "Check", "Result", "Category", "Reason", "RFC text", "Sources"),
         *rows,
