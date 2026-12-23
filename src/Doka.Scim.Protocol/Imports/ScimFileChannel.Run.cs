@@ -64,7 +64,8 @@ public sealed partial class ScimFileChannel
             JsonNode? body,
             CancellationToken cancellationToken,
             ScimConditionFields? conditions = null,
-            string? creationClaim = null
+            string? creationClaim = null,
+            ScimKeptValues? keptValues = null
         )
         {
             var bytes = body is null
@@ -83,6 +84,7 @@ public sealed partial class ScimFileChannel
                 ReadBodyAsync = _ => Task.FromResult(bytes),
                 ResponseStarted = _calls.ResponseStarted,
                 CreationClaim = creationClaim,
+                KeptValues = keptValues,
             };
 
             return ScimResourceOperation.ExecuteAsync(CreateContext(method), request, cancellationToken);

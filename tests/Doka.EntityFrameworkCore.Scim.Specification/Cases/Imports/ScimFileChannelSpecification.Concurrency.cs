@@ -60,6 +60,43 @@ public abstract partial class ScimFileChannelSpecification<TServer>
 
     [Theory]
     [DatabaseLines]
+    public async Task RunAsync_ChangeRowWithoutMemberKeysThatLosesTheCreation_KeepsTheMembersOfTheWinner(
+        int databaseLevel,
+        int efLevel
+    )
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await Server.CreateAsync(databaseLevel, efLevel, cancellationToken);
+        await using var lab = await ScimFileLab.StartAsync(database, cancellationToken);
+        ScimSourceSyncReport? winner = null;
+
+        // WHY: The key search of the run found no Group; the other run creates it before the creation starts.
+        BeforeCreation(
+            lab,
+            async (current, token) => winner = await RunAsync(
+                current,
+                Snapshot([User(1, "1001", "anna")], [Group(1, "staff", "Staff", "1001")]),
+                ScimSourceSyncMode.Changes,
+                token));
+
+        // Act
+        var report = await RunAsync(
+            lab,
+            Snapshot([], [Raw(1, """{"id":"staff","name":"Team"}""")]),
+            ScimSourceSyncMode.Changes,
+            cancellationToken);
+
+        // Assert
+        Assert.NotNull(winner);
+        Assert.Equal([(1L, ScimSourceSyncOutcome.Updated)], Rows(report));
+        var group = Id(winner, 1, ScimSourceSyncKind.Group);
+        Assert.Equal([Id(winner, 1)], await MembersAsync(lab, group, cancellationToken));
+        Assert.Equal("Team", await DisplayNameAsync(lab, group, cancellationToken));
+    }
+
+    [Theory]
+    [DatabaseLines]
     public async Task RunAsync_CancelledAfterTheFirstRecord_KeepsItsWriteAndStopsBeforeTheNext(
         int databaseLevel,
         int efLevel
@@ -84,4 +121,20 @@ public abstract partial class ScimFileChannelSpecification<TServer>
         Assert.IsAssignableFrom<OperationCanceledException>(error);
         Assert.Equal(["1001"], (await ReadAsync(lab, null, cancellationToken)).Select(row => row.ExternalId));
     }
+
+    /// <summary>Runs an intervention once, before the lab authorizes its next creation.</summary>
+    private static void BeforeCreation(
+        ScimFileLab lab,
+        Func<ScimFileLab, CancellationToken, Task> intervention
+    ) => lab.BeforeAccess = (operation, token) =>
+    {
+        if (operation != ScimProvisioningOperation.Create)
+        {
+            return Task.CompletedTask;
+        }
+
+        lab.BeforeAccess = (_, _) => Task.CompletedTask;
+
+        return intervention(lab, token);
+    };
 }

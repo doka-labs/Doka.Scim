@@ -86,6 +86,23 @@ The provisions of this decision are:
   different value with 403. Equality follows the characteristics of the
   attribute, such as `caseExact`. A field the channel cannot see is ignored
   like an unknown attribute, and PUT keeps its value.
+- A merge patch of the REST channel that sets a field the channel can neither
+  read nor write receives 400 and changes nothing. RFC 5789 section 2 applies
+  a patch as a whole or not at all. The provider reads a dropped field as a
+  patch applied in part. The answer equals the one for an unmapped member,
+  so it does not reveal the field.
+- A REST PUT keeps every stored attribute outside the customer format. A
+  change of member keys keeps the members the format cannot name. A change file
+  that names no members keeps all of them. This holds for values the channel may
+  write but not read. RFC 7644 section 3.5.1 lets a PUT consider which
+  attributes a client can access or understands. The store keeps the values
+  inside the write, so the channel never receives them.
+- A customer format can name the `value` of a reference without its `$ref`. A
+  REST PATCH or a file run that changes this `value` then also removes the
+  stored `$ref`. RFC 7644 section 3.5.2.3 leaves an unnamed sub-attribute
+  unchanged, so a SCIM client names both. The customer cannot name the `$ref`,
+  so the channel does it. A plain SCIM PATCH that names only the `value` still
+  receives 400 when the stored `$ref` contradicts it.
 - A channel without SCIM ids names its key field and the SCIM attribute it
   maps to. Each record resolves its key through the normal search with
   `eq`. One match selects that user. No match creates a user when the
@@ -174,6 +191,15 @@ Checks performed by the test suites:
   and for a different value of a read-only field.
 - `ScimChannelOperationSpecification.Fields` accepts an equal value and keeps
   an invisible field on PUT.
+- `ScimRestEndpointTests.Hidden` refuses a merge patch that sets an invisible
+  field, sub-attribute, element type or member list and compares the answer
+  with the one for an unmapped member.
+- `ScimRestEndpointTests.WriteOnly` keeps attributes, list elements and nested
+  groups that the channel may write but not read.
+  `ScimFileChannelSpecification.ChangeMembers` does the same for a change file.
+- `ScimRestEndpointTests.ManagerReference` and
+  `ScimFileChannelSpecification.ExtraManager` change, clear and resend the id of
+  a manager beside a stored `$ref`.
 - `ScimFileChannelSpecification.Keys` and `.Extra` resolve keys with one, no
   and several matches. `.Groups` resolves group members by key.
 - `ScimFileChannelSpecification.Extra` clears only the fields the extra
@@ -291,6 +317,12 @@ supplement model and its code are removed.
   as a deliberate limit and names its tests.
 - 2026-12-22: SQL Server runs concurrent group writes of two tenants one after
   another, so both succeed; the record states this engine behavior.
+- 2026-12-24: A REST merge patch that sets an invisible field is refused as a
+  whole. The record ignored that field before, which applied the patch in part.
+- 2026-12-24: The REST and file channels keep values outside the customer format
+  that the channel may write but not read. Such a write removed them before.
+- 2026-12-24: The REST and file channels remove a stored `$ref` together with
+  the identifier the customer changes. Such a change was refused before.
 
 ### Implementation References
 
@@ -327,6 +359,7 @@ supplement model and its code are removed.
 - [Okta SCIM 2.0 guide](https://developer.okta.com/docs/api/openapi/okta-scim/guides/scim-20) (primary source; retrieved 2026-12-21). Okta deactivates users and sends no DELETE for them.
 - [RFC 9068](https://www.rfc-editor.org/rfc/rfc9068.html) (primary source; retrieved 2026-12-19). Access tokens carry `client_id`.
 - [Microsoft identity platform access token claims](https://learn.microsoft.com/entra/identity-platform/access-token-claims-reference) (primary source; retrieved 2026-12-19). `appid` in v1.0 and `azp` in v2.0 tokens.
+- [RFC 5789 section 2](https://www.rfc-editor.org/rfc/rfc5789#section-2) (primary source; retrieved 2026-12-24). A server applies none of the changes when the entire patch cannot be applied.
 - [RFC 7396](https://www.rfc-editor.org/rfc/rfc7396) (primary source; retrieved 2026-12-18). Merge patch semantics.
 - [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) (primary source; retrieved 2026-12-18). Problem details.
 - [The Idempotency-Key HTTP Header Field, draft 09](https://datatracker.ietf.org/doc/draft-ietf-httpapi-idempotency-key-header/09/) (primary source; retrieved 2026-12-18). An Internet-Draft, not an RFC.

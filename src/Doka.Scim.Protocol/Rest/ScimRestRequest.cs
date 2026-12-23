@@ -27,7 +27,7 @@ internal sealed class ScimRestRequest
     /// </summary>
     internal Func<int, int, int>? ReadCursorBudget { get; init; }
 
-    /// <summary>Gets the upper-case method name, as in <see cref="ScimHttpMethods" />.</summary>
+    /// <summary>Gets the method token as received; compare it ordinally with <see cref="ScimHttpMethods" />.</summary>
     internal required string Method { get; init; }
 
     /// <summary>Gets the request conditions, which the channel evaluates against the customer record.</summary>

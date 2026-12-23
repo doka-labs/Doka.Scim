@@ -42,7 +42,7 @@ public sealed partial class ScimFileChannel
             try
             {
                 return RunRole == Role.Main
-                    ? await ReplaceAsync(plan, row, id, members ?? kept?.Stored, kept, cancellationToken)
+                    ? await ReplaceAsync(plan, row, id, members, kept, cancellationToken)
                         .ConfigureAwait(false)
                     : await PatchAsync(
                             plan,
@@ -76,9 +76,9 @@ public sealed partial class ScimFileChannel
             var format = plan.Format;
             var resource = format.Map.CreateResource(ScimJsonInput.ValidateImportObject(row.Fields), false);
             format.Key.Set(resource, format.Type, row.Key);
-            if (members is not null)
+            if ((members ?? kept?.Stored) is { } list)
             {
-                resource[ScimAttributeNames.Members] = members.DeepClone();
+                resource[ScimAttributeNames.Members] = list.DeepClone();
             }
 
             if (id is null)
@@ -132,7 +132,10 @@ public sealed partial class ScimFileChannel
                     id,
                     resource,
                     cancellationToken,
-                    kept?.Conditions)
+                    kept?.Conditions,
+                    keptValues: members is null
+                        ? ScimKeptValues.Members(_ => true)
+                        : null)
                 .ConfigureAwait(false);
 
             return (id, replaced.Write?.Unchanged == true
@@ -154,12 +157,7 @@ public sealed partial class ScimFileChannel
             // WHY: A record of a complete file is the state of the channel's own fields, so a field it lacks or leaves
             // empty is removed, but only where this channel wrote the current value. A record of a changes file
             // leaves a field it lacks unchanged, as a SCIM PATCH does.
-            plan.Format.Map.AddOperations(
-                ScimJsonInput.ValidateImportObject(row.Fields),
-                Complete,
-                operations,
-                false,
-                null);
+            plan.Format.Map.AddOperations(ScimJsonInput.ValidateImportObject(row.Fields), Complete, operations, null);
 
             if (Complete)
             {
@@ -178,7 +176,7 @@ public sealed partial class ScimFileChannel
                 operations.Add(Operation(ScimPatchOperations.Replace, ScimAttributeNames.Members, members));
             }
 
-            return (id, await PatchAsync(plan.Format.Type, id, operations, cancellationToken)
+            return (id, await PatchAsync(plan.Format, id, operations, cancellationToken)
                 .ConfigureAwait(false));
         }
 
@@ -196,7 +194,7 @@ public sealed partial class ScimFileChannel
 
         /// <summary>Runs one PATCH and reports whether it changed the resource.</summary>
         private async Task<ScimSourceSyncOutcome> PatchAsync(
-            ScimResourceTypeDefinition type,
+            ScimFileResource format,
             string id,
             JsonArray operations,
             CancellationToken cancellationToken,
@@ -214,7 +212,13 @@ public sealed partial class ScimFileChannel
                 [ScimMessageMembers.Operations] = operations,
             };
 
-            var outcome = await ExecuteAsync(type, ScimHttpMethods.Patch, id, patch, cancellationToken)
+            var outcome = await ExecuteAsync(
+                    format.Type,
+                    ScimHttpMethods.Patch,
+                    id,
+                    patch,
+                    cancellationToken,
+                    keptValues: ScimKeptValues.Patch(format.Map.ReferencesByValue, _ => false))
                 .ConfigureAwait(false);
 
             return outcome.Write?.Unchanged == true
@@ -259,7 +263,6 @@ public sealed partial class ScimFileChannel
             CancellationToken cancellationToken
         )
         {
-            var type = plan.Format.Type;
             foreach (var resource in plan.Removals)
             {
                 ScimSourceSyncOutcome outcome;
@@ -267,7 +270,7 @@ public sealed partial class ScimFileChannel
                 {
                     outcome = RunRole == Role.Extra
                         ? await PatchAsync(
-                                type,
+                                plan.Format,
                                 resource.Id,
                                 new JsonArray(
                                     resource
@@ -277,7 +280,7 @@ public sealed partial class ScimFileChannel
                                 cancellationToken,
                                 ScimSourceSyncOutcome.Cleared)
                             .ConfigureAwait(false)
-                        : await RemoveAsync(type, resource.Id, removal, cancellationToken)
+                        : await RemoveAsync(plan.Format, resource.Id, removal, cancellationToken)
                             .ConfigureAwait(false);
                 }
                 catch (ScimProtocolException error) when (IsRecordFault(error))
@@ -290,23 +293,23 @@ public sealed partial class ScimFileChannel
         }
 
         private async Task<ScimSourceSyncOutcome> RemoveAsync(
-            ScimResourceTypeDefinition type,
+            ScimFileResource format,
             string id,
             ScimSourceRemoval removal,
             CancellationToken cancellationToken
         )
         {
             if (removal == ScimSourceRemoval.Delete
-                || type.BaseSchema.Id != ScimIdentitySchemas.User.Id)
+                || format.Type.BaseSchema.Id != ScimIdentitySchemas.User.Id)
             {
-                await ExecuteAsync(type, ScimHttpMethods.Delete, id, null, cancellationToken)
+                await ExecuteAsync(format.Type, ScimHttpMethods.Delete, id, null, cancellationToken)
                     .ConfigureAwait(false);
 
                 return ScimSourceSyncOutcome.Deleted;
             }
 
             return await PatchAsync(
-                    type,
+                    format,
                     id,
                     [Operation(ScimPatchOperations.Replace, ScimAttributeNames.Active, JsonValue.Create(false))],
                     cancellationToken,

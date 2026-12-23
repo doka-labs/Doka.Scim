@@ -108,6 +108,27 @@ public sealed class ScimHttpPreconditions
             : null;
     }
 
+    /// <summary>
+    ///     Evaluates the conditions of a GET or HEAD on a collection: true answers 304, false answers the collection,
+    ///     and a failed condition throws 412.
+    /// </summary>
+    /// <remarks>
+    ///     WHY: A collection always has a representation, but the provider sends neither an entity tag nor a
+    ///     modification time for it. A wildcard therefore matches, and no listed tag does.
+    ///     https://www.rfc-editor.org/rfc/rfc9110#section-13.1.1
+    /// </remarks>
+    internal static bool IsCollectionNotModified(
+        ScimConditionFields fields,
+        TimeProvider clock,
+        string method
+    ) => Parse(fields, clock)
+            .Evaluate(method, true, null, null) switch
+        {
+            null => false,
+            ScimHttpStatusCodes.NotModified => true,
+            { } status => throw new ScimProtocolException(status, null, "A request precondition was not met."),
+        };
+
     private static ScimEntityTagCondition? ParseTags(
         IReadOnlyList<string?>? lines
     ) => lines is null

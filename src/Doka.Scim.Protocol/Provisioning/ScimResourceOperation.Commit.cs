@@ -45,6 +45,7 @@ internal static partial class ScimResourceOperation
                     TimedCondition = Condition,
                     MeSubjectKey = _meSubjectKey,
                     CreationClaim = _request.CreationClaim,
+                    KeptValues = _request.KeptValues,
                     BindResponse = BindResponse,
                 }
                 .RunAsync(

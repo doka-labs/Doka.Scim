@@ -36,6 +36,7 @@ internal static partial class ScimResourceOperation
         internal Func<string?, DateTimeOffset?, int?>? TimedCondition { get; init; }
         internal string? MeSubjectKey { get; init; }
         internal string? CreationClaim { get; init; }
+        internal ScimKeptValues? KeptValues { get; init; }
         internal Func<string?, bool>? AllowConfirmation { get; init; }
         internal int MaximumPatchOperations { get; init; } = ScimPatchParser.DefaultMaximumOperations;
         internal ScimFilterLimits? PatchPathLimits { get; init; }
@@ -71,6 +72,11 @@ internal static partial class ScimResourceOperation
             if (MemberCarriers is not null)
             {
                 writeScope = writeScope.WithMemberCarriers(MemberCarriers);
+            }
+
+            if (KeptValues is not null)
+            {
+                writeScope = writeScope.WithKeptValues(KeptValues);
             }
 
             ScimResourceSnapshot snapshot;

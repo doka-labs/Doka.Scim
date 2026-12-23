@@ -65,6 +65,7 @@ public sealed partial class ScimProvisioningScope
         {
             SubjectCommitCheck = SubjectCommitCheck,
             CreationClaim = CreationClaim,
+            KeptValues = KeptValues,
             _completion = _completion,
             _channel = _channel,
             _schemaRead = _schemaRead,
@@ -99,6 +100,7 @@ public sealed partial class ScimProvisioningScope
         {
             SubjectCommitCheck = SubjectCommitCheck,
             CreationClaim = CreationClaim,
+            KeptValues = KeptValues,
             _completion = _completion,
             _channel = _channel,
             _schemaRead = _schemaRead,
@@ -133,6 +135,7 @@ public sealed partial class ScimProvisioningScope
         {
             SubjectCommitCheck = SubjectCommitCheck,
             CreationClaim = CreationClaim,
+            KeptValues = KeptValues,
             _completion = _completion,
             _channel = _channel,
             _schemaRead = _schemaRead,
@@ -167,6 +170,7 @@ public sealed partial class ScimProvisioningScope
         {
             SubjectCommitCheck = SubjectCommitCheck,
             CreationClaim = CreationClaim,
+            KeptValues = KeptValues,
             _completion = _completion,
             _channel = _channel,
             _schemaRead = _schemaRead,
@@ -201,6 +205,7 @@ public sealed partial class ScimProvisioningScope
         {
             SubjectCommitCheck = SubjectCommitCheck,
             CreationClaim = CreationClaim,
+            KeptValues = KeptValues,
             _completion = _completion,
             _channel = _channel,
             _schemaRead = _schemaRead,
@@ -247,6 +252,7 @@ public sealed partial class ScimProvisioningScope
         {
             SubjectCommitCheck = SubjectCommitCheck,
             CreationClaim = CreationClaim,
+            KeptValues = KeptValues,
             _completion = _completion,
             _channel = _channel,
             _schemaRead = _schemaRead,
@@ -280,6 +286,17 @@ public sealed partial class ScimProvisioningScope
     {
         var copy = (ScimProvisioningScope)MemberwiseClone();
         copy.CreationClaim = claim;
+
+        return copy;
+    }
+
+    /// <summary>Returns a copy whose write keeps the given stored values.</summary>
+    internal ScimProvisioningScope WithKeptValues(
+        ScimKeptValues kept
+    )
+    {
+        var copy = (ScimProvisioningScope)MemberwiseClone();
+        copy.KeptValues = kept;
 
         return copy;
     }

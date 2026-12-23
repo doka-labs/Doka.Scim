@@ -38,6 +38,7 @@ public sealed partial class ScimRestEndpointTests
 
     [Theory]
     [InlineData("""{"login":"changed","person":{"bogus":"x"}}""")]
+    [InlineData("""{"login":"changed","mails":[{"value":"b@example.test","bogus":"x"}]}""")]
     [InlineData("""{"login":{"first":"changed"}}""")]
     public async Task Patch_ValueTheMappedFieldCannotTake_Returns400ProblemAndChangesNothing(
         string body
@@ -118,6 +119,8 @@ public sealed partial class ScimRestEndpointTests
     [InlineData("POST", false, """{"login":"grace","name":"text"}""")]
     [InlineData("PUT", true, """{"number":"P-7","login":"grace","person":{"bogus":"x"}}""")]
     [InlineData("POST", true, """{"number":"P-7","login":"grace","person":{"bogus":"x"}}""")]
+    [InlineData("PUT", true, """{"number":"P-7","login":"grace","mails":[{"value":"g@x.test","bogus":"x"}]}""")]
+    [InlineData("POST", true, """{"number":"P-7","login":"grace","mails":[{"value":"g@x.test","bogus":"x"}]}""")]
     public async Task Create_ValueTheRecordCannotHold_Returns400ProblemAndCreatesNothing(
         string method,
         bool formatChannel,

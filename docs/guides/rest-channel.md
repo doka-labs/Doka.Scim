@@ -32,13 +32,18 @@ Each collection also has a list route, `/{prefix}/users` or
   application/merge-patch+json` only when it lists PATCH. A caller who
   cannot resolve the key receives the answer GET would give, such as 404.
   [RFC 5789 section 3.1](https://www.rfc-editor.org/rfc/rfc5789#section-3.1)
-- Any other method receives 405 with the same `Allow` list.
+- CONNECT and TRACE receive 405 with the same `Allow` list.
+- Any other method receives 501 without `Allow`. Method names are
+  case-sensitive, so `delete` is an unknown method and deletes nothing. The
+  same applies to the list routes.
+  [RFC 9110 section 9.1](https://www.rfc-editor.org/rfc/rfc9110#section-9.1)
 - A request without authentication receives 401. The `WWW-Authenticate`
   challenge comes from the host's authentication scheme.
 
 PUT and POST take `application/json`. PATCH takes
 `application/merge-patch+json`. Any other media type receives 415. A 415
-to PATCH carries `Accept-Patch`.
+to PATCH for its media type carries `Accept-Patch`. A `Content-Encoding` other
+than `br`, `deflate`, `gzip` and `x-gzip` receives 415 with `Accept-Encoding`.
 
 A PUT with a `Content-Range` header field receives 400. The channel has
 no partial PUT. The same applies to a PUT through SCIM.
@@ -65,7 +70,9 @@ budget.
   channel may create. Otherwise the answer is 404.
 - Several matches receive 409.
 - POST on a key that already matches receives 409 with `scimType`
-  `uniqueness`.
+  `uniqueness`, whatever its conditions say. A request that fails without its
+  conditions ignores them.
+  [RFC 9110 section 13.2.1](https://www.rfc-editor.org/rfc/rfc9110#section-13.2.1)
 
 Two creations of the same key that run at the same time never store two
 records. A creation claims its key in the store, and the store refuses a
@@ -74,8 +81,7 @@ had found the record of the winner:
 
 - PUT replaces that record, after its conditions are evaluated against
   it. `If-None-Match: *` therefore receives 412.
-- POST receives 409 with `scimType` `uniqueness`, or 412 when its
-  conditions fail against that record.
+- POST receives 409 with `scimType` `uniqueness`.
 
 The claim covers the resource type, the SCIM key attribute and the key,
 within the tenant and source. The first later change of the record
@@ -93,7 +99,8 @@ request receives 400.
 Group members are listed by the keys of their users. Each member key
 resolves through the key of the user collection. A key that matches no user
 receives 400. Members the format cannot name, such as nested groups, are
-kept when a request changes the member keys.
+kept when a request changes the member keys, even when the channel cannot read
+them. A record omits the member list when the channel may not read it.
 
 ## List records
 
@@ -152,8 +159,8 @@ The list route offers only equality. Comparisons, `contains` and `or` are
 available through the SCIM search.
 
 HEAD answers like GET without a body. OPTIONS answers 204 with
-`Allow: GET, HEAD, OPTIONS`. Any other method receives 405 with the same
-`Allow`. A caller whose channel may not search the collection receives
+`Allow: GET, HEAD, OPTIONS`. Any other known method receives 405 with the
+same `Allow`. A caller whose channel may not search the collection receives
 404.
 
 ## Replace and patch records
@@ -164,8 +171,9 @@ resource, in which the mapped fields take the values of the body:
 
 - A mapped field the body lacks is removed.
 - An attribute outside the record format keeps its value, even when the channel
-  may write it. This includes attributes the schema returns only on request; the
-  channel reads them for the replacement.
+  may write it or cannot read it. This includes attributes the schema returns
+  only on request; the channel reads those it may read for the replacement. The
+  answer shows no value outside the record format.
 - The SCIM PUT applies the field rules of the channel
   ([D-054](../decisions/D-054-route-every-input-channel-through-scim-as-a-configured-client.md)):
   an attribute the channel can read but not write keeps its value when the body
@@ -180,9 +188,22 @@ PATCH applies a JSON merge patch to the record.
 - A member with `null` removes the field.
 - An object merges into the field it names.
 - Any other value, including an array, replaces the field as a whole.
-- A mapped field the channel cannot see is ignored.
+- A field, a list element type or the member list that the channel may neither
+  read nor write receives the same 400 as an unmapped member. Nothing is
+  changed, because a patch applies as a whole or not at all.
+  [RFC 5789 section 2](https://www.rfc-editor.org/rfc/rfc5789#section-2)
+- The key field may repeat the addressed key even when the channel cannot see
+  its attribute.
+- A field the channel may write but not read is changed. The answer does not
+  show it.
 - A member or list position the record format does not map receives 400,
   because the record cannot hold its value; `null` for it changes nothing.
+
+A record format may map the `value` of a reference without its `$ref`, such as
+only the id of a manager. When PUT or PATCH changes or removes that `value`, the
+stored `$ref` is removed with it. The channel needs the right to write the
+`$ref`; without it the request is refused and changes nothing. An unchanged
+`value` keeps its `$ref`.
   The same holds for a PUT or POST body.
 - A value that is no object, or an object in place of a list, where the
   record format keeps fields below it receives 400.
@@ -259,11 +280,16 @@ changes. Conditions compare this tag.
   receives 412 and nothing is created. `If-None-Match: *` holds, so PUT
   and POST create the record.
   [RFC 9110 section 13.1.1](https://www.rfc-editor.org/rfc/rfc9110#section-13.1.1)
+- A list carries no `ETag` and no `Last-Modified`. `If-None-Match: *`
+  receives 304, and `If-Match` with a tag receives 412. `If-Match: *`,
+  `If-None-Match` with a tag and date conditions change nothing. An invalid
+  query and a missing search grant win over the conditions. The SCIM search
+  answers the same way.
 
 The conditions are evaluated after the key resolution, the authorization
-and the checks of the media type and the declared length, and before the
-body is processed. A 415 or 413 therefore wins over a failed condition. A
-key field, a member key or a body shape is checked only after the
+and the checks of the media type, the content coding and the declared length,
+and before the body is processed. A 415 or 413 therefore wins over a failed
+condition. A key field, a member key or a body shape is checked only after the
 conditions held.
 [RFC 9110 section 13.2.1](https://www.rfc-editor.org/rfc/rfc9110#section-13.2.1)
 
@@ -324,8 +350,8 @@ Rules:
   answer of a committed creation fails, a retry receives 201 with the
   location of the record and without a body.
 - A 412 did not perform the method, so it has no result to replay. A
-  retry with the same key and body is evaluated against the current
-  record, and its conditions may hold by then.
+  retry with the same key and body may send other conditions and is evaluated
+  against the current record.
   [RFC 9110 section 13.1.1](https://www.rfc-editor.org/rfc/rfc9110#section-13.1.1)
 
 Expiry (draft section 2.3):

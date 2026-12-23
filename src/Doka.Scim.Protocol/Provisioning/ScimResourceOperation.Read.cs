@@ -49,6 +49,7 @@ internal static partial class ScimResourceOperation
             Representation = selected.Representation,
             Cache = cache,
             LastModified = read.LastModified,
+            CanReadField = read.Access.CanReadField,
         };
     }
 

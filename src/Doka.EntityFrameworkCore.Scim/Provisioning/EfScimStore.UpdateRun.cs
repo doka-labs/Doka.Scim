@@ -12,7 +12,6 @@ public sealed partial class EfScimStore<TContext>
         private readonly ScimWriteGuard? _guard;
         private readonly string _id;
         private readonly string _operation;
-        private readonly ImmutableArray<ScimPatchOperation> _publicationPatch;
         private readonly ScimResourceInput? _replacement;
         private readonly ScimProvisioningScope _scope;
         private readonly ScimCreateSession _session;
@@ -33,10 +32,12 @@ public sealed partial class EfScimStore<TContext>
         private bool _generated;
         private ImmutableArray<ScimWriteOnlyInput> _generatedPrivate = [];
         private AttributeGeneration? _generation;
+        private bool _kept;
         private Dictionary<string, ScimResourceRecord>? _membershipTargets;
         private ScimPatchResult? _patchResult;
         private bool _preserved;
         private JsonObject _previous = [];
+        private ImmutableArray<ScimPatchOperation> _publicationPatch;
         private Dictionary<string, JsonElement> _storedPrivate = [];
         private ScimUser? _user;
 
@@ -179,6 +180,9 @@ public sealed partial class EfScimStore<TContext>
             _channelElements = ScimChannelElements.Retain(_scope, _type, _previous, _desired, _replacement is not null)
                 | ScimChannelElements.KeepEqual(_scope, _type, _previous, _desired, _evaluator);
 
+            // WHY: The elements hidden from the channel are back in their lists by now, so a kept list has them once.
+            KeepValues();
+
             ScimCustomCredentialStore.RetainServerExtensions(_type, _desired, _storedPrivate.Keys);
             _preserved = _scope.MemberCarriers?.Preserve(_previous, _desired) == true;
             _enterpriseFields = await _store
@@ -218,6 +222,40 @@ public sealed partial class EfScimStore<TContext>
                 .ConfigureAwait(false);
 
             return input;
+        }
+
+        /// <summary>
+        ///     Puts back the stored values the channel leaves alone, over any rule for omitted attributes, and drops
+        ///     the references its new identifiers make stale.
+        /// </summary>
+        private void KeepValues()
+        {
+            if (_scope.KeptValues is not { } kept)
+            {
+                return;
+            }
+
+            var operations = new JsonArray();
+            kept.DropStaleReferences(_type, _previous, _desired, operations);
+            var restored = kept.Restore(_type, _previous, _desired);
+            _kept = operations.Count > 0 || restored.Count > 0;
+            if (operations.Count > 0)
+            {
+                // WHY: A full event replays the recorded PATCH and is not published when the result differs, so the
+                // PATCH names the removal too.
+                _publicationPatch = _publicationPatch.AddRange(
+                    ScimPatchParser.ParseElement(
+                        JsonSerializer.SerializeToElement(
+                            new JsonObject
+                            {
+                                [ScimAttributeNames.Schemas] = new JsonArray { ScimMessageUris.PatchOp },
+                                [ScimMessageMembers.Operations] = operations,
+                            }),
+                        _type));
+            }
+
+            _session.AppliedPutRules.RemoveAll(rule => restored.Any(path => rule == path
+                || rule.StartsWith(path + ".", StringComparison.Ordinal)));
         }
 
         /// <summary>
@@ -406,6 +444,7 @@ public sealed partial class EfScimStore<TContext>
                         || _enterpriseFields
                         || _defaultedAddress
                         || _storedPrivate.Count > 0
+                        || _kept
                         || _preserved
                         || _channelElements),
                     cancellationToken)

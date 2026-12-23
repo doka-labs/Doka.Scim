@@ -261,10 +261,13 @@
             "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Patch_StaleIfMatchWithAMemberKeyOfNoUser_Returns412BeforeResolvingTheMembers",
             "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Patch_UserChangedAfterTheConditionsHeld_Returns412AndKeepsTheOtherChange",
             "Doka.Scim.Protocol.Tests.Patch.ScimPatchApplicatorTests.Apply_FailureInALaterOperation_LeavesTheOriginalResourceUnchanged",
-            "Doka.EntityFrameworkCore.Scim.Specification.ScimPatchSelectorSpecification.GetAsync_WhileAPatchHoldsItsWrittenChanges_ReturnsTheResourceBeforeOrAfterTheWholePatch"
+            "Doka.EntityFrameworkCore.Scim.Specification.ScimPatchSelectorSpecification.GetAsync_WhileAPatchHoldsItsWrittenChanges_ReturnsTheResourceBeforeOrAfterTheWholePatch",
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Patch_FieldTheChannelCanNeitherReadNorWrite_AnswersLikeAnUnmappedFieldAndChangesNothing",
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Patch_MembersTheChannelCannotSee_AreNeverChanged",
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Patch_ListElementOfAType_IsRefusedWhenTheChannelCannotSeeTheType"
           ],
           "review": {
-            "date": "2026-12-21",
+            "date": "2026-12-24",
             "verdict": "proven"
           }
         },

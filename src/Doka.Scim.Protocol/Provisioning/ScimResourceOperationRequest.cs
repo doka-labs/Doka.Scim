@@ -43,6 +43,9 @@ internal sealed class ScimResourceOperationRequest
     /// <summary>Gets the record key a creation claims in the store, or null.</summary>
     internal string? CreationClaim { get; init; }
 
+    /// <summary>Gets the stored values a change leaves alone although its body lacks them, or null.</summary>
+    internal ScimKeptValues? KeptValues { get; init; }
+
     /// <summary>Gets what the acceptance of a write for asynchronous execution needs from the channel; null when the
     ///     channel has no asynchronous execution.</summary>
     internal ScimAsyncChannel? Async { get; init; }

@@ -31,6 +31,11 @@ internal sealed class ScimChannelKey
     /// <summary>Gets the SCIM attribute path of the key, qualified by its schema when that is an extension.</summary>
     internal string Path { get; }
 
+    /// <summary>Gets the schema URI and the attribute path of the key within that schema.</summary>
+    internal (string SchemaId, string Path) Field => (Schema.Id, Child is null
+        ? Attribute.Name
+        : Attribute.Name + "." + Child.Name);
+
     /// <summary>Gets whether the key is the <c>externalId</c> of the resource.</summary>
     internal bool IsExternalId(
         ScimResourceTypeDefinition type

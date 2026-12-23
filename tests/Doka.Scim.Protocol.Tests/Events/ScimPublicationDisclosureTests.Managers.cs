@@ -117,6 +117,56 @@ public sealed partial class ScimPublicationDisclosureTests
         Assert.Equal("new", (string?)operations[1]?["value"]);
     }
 
+    [Fact]
+    public void Full_WriteDroppedAReferenceThePatchDoesNotName_ReturnsNull()
+    {
+        // Arrange
+        var type = ScimIdentityResourceTypes.User;
+        var path = ScimIdentitySchemas.EnterpriseUser.Id + ":manager.value";
+        var scope = new ScimProvisioningScope("tenant", "source", "actor").WithServiceBase(
+            new Uri("https://example.test/scim/"));
+
+        var accepted = ScimPatchParser.ParseElement(
+            JsonSerializer.SerializeToElement(
+                new
+                {
+                    schemas = new[] { ScimMessageUris.PatchOp },
+                    Operations = new[]
+                    {
+                        new
+                        {
+                            op = "replace",
+                            path,
+                            value = "B",
+                        },
+                    },
+                }),
+            type);
+
+        var state = new ScimPublicationState(
+            new ScimResourceSnapshot(ManagedUserSnapshot(type, Manager("A", "Users/A")), 1),
+            new ScimResourceSnapshot(ManagedUserSnapshot(type, new JsonObject { ["value"] = "B" }), 2),
+            accepted,
+            []);
+
+        // Act
+        var full = state.Full(
+            Change(
+                scope,
+                type,
+                "1",
+                "PATCH",
+                "transaction",
+                2,
+                path),
+            scope,
+            OpenProjection(type),
+            _ => true);
+
+        // Assert
+        Assert.Null(full);
+    }
+
     private static (ScimPublicationState State, ScimPublicationChange Change, ScimProvisioningScope Recipient,
         ScimResourceTypeDefinition Type) ManagerReplacement(
             string method,

@@ -214,12 +214,11 @@ public sealed partial class ScimRestEndpointTests
     }
 
     [Fact]
-    public async Task Post_RetryAfterA412WhoseConditionNowHolds_RunsAgainAndCreatesTheUser()
+    public async Task Post_RetryAfterA412WithoutTheFailedCondition_RunsAgainAndCreatesTheUser()
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var host = await ScimRestTestHost.StartAsync(cancellationToken);
-        await host.CreateScimUserAsync("other", cancellationToken, ""","externalId":"P-9" """);
         var failed = await host.SendAsync(
             HttpMethod.Post,
             "/users/P-9",
@@ -227,29 +226,15 @@ public sealed partial class ScimRestEndpointTests
             Grace,
             null,
             "\"k-1\"",
-            ifNoneMatch: "*");
-
-        await host.SendAsync(HttpMethod.Delete, "/users/P-9", cancellationToken);
+            ifMatch: "*");
 
         // Act
-        var retry = await host.SendAsync(
-            HttpMethod.Post,
-            "/users/P-9",
-            cancellationToken,
-            Grace,
-            null,
-            "\"k-1\"",
-            ifNoneMatch: "*");
+        var retry = await host.SendAsync(HttpMethod.Post, "/users/P-9", cancellationToken, Grace, null, "\"k-1\"");
 
         // Assert
         Assert.Equal(HttpStatusCode.PreconditionFailed, failed.Status);
         Assert.Equal(HttpStatusCode.Created, retry.Status);
-        Assert.Equal(
-            "grace",
-            retry
-                .Body
-                .GetProperty("login")
-                .GetString());
+        Assert.Equal(1, await host.CountScimUsersAsync(cancellationToken));
     }
 
     [Fact]

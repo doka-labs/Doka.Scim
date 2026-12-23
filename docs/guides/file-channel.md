@@ -111,13 +111,20 @@ change run, because a change file often lists a Group only to rename it.
 To keep the members of a stored Group, the run reads the Group and replaces it
 with `If-Match` on the version it read. When another writer changed the Group
 in between, the record reports `Conflict` and the Group keeps that writer's
-state; a later run applies the record again.
+state; a later run applies the record again. Members the channel may write but
+not read are kept as well. A change to them causes no `Conflict`, because the
+version the channel reads does not cover them.
 
 An extra source patches only the fields of its map. In a complete run the
 record is the state of the channel's own fields: a field the record leaves out
 or sets to `null` is removed, but only where this channel wrote the current
 value. In a change run a field the record leaves out stays unchanged, as with
 a SCIM PATCH; a field set to `null` is removed.
+
+The map of an extra source may name the `value` of a reference without its
+`$ref`, such as only the id of a manager. When a run changes or clears that
+`value`, the stored `$ref` is removed with it. The channel needs the right to
+write the `$ref`; without it the record reports `Denied`.
 
 ## Read the file
 

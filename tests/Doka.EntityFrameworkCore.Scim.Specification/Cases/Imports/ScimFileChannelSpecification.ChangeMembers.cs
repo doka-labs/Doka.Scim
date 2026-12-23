@@ -36,6 +36,42 @@ public abstract partial class ScimFileChannelSpecification<TServer>
 
     [Theory]
     [DatabaseLines]
+    public async Task RunAsync_ChangeRowWithoutMemberKeysForMembersTheChannelCannotRead_KeepsThem(
+        int databaseLevel,
+        int efLevel
+    )
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await Server.CreateAsync(databaseLevel, efLevel, cancellationToken);
+        await using var lab = await ScimFileLab.StartAsync(database, cancellationToken);
+        var first = await RunAsync(
+            lab,
+            Snapshot(
+                [User(1, "1001", "anna")],
+                [Group(1, "inner", "Inner"), Group(2, "staff", "Staff", "1001", "inner")]),
+            ScimSourceSyncMode.Complete,
+            cancellationToken);
+
+        var group = Id(first, 2, ScimSourceSyncKind.Group);
+        var members = await MembersAsync(lab, group, cancellationToken);
+        var rename = Snapshot([], [Raw(1, """{"id":"staff","name":"Team"}""")]);
+        lab.CanReadField = (_, field) => !field.StartsWith("members", StringComparison.OrdinalIgnoreCase);
+
+        // Act
+        var report = await RunAsync(lab, rename, ScimSourceSyncMode.Changes, cancellationToken);
+        var repeated = await RunAsync(lab, rename, ScimSourceSyncMode.Changes, cancellationToken);
+
+        // Assert
+        Assert.Equal([(1L, ScimSourceSyncOutcome.Updated)], Rows(report));
+        Assert.Equal([(1L, ScimSourceSyncOutcome.Unchanged)], Rows(repeated));
+        Assert.Equal(2, members.Length);
+        Assert.Equal(members, await MembersAsync(lab, group, cancellationToken));
+        Assert.Equal("Team", await DisplayNameAsync(lab, group, cancellationToken));
+    }
+
+    [Theory]
+    [DatabaseLines]
     public async Task RunAsync_ChangeRowWithEmptyMemberKeys_RemovesEveryMember(
         int databaseLevel,
         int efLevel

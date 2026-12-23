@@ -1,6 +1,7 @@
 using System.Threading.Channels;
 using Doka.AspNetCore.Scim.Events;
 using Doka.AspNetCore.Scim.Hosting;
+using Doka.AspNetCore.Scim.Tests.Hosting;
 using Doka.Scim.Protocol.Async;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Http;
@@ -166,6 +167,29 @@ public sealed class ScimSetMethodTests
         Assert.Equal(
             "501",
             error
+                .GetProperty("status")
+                .GetString());
+    }
+
+    [Theory]
+    [MemberData(nameof(Routes))]
+    public async Task SendRequest_MethodNotInUppercaseOnTheWire_Returns501Error(
+        bool belowProvider,
+        string route
+    )
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var host = await SetHost.StartAsync(belowProvider, true, cancellationToken);
+
+        // Act
+        var (status, body) = await host.SendRawAsync("post", "account", route, cancellationToken);
+
+        // Assert
+        Assert.Equal(HttpStatusCode.NotImplemented, status);
+        Assert.Equal(
+            "501",
+            body
                 .GetProperty("status")
                 .GetString());
     }
@@ -503,6 +527,19 @@ public sealed class ScimSetMethodTests
 
             return request;
         }
+
+        /// <summary>Sends a request without a body whose method token reaches the route exactly as given.</summary>
+        internal Task<(HttpStatusCode Status, JsonElement Body)> SendRawAsync(
+            string method,
+            string feedId,
+            string route,
+            CancellationToken cancellationToken
+        ) => ScimRawExchange.SendAsync(
+            new Uri(_app.Urls.Single()),
+            method,
+            $"{_basePath}/Events/{feedId}/{route}",
+            "client",
+            cancellationToken);
 
         internal string SignSet() => ScimSetCodec.Sign(
             FeedAuthority.Issuer,

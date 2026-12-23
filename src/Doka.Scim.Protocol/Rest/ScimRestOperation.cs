@@ -18,6 +18,11 @@ internal static partial class ScimRestOperation
     {
         try
         {
+            if (!ScimHttpMethods.IsRecognized(request.Method))
+            {
+                return ScimRestProblem.Create(ScimHttpStatusCodes.NotImplemented, "Unknown method.");
+            }
+
             if (request.Query is { } query)
             {
                 return await ListAsync(request, query, cancellationToken)
@@ -107,7 +112,7 @@ internal static partial class ScimRestOperation
         var answer = id is null
             ? await CreateOrReplaceAsync(request, body, cancellationToken)
                 .ConfigureAwait(false)
-            : await ChangeAsync(request, new Change(id, bound, true, access.CanReadField), body, cancellationToken)
+            : await ChangeAsync(request, new Change(id, bound, true, access), body, cancellationToken)
                 .ConfigureAwait(false);
 
         // WHY: The stored record is a transformation of the customer record the PUT carried, so a validator would
@@ -142,7 +147,7 @@ internal static partial class ScimRestOperation
             .ReadBodyAsync(cancellationToken)
             .ConfigureAwait(false);
 
-        return await ChangeAsync(request, new Change(id, bound, false, access.CanReadField), body, cancellationToken)
+        return await ChangeAsync(request, new Change(id, bound, false, access), body, cancellationToken)
             .ConfigureAwait(false);
     }
 
@@ -181,7 +186,8 @@ internal static partial class ScimRestOperation
     /// <remarks>
     ///     A record holds only the mapped fields, so the SCIM PUT replaces those and carries every other attribute of
     ///     the stored resource over. It runs with the semantics of the channel: an attribute the channel cannot write
-    ///     keeps its value, and an attribute the channel cannot see is ignored (ADR D-054).
+    ///     keeps its value, and an attribute the channel cannot see is ignored. A merge patch that sets a field the
+    ///     channel can neither read nor write is refused as a whole (ADR D-054).
     /// </remarks>
     private static async Task<ScimRestOutcome> ChangeAsync(
         ScimRestRequest request,
@@ -190,7 +196,7 @@ internal static partial class ScimRestOperation
         CancellationToken cancellationToken
     )
     {
-        var (id, _, replacement, canReadField) = change;
+        var (id, _, replacement, access) = change;
         var resource = request.Resource;
         using var record = ReadRecord(body, !replacement);
         var root = record.RootElement;
@@ -198,10 +204,11 @@ internal static partial class ScimRestOperation
         resource.Shape.Require(root);
         JsonObject? replaced = null;
         Stored? stored = null;
+        var hidesMembers = false;
         var operations = new JsonArray();
         if (replacement)
         {
-            stored = await ReadReplacedAsync(request, id, canReadField, cancellationToken)
+            stored = await ReadReplacedAsync(request, id, access.CanReadField, cancellationToken)
                 .ConfigureAwait(false);
 
             replaced = resource.Map.Replace(stored.Resource, resource.Map.CreateResource(root, true));
@@ -209,11 +216,15 @@ internal static partial class ScimRestOperation
         }
         else
         {
-            resource.Map.AddOperations(root, false, operations, true, canReadField);
+            var fields = ScimRestFieldAccess.For(resource, access);
+            hidesMembers = HidesMembers(resource, root, fields);
+            resource.Map.AddOperations(root, false, operations, fields);
         }
 
-        var members = await JoinMembersAsync(request, root, change, stored, cancellationToken)
-            .ConfigureAwait(false);
+        var members = hidesMembers
+            ? new Members(null, change.Bound, false)
+            : await JoinMembersAsync(request, root, change, stored, cancellationToken)
+                .ConfigureAwait(false);
 
         if (members.List is { } list)
         {
@@ -262,7 +273,8 @@ internal static partial class ScimRestOperation
                     id,
                     JsonSerializer.SerializeToUtf8Bytes(write),
                     cancellationToken,
-                    conditions: members.Bound)
+                    conditions: members.Bound,
+                    kept: Kept(resource, replacement))
                 .ConfigureAwait(false);
         }
         catch (ScimProtocolException error) when (members.DetectsConflicts
@@ -385,6 +397,26 @@ internal static partial class ScimRestOperation
         }
     }
 
+    /// <summary>
+    ///     Gets whether the members of a Group do not exist for the channel, and refuses a patch that sets them.
+    /// </summary>
+    private static bool HidesMembers(
+        ScimRestResource resource,
+        JsonElement patch,
+        ScimRestFieldAccess fields
+    )
+    {
+        if (resource.MemberKeysField.IsEmpty
+            || fields.Exists(resource.Type.BaseSchema.Id, ScimAttributeNames.Members))
+        {
+            return false;
+        }
+
+        return ScimMergePatch.Read(patch, resource.MemberKeysField, out _, true) == ScimMergePatch.Effect.Set
+            ? throw ScimRestRecordShape.Unheld()
+            : true;
+    }
+
     private static ScimProtocolException Missing() => new(ScimHttpStatusCodes.NotFound, null, "Record not found.");
 
     private static ScimProtocolException Invalid(
@@ -398,7 +430,7 @@ internal static partial class ScimRestOperation
         string Id,
         ScimConditionFields Bound,
         bool Replacement,
-        Func<string, string, bool> CanReadField
+        ScimProvisioningAccess Access
     );
 
     /// <summary>

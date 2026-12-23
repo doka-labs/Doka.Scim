@@ -38,7 +38,12 @@ internal sealed class ScimFileLab : IAsyncDisposable
 
     private static readonly string[] s_groupFields = ["externalId", "displayName", "members"];
 
-    private static readonly string[] s_extraFields = ["locale", ScimIdentitySchemas.EnterpriseUser.Id + ":costCenter"];
+    private static readonly string[] s_extraFields =
+    [
+        "locale",
+        ScimIdentitySchemas.EnterpriseUser.Id + ":costCenter",
+        ScimIdentitySchemas.EnterpriseUser.Id + ":manager",
+    ];
 
     private static readonly ScimChannel[] s_channels =
     [
@@ -66,10 +71,7 @@ internal sealed class ScimFileLab : IAsyncDisposable
             [
                 // WHY: The channel resolves its keys by externalId without a read grant on it; the key attribute of a
                 // file channel is configuration, not data the channel reads.
-                new ScimChannelResourceGrant(
-                    "User",
-                    [BadgeSchema + ":badge", "locale", ScimIdentitySchemas.EnterpriseUser.Id + ":costCenter"],
-                    s_extraFields),
+                new ScimChannelResourceGrant("User", [BadgeSchema + ":badge", .. s_extraFields], s_extraFields),
             ])
         {
             TenantId = Tenant,
@@ -162,6 +164,9 @@ internal sealed class ScimFileLab : IAsyncDisposable
                     [new ScimAttributeDefinition("badge", ScimAttributeType.Text)]),
                 false),
         ]);
+
+    /// <summary>Gets or sets which qualified field paths the identity of the channels may read.</summary>
+    internal Func<string, string, bool> CanReadField { get; set; } = (_, _) => true;
 
     /// <summary>Gets or sets which qualified field paths the identity of the channels may write.</summary>
     internal Func<string, string, bool> CanWriteField { get; set; } = (_, _) => true;
@@ -380,7 +385,7 @@ internal sealed class ScimFileLab : IAsyncDisposable
                 s_hostScope,
                 s_service,
                 _ => true,
-                (_, _) => true,
+                _lab.CanReadField,
                 _lab.CanWriteField,
                 _lab.SearchPageSize is { } size
                     ? new ScimSearchGrant(

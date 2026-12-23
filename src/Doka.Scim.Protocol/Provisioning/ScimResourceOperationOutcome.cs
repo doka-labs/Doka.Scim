@@ -25,6 +25,11 @@ internal sealed record ScimResourceOperationOutcome
     /// <summary>Gets the last modification of the representation a read or a write reports.</summary>
     internal DateTimeOffset? LastModified { get; init; }
 
+    /// <summary>
+    ///     Gets the fields the caller may read, by schema and attribute path, for an answer that reads or writes.
+    /// </summary>
+    internal Func<string, string, bool>? CanReadField { get; init; }
+
     /// <summary>Gets the committed result of a write.</summary>
     internal ScimResourceOperation.WriteResult? Write { get; init; }
 

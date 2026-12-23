@@ -148,6 +148,52 @@ public abstract partial class ScimRestOperationSpecification<TServer>
         Assert.Equal(ScimHttpStatusCodes.Ok, read.Status);
     }
 
+    [Theory]
+    [DatabaseLines]
+    public async Task ExecuteAsync_TwoPostsOfANewKeyWithIfNoneMatchAtOnce_CreateOneRecordAndAnswer409(
+        int databaseLevel,
+        int efLevel
+    )
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await Server.CreateAsync(databaseLevel, efLevel, cancellationToken);
+        await using var host = await ScimAdapterHost.StartAsync(database, cancellationToken);
+
+        // WHY: The first pair of creations holds the idempotency authorizations, the second the creations after the
+        // key search of both requests found nothing.
+        var gate = new CreateGate(2);
+
+        // Act
+        var answers = await Task.WhenAll(
+            ExecuteAsync(
+                host,
+                ScimHttpMethods.Post,
+                "P-1",
+                """{"login":"ada"}""",
+                "\"k-1\"",
+                cancellationToken,
+                ScimRestOperationValues.AbsentOnly,
+                gate),
+            ExecuteAsync(
+                host,
+                ScimHttpMethods.Post,
+                "P-1",
+                """{"login":"bob"}""",
+                "\"k-2\"",
+                cancellationToken,
+                ScimRestOperationValues.AbsentOnly,
+                gate));
+
+        // Assert
+        Assert.Equal(
+            [ScimHttpStatusCodes.Created, ScimHttpStatusCodes.Conflict],
+            answers
+                .Select(answer => answer.Status)
+                .Order()
+                .ToArray());
+    }
+
     /// <summary>
     ///     Holds the creation authorizations of two requests in pairs until both requests reached them, so that both
     ///     requests run past the same point before either goes on.

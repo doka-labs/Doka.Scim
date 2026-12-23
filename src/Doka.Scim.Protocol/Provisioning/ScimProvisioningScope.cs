@@ -130,6 +130,9 @@ public sealed partial class ScimProvisioningScope
     /// </summary>
     internal string? CreationClaim { get; private set; }
 
+    /// <summary>Gets the stored values the write leaves alone although its body lacks them, or null.</summary>
+    internal ScimKeptValues? KeptValues { get; private set; }
+
     /// <summary>Optional authenticated evidence for the current logical conditional write.</summary>
     public IScimWriteConfirmation? WriteConfirmation { get; private set; }
 

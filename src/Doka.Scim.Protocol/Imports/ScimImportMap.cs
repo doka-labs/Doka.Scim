@@ -92,6 +92,22 @@ public sealed partial class ScimImportMap
     /// <summary>Gets the customer paths of the mapped fields.</summary>
     internal IEnumerable<ImmutableArray<string>> SourcePaths => _fields.Select(binding => binding.Field.SourcePath);
 
+    /// <summary>Gets the mapped attributes by schema URI and attribute path within that schema.</summary>
+    internal IEnumerable<(string SchemaId, string Path)> Targets => _fields.Select(binding => (binding.Schema.Id,
+        binding.Parent == binding.Target
+            ? binding.Parent.Name
+            : binding.Parent.Name + "." + binding.Target.Name));
+
+    /// <summary>
+    ///     Gets the single-valued references whose identifier the map names without their <c>$ref</c>, by schema URI
+    ///     and attribute name.
+    /// </summary>
+    internal IEnumerable<(string SchemaId, string Attribute)> ReferencesByValue => _fields
+        .Where(binding => binding.Parent != binding.Target
+            && binding.Target.Name == ScimAttributeNames.Value
+            && !_fields.Any(other => other.Parent == binding.Parent && other.Target.Name == ScimAttributeNames.Ref))
+        .Select(binding => (binding.Schema.Id, binding.Parent.Name));
+
     /// <summary>Reports whether a field of the map writes the named attribute of the base schema.</summary>
     internal bool MapsBaseAttribute(
         string attribute

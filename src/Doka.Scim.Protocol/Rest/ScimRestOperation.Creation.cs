@@ -3,6 +3,11 @@ namespace Doka.Scim.Protocol.Rest;
 internal static partial class ScimRestOperation
 {
     /// <summary>Creates the record of a POST unless its key already selects a resource.</summary>
+    /// <remarks>
+    ///     WHY: A POST on an existing key fails with 409 whatever its conditions say, and a request that fails without
+    ///     its conditions ignores them. They are evaluated only for a key of no record.
+    ///     https://www.rfc-editor.org/rfc/rfc9110#section-13.2.1
+    /// </remarks>
     private static async Task<ScimRestOutcome> CreateAsync(
         ScimRestRequest request,
         ReadOnlyMemory<byte> body,
@@ -13,13 +18,13 @@ internal static partial class ScimRestOperation
         var id = await ResolveAsync(request, request.Resource, request.Key, cancellationToken)
             .ConfigureAwait(false);
 
-        await CheckConditionsAsync(request, id, false, cancellationToken)
-            .ConfigureAwait(false);
-
         if (id is not null)
         {
             throw Exists();
         }
+
+        await CheckConditionsAsync(request, null, false, cancellationToken)
+            .ConfigureAwait(false);
 
         try
         {
@@ -37,9 +42,6 @@ internal static partial class ScimRestOperation
             {
                 throw;
             }
-
-            await CheckConditionsAsync(request, winner, false, cancellationToken)
-                .ConfigureAwait(false);
 
             throw Exists();
         }
@@ -76,11 +78,7 @@ internal static partial class ScimRestOperation
             var bound = await CheckConditionsAsync(request, winner, access.RequireIfMatch, cancellationToken)
                 .ConfigureAwait(false);
 
-            return await ChangeAsync(
-                    request,
-                    new Change(winner, bound, true, access.CanReadField),
-                    body,
-                    cancellationToken)
+            return await ChangeAsync(request, new Change(winner, bound, true, access), body, cancellationToken)
                 .ConfigureAwait(false);
         }
     }

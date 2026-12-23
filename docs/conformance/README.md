@@ -21,7 +21,7 @@ from other projects and why some of their checks do not pass.
 | [RFC 7644](rfc7644.md) | [System for Cross-domain Identity Management: Protocol](https://www.rfc-editor.org/rfc/rfc7644.html) | 70 | 354 | 58 | 296 | 0 |
 | [RFC 8935](rfc8935.md) | [Push-Based Security Event Token (SET) Delivery Using HTTP](https://www.rfc-editor.org/rfc/rfc8935.html) | 32 | 69 | 32 | 37 | 0 |
 | [RFC 8936](rfc8936.md) | [Poll-Based Security Event Token (SET) Delivery Using HTTP](https://www.rfc-editor.org/rfc/rfc8936.html) | 35 | 84 | 29 | 55 | 0 |
-| [RFC 9110](rfc9110.md) | [HTTP Semantics](https://www.rfc-editor.org/rfc/rfc9110.html) | 310 | 378 | 323 | 55 | 0 |
+| [RFC 9110](rfc9110.md) | [HTTP Semantics](https://www.rfc-editor.org/rfc/rfc9110.html) | 310 | 389 | 327 | 62 | 0 |
 | [RFC 9457](rfc9457.md) | [Problem Details for HTTP APIs](https://www.rfc-editor.org/rfc/rfc9457.html) | 30 | 48 | 32 | 16 | 0 |
 | [RFC 9651](rfc9651.md) | [Structured Field Values for HTTP](https://www.rfc-editor.org/rfc/rfc9651.html) | 72 | 87 | 55 | 32 | 0 |
 | [RFC 9865](rfc9865.md) | [Cursor-Based Pagination of System of Cross-domain Identity Management (SCIM) Resources](https://www.rfc-editor.org/rfc/rfc9865.html) | 27 | 91 | 30 | 61 | 0 |

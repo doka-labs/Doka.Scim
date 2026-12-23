@@ -59,14 +59,7 @@ internal static class ScimMethodResponse
             http.Response.Headers.Allow = allow;
             http.Response.StatusCode = ScimHttpStatusCodes.NoContent;
         }
-        else if (method is ScimHttpMethods.Get
-            or ScimHttpMethods.Head
-            or ScimHttpMethods.Post
-            or ScimHttpMethods.Put
-            or ScimHttpMethods.Patch
-            or ScimHttpMethods.Delete
-            or ScimHttpMethods.Connect
-            or ScimHttpMethods.Trace)
+        else if (ScimHttpMethods.IsRecognized(method))
         {
             http.Response.Headers.Allow = allow;
             await ScimHttpResponse

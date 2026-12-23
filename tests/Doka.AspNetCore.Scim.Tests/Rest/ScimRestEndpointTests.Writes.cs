@@ -316,6 +316,7 @@ public sealed partial class ScimRestEndpointTests
         // Assert
         Assert.Equal(HttpStatusCode.UnsupportedMediaType, answer.Status);
         Assert.Equal("application/merge-patch+json", answer.Headers["Accept-Patch"]);
+        Assert.False(answer.Headers.ContainsKey("Accept-Encoding"));
         Assert.Equal("application/problem+json", answer.MediaType);
         var user = await host.ReadScimAsync("/Users/" + id, cancellationToken);
         Assert.Equal(

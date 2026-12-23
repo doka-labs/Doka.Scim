@@ -92,25 +92,11 @@ internal static partial class ScimSearchOperation
     private static bool IsNotModified(
         ScimOperationContext context,
         ScimSearchOperationRequest operation
-    )
-    {
-        var method = context.Method;
-        if (method is not (ScimHttpMethods.Get or ScimHttpMethods.Head))
-        {
-            return false;
-        }
-
-        var status = ScimHttpPreconditions
-            .Parse(operation.Conditions, context.Services.GetService<TimeProvider>() ?? TimeProvider.System)
-            .Evaluate(method, true, null, null);
-
-        return status switch
-        {
-            null => false,
-            ScimHttpStatusCodes.NotModified => true,
-            _ => throw new ScimProtocolException(status.Value, null, "A request precondition was not met."),
-        };
-    }
+    ) => context.Method is ScimHttpMethods.Get or ScimHttpMethods.Head
+        && ScimHttpPreconditions.IsCollectionNotModified(
+            operation.Conditions,
+            context.Services.GetService<TimeProvider>() ?? TimeProvider.System,
+            context.Method);
 
     /// <summary>
     ///     Projects the rows of the page in response order until their serialized size reaches the page byte

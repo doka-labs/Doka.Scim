@@ -101,7 +101,7 @@ public static class ScimRestEndpoints
                 : null;
         }
 
-        var method = http.Request.Method.ToUpperInvariant();
+        var method = http.Request.Method;
 
         // WHY: The channel has no partial PUT; a range would otherwise be stored as the whole record.
         // https://www.rfc-editor.org/rfc/rfc9110#section-14.5
@@ -169,8 +169,8 @@ public static class ScimRestEndpoints
     }
 
     /// <summary>
-    ///     Requires a record as application/json, or a merge patch as application/merge-patch+json, and a declared
-    ///     length within the limit.
+    ///     Requires a record as application/json, or a merge patch as application/merge-patch+json, in supported
+    ///     content codings and with a declared length within the limit.
     /// </summary>
     private static void CheckContent(
         HttpRequest request,
@@ -197,6 +197,7 @@ public static class ScimRestEndpoints
                 "The request media type is unsupported.");
         }
 
+        ScimContentCodings.ReadCodings(request);
         if (request.ContentLength > limit)
         {
             throw ScimContentDecoding.TooLarge(limit);
@@ -259,7 +260,7 @@ public static class ScimRestEndpoints
 
         response.ContentType = outcome.ContentType;
         response.ContentLength = body.Length;
-        if (HttpMethods.IsHead(http.Request.Method))
+        if (http.Request.Method == ScimHttpMethods.Head)
         {
             return Task.CompletedTask;
         }

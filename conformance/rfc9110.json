@@ -3030,14 +3030,101 @@
         {
           "id": "rfc9110-9.1-01",
           "lines": [
-            3728,
+            3730,
+            3746
+          ],
+          "strength": "context",
+          "role": "reader",
+          "statement": "Explains the purpose of the request method token.",
+          "applies": false,
+          "reason": "Context without an obligation to execute.",
+          "tests": []
+        },
+        {
+          "id": "rfc9110-9.1-02",
+          "lines": [
+            3748,
+            3751
+          ],
+          "strength": "descriptive",
+          "role": "provider",
+          "statement": "The method token is case-sensitive.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.SendRequest_MethodNotInUppercaseOnTheWire_Returns501ProblemAndKeepsTheUser",
+            "Doka.AspNetCore.Scim.Tests.SchemaDiscoveryTests.SendRequest_MethodNotInUppercaseOnTheWire_Returns501Error",
+            "Doka.AspNetCore.Scim.Tests.Provisioning.ScimSubjectAliasTests.SendRequest_MethodNotInUppercaseOnTheWire_Returns501AndKeepsTheUser",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetMethodTests.SendRequest_MethodNotInUppercaseOnTheWire_Returns501Error"
+          ],
+          "review": {
+            "date": "2026-12-23",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc9110-9.1-03",
+          "lines": [
+            3753,
+            3792
+          ],
+          "strength": "context",
+          "role": "reader",
+          "statement": "Lists the standardized methods.",
+          "applies": false,
+          "reason": "Context without an obligation to execute.",
+          "tests": []
+        },
+        {
+          "id": "rfc9110-9.1-04",
+          "lines": [
+            3794,
+            3795
+          ],
+          "strength": "MUST",
+          "role": "provider",
+          "statement": "A general-purpose server supports GET and HEAD.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Head_KeyOfOneUser_ReturnsTheFieldsOfGetWithoutABody"
+          ],
+          "review": {
+            "date": "2026-12-23",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc9110-9.1-05",
+          "lines": [
+            3797,
+            3804
+          ],
+          "strength": "SHOULD",
+          "role": "provider",
+          "statement": "An origin server answers an unrecognized or not implemented method with 501, and a recognized and implemented method that the target does not allow with 405.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.SendRequest_UnknownMethod_Returns501ProblemWithoutAllow",
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.SendRequest_MethodNotInUppercaseOnTheWire_Returns501ProblemAndKeepsTheUser",
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.List_MethodTheCollectionDoesNotServe_Returns405WithAllowAndChangesNothing",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetMethodTests.Send_UnknownMethodOnEventRoute_Returns501WithScimError"
+          ],
+          "review": {
+            "date": "2026-12-23",
+            "verdict": "proven"
+          },
+          "note": "CONNECT and TRACE are recognized and allowed on no target, so they answer 405."
+        },
+        {
+          "id": "rfc9110-9.1-06",
+          "lines": [
+            3806,
             3809
           ],
           "strength": "context",
           "role": "reader",
-          "statement": "Covers Overview.",
+          "statement": "Points to the registry for additional methods.",
           "applies": false,
-          "reason": "Outside this catalog: it records only the RFC 9110 sections behind the REST channel's validators and conditional requests and the HEAD, PUT, OPTIONS, partial PUT, 304, 405, 409 and 412 rules the channel applies with them.",
+          "reason": "Context without an obligation to execute.",
           "tests": []
         }
       ]
@@ -4537,14 +4624,63 @@
         {
           "id": "rfc9110-12.5.3-01",
           "lines": [
-            5525,
+            5527,
+            5595
+          ],
+          "strength": "context",
+          "role": "reader",
+          "statement": "Describes the syntax and evaluation of Accept-Encoding.",
+          "applies": false,
+          "reason": "Context without an obligation to execute.",
+          "tests": []
+        },
+        {
+          "id": "rfc9110-12.5.3-02",
+          "lines": [
+            5597,
+            5601
+          ],
+          "strength": "SHOULD",
+          "role": "provider",
+          "statement": "A 415 for an unsupported content coding ought to include an Accept-Encoding header field.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Write_UnsupportedContentCodingWithAStaleIfMatch_Returns415BeforeTheConditions"
+          ],
+          "review": {
+            "date": "2026-12-23",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc9110-12.5.3-03",
+          "lines": [
+            5601,
+            5604
+          ],
+          "strength": "MUST NOT",
+          "role": "provider",
+          "statement": "A 415 for a reason unrelated to content codings does not include the Accept-Encoding header field.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Patch_ScimJsonMediaType_Returns415ProblemWithAcceptPatchAndKeepsTheUser"
+          ],
+          "review": {
+            "date": "2026-12-23",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc9110-12.5.3-04",
+          "lines": [
+            5606,
             5613
           ],
           "strength": "context",
           "role": "reader",
-          "statement": "Covers Accept-Encoding.",
+          "statement": "Describes further uses of Accept-Encoding in responses.",
           "applies": false,
-          "reason": "Outside this catalog: it records only the RFC 9110 sections behind the REST channel's validators and conditional requests and the HEAD, PUT, OPTIONS, partial PUT, 304, 405, 409 and 412 rules the channel applies with them.",
+          "reason": "Context without an obligation to execute.",
           "tests": []
         }
       ]
@@ -4722,10 +4858,11 @@
           "tests": [
             "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Put_StaleIfMatch_Returns412AndKeepsTheUser",
             "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Delete_StaleIfMatch_Returns412AndKeepsTheUser",
-            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Put_StaleIfMatchWithAKeyFieldNamingAnotherKey_Returns412BeforeCheckingTheBody"
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Put_StaleIfMatchWithAKeyFieldNamingAnotherKey_Returns412BeforeCheckingTheBody",
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.List_IfMatchOfATag_Returns412"
           ],
           "review": {
-            "date": "2026-12-21",
+            "date": "2026-12-23",
             "verdict": "proven"
           }
         },
@@ -4744,10 +4881,12 @@
             "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Put_IfMatchWildcardForAKeyOfNoUser_Returns412AndCreatesNothing",
             "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Post_IfMatchWildcardForAKeyOfNoUser_Returns412AndCreatesNothing",
             "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Patch_IfMatchListWithTheCurrentTag_ChangesTheUser",
-            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Put_StaleIfMatch_Returns412AndKeepsTheUser"
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Put_StaleIfMatch_Returns412AndKeepsTheUser",
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.List_IfMatchOfATag_Returns412",
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.List_ConditionThatHolds_ReturnsTheRecords"
           ],
           "review": {
-            "date": "2026-12-21",
+            "date": "2026-12-23",
             "verdict": "proven"
           }
         },
@@ -4764,10 +4903,11 @@
           "tests": [
             "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Put_StaleIfMatch_Returns412AndKeepsTheUser",
             "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Patch_UserChangedAfterTheConditionsHeld_Returns412AndKeepsTheOtherChange",
-            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Delete_StaleIfMatch_Returns412AndKeepsTheUser"
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Delete_StaleIfMatch_Returns412AndKeepsTheUser",
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.List_IfMatchOfATag_Returns412"
           ],
           "review": {
-            "date": "2026-12-21",
+            "date": "2026-12-23",
             "verdict": "proven"
           }
         },
@@ -4858,10 +4998,11 @@
           "applies": true,
           "tests": [
             "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Put_IfNoneMatchWildcardForAnExistingUser_Returns412AndKeepsTheUser",
-            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Patch_EmptyMergePatchWithIfNoneMatchOfTheCurrentTag_Returns412"
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Patch_EmptyMergePatchWithIfNoneMatchOfTheCurrentTag_Returns412",
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.List_IfNoneMatchWildcard_Returns304WithoutABody"
           ],
           "review": {
-            "date": "2026-12-21",
+            "date": "2026-12-23",
             "verdict": "proven"
           }
         },
@@ -4879,10 +5020,12 @@
             "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Put_IfNoneMatchWildcardForAnExistingUser_Returns412AndKeepsTheUser",
             "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Post_IfNoneMatchWildcardForAKeyOfNoUser_CreatesTheUser",
             "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Get_IfNoneMatchWithTheCurrentTag_Returns304WithoutABody",
-            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Get_IfNoneMatchOfAnotherTag_ReturnsTheRecord"
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Get_IfNoneMatchOfAnotherTag_ReturnsTheRecord",
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.List_IfNoneMatchWildcard_Returns304WithoutABody",
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.List_ConditionThatHolds_ReturnsTheRecords"
           ],
           "review": {
-            "date": "2026-12-21",
+            "date": "2026-12-23",
             "verdict": "proven"
           }
         },
@@ -4900,10 +5043,11 @@
             "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Get_IfNoneMatchWithTheCurrentTag_Returns304WithoutABody",
             "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Head_IfNoneMatchWithTheCurrentTag_Returns304",
             "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Patch_EmptyMergePatchWithIfNoneMatchOfTheCurrentTag_Returns412",
-            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Put_IfNoneMatchWildcardForAnExistingUser_Returns412AndKeepsTheUser"
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Put_IfNoneMatchWildcardForAnExistingUser_Returns412AndKeepsTheUser",
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.List_IfNoneMatchWildcard_Returns304WithoutABody"
           ],
           "review": {
-            "date": "2026-12-21",
+            "date": "2026-12-23",
             "verdict": "proven"
           }
         },
@@ -5323,10 +5467,15 @@
             "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Get_KeyOfNoUserWithAnIfMatch_Returns404",
             "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Put_StaleIfMatchWithAKeyFieldNamingAnotherKey_Returns412BeforeCheckingTheBody",
             "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Patch_StaleIfMatchWithABodyThatIsNoObject_Returns412BeforeCheckingTheBody",
-            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Patch_StaleIfMatchWithAMemberKeyOfNoUser_Returns412BeforeResolvingTheMembers"
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Patch_StaleIfMatchWithAMemberKeyOfNoUser_Returns412BeforeResolvingTheMembers",
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Write_UnsupportedContentCodingWithAStaleIfMatch_Returns415BeforeTheConditions",
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Post_UnsupportedContentCodingWithAFailedIfMatch_Returns415AndCreatesNothing",
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Post_KeyOfAnExistingUserWithAFailedCondition_Returns409BeforeTheConditions",
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.List_InvalidQueryWithAFailedIfMatch_Returns400BeforeTheConditions",
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.List_CallerWithoutTheSearchGrantWithAFailedIfMatch_Returns404BeforeTheConditions"
           ],
           "review": {
-            "date": "2026-12-21",
+            "date": "2026-12-23",
             "verdict": "proven"
           }
         },
@@ -5354,10 +5503,11 @@
           "statement": "A server ignores the conditional request header fields with a method that neither selects nor modifies a representation, such as OPTIONS or TRACE.",
           "applies": true,
           "tests": [
-            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Options_WithAStaleIfMatch_Returns204"
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Options_WithAStaleIfMatch_Returns204",
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Options_ListWithAFailedIfMatch_IgnoresTheCondition"
           ],
           "review": {
-            "date": "2026-12-21",
+            "date": "2026-12-23",
             "verdict": "proven"
           }
         },
@@ -5413,10 +5563,11 @@
             "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Get_StaleIfMatchWithIfNoneMatchOfTheCurrentTag_Returns412",
             "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Get_IfUnmodifiedSinceBeforeTheChangeWithIfNoneMatchOfTheCurrentTag_Returns412",
             "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Patch_IfMatchOfTheCurrentTagWithIfUnmodifiedSinceBeforeTheChange_IgnoresTheDate",
-            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Get_IfNoneMatchOfAnotherTagAndIfModifiedSinceAfterTheChange_IgnoresTheDate"
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Get_IfNoneMatchOfAnotherTagAndIfModifiedSinceAfterTheChange_IgnoresTheDate",
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.List_FailedIfMatchWithIfNoneMatchWildcard_Returns412BeforeIfNoneMatch"
           ],
           "review": {
-            "date": "2026-12-21",
+            "date": "2026-12-23",
             "verdict": "proven"
           },
           "note": "The channel serves no ranges, so the If-Range step does not arise."
@@ -5599,14 +5750,46 @@
         {
           "id": "rfc9110-14.4-01",
           "lines": [
-            6586,
+            6588,
+            6609
+          ],
+          "strength": "context",
+          "role": "reader",
+          "statement": "Describes the syntax and the use of Content-Range in partial responses.",
+          "applies": false,
+          "reason": "Context without an obligation to execute.",
+          "tests": []
+        },
+        {
+          "id": "rfc9110-14.4-02",
+          "lines": [
+            6611,
+            6615
+          ],
+          "strength": "MUST",
+          "role": "provider",
+          "statement": "A server ignores Content-Range in a request with a method for which its support is not defined.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Write_ContentRangeOnAMethodWithoutPartialContent_IgnoresTheField",
+            "Doka.AspNetCore.Scim.Tests.Provisioning.ScimPartialPutTests.Write_ContentRangeOnAMethodWithoutPartialContent_IgnoresTheField"
+          ],
+          "review": {
+            "date": "2026-12-23",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc9110-14.4-03",
+          "lines": [
+            6617,
             6671
           ],
           "strength": "context",
           "role": "reader",
-          "statement": "Covers Content-Range.",
+          "statement": "Describes complete lengths and gives examples for partial responses.",
           "applies": false,
-          "reason": "Outside this catalog: it records only the RFC 9110 sections behind the REST channel's validators and conditional requests and the HEAD, PUT, OPTIONS, partial PUT, 304, 405, 409 and 412 rules the channel applies with them.",
+          "reason": "Context without an obligation to execute.",
           "tests": []
         }
       ]
@@ -6587,10 +6770,12 @@
           "statement": "An origin server generates an Allow header field in a 405 response that lists the methods the target resource supports.",
           "applies": true,
           "tests": [
-            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Trace_Record_Returns405ProblemNamingTheAllowedMethods"
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Trace_Record_Returns405ProblemNamingTheAllowedMethods",
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Trace_List_Returns405ProblemNamingTheMethodsOfTheCollection",
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.List_MethodTheCollectionDoesNotServe_Returns405WithAllowAndChangesNothing"
           ],
           "review": {
-            "date": "2026-12-21",
+            "date": "2026-12-23",
             "verdict": "proven"
           }
         },
@@ -7098,14 +7283,32 @@
         {
           "id": "rfc9110-15.6.2-01",
           "lines": [
-            7869,
+            7871,
+            7874
+          ],
+          "strength": "descriptive",
+          "role": "provider",
+          "statement": "501 answers a request method that the server does not recognize.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.SendRequest_UnknownMethod_Returns501ProblemWithoutAllow"
+          ],
+          "review": {
+            "date": "2026-12-23",
+            "verdict": "proven"
+          }
+        },
+        {
+          "id": "rfc9110-15.6.2-02",
+          "lines": [
+            7876,
             7878
           ],
           "strength": "context",
           "role": "reader",
-          "statement": "Covers 501 Not Implemented.",
+          "statement": "A 501 response is heuristically cacheable.",
           "applies": false,
-          "reason": "Outside this catalog: it records only the RFC 9110 sections behind the REST channel's validators and conditional requests and the HEAD, PUT, OPTIONS, partial PUT, 304, 405, 409 and 412 rules the channel applies with them.",
+          "reason": "Context without an obligation to execute.",
           "tests": []
         }
       ]
