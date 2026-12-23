@@ -20,196 +20,263 @@ import http.client
 import json
 import os
 import secrets
-import ssl
-import sys
 import time
+from dataclasses import dataclass
 from pathlib import Path
+from typing import Any, TypedDict
 from urllib.parse import urlsplit
 
-SETTINGS = json.loads(Path("/profile-check/settings.json").read_text())
+from scim_client import HttpsClient, Response, host_address, host_client
+
+MATERIAL = Path("/profile-check")
 RESULTS = Path("/results")
+BASE = "/scim/v2"
 USER = "urn:ietf:params:scim:schemas:core:2.0:User"
 CHECKER, FOREIGN = "profile-check", "profile-check-foreign"
-NOTICE_URIS = ["urn:ietf:params:scim:event:prov:create:notice", "urn:ietf:params:scim:event:prov:put:notice",
-               "urn:ietf:params:scim:event:prov:patch:notice", "urn:ietf:params:scim:event:prov:delete"]
+CREATE_NOTICE = "urn:ietf:params:scim:event:prov:create:notice"
+NOTICE_URIS = [
+    CREATE_NOTICE,
+    "urn:ietf:params:scim:event:prov:put:notice",
+    "urn:ietf:params:scim:event:prov:patch:notice",
+    "urn:ietf:params:scim:event:prov:delete",
+]
+
 ASYNC_RESPONSE = "urn:ietf:params:scim:event:misc:asyncresp"
-CREATE_NOTICE = NOTICE_URIS[0]
-WAIT_SECONDS = int(os.environ.get("PROFILE_CHECK_WAIT_SECONDS", "120"))
 
 
-class Client:
-    """Send requests over TLS that trust only the run's CA."""
+class CheckSettings(TypedDict):
+    """The content of profile-check/settings.json this script reads."""
 
-    def __init__(self, host, port):
-        """Keep the address and the TLS context."""
-        self._host, self._port = host, port
-        self._context = ssl.create_default_context(cafile="/profile-check/ca.crt")
-        self._context.minimum_version = ssl.TLSVersion.TLSv1_2
+    nonce: str
+    profile: str
+    tokens: dict[str, str]
+    receiver: str
 
-    def send(self, method, path, token=None, body=None, headers=None):
-        """Return status, headers and raw body of one request."""
-        connection = http.client.HTTPSConnection(self._host, self._port, context=self._context, timeout=30)
-        sent = {"Accept": "application/scim+json", **(headers or {})}
-        if token:
-            sent["Authorization"] = "Bearer " + token
 
-        if body is not None:
-            sent["Content-Type"] = "application/scim+json"
+class EventClaims(TypedDict, total=False):
+    """The claims of a SET this script reads."""
 
-        connection.request(method, path, json.dumps(body) if body is not None else None, sent)
-        response = connection.getresponse()
-        raw = response.read()
-        answer = response.status, {key.lower(): value for key, value in response.getheaders()}, raw
-        connection.close()
+    sub_id: dict[str, str]
+    events: dict[str, dict[str, Any]]
 
-        return answer
+
+class CheckResult(TypedDict):
+    """One entry of the checks list in profile-check.json."""
+
+    check: str
+    result: str
+    observed: str
 
 
 class Checks:
     """Collect named results; a failed check is recorded with its observation."""
 
-    def __init__(self):
+    def __init__(self) -> None:
         """Start with no results."""
-        self.results = []
+        self.results: list[CheckResult] = []
 
-    def expect(self, name, passed, observed):
-        """Record one check and return whether it passed."""
-        self.results.append({"check": name, "result": "PASS" if passed else "FAIL", "observed": observed})
-        print(("PASS " if passed else "FAIL ") + name + ": " + observed, flush=True)
-
-        return passed
-
-
-def claims_of(token):
-    """Return the payload claims of a compact SET without verifying it; the receiver verifies its copies."""
-    payload = token.split(".")[1]
-
-    return json.loads(base64.urlsafe_b64decode(payload + "=" * (-len(payload) % 4)))
+    def expect(self, name: str, passed: bool, observed: str) -> None:
+        """Record and print one check."""
+        result = "PASS" if passed else "FAIL"
+        self.results.append({"check": name, "result": result, "observed": observed})
+        print(f"{result} {name}: {observed}", flush=True)
 
 
-def configuration(scim, base, token=None):
-    """Return the ServiceProviderConfig a caller sees."""
-    status, _, raw = scim.send("GET", base + "/ServiceProviderConfig", token)
-    if status != 200:
-        raise RuntimeError(f"ServiceProviderConfig returned {status}")
+@dataclass(frozen=True)
+class SecurityEvents:
+    """The securityEvents attribute a ServiceProviderConfig advertises; text is its JSON form."""
 
-    return json.loads(raw)
-
-
-def new_user():
-    """Return a synthetic user with a unique userName."""
-    return {"schemas": [USER], "userName": "profile-check-" + secrets.token_hex(6)}
+    async_request: str | None
+    event_uris: list[str] | None
+    text: str
 
 
-def check_standard(checks, scim, base, tokens):
-    """Synchronous profile: no security events, an asynchronous preference still yields 201."""
-    for caller, token in (("anonymous", None), ("authorized", tokens[CHECKER])):
-        events = configuration(scim, base, token).get("securityEvents")
-        checks.expect(f"discovery ({caller}) advertises no securityEvents", events is None, json.dumps(events))
+@dataclass(frozen=True)
+class Completion:
+    """The outcome of an asynchronous request as its completion SET reports it."""
 
-    user = new_user()
-    status, headers, raw = scim.send("POST", base + "/Users", tokens[CHECKER], user,
-                                     {"Prefer": "respond-async"})
-    checks.expect("POST with Prefer: respond-async completes synchronously", status == 201, f"HTTP {status}")
-    created = json.loads(raw) if status == 201 else {}
-    status, _, raw = scim.send("GET", base + "/Users/" + str(created.get("id")), tokens[CHECKER])
-    stored = json.loads(raw).get("userName") if status == 200 else None
-    checks.expect("the created user is stored", stored == user["userName"], f"HTTP {status}")
+    status: str | None
+    user_id: str
 
 
-def completion(scim, location_path, token):
-    """Poll the Location until the result is no longer pending; return status, media type and body."""
-    deadline = time.monotonic() + WAIT_SECONDS
-    while True:
-        status, headers, raw = scim.send("GET", location_path, token, headers={"Accept": "*/*"})
-        if status != 202 or time.monotonic() > deadline:
-            return status, headers.get("content-type", "").split(";")[0], raw
+class ProfileCheck:
+    """The checks of one profile against the host and the receiver."""
 
-        time.sleep(0.5)
+    def __init__(self, checks: Checks, host: HttpsClient, settings: CheckSettings) -> None:
+        """Keep the result list, the client of the host and the tokens of the run."""
+        self._checks = checks
+        self._host = host
+        self._token = settings["tokens"][CHECKER]
+        self._foreign_token = settings["tokens"][FOREIGN]
+        self._receiver_token = settings["receiver"]
+        self._wait_seconds = int(os.environ.get("PROFILE_CHECK_WAIT_SECONDS", "120"))
 
+    def standard(self) -> None:
+        """Check the synchronous profile: no security events, an asynchronous preference still yields 201."""
+        for caller, token in (("anonymous", None), ("authorized", self._token)):
+            events = self._security_events(token)
+            self._checks.expect(
+                f"discovery ({caller}) advertises no securityEvents", events is None, events.text if events else "null"
+            )
 
-def delivered(receiver, token, user_id):
-    """Wait until the receiver reports a verified create notice of the user; return the matching claims."""
-    deadline = time.monotonic() + WAIT_SECONDS
-    while True:
-        status, _, raw = receiver.send("GET", "/received", token)
-        if status == 200:
-            for claims in json.loads(raw):
-                uri = (claims.get("sub_id") or {}).get("uri", "")
-                if CREATE_NOTICE in claims["events"] and uri.endswith("/Users/" + user_id):
-                    return claims
+        user_name, response = self._create_user()
+        created = response.status == 201
+        self._checks.expect(
+            "POST with Prefer: respond-async completes synchronously", created, f"HTTP {response.status}"
+        )
 
-        if time.monotonic() > deadline:
+        self._expect_stored(
+            "the created user is stored", str(json.loads(response.body).get("id")) if created else "None", user_name
+        )
+
+    def extended(self) -> None:
+        """Check the asynchronous profile: discovery, acceptance, completion, denial and a pushed event."""
+        self._check_discovery()
+        user_name, response = self._create_user()
+        transaction, location = response.headers.get("set-txn", ""), response.headers.get("location", "")
+        located = bool(transaction) and location.endswith("/AsyncResults/" + transaction)
+        self._checks.expect(
+            "POST with Prefer: respond-async is accepted with 202, Set-Txn, Location and no body",
+            response.status == 202 and located and not response.body,
+            f"HTTP {response.status}, Location {location}",
+        )
+
+        if response.status != 202:
+            return
+
+        path = urlsplit(location).path
+        user_id = self._check_completion(path)
+        self._expect_stored("the final state holds the created user", user_id, user_name)
+        self._check_denials(path)
+        self._check_delivery(user_id)
+
+    def _security_events(self, token: str | None) -> SecurityEvents | None:
+        """Return the securityEvents attribute a caller sees in the ServiceProviderConfig."""
+        response = self._host.get(BASE + "/ServiceProviderConfig", token)
+        if response.status != 200:
+            raise RuntimeError(f"ServiceProviderConfig returned {response.status}")
+
+        events: dict[str, Any] | None = json.loads(response.body).get("securityEvents")
+        if events is None:
             return None
 
-        time.sleep(0.5)
+        return SecurityEvents(events.get("asyncRequest"), events.get("eventUris"), json.dumps(events))
+
+    def _create_user(self) -> tuple[str, Response]:
+        """Create a synthetic user with a preference for an asynchronous answer; return its userName and the answer."""
+        user_name = "profile-check-" + secrets.token_hex(6)
+        user = {"schemas": [USER], "userName": user_name}
+
+        return user_name, self._host.post(BASE + "/Users", self._token, user, prefer="respond-async")
+
+    def _expect_stored(self, check: str, user_id: str, user_name: str) -> None:
+        """Check that the host returns the user under its ID."""
+        response = self._host.get(f"{BASE}/Users/{user_id}", self._token)
+        stored = json.loads(response.body).get("userName") if response.status == 200 else None
+        self._checks.expect(check, stored == user_name, f"HTTP {response.status}")
+
+    def _check_discovery(self) -> None:
+        """Check what an anonymous and an authorized caller learn about security events."""
+        absent = SecurityEvents(None, None, "{}")
+        anonymous = self._security_events(None) or absent
+        authorized = self._security_events(self._token) or absent
+        self._checks.expect(
+            "discovery (anonymous) advertises asyncRequest request",
+            anonymous.async_request == "request",
+            anonymous.text,
+        )
+
+        self._checks.expect(
+            "discovery (authorized) advertises asyncRequest request and the feed's event types",
+            authorized.async_request == "request" and authorized.event_uris == NOTICE_URIS,
+            authorized.text,
+        )
+
+    def _check_completion(self, path: str) -> str:
+        """Wait for the result of the asynchronous request, check it and return the ID of the created user."""
+        deadline = time.monotonic() + self._wait_seconds
+        while True:
+            response = self._host.get(path, self._token, accept="*/*")
+            if response.status != 202 or time.monotonic() > deadline:
+                break
+
+            time.sleep(0.5)
+
+        media_type = response.headers.get("content-type", "").split(";")[0]
+        result = read_completion(response.body.decode()) if response.status == 200 else Completion(None, "None")
+        self._checks.expect(
+            "the requester fetches the signed completion at the Location",
+            response.status == 200 and media_type == "application/secevent+jwt" and result.status == "201",
+            f"HTTP {response.status} {media_type}, operation status {result.status}",
+        )
+
+        return result.user_id
+
+    def _check_denials(self, path: str) -> None:
+        """Check that nobody but the requester can fetch the result."""
+        foreign = self._host.get(path, self._foreign_token, accept="*/*").status
+        self._checks.expect("a client of another tenant cannot fetch the result", foreign == 404, f"HTTP {foreign}")
+
+        anonymous = self._host.get(path, accept="*/*").status
+        self._checks.expect("an anonymous caller cannot fetch the result", anonymous == 401, f"HTTP {anonymous}")
+
+    def _check_delivery(self, user_id: str) -> None:
+        """Check that the receiver acknowledged a create notice of the user."""
+        events = self._delivered_events(user_id)
+        self._checks.expect(
+            "the receiver acknowledged a verified create notice of the user from the feed",
+            events is not None,
+            "no matching SET received" if events is None else "events " + ", ".join(events),
+        )
+
+    def _delivered_events(self, user_id: str) -> list[str] | None:
+        """Wait until the receiver reports a create notice of the user; return the sorted event types of the SET."""
+        receiver = HttpsClient("receiver", 9443, MATERIAL / "ca.crt")
+        deadline = time.monotonic() + self._wait_seconds
+        while True:
+            response = receiver.get("/received", self._receiver_token)
+            received: list[EventClaims] = json.loads(response.body) if response.status == 200 else []
+            for claims in received:
+                uri = claims.get("sub_id", {}).get("uri", "")
+                events = claims.get("events", {})
+                if CREATE_NOTICE in events and uri.endswith("/Users/" + user_id):
+                    return sorted(events)
+
+            if time.monotonic() > deadline:
+                return None
+
+            time.sleep(0.5)
 
 
-def check_extended(checks, scim, base, tokens):
-    """Asynchronous profile: 202 with Location, authorized completion, final state, denial and a pushed event."""
-    anonymous = configuration(scim, base).get("securityEvents") or {}
-    authorized = configuration(scim, base, tokens[CHECKER]).get("securityEvents") or {}
-    checks.expect("discovery (anonymous) advertises asyncRequest request",
-                  anonymous.get("asyncRequest") == "request", json.dumps(anonymous))
-    checks.expect("discovery (authorized) advertises asyncRequest request and the feed's event types",
-                  authorized.get("asyncRequest") == "request" and authorized.get("eventUris") == NOTICE_URIS,
-                  json.dumps(authorized))
+def read_completion(token: str) -> Completion:
+    """Read the outcome from a compact completion SET without verifying the signature."""
+    # WHY: The receiver verifies the signatures of the SETs it gets; this check only reads the reported outcome.
+    payload = token.split(".")[1]
+    claims: EventClaims = json.loads(base64.urlsafe_b64decode(payload + "=" * (-len(payload) % 4)))
+    result = claims.get("events", {}).get(ASYNC_RESPONSE, {})
+    response: dict[str, Any] = result.get("response", {})
 
-    user = new_user()
-    status, headers, raw = scim.send("POST", base + "/Users", tokens[CHECKER], user,
-                                     {"Prefer": "respond-async"})
-    txn, location = headers.get("set-txn", ""), headers.get("location", "")
-    checks.expect("POST with Prefer: respond-async is accepted with 202, Set-Txn, Location and no body",
-                  status == 202 and bool(txn) and location.endswith("/AsyncResults/" + txn) and not raw,
-                  f"HTTP {status}, Location {location}")
-    if status != 202:
-        return
-
-    path = urlsplit(location).path
-    status, media, raw = completion(scim, path, tokens[CHECKER])
-    result = (claims_of(raw.decode()).get("events") or {}).get(ASYNC_RESPONSE, {}) if status == 200 else {}
-    user_id = str((result.get("response") or {}).get("id"))
-    checks.expect("the requester fetches the signed completion at the Location",
-                  status == 200 and media == "application/secevent+jwt" and result.get("status") == "201",
-                  f"HTTP {status} {media}, operation status {result.get('status')}")
-
-    status, _, raw = scim.send("GET", base + "/Users/" + user_id, tokens[CHECKER])
-    stored = json.loads(raw).get("userName") if status == 200 else None
-    checks.expect("the final state holds the created user", stored == user["userName"], f"HTTP {status}")
-
-    status, _, _ = scim.send("GET", path, tokens[FOREIGN], headers={"Accept": "*/*"})
-    checks.expect("a client of another tenant cannot fetch the result", status == 404, f"HTTP {status}")
-    status, _, _ = scim.send("GET", path, headers={"Accept": "*/*"})
-    checks.expect("an anonymous caller cannot fetch the result", status == 401, f"HTTP {status}")
-
-    claims = delivered(Client("receiver", 9443), SETTINGS["receiver"], user_id)
-    checks.expect("the receiver acknowledged a verified create notice of the user from the feed",
-                  claims is not None,
-                  "events " + ", ".join(sorted(claims["events"])) if claims else "no matching SET received")
+    return Completion(result.get("status"), str(response.get("id")))
 
 
-def main():
+def main() -> None:
     """Run the checks of the selected profile and write their results."""
-    base_url = os.environ.get("SCIM_BASE_URL", "")
-    parts = urlsplit(base_url)
-    if parts.scheme != "https" or parts.path.rstrip("/") != "/scim/v2":
-        sys.exit(f"check-profile: SCIM_BASE_URL must be https://<host>:<port>/scim/v2, got {base_url!r}")
-
+    address = host_address("check-profile")
+    settings: CheckSettings = json.loads((MATERIAL / "settings.json").read_text())
+    profile = settings["profile"]
     checks = Checks()
-    scim = Client(parts.hostname, parts.port or 443)
-    profile = SETTINGS["profile"]
-    tokens = SETTINGS["tokens"]
+    check = ProfileCheck(checks, host_client(address, MATERIAL / "ca.crt"), settings)
     try:
-        (check_extended if profile == "extended" else check_standard)(checks, scim, parts.path.rstrip("/"), tokens)
+        if profile == "extended":
+            check.extended()
+        else:
+            check.standard()
     except (OSError, RuntimeError, ValueError, KeyError, http.client.HTTPException) as error:
-        checks.expect("the profile check ran to its end", False, type(error).__name__ + ": " + str(error))
+        checks.expect("the profile check ran to its end", False, f"{type(error).__name__}: {error}")
 
-    for file in RESULTS.glob("profile-check.json"):
-        file.unlink()
-
-    (RESULTS / "profile-check.json").write_text(json.dumps(
-        {"nonce": SETTINGS["nonce"], "profile": profile, "checks": checks.results}, indent=2))
-    failed = sum(check["result"] != "PASS" for check in checks.results)
+    document = {"nonce": settings["nonce"], "profile": profile, "checks": checks.results}
+    (RESULTS / "profile-check.json").write_text(json.dumps(document, indent=2))
+    failed = sum(result["result"] != "PASS" for result in checks.results)
     print(f"check-profile: {profile} profile, {len(checks.results)} checks, {failed} failed")
 
 

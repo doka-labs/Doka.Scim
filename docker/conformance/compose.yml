@@ -34,14 +34,15 @@ services:
   fixture:
     image: python:3.13.18-slim-trixie@sha256:608ead88b4be5e5f73e861b3fc7cc07076c9565a907051140a252e4d7be36534
     network_mode: none
-    working_dir: /repository
     command: [python, /conformance/fixture.py]
     environment:
       CONFORMANCE_PROFILE: ${CONFORMANCE_PROFILE:-standard}
     volumes:
       - material:/material
       - ./fixture.py:/conformance/fixture.py:ro
-      - ../../samples/Doka.Scim.ReferenceHost/Docker:/repository/samples/Doka.Scim.ReferenceHost/Docker:ro
+      - ./host_material.py:/conformance/host_material.py:ro
+      - ./host_settings.py:/conformance/host_settings.py:ro
+      - ../../samples/Doka.Scim.ReferenceHost/Docker/material.py:/conformance/material.py:ro
 
   # WHY: Copies the schema script of the build into the volume the database initializes from.
   schema:
@@ -87,11 +88,11 @@ services:
 
   issuer:
     image: python:3.13.18-slim-trixie@sha256:608ead88b4be5e5f73e861b3fc7cc07076c9565a907051140a252e4d7be36534
-    command: [python, /probe/probe.py, issuer]
+    command: [python, /conformance/issuer.py]
     networks: [scim]
     volumes:
       - {type: volume, source: material, target: /identity, read_only: true, volume: {subpath: identity}}
-      - ../../samples/Doka.Scim.ReferenceHost/Docker/probe.py:/probe/probe.py:ro
+      - ../../samples/Doka.Scim.ReferenceHost/Docker/issuer.py:/conformance/issuer.py:ro
     depends_on:
       fixture: {condition: service_completed_successfully}
 
@@ -131,6 +132,7 @@ services:
     volumes:
       - {type: volume, source: material, target: /gate, read_only: true, volume: {subpath: gate}}
       - ./gate.py:/conformance/gate.py:ro
+      - ./scim_client.py:/conformance/scim_client.py:ro
     depends_on:
       scim: {condition: service_started}
 
@@ -143,6 +145,7 @@ services:
     volumes:
       - {type: volume, source: material, target: /profile-check, read_only: true, volume: {subpath: profile-check}}
       - ./check_profile.py:/conformance/check_profile.py:ro
+      - ./scim_client.py:/conformance/scim_client.py:ro
       - ../../artifacts/conformance/${CONFORMANCE_RUN:-local}/${CONFORMANCE_PROFILE:-standard}/profile-check:/results
     depends_on:
       gate: {condition: service_completed_successfully}
@@ -169,6 +172,7 @@ services:
     volumes:
       - {type: volume, source: material, target: /tester, read_only: true, volume: {subpath: scim2-tester}}
       - ./run-tester.sh:/conformance/run-tester.sh:ro
+      - ./discovery_input.py:/conformance/discovery_input.py:ro
       - ../../artifacts/conformance/${CONFORMANCE_RUN:-local}/${CONFORMANCE_PROFILE:-standard}/scim2-tester:/results
     depends_on:
       scim-validator: {condition: service_completed_successfully}
@@ -209,6 +213,9 @@ services:
     volumes:
       - {type: volume, source: material, target: /gate, read_only: true, volume: {subpath: gate}}
       - ./report.py:/conformance/report.py:ro
+      - ./report_page.py:/conformance/report_page.py:ro
+      - ./tester_results.py:/conformance/tester_results.py:ro
+      - ./known_deviations.py:/conformance/known_deviations.py:ro
       - ./known-deviations.json:/conformance/known-deviations.json:ro
       - ../../artifacts/conformance/${CONFORMANCE_RUN:-local}/${CONFORMANCE_PROFILE:-standard}:/results
     depends_on:

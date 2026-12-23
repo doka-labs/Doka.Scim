@@ -60,17 +60,14 @@ case "$tool" in
     # declare the RFC 9967 securityEvents; scim2-cli then stops before its first check. The tester gets the
     # host's own document without that attribute as its discovery input, and the report names the change.
     set --
-    if python - "$SCIM_BASE_URL" /tmp/service-provider-config.json <<'PYTHON'
-import json, os, sys, urllib.request
-request = urllib.request.Request(sys.argv[1] + "/ServiceProviderConfig", headers={
-    "Accept": "application/scim+json", "Authorization": os.environ["SCIM_CLI_HEADERS"].split(": ", 1)[1]})
-document = json.load(urllib.request.urlopen(request, timeout=30))
-if "securityEvents" not in document:
-    sys.exit(1)
-del document["securityEvents"]
-open(sys.argv[2], "w").write(json.dumps(document))
-PYTHON
-    then
+    discovery=0
+    SCIM_AUTH_TOKEN="$token" python /conformance/discovery_input.py "$SCIM_BASE_URL" \
+      /tmp/service-provider-config.json || discovery=$?
+    if [ "$discovery" -gt 1 ]; then
+      echo "run-tester: the discovery input of $tool could not be created" >&2
+      exit 2
+    fi
+    if [ "$discovery" -eq 0 ]; then
       set -- --service-provider-config /tmp/service-provider-config.json
       note="securityEvents removed from the discovery input; scim2-models does not accept the RFC 9967 attribute"
     fi

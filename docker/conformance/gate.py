@@ -15,10 +15,14 @@ import socket
 import ssl
 import sys
 import time
+from collections.abc import Iterator
 from pathlib import Path
-from urllib.parse import urlsplit
+from typing import NotRequired, TypedDict
 
-SETTINGS = json.loads(Path("/gate/settings.json").read_text())
+from scim_client import HttpsClient, Response, host_address, host_client
+
+MATERIAL = Path("/gate")
+BASE = "/scim/v2"
 RESOURCE_SCHEMAS = {
     "urn:ietf:params:scim:schemas:core:2.0:User",
     "urn:ietf:params:scim:schemas:core:2.0:Group",
@@ -26,66 +30,55 @@ RESOURCE_SCHEMAS = {
     "urn:example:scim:schemas:extension:assignment:2.0:User",
 }
 
-
-def base_url():
-    """Return the parts of the configured SCIM base URL; an empty or foreign URL stops the run."""
-    url = os.environ.get("SCIM_BASE_URL", "")
-    parts = urlsplit(url)
-    if parts.scheme != "https" or not parts.hostname or parts.path.rstrip("/") != "/scim/v2":
-        sys.exit(f"gate: SCIM_BASE_URL must be the reference host's https://<host>:<port>/scim/v2, got {url!r}")
-
-    return parts
+# WHY: The core schemas list the common attributes id and meta (RFC 7643 section 3.1). The provider assigns them
+# and returns them to every reader of the resource, so they need no field grant.
+COMMON_UNGRANTED = {"id", "meta"}
 
 
-def context():
-    """Return a TLS client context that trusts only the run's CA and checks the service name."""
-    ctx = ssl.create_default_context(cafile="/gate/ca.crt")
-    ctx.minimum_version = ssl.TLSVersion.TLSv1_2
+class GateSettings(TypedDict):
+    """The part of gate/settings.json this script reads: a token per client and the granted fields."""
 
-    return ctx
-
-
-def request(parts, path, token=None):
-    """Send one GET and return the status and the parsed JSON body, or None for another content type."""
-    connection = http.client.HTTPSConnection(parts.hostname, parts.port or 443, context=context(), timeout=30)
-    headers = {"Accept": "application/scim+json"}
-    if token:
-        headers["Authorization"] = "Bearer " + token
-
-    connection.request("GET", parts.path.rstrip("/") + path, headers=headers)
-    response = connection.getresponse()
-    body = response.read()
-    connection.close()
-    try:
-        return response.status, json.loads(body) if body else None
-    except ValueError:
-        return response.status, None
+    tokens: dict[str, str]
+    read: list[str]
 
 
-def accepts_wrong_name(parts):
+class Attribute(TypedDict):
+    """An attribute definition of a SCIM schema resource."""
+
+    name: str
+    subAttributes: NotRequired[list["Attribute"]]
+
+
+class Schema(TypedDict):
+    """A SCIM schema resource."""
+
+    id: str
+    attributes: NotRequired[list[Attribute]]
+
+
+def accepts_wrong_name(host: HttpsClient) -> bool:
     """Return whether a TLS handshake with the host succeeds while expecting another service name."""
-    with socket.create_connection((parts.hostname, parts.port or 443), timeout=30) as sock:
+    with socket.create_connection((host.host, host.port), timeout=30) as sock:
         try:
-            with context().wrap_socket(sock, server_hostname="not-the-scim-host"):
+            with host.context.wrap_socket(sock, server_hostname="not-the-scim-host"):
                 return True
         except ssl.SSLCertVerificationError:
             return False
 
 
-def wait_for_host(parts):
+def wait_for_host(host: HttpsClient) -> None:
     """Wait until the host answers the public configuration; give up after the configured time."""
     deadline = time.monotonic() + int(os.environ.get("GATE_WAIT_SECONDS", "300"))
     while True:
         try:
-            status, _ = request(parts, "/ServiceProviderConfig")
+            status = host.get(BASE + "/ServiceProviderConfig").status
             if status == 200:
                 return
 
             failure = f"status {status}"
+        except ssl.SSLCertVerificationError as error:
+            sys.exit(f"gate: the host certificate does not verify against the run's CA: {error}")
         except (OSError, http.client.HTTPException) as error:
-            if isinstance(error, ssl.SSLCertVerificationError):
-                sys.exit(f"gate: the host certificate does not verify against the run's CA: {error}")
-
             failure = type(error).__name__
 
         if time.monotonic() > deadline:
@@ -94,12 +87,18 @@ def wait_for_host(parts):
         time.sleep(2)
 
 
-# WHY: The core schemas list the common attributes id and meta (RFC 7643 section 3.1). The provider assigns them
-# and returns them to every reader of the resource, so they need no field grant.
-COMMON_UNGRANTED = {"id", "meta"}
+def is_list_response(response: Response) -> bool:
+    """Return whether the answer is a successful SCIM list."""
+    if response.status != 200:
+        return False
+
+    try:
+        return "totalResults" in json.loads(response.body)
+    except ValueError:
+        return False
 
 
-def attribute_paths(schema):
+def attribute_paths(schema: Schema) -> Iterator[str]:
     """Yield every attribute and sub-attribute path of a schema resource that a field grant decides."""
     for attribute in schema.get("attributes", []):
         if attribute["name"] in COMMON_UNGRANTED:
@@ -110,45 +109,44 @@ def attribute_paths(schema):
             yield attribute["name"] + "." + sub["name"]
 
 
-def check_grants(parts, token):
+def check_grants(host: HttpsClient, token: str, granted: set[str]) -> None:
     """Fail when the host serves a resource attribute that the material does not grant."""
-    status, body = request(parts, "/Schemas", token)
-    if status != 200:
-        sys.exit(f"gate: /Schemas returned {status} for a tester token")
+    response = host.get(BASE + "/Schemas", token)
+    if response.status != 200:
+        sys.exit(f"gate: /Schemas returned {response.status} for a tester token")
 
-    granted = {field.lower() for field in SETTINGS["read"]}
-    served = [schema for schema in body.get("Resources", []) if schema.get("id") in RESOURCE_SCHEMAS]
+    schemas: list[Schema] = json.loads(response.body).get("Resources", [])
+    served = [schema for schema in schemas if schema.get("id") in RESOURCE_SCHEMAS]
     if {schema["id"] for schema in served} != RESOURCE_SCHEMAS:
         sys.exit("gate: /Schemas does not list the expected resource schemas")
 
-    missing = sorted(
-        schema["id"] + ":" + path
-        for schema in served
-        for path in attribute_paths(schema)
-        if (schema["id"] + ":" + path).lower() not in granted)
-
+    paths = [f"{schema['id']}:{path}" for schema in served for path in attribute_paths(schema)]
+    missing = sorted(path for path in paths if path.lower() not in granted)
     if missing:
         sys.exit("gate: the material grants do not cover these served attributes: " + ", ".join(missing))
 
 
-def main():
+def main() -> None:
     """Run the readiness, transport, authentication and binding checks."""
-    parts = base_url()
-    wait_for_host(parts)
-    if accepts_wrong_name(parts):
+    settings: GateSettings = json.loads((MATERIAL / "settings.json").read_text())
+    tokens = settings["tokens"]
+    address = host_address("gate")
+    host = host_client(address, MATERIAL / "ca.crt")
+    wait_for_host(host)
+    if accepts_wrong_name(host):
         sys.exit("gate: a TLS handshake under a wrong service name was accepted")
 
-    status, _ = request(parts, "/Users?count=0")
+    status = host.get(BASE + "/Users?count=0").status
     if status != 401:
         sys.exit(f"gate: an anonymous user search returned {status} instead of 401")
 
-    for name, token in SETTINGS["tokens"].items():
-        status, body = request(parts, "/Users?count=0", token)
-        if status != 200 or body is None or "totalResults" not in body:
-            sys.exit(f"gate: the {name} token did not reach /scim/v2/Users ({status})")
+    for name, token in tokens.items():
+        response = host.get(BASE + "/Users?count=0", token)
+        if not is_list_response(response):
+            sys.exit(f"gate: the {name} token did not reach /scim/v2/Users ({response.status})")
 
-    check_grants(parts, next(iter(SETTINGS["tokens"].values())))
-    print("gate: host ready at", parts.geturl(), "with verified TLS and", len(SETTINGS["tokens"]), "tester bindings")
+    check_grants(host, next(iter(tokens.values())), {field.lower() for field in settings["read"]})
+    print("gate: host ready at", address.geturl(), "with verified TLS and", len(tokens), "tester bindings")
 
 
 if __name__ == "__main__":

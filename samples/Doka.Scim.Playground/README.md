@@ -97,7 +97,7 @@ synchronous mode.
 | Token lifetime | 12 hours, a new token on every start | `PLAYGROUND_TOKEN_HOURS` |
 | Mode | `standard`: synchronous, no security events | `PLAYGROUND_PROFILE=extended` |
 | CA and certificate lifetime | 90 days from the first start | `PLAYGROUND_CERTIFICATE_DAYS` |
-| Search rate per client and in total | 1000 searches at once, 1000 more per second | `SEARCH_RATE` in [fixture.py](../../docker/conformance/fixture.py) |
+| Search rate per client and in total | 1000 searches at once, 1000 more per second | `SEARCH_RATE` in [host_settings.py](../../docker/conformance/host_settings.py) |
 | Concurrent requests | 32; more answer 503 | provider default |
 | Bulk | 1000 operations, 10 MiB per request | provider default |
 
@@ -123,8 +123,8 @@ The next start creates a new CA, so trust the new `output/ca.crt` again.
 [conformance run](../../docker/conformance/compose.yml): the reference host
 image, MariaDB with the host's migration script, the test issuer, the
 readiness gate and the SET receiver of the extended profile.
-[playground.py](playground.py) uses the conformance fixture to create the
-material once, writes the host settings for the published port and the mode
+[playground.py](playground.py) uses the modules of the conformance fixture to
+create the material once, writes the host settings for the published port and the mode
 on every start and copies the CA and the token to `output`. The database, the
 issuer and the receiver are reachable only inside the compose network. The
 data protection keys of the host live on their own volume, so accepted

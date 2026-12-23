@@ -16,14 +16,15 @@ name: doka-scim-playground
 services:
   fixture:
     extends: {file: ../../docker/conformance/compose.yml, service: fixture}
-    command: [python, /playground/playground.py]
+    command: [python, /conformance/playground.py]
     environment:
       PLAYGROUND_PORT: ${PLAYGROUND_PORT:-8443}
       PLAYGROUND_TOKEN_HOURS: ${PLAYGROUND_TOKEN_HOURS:-12}
       PLAYGROUND_CERTIFICATE_DAYS: ${PLAYGROUND_CERTIFICATE_DAYS:-90}
       PLAYGROUND_PROFILE: ${PLAYGROUND_PROFILE:-standard}
     volumes:
-      - ./playground.py:/playground/playground.py:ro
+      # WHY: Next to the modules of the conformance fixture, which the script imports.
+      - ./playground.py:/conformance/playground.py:ro
       - ./output:/output
 
   schema:

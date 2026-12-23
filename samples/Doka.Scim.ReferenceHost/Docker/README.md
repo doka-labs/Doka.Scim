@@ -7,7 +7,7 @@ python3 samples/Doka.Scim.ReferenceHost/Docker/run.py
 ```
 
 Requirements are Docker for Linux containers, the .NET SDK selected by
-`global.json`, the EF CLI 10.0.16 (in the local NuGet cache or as the active CLI), Python 3 and OpenSSL 3. Docker must
+`global.json`, the EF CLI 10.0.16 (in the local NuGet cache or as the active CLI), Python 3.13 or later and OpenSSL 3. Docker must
 already have the MariaDB 12.3.4, .NET SDK 10.0.405 (ASP.NET Core 10.0.16) and Python 3.13 Alpine image
 digests listed in `run.py`. The command checks the local images before starting.
 It publishes the actual reference host, checks the migration snapshot and
@@ -45,30 +45,36 @@ inspect running containers; use synthetic data for this example.
   PUT, first to reactivate and then to deactivate it. Both responses and
   subsequent reads preserve the user ID, user name and display name.
 - A separate Okta-profile connection has permission to assign passwords.
-  An eight-character synthetic initial assignment fails with 400/invalidValue,
-  and a search for that user returns zero results. Creating the same user
-  with a permitted initial password succeeds. The creation response and an
-  explicit password projection omit the value. MariaDB checks its Argon2id
-  verifier, initial revision and single journal entry.
+  The profile ignores the placeholder password that Okta sends with a
+  creation, so a creation with an eight-character value succeeds. A PATCH with
+  the same value fails with 400/invalidValue, and a PATCH with a permitted
+  password succeeds. The creation response and an explicit password projection
+  omit the value. MariaDB checks the Argon2id verifier and one journal entry
+  each for the creation and the assignment.
+- An email-shaped `userName` filter in a URL returns 403/sensitive for a client
+  with the Default profile and is accepted from the Okta fixture. The same
+  filter in a POST search is accepted.
 - The Assignment extension publishes its integer `level` to the enabled
   fixture and is hidden from the Okta fixture. A user created with level 9
   is not found by `level gt 9`; after a PATCH to 10 the same filter finds
   exactly that user. A PATCH that also writes the ungranted `office` returns
-  403 and leaves the user unchanged, and the Okta fixture cannot read the user.
+  400/invalidPath, because a field without a grant does not exist for the
+  client, and leaves the user unchanged, and the Okta fixture cannot read the user.
 - Two tenants bind different bearer subjects to the same source name and
   create the same userName. Each gets its own ID and a single search result.
   The first tenant discovers and writes Assignment.level, the second
   Assignment.office. Cross-tenant reads and PATCH calls on known IDs return
   404. SQL checks the extension records under their tenant and source.
   Count-only GET and POST searches on an allowed extension field return
-  one match. The same searches on the other field return 403 without
-  disclosing a total or any resources.
+  one match. The same searches on the other field find nothing, like a
+  search on an unknown attribute.
 - A wrong token audience and an unauthorized attempt to change `nickName`
   are rejected.
 - The first Entra-style connection uses the Default compatibility profile. Microsoft's
-  `Remove` on unfiltered `members` with a value is rejected. A reread proves
-  both group members remain. Standard filtered removal then removes exactly
-  the selected member. A third, separate source explicitly selects Entra.
+  `Remove` on unfiltered `members` with a value removes every member, as
+  RFC 7644 section 3.5.2.2 defines for a path without a filter. After both
+  members are added again, a standard filtered removal removes exactly the
+  selected member. A third, separate source explicitly selects Entra.
   Before its local administrative activation it receives 503 on search
   and creation while the explicitly configured Okta client can search.
   After activation,
@@ -92,7 +98,7 @@ inspect running containers; use synthetic data for this example.
 - The enabled fixture may discover and assign User.password. Its schema
   describes the field as writeOnly and returned never. The Okta fixture
   has no password write grant, sees changePassword.supported=false and
-  receives 403 on a password PATCH to its own user. The authorized PATCH
+  receives 400/invalidPath on a password PATCH to its own user. The authorized PATCH
   and an explicit GET projection omit the password. SQL confirms baseline Argon2id verifiers
   for all three assigned users. A subsequent conditional PATCH removes the
   password from one user. SQL checks that all its verifier columns are null
@@ -103,15 +109,11 @@ inspect running containers; use synthetic data for this example.
   It receives 412. A fresh GET confirms the committed ETag and SQL confirms
   the resource revision, journal count and latest journal revision stayed
   unchanged. The database and container filesystem survive this restart.
-- A GET lookup with an email-shaped `userName` returns 403 with
-  `scimType=sensitive` under the current reference host policy. The equivalent
-  filter in a POST to `/Users/.search` succeeds. A real client that requires
-  this email-shaped GET needs separate interoperability qualification.
 
 This run establishes local HTTP, authentication, authorization, TLS and database
 behavior for selected payloads. Microsoft Entra and Okta provisioning services
-do not participate. Placeholder passwords and production identity-provider
-configuration require separate qualification. A vendor
+do not participate. The production identity-provider configuration requires
+separate qualification. A vendor
 tenant, configured connector and a route to the SCIM HTTPS endpoint are
 needed to observe what those clients send and accept. The provider and MariaDB
 can stay in Docker for that test. For a direct cloud connection, expose only
