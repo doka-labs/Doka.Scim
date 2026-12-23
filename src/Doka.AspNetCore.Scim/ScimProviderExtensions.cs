@@ -64,8 +64,14 @@ public static class ScimProviderExtensions
     )
     {
         services.TryAddSingleton(new ScimSetTransportOptions());
-        services.TryAddScoped<ScimSetFeedService>();
-        services.TryAddScoped<ScimSetTransport>();
+
+        // WHY: These services need contracts that only a host with event feeds registers. ASP.NET Core validates type
+        // registrations when it builds a Development host, so a type registration would stop every other host. A
+        // factory is resolved on first use and reports the missing contract there.
+        // https://learn.microsoft.com/dotnet/api/microsoft.extensions.dependencyinjection.serviceprovideroptions
+        services.TryAddScoped(static provider => ActivatorUtilities.CreateInstance<ScimSetFeedService>(provider));
+        services.TryAddScoped(static provider => ActivatorUtilities.CreateInstance<ScimSetTransport>(provider));
+        services.TryAddScoped(static provider => ActivatorUtilities.CreateInstance<ScimPublicationRecovery>(provider));
 
         // WHY: RFC 8935 section 5.3 and RFC 8936 section 4.3 require the RFC 7525 rules for TLS, which rule out SSL
         // and advise against TLS 1.0 and 1.1 that the platform default could still negotiate. The client therefore
@@ -81,7 +87,6 @@ public static class ScimProviderExtensions
             });
 
         services.TryAddEnumerable(ServiceDescriptor.Scoped<IScimPublicationPreparer, ScimCommittedEventPreparer>());
-        services.TryAddScoped<ScimPublicationRecovery>();
         services.AddHostedService<ScimSetRetention>();
         services.AddHostedService<ScimPushWorker>();
         services.AddHostedService<ScimPublicationRecoveryWorker>();
@@ -97,7 +102,8 @@ public static class ScimProviderExtensions
     ///     <para>
     ///         Every route requires a direct TLS 1.2 or 1.3 handshake or the positive verification of a registered
     /// <see cref="IScimProxyTransportAuthority" />, and answers any other transport with status 403 and a
-    ///         SCIM error.
+    ///         SCIM error. Without <c>UseScimTransportSecurity()</c> in the pipeline, the
+    ///         security event routes answer it with status 404 instead.
     ///     </para>
     /// </remarks>
     public static void MapScimProvider(

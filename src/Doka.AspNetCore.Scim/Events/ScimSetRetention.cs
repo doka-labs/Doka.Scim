@@ -57,7 +57,7 @@ internal sealed partial class ScimSetRetention : BackgroundService
     }
 
     [LoggerMessage(
-        EventId = 1102,
+        EventId = 1107,
         EventName = "SetRetentionFailure",
         Level = LogLevel.Error,
         Message = "Security event retention maintenance failed.")]
