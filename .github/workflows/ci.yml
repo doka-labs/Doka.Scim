@@ -43,6 +43,11 @@ jobs:
     with:
       solution: Doka.Scim.slnx
 
+  python:
+    needs: scope
+    if: needs.scope.outputs.scope == 'full'
+    uses: $/.github/workflows/python-checks.yml
+
   # WHY: Decision records are documentation, so the check runs for docs pull requests too and is not skippable.
   decision-records:
     uses: doka-labs/workflows/.github/workflows/decision-records.yml@59f53c65f32a00da8d97a37aa0c08a7821ae582a # v0.13.0
@@ -115,15 +120,15 @@ jobs:
     uses: $/.github/workflows/conformance.yml
 
   required:
-    needs: [scope, lint, policy, style, decision-records, architecture-document, unit, mysql, postgres, sqlite,
-      sqlserver, coverage, pack, packages]
+    needs: [scope, lint, policy, style, python, decision-records, architecture-document, unit, mysql, postgres,
+      sqlite, sqlserver, coverage, pack, packages]
     if: always()
     uses: doka-labs/workflows/.github/workflows/required-gate.yml@59f53c65f32a00da8d97a37aa0c08a7821ae582a # v0.13.0
     with:
       results: ${{ toJSON(needs) }}
       scope: ${{ needs.scope.outputs.scope }}
-      skippable: '["lint", "policy", "style", "unit", "mysql", "postgres", "sqlite", "sqlserver", "coverage", "pack",
-        "packages"]'
+      skippable: '["lint", "policy", "style", "python", "unit", "mysql", "postgres", "sqlite", "sqlserver", "coverage",
+        "pack", "packages"]'
 
   # WHY: The release qualification later accepts the tested merge tree of a pull request only with this
   # attestation; it requires the gate job of this run to have succeeded. always() keeps a documentation-only

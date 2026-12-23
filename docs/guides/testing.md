@@ -144,3 +144,21 @@ Java), LGPL-2.1-or-later or Apache-2.0 at the user's choice (JavaParser, JNA), a
 parts (docutils). `scim2-tester.requirements.txt` lists every Python wheel by hash; the Go modules are checked
 against the suite's `go.sum`; the Maven dependencies come from Maven Central at the versions of the validator's
 `pom.xml`.
+
+## Checks of the Python scripts of this repository
+
+The conformance run, the package qualification and the table generators are Python scripts. CI checks every one
+of them with the linter and formatter ruff and the type checker pyright in strict mode. The same check runs
+locally with Python 3.13 or later and Node.js:
+
+```sh
+eng/python-checks/run.sh
+```
+
+`pyproject.toml` holds the settings. The script installs both tools at their pinned versions into
+`artifacts/python-checks` and nothing globally; neither ships in a package.
+
+| Tool | Version | License | Source |
+|---|---|---|---|
+| ruff | 0.17.8 | MIT | https://github.com/astral-sh/ruff |
+| pyright | 1.1.414 | MIT | https://github.com/microsoft/pyright |

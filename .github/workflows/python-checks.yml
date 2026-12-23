@@ -1,0 +1,25 @@
+name: Python checks
+
+# Checks the format, the lint rules and the types of the repository's Python scripts. CI calls it.
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  python:
+    name: Python
+    runs-on: ubuntu-26.04
+    # WHY: A bound against hangs; the checks take seconds, the rest is the download of the two tools.
+    timeout-minutes: 10
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # WHY: The runner image brings Python and Node.js; the script installs the pinned tools itself.
+      - name: Check the Python scripts
+        run: eng/python-checks/run.sh

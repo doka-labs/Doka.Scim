@@ -1,0 +1,9 @@
+{
+  "name": "python-checks",
+  "description": "Pins pyright for run.sh; nothing here ships.",
+  "private": true,
+  "license": "UNLICENSED",
+  "devDependencies": {
+    "pyright": "1.1.414"
+  }
+}

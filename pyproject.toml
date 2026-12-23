@@ -1,0 +1,39 @@
+# Settings of the two Python checks, ruff and pyright. eng/python-checks/run.sh runs both; editors read the same
+# file. The repository is not a Python package: the scripts are helpers around the .NET build.
+
+[tool.ruff]
+line-length = 120
+target-version = "py313"
+include = ["*.py", "pyproject.toml"]
+extend-exclude = ["artifacts"]
+
+[tool.ruff.lint]
+select = ["A", "ARG", "B", "C4", "C90", "D1", "E", "F", "FIX", "I", "N", "PGH", "PL", "PTH", "RET", "RUF", "S101",
+          "SIM", "UP", "W"]
+# WHY: HTTP status codes, Unicode code points and RFC lengths are the protocol's own names; a constant such as
+# HTTP_CREATED would only repeat them.
+ignore = ["PLR2004"]
+
+[tool.ruff.lint.per-file-ignores]
+# WHY: The probe is the test of the Docker example, and assert is its test assertion. Everywhere else a check raises
+# an exception, because python -O removes assert statements.
+"samples/Doka.Scim.ReferenceHost/Docker/probe*.py" = ["S101"]
+
+[tool.pyright]
+include = ["docker", "eng", "samples", "src", "tests"]
+exclude = ["**/bin", "**/node_modules", "**/obj", "artifacts"]
+typeCheckingMode = "strict"
+pythonVersion = "3.13"
+# WHY: The scripts run on macOS and Linux; the result must not depend on the machine that checks them.
+pythonPlatform = "All"
+reportUnnecessaryTypeIgnoreComment = "error"
+
+# WHY: The compose files mount these scripts next to each other in one container directory; in the repository each
+# module stays with the sample or run that owns it.
+[[tool.pyright.executionEnvironments]]
+root = "docker/conformance"
+extraPaths = ["samples/Doka.Scim.ReferenceHost/Docker"]
+
+[[tool.pyright.executionEnvironments]]
+root = "samples/Doka.Scim.Playground"
+extraPaths = ["docker/conformance", "samples/Doka.Scim.ReferenceHost/Docker"]
