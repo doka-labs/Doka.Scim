@@ -12,13 +12,13 @@ prints, holds the counts and names only the deviations that known-deviations.jso
 
 known-deviations.json next to this script lists the non-passing results that are expected, each with its reason,
 RFC lines and sources. The two reports of the checks show those rows separately as expected; the summary flags every
-non-passing row that the file does not list and every listed row whose check passed or did not run. These flags
-are report-only for now and do not change the exit code.
+non-passing row that the file does not list and every listed row whose check passed or did not run.
 
 The run fails (exit 1) when a tester left no status, a status belongs to another run, an expected result file is
-missing, a tester produced no result, a profile check failed or is missing, or a report would publish a token or
-key. Failing tester checks do not fail the run: the reports are diagnostic. A tester without results is shown as
-aborted, never as an empty passing table.
+missing, a tester produced no result, a profile check failed or is missing, a non-passing row is not listed in
+known-deviations.json, or a report would publish a token or key. The reports and the summary are written before
+that, so they name the rows. A listed row does not fail the run, and neither does a listed row whose check passed
+or did not run. A tester without results is shown as aborted, never as an empty passing table.
 
 Why Python: the results come from Java, Python and Go tools; reading XML, JSON and source catalogs needs only the
 standard library, and the script runs in the same pinned image as the other helpers.
@@ -270,11 +270,14 @@ def summary_lines(results: RunResults) -> list[str]:
     if failed:
         lines.append("PROFILE NOT IN PLACE: a profile check failed; the run is not usable")
 
+    if deviations.unlisted:
+        lines.append("NOT JUDGED: fix Doka.Scim or list the UNLISTED rows with their reason; the run fails until then")
+
     return lines
 
 
 def main() -> None:
-    """Build the reports and the summary; exit 1 when the run is not usable."""
+    """Build the reports and the summary; exit 1 when the run is not usable or has unlisted rows."""
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("results", type=Path)
     root = parser.parse_args().results
@@ -291,8 +294,8 @@ def main() -> None:
     (root / "summary.txt").write_text(summary + "\n")
     print(summary)
 
-    # WHY: The reports show an aborted tester or a failed profile check, but such a run must not pass.
-    if results.aborted or results.failed_profile_checks:
+    # WHY: The reports show these cases, but a run with one of them must not pass.
+    if results.aborted or results.failed_profile_checks or results.report.deviations.unlisted:
         sys.exit(1)
 
 

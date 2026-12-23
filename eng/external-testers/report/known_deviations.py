@@ -42,6 +42,7 @@ class Entry(TypedDict):
     result: str
     category: str
     reason: str
+    measurement: str
     rfc: list[Quote]
     sources: list[Source]
     adr: str | None
@@ -54,6 +55,7 @@ class ReasonRecord(TypedDict):
     title: str
     category: str
     reason: str
+    measurement: str
     rfc: list[Quote]
     sources: list[Source]
     adr: str | None
@@ -144,6 +146,7 @@ def known_entries(document: DeviationFile) -> dict[Key, Entry]:
             "result": record["result"],
             "category": reason["category"],
             "reason": reason["reason"],
+            "measurement": reason["measurement"],
             "rfc": reason["rfc"],
             "sources": reason["sources"],
             "adr": reason["adr"],

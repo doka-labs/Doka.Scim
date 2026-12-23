@@ -95,8 +95,9 @@ again right before the first push.
   not that the code is free of defects.
 - The tests prove the behavior of the platform matrix, not of other engines
   or operating systems.
-- The external SCIM testers are diagnostic. Their failures appear in the
-  reports and do not stop a release.
+- The external SCIM testers do not pass every check. A non-passing check that is
+  not listed as a [known deviation](reference/external-testers.md) stops a
+  release; a listed one appears in the reports.
 - The SBOM lists the packages that the isolated consumer restored, not
   dependencies an application adds.
 - The release admission proves the approval in the environment, not a review

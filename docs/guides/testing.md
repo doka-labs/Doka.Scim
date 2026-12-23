@@ -70,21 +70,22 @@ carry the suffix `-extended`. The third report covers both profiles and is
 published once. [External SCIM testers](../reference/external-testers.md) shows
 the same reasons in this documentation.
 
-The testers are diagnostic. Their failures appear in the reports and do not fail
-the run or a release. The run fails when a tester leaves no result, a result
-belongs to another run, or a report would contain a token or key. A tester that
-stops before its first check is shown as aborted in the reports and fails the
-run. SKIP means a tester did not evaluate a check; it is no decision that the
-requirement does not apply. The tools count in different units, so their numbers
-are not added up. The standard profile advertises neither asynchronous requests
-nor security events, so scim-validator skips its RFC 9967 checks there; the
-extended profile runs them, and `summary.json` names the reason of every check
-that a tester still skips. In the extended profile a Group needs the required
-conformance extension, so a tester that creates groups without it receives 400
-for those writes. scim2-tester gets the host's ServiceProviderConfig without
-`securityEvents` as its discovery input, because its scim2-models version
-rejects that RFC 9967 attribute; its own ServiceProviderConfig check still reads
-the full document, and the report notes the change.
+A non-passing check that is listed as a known deviation does not fail the run.
+The run fails when a non-passing check is not listed, a tester leaves no result,
+a result belongs to another run, or a report would contain a token or key. A
+tester that stops before its first check is shown as aborted in the reports and
+fails the run. SKIP means a tester did not evaluate a check; it is no decision
+that the requirement does not apply. The tools count in different units, so
+their numbers are not added up. The standard profile advertises neither
+asynchronous requests nor security events, so scim-validator skips its RFC 9967
+checks there; the extended profile runs them, and `summary.json` names the
+reason of every check that a tester still skips. In the extended profile a Group
+needs the required conformance extension, so a tester that creates groups
+without it receives 400 for those writes. scim2-tester gets the host's
+ServiceProviderConfig without `securityEvents` as its discovery input, because
+its scim2-models version rejects that RFC 9967 attribute; its own
+ServiceProviderConfig check still reads the full document, and the report notes
+the change.
 
 The Okta spec test is the SCIM 2.0 test file Okta publishes for the BlazeMeter
 Runscope service. The run downloads the file at build time, checks its SHA-256
@@ -101,13 +102,14 @@ with an Okta organization.
 
 `eng/external-testers/report/known-deviations.json` lists every non-passing
 result that is expected, so a red check of a tester is either explained there or
-is a defect of Doka.Scim. Each entry names the tester, the check ID, the profiles, the
-expected result (FAIL, WARN or SKIP) and the ID of a reason. `reasons` states
-each reason once, with a title and a category. A reason quotes the RFC lines
-with their exact text and lists further sources with their retrieval date. It
-names the decision record where one applies, and the upstream issue once it
-exists. The check ID is the requirement ID for scim-validator (for
-example `RFC7644-3.14-d7fe9f`), the check name for scim2-tester (for example
+is a defect of Doka.Scim. Each entry names the tester, the check ID, the
+profiles, the expected result (FAIL, WARN or SKIP) and the ID of a reason.
+`reasons` states each reason once, with a title and a category. A reason quotes
+the RFC lines with their exact text and lists further sources with their
+retrieval date. `measurement` states what was measured for its checks. A reason
+also names the decision record where one applies, and the upstream issue once it
+exists. The check ID is the requirement ID for scim-validator (for example
+`RFC7644-3.14-d7fe9f`), the check name for scim2-tester (for example
 `check_add_attribute[User][locale]`), the request note for the Okta spec test
 and the requirement ID for scim2/test-suite (for example `RFC7643-3.1-L940`).
 
@@ -131,8 +133,8 @@ no longer matches the run, because its check passed, returned another result, or
 did not run. `summary.txt` ends with the line `known deviations: <n> non-passing
 rows listed as expected, <n> not listed, <n> stale entries` followed by one
 `UNLISTED` or `STALE` line per finding; `summary.json` carries the same lists
-under `knownDeviations`. These flags are report-only for now and do not change
-the exit code.
+under `knownDeviations`. An `UNLISTED` row fails the run with exit code 1, after
+the reports are written. A `STALE` entry does not.
 
 How to update the file after a run:
 

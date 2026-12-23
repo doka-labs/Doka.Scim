@@ -112,8 +112,8 @@ jobs:
       version: ${{ needs.pack.outputs.version }}
       packages-artifact: packages
 
-  # WHY: The external SCIM testers are diagnostic until each check is judged per profile, so this job reports
-  # their results without being one of the required gate's needs; only a broken stack or missing results fail it.
+  # WHY: A non-passing check that is not listed, a broken stack or missing results fail this job. It is not one of the
+  # required gate's needs, so it does not block a merge; the release candidate runs the same testers and needs them.
   conformance:
     needs: scope
     if: needs.scope.outputs.scope == 'full'

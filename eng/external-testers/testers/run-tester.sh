@@ -4,7 +4,7 @@
 # Usage: run-tester.sh scim-validator | scim2-tester | scim2-test-suite | okta-spec-test
 #
 # The tester's own exit code is recorded in status.json next to its raw results, and this script then exits 0:
-# the conformance run is diagnostic, and the report decides from the recorded files whether the run is usable.
+# the report decides from the recorded files whether the run fails.
 # A missing base URL or token stops the script before the tester starts, so no tester can fall back to a
 # built-in or self-started server. Results of an earlier run in the same directory are removed first.
 

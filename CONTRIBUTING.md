@@ -63,8 +63,9 @@ from the repository root.
 | Pack | `dotnet pack src/<package>/<package>.csproj --configuration Release --output artifacts/packages` for each of the nine projects under `src/`, then `dotnet tool restore` and `python3 eng/package-consumer/qualify.py --feed artifacts/packages --package-version <version>` |
 | Package check | runs only in CI |
 
-The external SCIM testers run in CI as a diagnostic job and are not part of
-the required check.
+The external SCIM testers run in CI and are not part of the required check. Their
+job fails when a check does not pass and is not a
+[known deviation](docs/reference/external-testers.md).
 [Test the application against an isolated host](docs/guides/testing.md#run-the-external-conformance-testers)
 describes how to run them locally.
 

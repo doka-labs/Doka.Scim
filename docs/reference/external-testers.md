@@ -10,6 +10,19 @@ synchronously. The extended profile also offers asynchronous requests, security
 events and a required extension on Group. A check can appear in both profiles,
 so the two columns cannot be added up.
 
+Each reason also states what was measured on 2026-12-22. Corrected copies of the
+testers and an intermediary between tester and host changed only the test data
+or the defects named here. Some checks ran against a variant of the host that
+publishes the two documentation links, lets the client write externalId on
+TestResource and allows password comparisons. The copies and the variant are not
+part of this repository. An own request shows how the provider behaves; whether
+that is right follows from the quoted RFC text.
+
+The testers cover RFC 7642, RFC 7643, RFC 7644, RFC 9865 and RFC 9967, each of
+them only in part. None of them checks the Device and EndpointApp resources of
+RFC 9944. The [RFC conformance pages](../conformance/README.md) list the tests
+of Doka.Scim for every RFC, RFC 9944 included.
+
 This page is generated from `eng/external-testers/report/known-deviations.json`.
 [Update the known deviations](../guides/testing.md#update-the-known-deviations)
 describes how to change it.
@@ -72,6 +85,11 @@ the unassigned attribute. scim2-models treats returned='always' as 'must have a
 value' and rejects the response. RFC 7643 lets unassigned attributes be omitted;
 'always' means the attribute is returned regardless of the attributes parameter.
 
+**Measured:** 8 of the 10 checks pass when a copy of the tester sets the
+attribute, 3 of them against the variant of the host. The other 2 then compare
+the sent text with a converted date and binary value, and miss requestOnlyAttr
+although the response carries it.
+
 > always The attribute is always returned, regardless of the contents of the
 > "attributes" parameter. For example, "id" is always returned to identify a SCIM
 > resource.
@@ -114,6 +132,11 @@ scim2-tester has no value generator for dateTime attributes and fills
 dateTimeAttr with a UUID string; its own model then rejects the value before any
 request is sent.
 
+**Measured:** 6 of the 7 checks pass when a copy of the tester sends a valid
+date, against the variant of the host. The last one then removes the optional
+alwaysReturnedAttr and still expects a value, as described for the unassigned
+attribute.
+
 > A DateTime value (e.g., 2008-01-23T04:56:22Z). The attribute value MUST be
 > encoded as a valid xsd:dateTime as specified in Section 3.3.7 of \[XML-Schema\]
 > and MUST include both a date and a time.
@@ -145,6 +168,10 @@ neither. The check ends its expect block with present.each { ... }; Spock
 evaluates that expression as a condition, and an empty list is false in Groovy,
 so the check fails exactly when the optional member is absent.
 
+**Measured:** Both checks pass with the unchanged tester against a variant of
+the host that publishes the two links, with an intermediary that forwards
+filters as a POST search.
+
 > specUri An HTTP-addressable URL pointing to the authentication scheme's
 > specification. OPTIONAL. documentationUri An HTTP-addressable URL pointing to
 > the authentication scheme's usage documentation. OPTIONAL.
@@ -168,6 +195,9 @@ so the check fails exactly when the optional member is absent.
 The member $ref is the absolute URL of the User. The suite's client joins
 BaseURL and path in every request, so it requests BaseURL + '/' + the absolute
 URL and receives 404; GET on the $ref itself returns the User.
+
+**Measured:** The check passes with the unchanged tester when an intermediary
+corrects the URL that the client joins wrongly.
 
 > The value MUST be the absolute or relative URI of the target resource.
 >
@@ -200,6 +230,9 @@ ETag header. scim2-client then assigns a scim2\_models Meta() to the resource,
 but the Group model generated from /Schemas (which lists the common attribute
 meta) expects its own generated Meta class, so pydantic rejects the assignment
 locally.
+
+**Measured:** The check passes when a copy of the client library creates the
+Meta class of the generated model.
 
 > default The attribute is returned by default in all SCIM operation responses
 > where attribute values are returned. If the GET request "attributes" parameter
@@ -236,6 +269,11 @@ scim2-tester fills every writable User attribute with a UUID string (and
 x509Certificates with 16 random bytes). preferredLanguage, locale, timezone,
 addresses.country and x509Certificates have formats the RFC prescribes, so the
 provider answers 400 invalidValue before the check reaches its own assertion.
+
+**Measured:** 17 of the 18 checks pass when a copy of the tester sends valid
+values, 2 of them against the variant of the host. In the last one every single
+attribute passes; only the two paths that are a bare schema URN fail, as
+described for the bare extension path.
 
 > The format of the value is the same as the HTTP Accept-Language header field
 > (not including "Accept-Language:") and is specified in Section 5.3.5 of
@@ -305,6 +343,10 @@ U+1F680). RFC 7644 section 5 binds userName to the PRECIS rules of RFC 7613,
 whose IdentifierClass disallows symbols, so the provider answers 400
 invalidValue.
 
+**Measured:** Both checks pass when a copy of the tester sends a rare Chinese
+character, also four bytes long in UTF-8, in place of the emoji and an
+intermediary forwards its filter as a POST search.
+
 > Servers MUST accept requests and be able to return JSON-structured responses
 > using UTF-8 encoding \[RFC3629\].
 >
@@ -339,6 +381,10 @@ random values: country, locale, preferredLanguage, timezone and x509Certificates
 ignore their RFC formats, and members name no existing resource. The provider
 answers 400 invalidValue, so the check never reaches its assertion. In addition,
 the suite's IsValidAttrName omits '$' from nameChar.
+
+**Measured:** Both checks pass when a copy of the tester sends valid values and
+leaves out members that do not exist, and an intermediary corrects the wrongly
+joined URL.
 
 > Attribute names MUST conform to the following ABNF rules: ATTRNAME = ALPHA
 > \*(nameChar) nameChar = "$" / "-" / "\_" / DIGIT / ALPHA
@@ -405,6 +451,9 @@ binary attribute of the core schema. The RFC defines that value as exactly one
 DER-encoded X.509 certificate, so the provider rejects it with 400 invalidValue.
 A real certificate passes.
 
+**Measured:** The check passes when a copy of the tester sends a real
+certificate and an intermediary forwards its filter as a POST search.
+
 > x509Certificates A list of certificates associated with the resource (e.g., a
 > User). Each value contains exactly one DER-encoded X.509 certificate (see
 > Section 4 of \[RFC5280\]), which MUST be base64 encoded per Section 4 of
@@ -441,6 +490,9 @@ emails or another personal attribute). The provider answers HTTP 403 scimType
 sensitive, as RFC 7644 section 7.5.2 asks with SHOULD, and accepts the same
 filter in a POST /.search body. The validator only admits 200 or 400 and never
 retries by POST, so the behavior the check names is not reached.
+
+**Measured:** All 15 checks pass with the unchanged tester when an intermediary
+forwards the same filter as a POST search.
 
 > Servers that receive HTTP GET requests using filters that contain sensitive or
 > confidential personal information SHOULD respond with HTTP status code 403 to
@@ -483,6 +535,9 @@ Location. That token is the completion (misc:asyncresp); RFC 9967 neither
 requires nor forbids provisioning events in it, its examples carry only
 asyncresp, and several SETs may share one txn. The provider publishes
 provisioning events through the event feed.
+
+**Measured:** Own requests: the receiver gets the provisioning events through
+the event feed, and the create notice names id among its attributes.
 
 > ... distinct state change or transaction within a SCIM service provider MAY
 > result in multiple SETs issued each with distinct "jit" values and a common
@@ -534,6 +589,10 @@ The provider's Location is the completion of operation 0
 (/AsyncResults/{txn}/0), and a Link header (rel=linkset) names the directory
 that links the completion of every operation.
 
+**Measured:** Own request: every operation of an asynchronous Bulk request gets
+exactly one completion event, its txn is the Set-Txn value with the index of the
+operation, and the events follow the order of the request.
+
 > The "Location" header value MUST be one of the following: (a) a URI where the
 > completion SCIM Event Token MAY be retrieved using HTTP GET or (b) the normal
 > SCIM location header response specified by \[RFC7644\].
@@ -577,6 +636,9 @@ suite's CreateGroup posts only the core schema, so the provider rejects the
 setup with 400; the fuzzed requests honor required extensions, this helper does
 not.
 
+**Measured:** All 5 checks pass with the unchanged tester in the standard
+profile, one of them with the corrected URL of the absolute member reference.
+
 > required A Boolean value that specifies whether or not the schema extension is
 > required for the resource type. If true, a resource of this type MUST include
 > this schema extension and also include any attributes declared as required in
@@ -608,6 +670,9 @@ confidential, so the provider answers HTTP 403 scimType sensitive (RFC 7644
 section 7.5.2). It supports no password comparison, which RFC 7643 makes a MAY;
 the same filter in a POST search body returns HTTP 400 invalidFilter (RFC 7644
 table 9).
+
+**Measured:** Own requests: the filter returns 403 sensitive by GET and 400
+invalidFilter in a POST search body. The checks themselves do not pass.
 
 > Testing for an equality match MAY be supported if there is an existing stored
 > hashed value.
@@ -648,6 +713,10 @@ names returning a type only as an example and qualifies it with 'when
 appropriate'; the provider has no source to choose home or work and does not
 invent one. Canonical spelling of sent type values is implemented.
 
+**Measured:** Own request with two addresses: the type WORK is returned as work,
+and the address without a type is returned without one. The check itself does
+not pass.
+
 > When returning multi-valued attributes, service providers SHOULD canonicalize
 > the value returned (e.g., by returning a value for the sub-attribute "type",
 > such as "home" or "work") when appropriate (e.g., for email addresses and URLs).
@@ -671,6 +740,9 @@ invent one. Canonical spelling of sent type values is implemented.
 The request carries filter=invalid. The same paragraph that makes query
 parameters ignored asks for HTTP 403 when a filter is provided; the suite tests
 only the first sentence.
+
+**Measured:** Own request with the same parameters: the answer is 403, as the
+RFC asks.
 
 > Figure 9 below. Query parameters described in Section 3.4.2, such as filtering,
 > sorting, and pagination, SHALL be ignored. If a "filter" is provided, the
@@ -700,6 +772,9 @@ either nextCursor or startIndex. The default method is cursor (published as
 defaultPaginationMethod), so the partial page carries nextCursor as RFC 9865
 requires, and startIndex because RFC 7644 makes it REQUIRED on every partial
 result and RFC 9865 does not lift that.
+
+**Measured:** Own request: a partial page carries nextCursor and startIndex
+together. The check itself does not pass.
 
 > When a service provider supports both index-based and cursor-based pagination,
 > clients can use the 'startIndex' or 'cursor' query parameters to request a
@@ -741,6 +816,9 @@ the value exactly as sent. The provider canonicalizes an unambiguous
 international number to its RFC 3966 tel URI (for example +155773379405 to
 tel:+155773379405), which RFC 7643 asks for with SHOULD.
 
+**Measured:** The check passes when a copy of the tester sends the number as a
+tel URI and an intermediary forwards its filter as a POST search.
+
 > phoneNumbers Phone numbers for the user. The value SHOULD be specified according
 > to the format defined in \[RFC3966\], e.g., 'tel:+1-201-555-0123'. Service
 > providers SHOULD canonicalize the value according to \[RFC3966\] format, when
@@ -766,6 +844,9 @@ tel:+155773379405), which RFC 7643 asks for with SHOULD.
 The suite demands W/ on every version. The RFC asks for W/ only when the entity
 tag is not a strong validator; the provider's tag is a strong validator of the
 authorized representation and equals the ETag header.
+
+**Measured:** Own request: the version equals the ETag header and is a strong
+tag. The check itself does not pass.
 
 > If a service provider provides "version" (entity-tag) for a representation and
 > the generation of that entity-tag does not satisfy all of the characteristics of
@@ -807,6 +888,9 @@ The checks need a single-valued immutable attribute on User or Group. The core
 schemas define none; the mounted TestResource type has one (immutableAttr), but
 the validator does not look there.
 
+**Measured:** All 4 checks pass when a copy of the tester uses the attribute of
+the TestResource type and an intermediary forwards its filter as a POST search.
+
 > immutable The attribute MAY be defined at resource creation (e.g., POST) or at
 > record replacement via a request (e.g., a PUT). The attribute SHALL NOT be
 > updated.
@@ -835,6 +919,9 @@ The check looks for a writable returned='request' attribute on User or Group
 only. The core schemas define none; the mounted TestResource type has one
 (requestOnlyAttr), but the validator does not look there.
 
+**Measured:** The check passes when a copy of the tester uses the attribute of
+the TestResource type and an intermediary forwards its filter as a POST search.
+
 > request The attribute is returned in response to any PUT, POST, or PATCH
 > operations if the attribute was specified by the client (for example, the
 > attribute was modified). The attribute is returned in a SCIM query operation
@@ -858,6 +945,9 @@ only. The core schemas define none; the mounted TestResource type has one
 The extended profile publishes the RFC 9967 attribute securityEvents in
 /ServiceProviderConfig. The ServiceProviderConfig model of scim2-models forbids
 attributes it does not declare.
+
+**Measured:** The check passes with the unchanged tester in the standard
+profile, whose document has no securityEvents.
 
 > securityEvents: A SCIM complex attribute that specifies the available
 > capabilities related to asynchronous Security Events based on \[RFC8417\]. This
@@ -889,6 +979,11 @@ The standard profile offers no asynchronous requests and no security events; its
 ServiceProviderConfig has no securityEvents, which RFC 9967 defines as OPTIONAL
 and as 'not supported' when absent. The extended profile offers both and runs
 these checks.
+
+**Measured:** 25 of the 37 checks pass with the unchanged tester in the extended
+profile. It skips the other 12 there as well; own requests show the behavior
+they ask for, as described for the operation URLs of a Bulk response and the
+events in the completion token.
 
 > securityEvents: A SCIM complex attribute that specifies the available
 > capabilities related to asynchronous Security Events based on \[RFC8417\]. This
@@ -956,6 +1051,10 @@ these checks.
 The check needs a defaulted 'active'. Assigning default values to attributes the
 client did not assert is a MAY, and the provider assigns none.
 
+**Measured:** Own requests: a user created without active has no active value,
+and a filter on active finds the users that have the value. The condition of the
+check is not met.
+
 > o Attributes whose mutability is "readWrite" (see Section 2.2 of \[RFC7643\])
 > and that are omitted from the request body MAY be assumed to be not asserted by
 > the client. The service provider MAY assign a default value to non-asserted
@@ -986,6 +1085,9 @@ The check needs a provider-derived display label for Group members. The RFC 7643
 Group schema defines members with value, $ref and type; the provider returns a
 display only when the client sent one.
 
+**Measured:** Own request: the provider returns a display label for a member
+only when the client sent one, so the condition of the check is not met.
+
 > "bjensen"). The value provided SHOULD be the primary textual label by which this
 > User is normally displayed by the service provider when presenting it to
 > end-users.
@@ -1015,6 +1117,9 @@ display only when the client sent one.
 The Schema resource MAY contain a complex object within a sub-attribute; the
 published schemas need none.
 
+**Measured:** Own request: none of the 7 published schemas has a complex
+attribute within a sub-attribute, so the condition of the check is not met.
+
 > Unlike other core resources, the "Schema" resource MAY contain a complex object
 > within a sub-attribute, and all attributes are REQUIRED unless otherwise
 > specified.
@@ -1037,6 +1142,9 @@ published schemas need none.
 The standard profile declares no resource type with a required schema extension;
 the RFC rule applies only 'if true'. The extended profile mounts Group with a
 required extension, where the check runs.
+
+**Measured:** The check passes with the unchanged tester in the extended
+profile.
 
 > required A Boolean value that specifies whether or not the schema extension is
 > required for the resource type. If true, a resource of this type MUST include
@@ -1061,6 +1169,9 @@ required extension, where the check runs.
 
 Weak ETags are a MAY. The provider issues strong entity tags of the authorized
 representation and compares If-Match strongly; the check fails on a strong ETag.
+
+**Measured:** Own request: the response carries a strong ETag. The check itself
+does not pass.
 
 > The SCIM protocol supports resource versioning via standard HTTP ETags (Section
 > 2.3 of \[RFC7232\]). Service providers MAY support weak ETags as the preferred
@@ -1093,6 +1204,10 @@ The PATCH path is a bare extension schema URN. The PATCH path grammar is
 attrPath / valuePath with attrPath = \[URI ":"\] ATTRNAME, so a URN without an
 attribute name is no path; the provider answers 400 invalidPath and accepts the
 same change path-less or per attribute.
+
+**Measured:** All 5 checks pass when a copy of the tester sends valid values and
+an intermediary sends the same change without a path, against the variant of the
+host. With the bare URN as path the answer stays 400 invalidPath.
 
 > The "path" attribute value is a String containing an attribute path describing
 > the target of the operation. The "path" attribute is OPTIONAL for "add" and
@@ -1135,6 +1250,10 @@ same change path-less or per attribute.
 The check removes the required Group extension by its bare schema URN and
 expects scimType mutability. A bare URN is no PATCH path, so the provider
 answers 400 invalidPath before mutability is evaluated.
+
+**Measured:** The check passes when a copy of the tester sends valid values and
+an intermediary sends the same change without a path, against the variant of the
+host. With the bare URN as path the answer stays 400 invalidPath.
 
 > The "path" attribute value is a String containing an attribute path describing
 > the target of the operation. The "path" attribute is OPTIONAL for "add" and

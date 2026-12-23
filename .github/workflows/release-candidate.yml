@@ -78,8 +78,8 @@ jobs:
       reports-pattern: coverage-*
       release-version: ${{ inputs.version }}
 
-  # WHY: The producer of the quality reports. Its testers are diagnostic, so failing checks appear in the reports
-  # without blocking the release; a missing or unsafe report fails the job and with it the qualification.
+  # WHY: The producer of the quality reports. Known deviations appear in the reports without blocking the release; a
+  # non-passing check that is not listed, or a missing or unsafe report, fails the job and with it the qualification.
   # https://github.com/doka-labs/workflows/blob/v0.13.0/docs/workflows/releases.md#deliver-reports-in-the-release-run
   product-reports:
     needs: preflight

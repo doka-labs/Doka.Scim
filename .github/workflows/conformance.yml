@@ -2,10 +2,10 @@ name: SCIM conformance
 
 # Runs the external SCIM testers of eng/external-testers/compose.yml against the
 # standard and the extended profile of the reference host and turns their
-# results into the public HTML reports. The testers are diagnostic: the reports
-# list their failures and the job summary names the ones not yet judged, but
-# they do not fail the job. A missing, stale or empty result, a broken stack or
-# a secret in a report does. CI calls it for every full-scope pull request; the
+# results into the public HTML reports. Checks that do not pass and are
+# listed in known-deviations.json do not fail the job. A non-passing check that
+# is not listed, a missing, stale or empty result, a broken stack or a secret in
+# a report does. CI calls it for every full-scope pull request; the
 # release candidate calls it as the producer of the quality reports.
 
 on:
@@ -68,7 +68,7 @@ jobs:
             CONFORMANCE_PROFILE="$profile" docker compose -f eng/external-testers/compose.yml run --build --rm report \
               || failed=1
             {
-              echo "### SCIM conformance, $profile profile (diagnostic)"
+              echo "### SCIM conformance, $profile profile"
               echo '```'
               cat "artifacts/conformance/$CONFORMANCE_RUN/$profile/summary.txt" || echo "no summary"
               echo '```'

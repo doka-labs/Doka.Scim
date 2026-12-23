@@ -43,6 +43,20 @@ PROFILE_NOTE = (
     "appear in both profiles, so the two columns cannot be added up."
 )
 
+MEASUREMENT_NOTE = (
+    "Each reason also states what was measured on 2026-12-22. Corrected copies of the testers and an intermediary "
+    "between tester and host changed only the test data or the defects named here. Some checks ran against a variant "
+    "of the host that publishes the two documentation links, lets the client write externalId on TestResource and "
+    "allows password comparisons. "
+    "The copies and the variant are not part of this repository. An own request shows how the provider behaves; "
+    "whether that is right follows from the quoted RFC text."
+)
+
+COVERAGE_NOTE = (
+    "The testers cover RFC 7642, RFC 7643, RFC 7644, RFC 9865 and RFC 9967, each of them only in part. None of them "
+    "checks the Device and EndpointApp resources of RFC 9944."
+)
+
 
 @dataclass(frozen=True)
 class Cause:
@@ -126,7 +140,7 @@ def render_reason_report(document: DeviationFile, info: RunInfo) -> str:
         "</head><body><h1>SCIM checks that do not pass and why</h1>",
         f"<p>Doka.Scim {html.escape(info.version)} at commit <code>{html.escape(info.commit)}</code>, generated "
         f"{html.escape(info.generated)}.</p>",
-        f"<p>{INTRO}</p><p>{PROFILE_NOTE}</p>",
+        f"<p>{INTRO}</p><p>{PROFILE_NOTE}</p><p>{MEASUREMENT_NOTE}</p><p>{COVERAGE_NOTE}</p>",
         '<p class="note">The reports of the individual checks show whether a run matched this list.</p>',
         "<h2>Overview</h2>" + table_head("Reason", "Kind", "Checks, standard", "Checks, extended"),
         *(row + "</tr>" for row in rows),
@@ -158,7 +172,8 @@ def render_cause(cause: Cause) -> str:
     notes += [f"{link(s['url'], s['title'])} (retrieved {html.escape(s['retrieved'])})" for s in record["sources"]]
 
     return (
-        f'<h3 id="{cause.ident}">{html.escape(record["title"])}</h3><p>{html.escape(record["reason"])}</p>{quotes}'
+        f'<h3 id="{cause.ident}">{html.escape(record["title"])}</h3><p>{html.escape(record["reason"])}</p>'
+        f"<p><strong>Measured:</strong> {html.escape(record['measurement'])}</p>{quotes}"
         f'<ul>{checks}</ul><p class="note">{"; ".join(notes)}</p>'
     )
 
@@ -171,6 +186,11 @@ def render_document(document: DeviationFile, decisions: Path) -> str:
         "",
         *paragraph(INTRO),
         *paragraph(PROFILE_NOTE),
+        *paragraph(MEASUREMENT_NOTE),
+        *paragraph(
+            f"{COVERAGE_NOTE} The [RFC conformance pages](../conformance/README.md) list the tests of Doka.Scim for "
+            "every RFC, RFC 9944 included."
+        ),
         *paragraph(
             "This page is generated from `eng/external-testers/report/known-deviations.json`. "
             "[Update the known deviations](../guides/testing.md#update-the-known-deviations) describes how to "
@@ -217,6 +237,7 @@ def document_cause(cause: Cause, decisions: Path) -> list[str]:
     """Return the Markdown section of one reason."""
     record = cause.record
     lines = [f'<a id="{cause.ident}"></a>', "", f"### {record['title']}", "", *paragraph(escape(record["reason"]))]
+    lines += paragraph(f"**Measured:** {escape(record['measurement'])}")
     for quote in record["rfc"]:
         lines += [*(f"> {line}" for line in wrap(escape(quote["quote"]))), ">"]
         lines += [f"> [{quote_label(quote)}]({quote['url']})", ""]

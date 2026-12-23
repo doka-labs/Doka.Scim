@@ -21,8 +21,9 @@ name: doka-scim-conformance-${CONFORMANCE_PROFILE:-standard}
 # checker's tenant to the receiver (RFC 8935). The results land in
 # artifacts/conformance/<CONFORMANCE_RUN>/<CONFORMANCE_PROFILE>/. Each profile is its own compose project, so their
 # containers and volumes never mix. Every image is pinned by version and multi-platform digest; the testers are
-# built from fixed commits, hash-pinned wheels or files. Tester failures do not fail the run; a failed profile
-# check, a missing, stale or empty result, or a secret in a report, does.
+# built from fixed commits, hash-pinned wheels or files. Listed deviations do not fail the run; a
+# non-passing result that is not listed, a failed profile check, a missing, stale or empty result, or a secret in a
+# report, does.
 
 x-tester: &tester
   networks: [scim]

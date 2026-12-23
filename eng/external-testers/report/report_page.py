@@ -125,10 +125,10 @@ def render_check_report(report: CheckReport) -> str:
         f"reference host profile <strong>{html.escape(info.profile)}</strong>, generated "
         f"{html.escape(info.generated)}.</p>",
         *render_profile(report.profile_checks),
-        '<p class="note">External black-box checks of the reference host with MariaDB. The results are '
-        "diagnostic and do not gate a release. SKIP means the tool did not evaluate the check, for example "
-        "because a capability was not discovered; it is not a decision that the requirement does not apply. "
-        "Each tool counts in its own units, so the counts of the tools cannot be added up.</p>",
+        '<p class="note">External black-box checks of the reference host with MariaDB, compared with the listed '
+        "deviations; a non-passing result that is not listed fails the run. SKIP means the tool did not evaluate the "
+        "check, for example because a capability was not discovered; it is not a decision that the requirement does "
+        "not apply. Each tool counts in its own units, so the counts of the tools cannot be added up.</p>",
         *render_runs(report.runs),
         *render_unexpected(report.deviations, tools),
         *render_run_notes(report.runs),
@@ -282,7 +282,8 @@ def render_expected_row(entry: Entry) -> str:
     return (
         f"<tr><td>{html.escape(entry['tester'])}</td><td>{html.escape(entry['check'])}</td>"
         f'<td class="{entry["result"]}">{entry["result"]} (expected)</td>'
-        f"<td>{html.escape(entry['category'])}</td><td>{html.escape(entry['reason'])}</td>"
+        f"<td>{html.escape(entry['category'])}</td><td>{html.escape(entry['reason'])}"
+        f"<p>Measured: {html.escape(entry['measurement'])}</p></td>"
         f"<td>{quotes}</td><td>{cells}</td></tr>"
     )
 

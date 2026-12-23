@@ -1,5 +1,5 @@
 {
-  "description": "Expected non-passing results of the external testers. Each reason is stated once with its RFC lines, and every entry names one check, its result and its reason. report.py shows these rows as expected and flags every non-passing row that is missing here and every entry whose check passed. See docs/guides/testing.md.",
+  "description": "Expected non-passing results of the external testers. Each reason is stated once with its RFC lines and what was measured, and every entry names one check, its result and its reason. report.py shows these rows as expected and fails the run for every non-passing row that is missing here and flags every entry whose check passed. See docs/guides/testing.md.",
   "testers": {
     "scim-validator": {
       "version": "0f626c5a42d8b32ab0e063930248e0973050b38e",
@@ -28,6 +28,7 @@
       "title": "Filter on personal data in a GET request",
       "category": "tester-assumption",
       "reason": "The check filters by GET on personal data (a userName containing '@', name, emails or another personal attribute). The provider answers HTTP 403 scimType sensitive, as RFC 7644 section 7.5.2 asks with SHOULD, and accepts the same filter in a POST /.search body. The validator only admits 200 or 400 and never retries by POST, so the behavior the check names is not reached.",
+      "measurement": "All 15 checks pass with the unchanged tester when an intermediary forwards the same filter as a POST search.",
       "rfc": [
         {
           "document": "RFC 7644",
@@ -56,6 +57,7 @@
       "title": "Password comparison in a GET request",
       "category": "tester-assumption",
       "reason": "The check sends a password comparison in a GET query string. A password is confidential, so the provider answers HTTP 403 scimType sensitive (RFC 7644 section 7.5.2). It supports no password comparison, which RFC 7643 makes a MAY; the same filter in a POST search body returns HTTP 400 invalidFilter (RFC 7644 table 9).",
+      "measurement": "Own requests: the filter returns 403 sensitive by GET and 400 invalidFilter in a POST search body. The checks themselves do not pass.",
       "rfc": [
         {
           "document": "RFC 7643",
@@ -98,6 +100,7 @@
       "title": "Random bytes as an X.509 certificate",
       "category": "invalid-test-data",
       "reason": "The check posts 33 random bytes in Base64 as x509Certificates.value, the only binary attribute of the core schema. The RFC defines that value as exactly one DER-encoded X.509 certificate, so the provider rejects it with 400 invalidValue. A real certificate passes.",
+      "measurement": "The check passes when a copy of the tester sends a real certificate and an intermediary forwards its filter as a POST search.",
       "rfc": [
         {
           "document": "RFC 7643",
@@ -128,6 +131,7 @@
       "title": "Email type that the client did not send",
       "category": "tester-assumption",
       "reason": "The check requires a non-blank email type although the client sent none. The RFC names returning a type only as an example and qualifies it with 'when appropriate'; the provider has no source to choose home or work and does not invent one. Canonical spelling of sent type values is implemented.",
+      "measurement": "Own request with two addresses: the type WORK is returned as work, and the address without a type is returned without one. The check itself does not pass.",
       "rfc": [
         {
           "document": "RFC 7643",
@@ -151,6 +155,7 @@
       "title": "Optional documentation links that the host does not publish",
       "category": "tester-defect",
       "reason": "specUri and documentationUri are OPTIONAL and the reference host publishes neither. The check ends its expect block with present.each { ... }; Spock evaluates that expression as a condition, and an empty list is false in Groovy, so the check fails exactly when the optional member is absent.",
+      "measurement": "Both checks pass with the unchanged tester against a variant of the host that publishes the two links, with an intermediary that forwards filters as a POST search.",
       "rfc": [
         {
           "document": "RFC 7643",
@@ -174,6 +179,7 @@
       "title": "Emoji in a user name",
       "category": "invalid-test-data",
       "reason": "The UTF-8 is decoded correctly; the user name carries an emoji (U+1F600 or U+1F680). RFC 7644 section 5 binds userName to the PRECIS rules of RFC 7613, whose IdentifierClass disallows symbols, so the provider answers 400 invalidValue.",
+      "measurement": "Both checks pass when a copy of the tester sends a rare Chinese character, also four bytes long in UTF-8, in place of the emoji and an intermediary forwards its filter as a POST search.",
       "rfc": [
         {
           "document": "RFC 7644",
@@ -209,6 +215,7 @@
       "title": "Phone number returned in its canonical form",
       "category": "tester-assumption",
       "reason": "The PATCH replace succeeds and adds the phone number; the check then looks for the value exactly as sent. The provider canonicalizes an unambiguous international number to its RFC 3966 tel URI (for example +155773379405 to tel:+155773379405), which RFC 7643 asks for with SHOULD.",
+      "measurement": "The check passes when a copy of the tester sends the number as a tel URI and an intermediary forwards its filter as a POST search.",
       "rfc": [
         {
           "document": "RFC 7643",
@@ -232,6 +239,7 @@
       "title": "Strong entity tag where the check wants a weak one",
       "category": "may-not-used",
       "reason": "Weak ETags are a MAY. The provider issues strong entity tags of the authorized representation and compares If-Match strongly; the check fails on a strong ETag.",
+      "measurement": "Own request: the response carries a strong ETag. The check itself does not pass.",
       "rfc": [
         {
           "document": "RFC 7644",
@@ -255,6 +263,7 @@
       "title": "Pagination method inferred from the members of a page",
       "category": "tester-assumption",
       "reason": "The check infers the pagination method from the members of the page and wants either nextCursor or startIndex. The default method is cursor (published as defaultPaginationMethod), so the partial page carries nextCursor as RFC 9865 requires, and startIndex because RFC 7644 makes it REQUIRED on every partial result and RFC 9865 does not lift that.",
+      "measurement": "Own request: a partial page carries nextCursor and startIndex together. The check itself does not pass.",
       "rfc": [
         {
           "document": "RFC 9865",
@@ -292,6 +301,7 @@
       "title": "No resource type with a required extension in the standard profile",
       "category": "may-not-used",
       "reason": "The standard profile declares no resource type with a required schema extension; the RFC rule applies only 'if true'. The extended profile mounts Group with a required extension, where the check runs.",
+      "measurement": "The check passes with the unchanged tester in the extended profile.",
       "rfc": [
         {
           "document": "RFC 7643",
@@ -315,6 +325,7 @@
       "title": "No asynchronous requests or security events in the standard profile",
       "category": "may-not-used",
       "reason": "The standard profile offers no asynchronous requests and no security events; its ServiceProviderConfig has no securityEvents, which RFC 9967 defines as OPTIONAL and as 'not supported' when absent. The extended profile offers both and runs these checks.",
+      "measurement": "25 of the 37 checks pass with the unchanged tester in the extended profile. It skips the other 12 there as well; own requests show the behavior they ask for, as described for the operation URLs of a Bulk response and the events in the completion token.",
       "rfc": [
         {
           "document": "RFC 9967",
@@ -350,6 +361,7 @@
       "title": "Attribute returned only on request",
       "category": "tester-limit",
       "reason": "The check looks for a writable returned='request' attribute on User or Group only. The core schemas define none; the mounted TestResource type has one (requestOnlyAttr), but the validator does not look there.",
+      "measurement": "The check passes when a copy of the tester uses the attribute of the TestResource type and an intermediary forwards its filter as a POST search.",
       "rfc": [
         {
           "document": "RFC 7643",
@@ -373,6 +385,7 @@
       "title": "Immutable attribute on User or Group",
       "category": "tester-limit",
       "reason": "The checks need a single-valued immutable attribute on User or Group. The core schemas define none; the mounted TestResource type has one (immutableAttr), but the validator does not look there.",
+      "measurement": "All 4 checks pass when a copy of the tester uses the attribute of the TestResource type and an intermediary forwards its filter as a POST search.",
       "rfc": [
         {
           "document": "RFC 7643",
@@ -406,6 +419,7 @@
       "title": "Complex object within a sub-attribute",
       "category": "may-not-used",
       "reason": "The Schema resource MAY contain a complex object within a sub-attribute; the published schemas need none.",
+      "measurement": "Own request: none of the 7 published schemas has a complex attribute within a sub-attribute, so the condition of the check is not met.",
       "rfc": [
         {
           "document": "RFC 7643",
@@ -429,6 +443,7 @@
       "title": "Display label of a group member",
       "category": "may-not-used",
       "reason": "The check needs a provider-derived display label for Group members. The RFC 7643 Group schema defines members with value, $ref and type; the provider returns a display only when the client sent one.",
+      "measurement": "Own request: the provider returns a display label for a member only when the client sent one, so the condition of the check is not met.",
       "rfc": [
         {
           "document": "RFC 7643",
@@ -459,6 +474,7 @@
       "title": "Default value for active",
       "category": "may-not-used",
       "reason": "The check needs a defaulted 'active'. Assigning default values to attributes the client did not assert is a MAY, and the provider assigns none.",
+      "measurement": "Own requests: a user created without active has no active value, and a filter on active finds the users that have the value. The condition of the check is not met.",
       "rfc": [
         {
           "document": "RFC 7644",
@@ -489,6 +505,7 @@
       "title": "URL of each operation in an asynchronous Bulk request",
       "category": "tester-assumption",
       "reason": "The validator expects the Location of an asynchronous Bulk response to end with the txn value and builds the URL of each operation as Location + ':' + index. RFC 9967 defines the txn of each operation (txn:index) but no URL per operation; the Location only has to be a URI where the completion token MAY be retrieved. The provider's Location is the completion of operation 0 (/AsyncResults/{txn}/0), and a Link header (rel=linkset) names the directory that links the completion of every operation.",
+      "measurement": "Own request: every operation of an asynchronous Bulk request gets exactly one completion event, its txn is the Set-Txn value with the index of the operation, and the events follow the order of the request.",
       "rfc": [
         {
           "document": "RFC 9967",
@@ -549,6 +566,7 @@
       "title": "Provisioning events in the completion token",
       "category": "tester-assumption",
       "reason": "The validator looks for provisioning events in the token retrieved from the Location. That token is the completion (misc:asyncresp); RFC 9967 neither requires nor forbids provisioning events in it, its examples carry only asyncresp, and several SETs may share one txn. The provider publishes provisioning events through the event feed.",
+      "measurement": "Own requests: the receiver gets the provisioning events through the event feed, and the create notice names id among its attributes.",
       "rfc": [
         {
           "document": "RFC 9967",
@@ -609,6 +627,7 @@
       "title": "Random text in attributes with a prescribed format",
       "category": "invalid-test-data",
       "reason": "scim2-tester fills every writable User attribute with a UUID string (and x509Certificates with 16 random bytes). preferredLanguage, locale, timezone, addresses.country and x509Certificates have formats the RFC prescribes, so the provider answers 400 invalidValue before the check reaches its own assertion.",
+      "measurement": "17 of the 18 checks pass when a copy of the tester sends valid values, 2 of them against the variant of the host. In the last one every single attribute passes; only the two paths that are a bare schema URN fail, as described for the bare extension path.",
       "rfc": [
         {
           "document": "RFC 7643",
@@ -660,6 +679,7 @@
       "title": "Extension URN alone as a PATCH path",
       "category": "adr-decision",
       "reason": "The PATCH path is a bare extension schema URN. The PATCH path grammar is attrPath / valuePath with attrPath = [URI \":\"] ATTRNAME, so a URN without an attribute name is no path; the provider answers 400 invalidPath and accepts the same change path-less or per attribute.",
+      "measurement": "All 5 checks pass when a copy of the tester sends valid values and an intermediary sends the same change without a path, against the variant of the host. With the bare URN as path the answer stays 400 invalidPath.",
       "rfc": [
         {
           "document": "RFC 7644",
@@ -695,6 +715,7 @@
       "title": "Removal of a required extension by its URN alone",
       "category": "adr-decision",
       "reason": "The check removes the required Group extension by its bare schema URN and expects scimType mutability. A bare URN is no PATCH path, so the provider answers 400 invalidPath before mutability is evaluated.",
+      "measurement": "The check passes when a copy of the tester sends valid values and an intermediary sends the same change without a path, against the variant of the host. With the bare URN as path the answer stays 400 invalidPath.",
       "rfc": [
         {
           "document": "RFC 7644",
@@ -725,6 +746,7 @@
       "title": "Client library rejects its own meta object",
       "category": "tester-defect",
       "reason": "The response to GET /Groups/{id}?attributes=externalId omits meta, as RFC 7643 allows for a returned default attribute that was not requested, and carries an ETag header. scim2-client then assigns a scim2_models Meta() to the resource, but the Group model generated from /Schemas (which lists the common attribute meta) expects its own generated Meta class, so pydantic rejects the assignment locally.",
+      "measurement": "The check passes when a copy of the client library creates the Meta class of the generated model.",
       "rfc": [
         {
           "document": "RFC 7643",
@@ -760,6 +782,7 @@
       "title": "Random text in a date attribute",
       "category": "tester-defect",
       "reason": "scim2-tester has no value generator for dateTime attributes and fills dateTimeAttr with a UUID string; its own model then rejects the value before any request is sent.",
+      "measurement": "6 of the 7 checks pass when a copy of the tester sends a valid date, against the variant of the host. The last one then removes the optional alwaysReturnedAttr and still expects a value, as described for the unassigned attribute.",
       "rfc": [
         {
           "document": "RFC 7643",
@@ -783,6 +806,7 @@
       "title": "Unassigned attribute that is always returned",
       "category": "tester-defect",
       "reason": "The client never sets the optional alwaysReturnedAttr, and the provider omits the unassigned attribute. scim2-models treats returned='always' as 'must have a value' and rejects the response. RFC 7643 lets unassigned attributes be omitted; 'always' means the attribute is returned regardless of the attributes parameter.",
+      "measurement": "8 of the 10 checks pass when a copy of the tester sets the attribute, 3 of them against the variant of the host. The other 2 then compare the sent text with a converted date and binary value, and miss requestOnlyAttr although the response carries it.",
       "rfc": [
         {
           "document": "RFC 7643",
@@ -813,6 +837,7 @@
       "title": "Discovery attribute of RFC 9967 unknown to the client library",
       "category": "tester-limit",
       "reason": "The extended profile publishes the RFC 9967 attribute securityEvents in /ServiceProviderConfig. The ServiceProviderConfig model of scim2-models forbids attributes it does not declare.",
+      "measurement": "The check passes with the unchanged tester in the standard profile, whose document has no securityEvents.",
       "rfc": [
         {
           "document": "RFC 9967",
@@ -836,6 +861,7 @@
       "title": "Random values in generated users and groups",
       "category": "invalid-test-data",
       "reason": "The fuzzed POST /Users and POST /Groups fill every writable attribute with random values: country, locale, preferredLanguage, timezone and x509Certificates ignore their RFC formats, and members name no existing resource. The provider answers 400 invalidValue, so the check never reaches its assertion. In addition, the suite's IsValidAttrName omits '$' from nameChar.",
+      "measurement": "Both checks pass when a copy of the tester sends valid values and leaves out members that do not exist, and an intermediary corrects the wrongly joined URL.",
       "rfc": [
         {
           "document": "RFC 7643",
@@ -906,6 +932,7 @@
       "title": "Absolute member reference joined to the base URL",
       "category": "tester-defect",
       "reason": "The member $ref is the absolute URL of the User. The suite's client joins BaseURL and path in every request, so it requests BaseURL + '/' + the absolute URL and receives 404; GET on the $ref itself returns the User.",
+      "measurement": "The check passes with the unchanged tester when an intermediary corrects the URL that the client joins wrongly.",
       "rfc": [
         {
           "document": "RFC 7643",
@@ -941,6 +968,7 @@
       "title": "Group created without its required extension",
       "category": "tester-assumption",
       "reason": "The extended profile declares Group with a required schema extension. The suite's CreateGroup posts only the core schema, so the provider rejects the setup with 400; the fuzzed requests honor required extensions, this helper does not.",
+      "measurement": "All 5 checks pass with the unchanged tester in the standard profile, one of them with the corrected URL of the absolute member reference.",
       "rfc": [
         {
           "document": "RFC 7643",
@@ -964,6 +992,7 @@
       "title": "Weak entity tag demanded in meta.version",
       "category": "tester-assumption",
       "reason": "The suite demands W/ on every version. The RFC asks for W/ only when the entity tag is not a strong validator; the provider's tag is a strong validator of the authorized representation and equals the ETag header.",
+      "measurement": "Own request: the version equals the ETag header and is a strong tag. The check itself does not pass.",
       "rfc": [
         {
           "document": "RFC 7643",
@@ -994,6 +1023,7 @@
       "title": "Filter on a discovery endpoint",
       "category": "tester-assumption",
       "reason": "The request carries filter=invalid. The same paragraph that makes query parameters ignored asks for HTTP 403 when a filter is provided; the suite tests only the first sentence.",
+      "measurement": "Own request with the same parameters: the answer is 403, as the RFC asks.",
       "rfc": [
         {
           "document": "RFC 7644",
