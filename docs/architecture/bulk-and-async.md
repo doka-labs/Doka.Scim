@@ -19,6 +19,8 @@ request is not one transaction.
 
 ```mermaid
 flowchart TB
+    accTitle: Bulk request
+    accDescr: A Bulk request is authorized and parsed, optionally accepted for asynchronous execution, and otherwise walked in request order. Cycles, parallel pairs and single operations record their results until the walk or failOnErrors ends it.
     request(["POST /Bulk"]) --> access{"Authenticated and<br/>Bulk granted?"}
     access -->|no| denied(["401, 403, 404 or 501"])
     access -->|yes| parse["Read body within the Bulk byte limit,<br/>parse operations, failOnErrors"]
@@ -56,7 +58,7 @@ flowchart TB
   not reserved for serial execution. The EF store gives that proof only for
   mapping-free writers on SQLite, MariaDB and MySQL. Otherwise every
   operation runs alone; see
-  [Bulk dispatch and admission](../hosting.md#bulk-dispatch-and-admission).
+  [Parallel pairs](../reference/bulk-and-admission.md#parallel-pairs).
 - **Admission.** Every operation takes its own admission permit. When none is
   free, that operation fails with its own error and the walk continues.
 - **State.** A synchronous Bulk request keeps no state in the database beyond
@@ -80,6 +82,8 @@ otherwise the answer is HTTP 202 with the result address.
 
 ```mermaid
 sequenceDiagram
+    accTitle: Asynchronous request
+    accDescr: The endpoint stores the accepted request and waits for a limited time. The worker reauthorizes the original scope, claims the item, signs the completion and commits it with the write. The client reads the result later.
     autonumber
     participant C as SCIM client
     participant E as Provisioning endpoint
@@ -99,11 +103,12 @@ sequenceDiagram
     end
     loop every WorkerInterval
         W->>St: purge expired sensitive input
-        W->>St: claim the next pending item
+        W->>St: read the next pending item
         W->>Au: restore and reauthorize the original scope
+        W->>St: claim the item
         W->>U: execute the write
+        U->>U: sign the completion SET, optionally encrypt and publish to a feed
         U->>St: commit the write and its completion in one transaction
-        W->>W: sign the completion SET, optionally encrypt and publish to a feed
         W->>St: purge results after ResultLifetime, evidence after HistoryLifetime
     end
     C->>E: GET /AsyncResults/{txn}
@@ -137,8 +142,11 @@ earlier parts it depends on have settled; a failed dependency gives the part
 
 ```mermaid
 stateDiagram-v2
+    accTitle: States of an accepted request
+    accDescr: An accepted request is claimed and completed, or completed with a rejection without a claim. Its result is removed after the result lifetime and its evidence after the history lifetime.
     [*] --> Accepted: stored with revision 0
     Accepted --> Claimed: worker claims it
+    Accepted --> Completed: rejected before a claim, for example access revoked
     Claimed --> Accepted: claim released or stale
     Claimed --> Completed: write and completion committed, or failure stored
     Completed --> Removed: ResultLifetime elapsed, result dropped

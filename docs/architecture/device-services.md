@@ -11,11 +11,11 @@ decisions behind it are
 (service access) and
 [D-045](../decisions/D-045-trigger-host-network-policy-on-device-deletion-and-keep-device-logs-minimal.md)
 (deletion). The guides
-[EndpointApp credentials at control and telemetry services](../guides/endpoint-services.md)
-and [Device deletion and application network access](../guides/device-deletion.md)
+[Admit EndpointApps at control and telemetry services](../guides/endpoint-services.md)
+and [Decide network access when a Device is deleted](../guides/device-deletion.md)
 show the setup.
 
-## Admitting an EndpointApp connection
+## Admit an EndpointApp connection
 
 A control or telemetry service asks the provider whether a connecting peer may
 use a permission. The peer is built from the TLS connection, or from a TLS
@@ -23,6 +23,8 @@ terminator the service trusts.
 
 ```mermaid
 flowchart TB
+    accTitle: Admission of an EndpointApp connection
+    accDescr: The host policy selects the bindings of a peer. Each binding is authenticated by token, certificate, both or the host authenticator. The permission and the unchanged revision decide whether the connection is admitted once.
     peer(["Peer: certificate, token, attested tenant and service"]) --> usable{"Role deviceControl or telemetry,<br/>peer active and unexpired?"}
     usable -->|no| deny(["Denied"])
     usable -->|yes| select["Host access policy selects bindings"]
@@ -36,6 +38,7 @@ flowchart TB
     method -->|prearranged| external["Host external authenticator"]
     token -->|fails| deny
     cert -->|fails| deny
+    external -->|"no identity confirmed"| deny
     both -->|"either fails, for example<br/>valid certificate with an invalid token"| deny
     token --> perm{"Permission in the union<br/>of the bindings?"}
     cert --> perm
@@ -57,6 +60,8 @@ the check and the use, the connection is denied and must ask again.
 
 ```mermaid
 flowchart TB
+    accTitle: Certificate check and reverse DNS
+    accDescr: A certificate must chain to the configured roots. A distinguished name is compared directly. A DNS name also needs a matching reverse DNS name whose evidence is fresh, valid for this probe, or stale within the configured limit.
     chain(["Client certificate"]) --> anchor{"Chains to the configured roots<br/>with clientAuth, not revoked?"}
     anchor -->|no| denied(["Denied"])
     anchor -->|yes| form{"Expected subject is a<br/>distinguished name?"}
@@ -66,15 +71,19 @@ flowchart TB
     form -->|"no, a DNS name"| san{"SAN dNSName matches?"}
     san -->|no| denied
     san -->|yes| ptr["Reverse DNS lookup of the peer address"]
-    ptr --> result{"PTR result"}
-    result -->|"positive, before expiry"| ok
-    result -->|"positive, TTL zero"| probe(["Authenticated for this probe only"])
-    result -->|"temporary failure within<br/>MaximumPtrStaleness"| stale(["Authenticated on stale data"])
-    result -->|"negative, mismatch,<br/>or stale beyond the limit"| denied
+    ptr --> result{"Evidence from a trusted origin<br/>names the same host?"}
+    result -->|"no, negative or none"| denied
+    result -->|yes| age{"Age of the evidence"}
+    age -->|"before expiry"| ok
+    age -->|"TTL zero, positive answer"| probe(["Authenticated for this probe only"])
+    age -->|"expired, lookup failed temporarily,<br/>within MaximumPtrStaleness"| stale(["Authenticated on stale data"])
+    age -->|otherwise| denied
 ```
 
-Without `MaximumPtrStaleness`, expired PTR data never admits a peer. Every
-outcome is reported to `IScimPtrDiagnostics` when the host registers it.
+A temporary lookup failure may use the names of an earlier answer. Before their
+expiry they count as fresh; without `MaximumPtrStaleness`, expired PTR data
+never admits a peer. Every outcome is reported to `IScimPtrDiagnostics` when
+the host registers it.
 
 ## FDO voucher transfer
 
@@ -88,6 +97,8 @@ described in [Events and deliveries](events-and-deliveries.md).
 
 ```mermaid
 sequenceDiagram
+    accTitle: FDO voucher transfer
+    accDescr: A Device write stages the voucher transfer in its commit. The delivery worker checks it and imports it at the FDO owner. A matching receipt confirms the transfer; any other result is a failure or an unknown outcome.
     autonumber
     participant C as SCIM client
     participant U as Store unit
@@ -125,6 +136,8 @@ network. What that means for network access is the host's decision.
 
 ```mermaid
 flowchart TB
+    accTitle: Device deletion
+    accDescr: The host policy assesses a deleted Device. The result is recorded as unassessed, withdrawn locally or without further effect, or a network backend must prove the withdrawal.
     delete(["SCIM DELETE of a Device"]) --> policy["Host IScimDeviceDeletePolicy<br/>receives device id, revision, operation id"]
     policy --> decision{"Decision"}
     decision -->|"none or unassessed"| unassessed(["Journal link device-unassessed"])

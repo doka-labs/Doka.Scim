@@ -20,6 +20,8 @@ every type it covers.
 
 ```mermaid
 sequenceDiagram
+    accTitle: Search request
+    accDescr: A search is authorized, parsed and charged to the search budgets. It then enters admission, reads its cursor, queries one page, checks it, issues the next cursor and verifies the grants again before the response.
     autonumber
     participant C as SCIM client
     participant E as Search endpoint
@@ -78,7 +80,7 @@ Points that are easy to miss:
   with `invalidCursor` and a first page with HTTP 503, so no page is released
   under rights the caller no longer has.
 
-### Searching pairing credentials
+### Pairing credential searches
 
 Every filter or sort on a field of a device pairing schema first needs read
 access to the BLE schema, the pairing schema and the field, in the grant and
@@ -104,10 +106,14 @@ of request logs.
 
 ```mermaid
 flowchart LR
-    request(["Search request"]) --> weight["Weight of the request"]
-    weight --> gateway{"Host gateway<br/>registered?"}
-    gateway -->|yes| hook["Gateway decides"]
-    gateway -->|no| partitions["Exchange state of the client,<br/>aggregate and candidate partitions"]
+    accTitle: Search budgets
+    accDescr: A registered host gateway decides first. Otherwise the weight of the request is charged to the client, aggregate and candidate partitions, which let the search run, wait, or end with HTTP 429 or 503.
+    request(["Search request"]) --> gateway{"Host gateway<br/>registered?"}
+    gateway -->|yes| hook{"Gateway accepts?"}
+    hook -->|yes| run
+    hook -->|no| unavailable
+    gateway -->|no| weight["Weight of the request"]
+    weight --> partitions["Exchange state of the client,<br/>aggregate and candidate partitions"]
     partitions --> decision{"Decision"}
     decision -->|acquired| run(["Run the search"])
     decision -->|waiting| recheck["Reauthorize, wait for credit"]
@@ -119,7 +125,7 @@ flowchart LR
 The partitions are exchanged atomically through `IScimSearchRateStorage`; the
 EF implementation keeps them in `ScimSearchRateState`, so every host of an
 installation shares the same budget. The configuration is described in
-[Temporal limits on SCIM searches](../guides/search-rate.md).
+[Limit the rate of SCIM searches](../guides/search-rate.md).
 
 ## How a cursor is built
 
@@ -129,6 +135,8 @@ these values in clear.
 
 ```mermaid
 flowchart TB
+    accTitle: Cursor construction
+    accDescr: The position, the search and the authorization are protected as one envelope. A small envelope travels in the token. A large one is stored, and the token carries a reference. Both keep an issuer proof.
     page(["Page read"]) --> envelope["Envelope:<br/>binding digest of tenant, source, actor and search,<br/>authorization revision, expiry, position, count binding"]
     envelope --> protect["Protect with Data Protection<br/>purpose Doka.Scim.Search.Cursor.v1"]
     protect --> fits{"Fits the token budget<br/>and grant allows inline?"}
@@ -166,6 +174,8 @@ records.
 
 ```mermaid
 flowchart TB
+    accTitle: Cursor check of a continuation
+    accDescr: A cursor must unprotect and match the caller, the search, the authorization revision, its lifetime and the count binding. Each failed check has its own SCIM error.
     token(["Cursor from the client"]) --> decode{"Well formed and<br/>unprotects?"}
     decode -->|no| invalid(["400 invalidCursor"])
     decode -->|"issued here, key not readable"| unavailable(["503"])
@@ -186,7 +196,7 @@ and its lifetime is the only defect. Every other unusable cursor is
 `invalidCursor`, so the answer never tells a caller whether a foreign or forged
 cursor once existed.
 
-## Reading a page
+## Read a page
 
 The page query runs inside the authorized scope:
 
@@ -215,6 +225,8 @@ total. A page that fails the check is not released.
 
 ```mermaid
 stateDiagram-v2
+    accTitle: Cursor reference states
+    accDescr: A stored reference can be read repeatedly, expires with its lifetime and is removed when a later reference is saved.
     [*] --> Stored: page issued with a reference
     Stored --> Stored: continuation reads it
     Stored --> Expired: lifetime ends

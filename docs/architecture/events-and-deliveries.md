@@ -21,6 +21,8 @@ background workers deliver it afterwards. The decisions behind it are
 
 ```mermaid
 flowchart LR
+    accTitle: Effects staged in the write
+    accDescr: One store transaction writes the change, its journal entry, the delivery messages and the Security Event Token rows. Workers and the poll endpoint hand them to the receivers after the commit.
     subgraph unit["One store transaction"]
         change["Resource change"] --> journal["Journal entry"]
         journal --> mappings["Mappings"]
@@ -43,7 +45,7 @@ yet a delivered effect: the receiver can reject it for good, the outcome of an
 attempt can stay unknown, or the delivery can be blocked. Only the receiver's
 confirmation proves the effect.
 
-## Building a publication
+## Build a publication
 
 For every feed the host subscribes through `IScimPublicationSubscriptions`, the
 committed-event preparer decides what to publish. Each feed serves one
@@ -54,6 +56,8 @@ channel can read
 
 ```mermaid
 flowchart TB
+    accTitle: Publication for one feed
+    accDescr: A change is narrowed to what the channel of the feed may read. It becomes a delete, full or notice event, which is signed and stored. A change the feed cannot represent fails the write or stores a blocked publication.
     change(["Committed change for one feed"]) --> channel{"Channel of the feed may<br/>read a changed field?"}
     channel -->|no| skip(["Nothing for this feed"])
     channel -->|"yes, narrowed to its read grants"| lifecycle{"Confirmed lifecycle effect,<br/>or active changed with coupling?"}
@@ -67,6 +71,7 @@ flowchart TB
     full -->|"no, fallback agreed"| notice["Notice event"]
     full -->|"no, Full only"| blocked{"RequireRepresentableBeforeCommit?"}
     mode -->|Notice| notice
+    notice -->|"no path the feed may name"| blocked
     blocked -->|yes| reject(["Write fails with 409"])
     blocked -->|no| block["Blocked publication:<br/>no token, reason unrepresentable"]
     del --> seal
@@ -94,6 +99,8 @@ receives its order in the next run.
 
 ```mermaid
 sequenceDiagram
+    accTitle: Push delivery
+    accDescr: The push worker leases the next eligible row of each feed, reauthorizes the feed and posts the token. The answer of the receiver acknowledges the row, schedules a retry, leaves the outcome unknown or holds the row.
     autonumber
     participant W as ScimPushWorker
     participant D as Host feed directory
@@ -111,9 +118,11 @@ sequenceDiagram
             W->>S: acknowledged
         else 429, 503 or 408
             W->>S: retry after Retry-After or backoff
-        else 500, 502 or 504
+        else name resolution failed
+            W->>S: retry after backoff
+        else 500, 502, 504, 202 with a body, timeout or lost connection
             W->>S: outcome unknown, retry only if replay is allowed
-        else 400 err or other failure
+        else 400 err or another status
             W->>S: receiver error, held for recovery
         end
     end
@@ -141,6 +150,8 @@ tokens.
 
 ```mermaid
 sequenceDiagram
+    accTitle: Poll delivery
+    accDescr: A polling receiver sends its acknowledgements and errors and receives the next eligible tokens in feed order, or waits until tokens exist or the poll timeout ends.
     autonumber
     participant R as Polling receiver
     participant P as Poll endpoint
@@ -188,6 +199,8 @@ the push lease at once.
 
 ```mermaid
 stateDiagram-v2
+    accTitle: States of a SET row
+    accDescr: A row is staged, ordered, leased and acknowledged. A receiver error holds it until it is resumed, a blocked publication waits for a corrected agreement, and a terminated feed ends it.
     [*] --> Staged: committed with the change
     [*] --> BlockedPublication: unrepresentable, no token
     BlockedPublication --> Staged: released under a corrected agreement
@@ -213,6 +226,8 @@ depends on have reached the required revision.
 
 ```mermaid
 sequenceDiagram
+    accTitle: Delivery to a target application
+    accDescr: The delivery worker maintains the recoveries, claims the next message of a stream and calls the target receiver. A confirmation advances the stream, a temporary failure is repeated, and a block opens a recovery and can notify the incident sink.
     autonumber
     participant W as ScimDeliveryWorker
     participant S as Delivery store
@@ -229,7 +244,7 @@ sequenceDiagram
             W->>S: back to pending with backoff
         else permanent, or budget exhausted
             W->>S: blocked or unknown, open recovery
-            S->>I: incident notice when access is affected
+            W->>I: incident notice when access is affected
         end
     end
 ```
@@ -244,6 +259,8 @@ declares that repeating an unknown outcome is safe.
 
 ```mermaid
 stateDiagram-v2
+    accTitle: States of a delivery message
+    accDescr: A message is pending, claimed and confirmed. It can become blocked or unknown, and a repair of its range supersedes or cancels it.
     [*] --> Pending: staged in the write
     Pending --> Claimed: worker claims it
     Claimed --> Confirmed: receiver confirms
@@ -251,9 +268,13 @@ stateDiagram-v2
     Claimed --> Blocked: permanent failure
     Claimed --> Unknown: outcome uncertain and not repeatable
     Pending --> Blocked: prerequisite blocked or maximum age
+    Pending --> Unknown: limits reached after an uncertain attempt
+    Pending --> Superseded: later message of a repaired range
+    Pending --> Cancelled: later message of a cancelled range
     Blocked --> Superseded: repair proved by reconcile or redelivery
     Unknown --> Superseded: repair proved
     Blocked --> Cancelled: repair cancels
+    Unknown --> Cancelled: repair cancels
     Unknown --> Confirmed: host verifies it was applied
     Confirmed --> [*]
     Superseded --> [*]
@@ -269,20 +290,24 @@ the source already withdrew.
 
 ```mermaid
 stateDiagram-v2
+    accTitle: States of an incident
+    accDescr: A blocked delivery that affects access opens an incident, which escalates until a repair is proved, and is then cleared. A block with ordinary effects only is repaired without an incident.
     [*] --> Detected: delivery blocked
     Detected --> Opened: access-relevant effect involved, notice sent
-    Detected --> Repairing: ordinary effects only, no incident
+    Detected --> Repairing: ordinary effects only, after maximum age or authorization
     Opened --> Escalated: 5 minutes after detection
     Escalated --> Escalated: reminder every 15 minutes
     Opened --> Repairing: repair starts
     Escalated --> Repairing: repair starts
-    Repairing --> Finished: reconcile or redelivery proved
+    Repairing --> Finished: repair proved
     Finished --> Cleared: all-clear notice, automatic or approved
     Cleared --> [*]
 ```
 
-Repair runs automatically by default, preferring reconciliation over sending
-the stored payloads again; a host can require manual recovery or manual
-clearance. Notices go to `IScimIncidentSink` strictly in order per incident and
-are retried until the sink accepts them. Escalations and reminders are checked
-in each run of the delivery worker.
+Repair of an incident runs automatically by default, preferring reconciliation
+over sending the stored payloads again. A block without an incident is repaired
+automatically only when the message reached its maximum age or an effect on
+access waits for it; otherwise it waits for an administrator. A host can
+require manual recovery or manual clearance. Notices go to `IScimIncidentSink`
+strictly in order per incident and are retried until the sink accepts them.
+Escalations and reminders are checked in each run of the delivery worker.

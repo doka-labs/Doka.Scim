@@ -1,7 +1,7 @@
 ---
 id: D-038
 status: implemented
-date: 2026-12-17
+date: 2026-12-23
 decision-makers: ["Dominic Kalkbrenner"]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
@@ -63,16 +63,17 @@ The provisions of this decision are:
   Both intervals and an initial notice delay are configurable.
 - After proven technical recovery the incident is cleared automatically with
   an all-clear notice; the host can require an additional acknowledgement.
-- A notice that the incident sink does not confirm blocks the delivery and is
-  repeated after a restart before escalation continues.
+- A notice that the incident sink does not confirm is repeated, also after a
+  restart, before a later notice of the incident follows. It does not hold the
+  delivery or its recovery.
 
 ### Consequences
 
 - Good, because an access-relevant delivery that stays blocked is always
   visible to operators within minutes.
 - Good, because safe recoveries need no human step.
-- Bad, because hosts must run an incident sink that confirms notices, or
-  deliveries stay blocked.
+- Bad, because hosts must run an incident sink that confirms notices, or a
+  blocked delivery is visible only in the log and the store.
 - Bad, because the fixed defaults may be too frequent or too slow for some
   operations teams and have to be tuned.
 
@@ -126,7 +127,7 @@ through health checks and metrics.
 
 Delivery to separate targets is described in
 [Link more than one source to an application account](../guides/account-links.md)
-and [Administrative recovery](../guides/administrative-recovery.md).
+and [Resume a detached link or a mapping generation](../guides/administrative-recovery.md).
 
 ### Re-evaluation Triggers
 
@@ -141,6 +142,8 @@ and [Administrative recovery](../guides/administrative-recovery.md).
   the project specification before implementation.
 - 2026-12-17: Status changed from accepted to implemented.
 - 2026-12-17: Implementation confirmed by the checks under Confirmation in the test suites run on 2026-12-17.
+- 2026-12-23: Effect of an unconfirmed notice corrected; it delays later
+  notices of the incident, not the delivery.
 
 ### Implementation References
 

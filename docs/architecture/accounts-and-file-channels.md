@@ -10,7 +10,7 @@ decisions behind it are
 [D-054](../decisions/D-054-route-every-input-channel-through-scim-as-a-configured-client.md)
 (channels). The guides
 [Link users of separate tenants to an application account](../guides/account-links.md),
-[Customer JSON and a later CSV with extra fields](../guides/customer-imports.md) and
+[Import customer JSON and a later CSV with extra fields](../guides/customer-imports.md) and
 [Feed users and groups from CSV or JSON files](../guides/file-channel.md) show the setup.
 
 ## From source Users to a local account
@@ -23,6 +23,8 @@ operation.
 
 ```mermaid
 flowchart LR
+    accTitle: Source Users and one local account
+    accDescr: Users and Groups of two tenants feed account links and rights. The provider combines them in one local account record and projects it to the account of the host.
     subgraph sources["SCIM inventories"]
         u1["User in tenant A<br/>leading source"]
         u2["User in tenant B"]
@@ -52,6 +54,8 @@ The account mapping runs inside every SCIM write, in the same transaction:
 
 ```mermaid
 sequenceDiagram
+    accTitle: Account mapping in a write
+    accDescr: The mapping finds the link of the changed User. It ends a deleted link, attaches an unbound one by takeover or through the host binding, updates a bound one, and projects the account when it changed.
     autonumber
     participant U as Store unit
     participant M as Account mapping
@@ -68,13 +72,19 @@ sequenceDiagram
         alt link deleted, or detached while AutomaticallyRelink is off
             M->>M: link stays unbound, no projection
         else may bind
-            M->>B: resolve the local account
-            B-->>M: account identity, or none
-            alt identity returned
-                M->>M: attach: link bound, rights rebuilt
+            M->>M: with a configured takeover, search linked Users with the same key (409 for several)
+            alt one linked User found
+                M->>M: detach the old link, attach its account to this link
                 M->>P: project the account
-            else none
-                M->>M: link stays unbound, no projection
+            else no takeover
+                M->>B: resolve the local account
+                B-->>M: account identity, or none
+                alt identity returned
+                    M->>M: attach: link bound, rights rebuilt
+                    M->>P: project the account
+                else none
+                    M->>M: link stays unbound, no projection
+                end
             end
         end
     else link bound
@@ -82,8 +92,8 @@ sequenceDiagram
         M->>P: project the account when status, pause or released fields changed
     end
     P->>P: rights of bound, unpaused links, status override, desired status
-    P->>H: deferred outbox entry, or apply the account effect
     P->>U: account event row
+    P->>H: deferred outbox entry, or apply the account effect
 ```
 
 Group changes run the same projection for every account whose rights change:
@@ -94,11 +104,15 @@ where a rule allows it, the nested memberships of each bound link.
 
 ```mermaid
 flowchart TB
+    accTitle: Effective account status
+    accDescr: The status comes from an override, the desired status, or the local baseline after an override ended. Without any of them it stays unmanaged. A security lock makes a managed account inactive.
     start(["Projection"]) --> override{"Status override set<br/>and not expired?"}
     override -->|yes| useOverride["administrative = override"]
     override -->|no| desired{"Desired status known?"}
     desired -->|yes| useDesired["administrative = desired"]
-    desired -->|no| baseline["administrative = local baseline"]
+    desired -->|no| ended{"Override just expired<br/>or was ended?"}
+    ended -->|yes| baseline["administrative = local baseline"]
+    ended -->|no| unmanaged(["No status: the provider<br/>leaves it to the application"])
     useOverride --> locked{"Security lock?"}
     useDesired --> locked
     baseline --> locked
@@ -130,9 +144,11 @@ The link state follows from its fields; `Paused` is independent of it.
 
 ```mermaid
 stateDiagram-v2
+    accTitle: Account link states
+    accDescr: A link starts unbound, becomes bound to an account, can be detached and bound again, and ends deleted with its source User.
     [*] --> Unbound: first write of the source User
     Unbound --> Bound: host binding resolves an account, or administrative link
-    Bound --> Detached: administrative detach
+    Bound --> Detached: administrative detach, or takeover by another User
     Detached --> Bound: administrative link, or automatic relink when enabled
     Unbound --> Deleted: SCIM DELETE
     Bound --> Deleted: SCIM DELETE
@@ -155,13 +171,16 @@ to SCIM. `Complete` mode treats the file as the whole state of the channel;
 
 ```mermaid
 flowchart TB
+    accTitle: File channel run
+    accDescr: A run resolves the key of every record, plans the removals of a complete file, stops when the removal safeguard is exceeded, and otherwise writes Users, Groups and removals.
     file(["File of Users and Groups"]) --> keys["Per record: read the key and resolve it<br/>through a SCIM search with eq"]
     keys --> match{"Matches?"}
+    keys -->|"key repeated in the file"| duplicate(["DuplicateKey"])
     match -->|several| ambiguous(["AmbiguousTarget"])
     match -->|"none, extra source"| missing(["MissingTarget"])
     match -->|"one, or none for a main source"| mode{"Complete mode?"}
     mode -->|no| write
-    mode -->|yes| removals["Main source: resources whose externalId the file lacks<br/>Extra source: Users with fields of this channel the file lacks<br/>none for a kind with unread records or missing keys"]
+    mode -->|yes| removals["Main source: resources whose externalId the file lacks<br/>Extra source: Users with fields of this channel the file lacks<br/>none for a kind with unread records or unresolved keys"]
     removals --> guard{"Removals above MaximumRemovalShare<br/>of at least SafeguardMinimum?"}
     guard -->|yes| blocked(["Report Blocked, nothing written"])
     guard -->|no| write["Main source: POST or PUT with the key as externalId<br/>Extra source: PATCH of the mapped fields"]
