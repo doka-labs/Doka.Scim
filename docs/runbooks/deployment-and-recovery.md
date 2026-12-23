@@ -93,6 +93,16 @@ the entry `asyncResults` of `ScimProviderDiagnostics.Inspect`.
    [ScimAsyncOptions](../reference/configuration.md#scimasyncoptions) ends.
    After it, the stored input of an operation is removed even if the operation
    did not run, and the client has to send the request again.
+4. Remove the cause before `RetryLifetime` ends as well. After it, the next
+   failed attempt is final: the client reads HTTP 500 or 503 as the result and
+   has to send the request again. For a planned outage that takes longer, raise
+   the value before the worker starts.
+5. If the operations belong to a caller that is gone for good, confirm the
+   denial through `IScimAsyncAuthority.ConfirmExecutionDenialAsync`, as
+   [Worker scans](../reference/async-and-events.md#worker-scans) describes. If a
+   resource type was moved, restore its original mount. For a part of a Bulk
+   request, do this before `RetryLifetime` ends: after it, the later parts run
+   without this one, and it can end with HTTP 409.
 
 **Verify.** `Stale` is zero, `Waiting` falls, and the client can read the
 results.

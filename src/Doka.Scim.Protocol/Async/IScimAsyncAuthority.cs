@@ -60,6 +60,11 @@ public interface IScimAsyncAuthority
     ///     Supplies a completion signer only after the host has proved permanent denial of execution for the original
     ///     operation.
     /// </summary>
+    /// <remarks>
+    ///     The default confirms nothing. An operation whose caller is gone for good then stays pending without end and
+    ///     receives no completion event, so a host that revokes access has to implement this method. Later parts of
+    ///     the same Bulk request wait for it only until the retry lifetime ends.
+    /// </remarks>
     Task<ScimAsyncGrant?> ConfirmExecutionDenialAsync(
         ScimProvisioningScope owner,
         string resourceType,

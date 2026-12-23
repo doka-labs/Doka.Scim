@@ -9,6 +9,7 @@ internal sealed partial class ScimAsyncExecutor
     /// </summary>
     private sealed partial class Execution
     {
+        private readonly DateTimeOffset _accepted;
         private readonly IScimAsyncAuthority _authority;
         private readonly string _collectionKey;
         private readonly CyclePart? _cycle;
@@ -24,6 +25,7 @@ internal sealed partial class ScimAsyncExecutor
         private readonly ScimAsyncExecutor _worker;
         private bool _catalogChecked;
         private string? _meSubjectKey;
+        private string[] _passed;
         private ScimProvisioningScope? _resultScope;
 
         private Execution(
@@ -43,8 +45,10 @@ internal sealed partial class ScimAsyncExecutor
             _worker = worker;
             _services = services;
             _intent = record.Intent;
+            _accepted = record.Accepted;
             Data = data;
             _cycle = cycle;
+            _passed = cycle?.Passed ?? [];
             _store = store;
             _authority = authority;
             Caller = caller;
@@ -71,6 +75,9 @@ internal sealed partial class ScimAsyncExecutor
 
         /// <summary>Gets whether the write addresses the subject alias of an existing resource.</summary>
         internal bool BoundSubject => Data is { IsSubjectAlias: true, IsMeCreate: false };
+
+        /// <summary>Gets whether the operation is older than its retry lifetime.</summary>
+        internal bool Expired => _worker.IsExpired(_accepted);
 
         /// <summary>Gets the addressed resource identifier, which a creation does not have yet.</summary>
         internal static string? OperationId(
@@ -166,8 +173,8 @@ internal sealed partial class ScimAsyncExecutor
         internal void MarkCatalogChecked() => _catalogChecked = true;
 
         /// <summary>
-        ///     Returns false while an earlier part of the Bulk request is still open, and true for an operation
-        ///     outside a Bulk request.
+        ///     Returns false while an earlier part of the Bulk request is still open or another attempt completed this
+        ///     one, and true for an operation outside a Bulk request.
         /// </summary>
         internal async Task<bool> CheckEarlierBulkPartsAsync(
             CyclePart? cycle,
@@ -180,10 +187,26 @@ internal sealed partial class ScimAsyncExecutor
                 return true;
             }
 
-            var entries = cycle?.Entries
-                ?? await _store
-                    .DirectoryAsync(slot.Directory, _intent.Scope, cancellationToken)
+            if (cycle is not null)
+            {
+                return CheckEarlierBulkParts(cycle.Entries, slot, part);
+            }
+
+            var entries = await _store
+                .DirectoryAsync(slot.Directory, _intent.Scope, cancellationToken)
+                .ConfigureAwait(false);
+
+            if (entries.Any(entry => entry.Slot.OriginalIndex == slot.OriginalIndex && entry.Failed is not null))
+            {
+                return false;
+            }
+
+            if (Expired)
+            {
+                (entries, _passed) = await _worker
+                    .PassUnavailableAsync(_intent.Scope, entries, slot.ExecutionOrder, [], cancellationToken)
                     .ConfigureAwait(false);
+            }
 
             return CheckEarlierBulkParts(entries, slot, part);
         }
@@ -198,6 +221,7 @@ internal sealed partial class ScimAsyncExecutor
             ScimAsyncPartData part
         )
         {
+            RequireNoLaterDecision(entries, slot);
             var order = _cycle?.FirstExecutionOrder ?? slot.ExecutionOrder;
             var failures = 0;
 

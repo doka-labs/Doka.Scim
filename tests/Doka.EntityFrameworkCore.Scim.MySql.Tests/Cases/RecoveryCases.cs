@@ -27,3 +27,10 @@ public sealed class MySqlScimAsyncClaimTests : ScimAsyncClaimSpecification<MySql
         MySqlServer server
     ) : base(server) { }
 }
+
+public sealed class MySqlScimAsyncOrderTests : ScimAsyncOrderSpecification<MySqlServer>
+{
+    public MySqlScimAsyncOrderTests(
+        MySqlServer server
+    ) : base(server) { }
+}

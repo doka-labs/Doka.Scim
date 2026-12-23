@@ -95,13 +95,16 @@ An accepted write belongs to the original tenant, source, resource type,
 endpoint and base schema. Moving a type from `/Users` to `/People` while keeping
 its name leaves the original command pending. The new mount cannot execute it or
 read its completion. Restoring the original mount allows the worker to resume
-after it rechecks the caller's current authorization.
+after it rechecks the caller's current authorization. Without it the operation
+stays pending and its client receives no completion event, so let the pending
+operations of a type finish before you move it.
 
 The worker also binds the effective reference catalog. For example, a queued
 `POST /Sites` with a member at `nested/Teams/<id>` stays pending if the Group
 collection moves. The Site endpoint itself continues to serve requests. A change
-before commit rolls back the write. Restoring the original catalog lets the
-worker complete the operation once.
+before commit rolls back the write. Restoring the original catalog within
+`RetryLifetime` lets the worker complete the operation once. After that time the
+operation ends with HTTP 500 and commits nothing.
 
 The binding covers all registered target collections. Changing another type's
 name, endpoint or base schema can therefore also hold an outstanding request.
@@ -131,6 +134,49 @@ inclusive upper bound.
 Each scan first looks for the end of the pending work, which reads no request
 data, and takes a permit only when there is some. A scan that finds nothing
 occupies no capacity and never shows as a `Worker` permit.
+
+A client error (4xx) and HTTP 501 are final and become the result. HTTP 500 and
+503 describe the provider and not the request, for example an occupied password
+capacity. The operation then stays pending and a later scan executes it again;
+until `RetryLifetime` ends, later parts of the same Bulk request wait for it.
+
+RFC 9967 requires a completion event for each operation, so the attempts end:
+once `RetryLifetime` has passed since the acceptance, the failure of the next
+attempt becomes the result. Sensitive input expires after
+`SensitiveInputLifetime`; the operation then ends with HTTP 409.
+
+An operation without a grant for its original collection is not attempted and
+has no end of its own, because the grant carries the signing key of the
+completion event. `IScimAsyncAuthority` therefore has to answer for every
+accepted operation:
+
+| Situation | Answer of the host | Outcome |
+|---|---|---|
+| The identity records are unavailable for a moment | Throw, or return null from `RestoreAsync` or `ResolveAsync` | The operation stays pending and is looked at again in a later scan |
+| The caller or its permission is gone for good | Return a grant from `ConfirmExecutionDenialAsync` | The operation ends with HTTP 403 and commits nothing |
+
+The default implementation of `ConfirmExecutionDenialAsync` returns null, which
+confirms nothing. A host that revokes access has to implement it; otherwise the
+operations of a removed caller stay pending without end.
+
+Later parts of the same Bulk request wait for a part without a grant, or for one
+whose grant the host fails to answer, only until `RetryLifetime` ends. After
+that the worker counts the part as failed, because
+[RFC 7644 section 3.7](https://www.rfc-editor.org/rfc/rfc7644#section-3.7)
+requires as many changes as possible despite partial failures:
+
+| Other part of the Bulk request | Outcome |
+|---|---|
+| Does not refer to the part without a grant | Is executed |
+| Refers to it through `bulkId` | HTTP 400 with `invalidValue` |
+| Belongs to the same circular reference | HTTP 409 |
+| Comes after the `failOnErrors` threshold, which counts the part | HTTP 424 |
+
+The part itself stays pending. If its grant returns after a later part has
+written or ended with HTTP 400 or 424, it ends with HTTP 409 and commits
+nothing: it could overwrite the later changes or contradict a result that the
+client has already read. If the later parts only ended with another error, for
+example HTTP 403, it is executed.
 
 ### Claims
 

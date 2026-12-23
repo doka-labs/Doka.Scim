@@ -121,6 +121,9 @@ sequenceDiagram
 - **Reauthorization.** The worker restores the original scope and asks the
   authority again. If access was revoked in the meantime, the stored result
   is HTTP 403 and the write does not run.
+- **Failed attempts.** A 4xx or HTTP 501 is the final result. After HTTP 500 or
+  503 the item stays pending and is executed again until `RetryLifetime` has
+  passed since its acceptance; then the failure becomes the result.
 - **Sensitive input**, such as a password in the body, is stored in a separate
   column and removed after `SensitiveInputLifetime` even when the item has not
   run yet.
@@ -137,6 +140,9 @@ result directory that lists the completion of each part as an
 `application/linkset+json` document. The worker runs a part only after the
 earlier parts it depends on have settled; a failed dependency gives the part
 `invalidValue`, and reaching `failOnErrors` gives the remaining parts HTTP 424.
+A part whose caller or collection the authority no longer grants holds the later
+parts only until `RetryLifetime` has passed; then it counts as failed for them,
+as [Worker scans](../reference/async-and-events.md#worker-scans) describes.
 
 ### States of an accepted request
 
@@ -147,7 +153,7 @@ stateDiagram-v2
     [*] --> Accepted: stored with revision 0
     Accepted --> Claimed: worker claims it
     Accepted --> Completed: rejected before a claim, for example access revoked
-    Claimed --> Accepted: claim released or stale
+    Claimed --> Accepted: provider failure within RetryLifetime, or stale claim
     Claimed --> Completed: write and completion committed, or failure stored
     Completed --> Removed: ResultLifetime elapsed, result dropped
     Removed --> Redacted: HistoryLifetime elapsed, evidence dropped

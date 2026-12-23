@@ -27,3 +27,10 @@ public sealed class SqliteScimAsyncClaimTests : ScimAsyncClaimSpecification<Sqli
         SqliteServer server
     ) : base(server) { }
 }
+
+public sealed class SqliteScimAsyncOrderTests : ScimAsyncOrderSpecification<SqliteServer>
+{
+    public SqliteScimAsyncOrderTests(
+        SqliteServer server
+    ) : base(server) { }
+}

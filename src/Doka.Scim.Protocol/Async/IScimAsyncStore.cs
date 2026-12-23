@@ -130,10 +130,21 @@ public interface IScimAsyncStore
         CancellationToken cancellationToken
     );
 
-    /// <summary>Records a definitive, rolled-back failure for a still-pending operation.</summary>
-    Task FailAsync(
+    /// <summary>
+    ///     Records a definitive, rolled-back failure for a still-pending operation. Returns false and records nothing
+    ///     when one of the passed operations was completed meanwhile, so that the caller decides again.
+    /// </summary>
+    /// <param name="intent">The operation that failed.</param>
+    /// <param name="protectedCompletion">Its protected result.</param>
+    /// <param name="passed">
+    ///     Transaction identifiers of the earlier Bulk parts the failure counted as failed although they are pending.
+    ///     The store checks them in the transaction that records the failure.
+    /// </param>
+    /// <param name="cancellationToken">Cancels the write.</param>
+    Task<bool> FailAsync(
         ScimAsyncIntent intent,
         ScimAsyncTerminal protectedCompletion,
+        IReadOnlyList<string> passed,
         CancellationToken cancellationToken
     );
 

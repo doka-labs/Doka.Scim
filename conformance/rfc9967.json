@@ -1379,7 +1379,9 @@
           "tests": [
             "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.PostBulk_DeferredAroundOneFailedPart_BindsEachCompletionToItsOriginalIndex",
             "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.GetBulkDirectory_DeferredBulk_ListsEveryOperationAsALinksetEntry",
-            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.GetBulkChild_CompletedPart_CarriesItsOriginalIndexMethodStatusAndBulkId"
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.GetBulkChild_CompletedPart_CarriesItsOriginalIndexMethodStatusAndBulkId",
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.Worker_CycleEndsBeyondTheRetryLifetime_CompletesEveryPart",
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.Worker_BulkCatalogStillChangedBeyondTheRetryLifetime_CompletesEveryPartWith500"
           ],
           "review": {
             "date": "2026-12-21",
@@ -1609,7 +1611,8 @@
             "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.GetBulkChild_DeleteWithAStaleVersion_ReturnsA412ScimError",
             "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.PostBulk_DeferredAroundOneFailedPart_BindsEachCompletionToItsOriginalIndex",
             "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.PostUser_DuplicateNameAfterTheCompletion_CompletesWithA409ForItsOwnReservation",
-            "Doka.Scim.Protocol.Tests.Events.ScimCompletionShapeTests.VerifyAsync_CompletionInAnotherShape_RejectsWithBadRequest"
+            "Doka.Scim.Protocol.Tests.Events.ScimCompletionShapeTests.VerifyAsync_CompletionInAnotherShape_RejectsWithBadRequest",
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.Worker_ProviderErrorBeyondTheRetryLifetime_CompletesWithThatError"
           ],
           "review": {
             "date": "2026-12-21",

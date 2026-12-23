@@ -12,4 +12,10 @@ public sealed record ScimAsyncBatchEntry(
 {
     /// <summary>Original collection identity established at acceptance.</summary>
     public required string CollectionKey { get; init; }
+
+    /// <summary>
+    ///     HTTP status of the recorded result, or null while the operation is pending or once its evidence was
+    ///     removed.
+    /// </summary>
+    public int? Status { get; init; }
 }

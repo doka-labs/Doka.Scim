@@ -27,3 +27,10 @@ public sealed class PostgreSqlScimAsyncClaimTests : ScimAsyncClaimSpecification<
         PostgreSqlServer server
     ) : base(server) { }
 }
+
+public sealed class PostgreSqlScimAsyncOrderTests : ScimAsyncOrderSpecification<PostgreSqlServer>
+{
+    public PostgreSqlScimAsyncOrderTests(
+        PostgreSqlServer server
+    ) : base(server) { }
+}

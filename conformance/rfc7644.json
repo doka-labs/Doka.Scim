@@ -3903,10 +3903,11 @@
             "Doka.AspNetCore.Scim.Tests.Bulk.ScimBulkJourneyTests.PostBulk_DatabaseRejectsTheGroupWithoutThreshold_ReportsThe500AndCreatesTheUser",
             "Doka.AspNetCore.Scim.Tests.Provisioning.ScimDatabaseFailureTests.PostBulk_DatabaseFailureInOneOperation_AttributesItAndAppliesTheOthers",
             "Doka.AspNetCore.Scim.Tests.Bulk.ScimBulkJourneyTests.PostBulk_FailOnErrorsThreshold_StopsOnlyWhenReachable",
-            "Doka.AspNetCore.Scim.Tests.Hosting.ScimUnhandledFailureTests.PostBulk_HostCodeThrowsInOneOperation_ReportsA500ForItAndKeepsTheOtherResults"
+            "Doka.AspNetCore.Scim.Tests.Hosting.ScimUnhandledFailureTests.PostBulk_HostCodeThrowsInOneOperation_ReportsA500ForItAndKeepsTheOtherResults",
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.Worker_EarlierPartWithoutAGrantBeyondTheRetryLifetime_DecidesTheLaterParts"
           ],
           "review": {
-            "date": "2026-12-21",
+            "date": "2026-12-23",
             "verdict": "proven"
           }
         },

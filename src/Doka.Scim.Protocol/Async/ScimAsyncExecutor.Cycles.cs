@@ -48,6 +48,20 @@ internal sealed partial class ScimAsyncExecutor
             .ConfigureAwait(false);
 
         var component = ReadComponent(entries, members, slot);
+        string[] passed = [];
+        if (IsExpired(record.Accepted))
+        {
+            (entries, passed) = await PassUnavailableAsync(
+                    intent.Scope,
+                    entries,
+                    component[0].Slot.ExecutionOrder,
+                    members,
+                    cancellationToken)
+                .ConfigureAwait(false);
+
+            component = ReadComponent(entries, members, slot);
+        }
+
         var first = component.FirstOrDefault(entry => entry.Failed is null);
         if (first?.Slot.OriginalIndex != slot.OriginalIndex
             || entries.Any(entry
@@ -60,7 +74,7 @@ internal sealed partial class ScimAsyncExecutor
                 services,
                 record,
                 data,
-                (members, slot, entries),
+                (members, slot, entries, passed),
                 component,
                 cancellationToken)
             .ConfigureAwait(false);
@@ -78,7 +92,7 @@ internal sealed partial class ScimAsyncExecutor
         if (stages.All(stage => stage.Create is not null)
             && stages.Count == component.Length
             && store is IScimAsyncCycleStore cycles
-            && await TryCommitCycleAsync(services, store, cycles, stages, cancellationToken)
+            && await TryCommitCycleAsync(services, store, cycles, stages, record.Accepted, cancellationToken)
                 .ConfigureAwait(false))
         {
             return;
@@ -128,13 +142,13 @@ internal sealed partial class ScimAsyncExecutor
         IServiceProvider services,
         ScimAsyncRecord record,
         ScimAsyncData data,
-        (int[] Members, ScimAsyncBatchSlot Slot, IReadOnlyList<ScimAsyncBatchEntry> Entries) directory,
+        (int[] Members, ScimAsyncBatchSlot Slot, IReadOnlyList<ScimAsyncBatchEntry> Entries, string[] Passed) directory,
         ScimAsyncBatchEntry[] component,
         CancellationToken cancellationToken
     )
     {
         var intent = record.Intent;
-        var (members, slot, entries) = directory;
+        var (members, slot, entries, passed) = directory;
         var store = services.GetRequiredService<IScimAsyncStore>();
         var stages = new List<CyclePart>(component.Length);
         foreach (var member in component.Where(entry => entry.Failed is null))
@@ -169,7 +183,7 @@ internal sealed partial class ScimAsyncExecutor
                     throw new InvalidOperationException("Inconsistent protected Bulk dependency component.");
                 }
 
-                var stage = new CyclePart(entries, component[0].Slot.ExecutionOrder);
+                var stage = new CyclePart(entries, passed, component[0].Slot.ExecutionOrder);
                 await ProcessOneAsync(services, child, content, stage, cancellationToken)
                     .ConfigureAwait(false);
 
@@ -191,13 +205,14 @@ internal sealed partial class ScimAsyncExecutor
 
     /// <summary>
     ///     Claims and commits every prepared creation in one store transaction. Returns false when the transaction
-    ///     rolled back with a client error, which leaves each part to its own failure.
+    ///     rolled back with an error that ends the operations, which leaves each part to its own failure.
     /// </summary>
     private async Task<bool> TryCommitCycleAsync(
         IServiceProvider services,
         IScimAsyncStore store,
         IScimAsyncCycleStore cycles,
         List<CyclePart> stages,
+        DateTimeOffset accepted,
         CancellationToken cancellationToken
     )
     {
@@ -238,11 +253,11 @@ internal sealed partial class ScimAsyncExecutor
 
             return true;
         }
-        catch (ScimBulkCycleException error) when (error.Status < ScimHttpStatusCodes.InternalServerError)
+        catch (ScimBulkCycleException error) when (Ends(error, accepted))
         {
             stages[error.Index].Error = error;
         }
-        catch (ScimProtocolException error) when (error.Status < ScimHttpStatusCodes.InternalServerError)
+        catch (ScimProtocolException error) when (Ends(error, accepted))
         {
             // WHY: The transaction rolled back. Each original subject receives its own protected failure.
         }
@@ -274,14 +289,17 @@ internal sealed partial class ScimAsyncExecutor
     {
         public CyclePart(
             IReadOnlyList<ScimAsyncBatchEntry> entries,
+            string[] passed,
             int firstExecutionOrder
         )
         {
             Entries = entries;
+            Passed = passed;
             FirstExecutionOrder = firstExecutionOrder;
         }
 
         internal IReadOnlyList<ScimAsyncBatchEntry> Entries { get; }
+        internal string[] Passed { get; }
         internal int FirstExecutionOrder { get; }
         internal ScimAsyncCycleCreate? Create { get; set; }
         internal ScimProtocolException? Error { get; set; }

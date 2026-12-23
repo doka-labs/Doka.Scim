@@ -27,3 +27,10 @@ public sealed class SqlServerScimAsyncClaimTests : ScimAsyncClaimSpecification<S
         SqlServerServer server
     ) : base(server) { }
 }
+
+public sealed class SqlServerScimAsyncOrderTests : ScimAsyncOrderSpecification<SqlServerServer>
+{
+    public SqlServerScimAsyncOrderTests(
+        SqlServerServer server
+    ) : base(server) { }
+}

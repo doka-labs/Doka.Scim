@@ -301,7 +301,7 @@ Doka.Scim.Protocol.Async.IScimAsyncStore.AcceptAsync(Doka.Scim.Protocol.Async.Sc
 Doka.Scim.Protocol.Async.IScimAsyncStore.AcceptBatchAsync(System.Collections.Generic.IReadOnlyList<Doka.Scim.Protocol.Async.ScimAsyncIntent!>! intents, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
 Doka.Scim.Protocol.Async.IScimAsyncStore.DirectoryAsync(string! directory, Doka.Scim.Protocol.Provisioning.ScimProvisioningScope! scope, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Doka.Scim.Protocol.Async.ScimAsyncBatchEntry!>!>!
 Doka.Scim.Protocol.Async.IScimAsyncStore.EvidenceAsync(string! transactionId, Doka.Scim.Protocol.Provisioning.ScimProvisioningScope! scope, System.DateTimeOffset completedAfter, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Doka.Scim.Protocol.Async.ScimAsyncEvidence?>!
-Doka.Scim.Protocol.Async.IScimAsyncStore.FailAsync(Doka.Scim.Protocol.Async.ScimAsyncIntent! intent, Doka.Scim.Protocol.Async.ScimAsyncTerminal! protectedCompletion, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+Doka.Scim.Protocol.Async.IScimAsyncStore.FailAsync(Doka.Scim.Protocol.Async.ScimAsyncIntent! intent, Doka.Scim.Protocol.Async.ScimAsyncTerminal! protectedCompletion, System.Collections.Generic.IReadOnlyList<string!>! passed, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<bool>!
 Doka.Scim.Protocol.Async.IScimAsyncStore.FindAsync(string! transactionId, Doka.Scim.Protocol.Provisioning.ScimProvisioningScope! scope, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Doka.Scim.Protocol.Async.ScimAsyncRecord?>!
 Doka.Scim.Protocol.Async.IScimAsyncStore.FindPendingEndAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Doka.Scim.Protocol.Async.ScimAsyncPosition?>!
 Doka.Scim.Protocol.Async.IScimAsyncStore.FindResultAsync(string! transactionId, Doka.Scim.Protocol.Provisioning.ScimProvisioningScope! scope, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Doka.Scim.Protocol.Async.ScimAsyncRecord?>!
@@ -325,6 +325,8 @@ Doka.Scim.Protocol.Async.ScimAsyncBatchEntry.ResourceType.init -> void
 Doka.Scim.Protocol.Async.ScimAsyncBatchEntry.ScimAsyncBatchEntry(Doka.Scim.Protocol.Async.ScimAsyncBatchSlot! Slot, string! ResourceType, string! Method, string! SubjectId, bool? Failed) -> void
 Doka.Scim.Protocol.Async.ScimAsyncBatchEntry.Slot.get -> Doka.Scim.Protocol.Async.ScimAsyncBatchSlot!
 Doka.Scim.Protocol.Async.ScimAsyncBatchEntry.Slot.init -> void
+Doka.Scim.Protocol.Async.ScimAsyncBatchEntry.Status.get -> int?
+Doka.Scim.Protocol.Async.ScimAsyncBatchEntry.Status.init -> void
 Doka.Scim.Protocol.Async.ScimAsyncBatchEntry.SubjectId.get -> string!
 Doka.Scim.Protocol.Async.ScimAsyncBatchEntry.SubjectId.init -> void
 Doka.Scim.Protocol.Async.ScimAsyncBatchSlot
@@ -3027,6 +3029,8 @@ Doka.Scim.Protocol.Async.ScimAsyncOptions.Mode.get -> Doka.Scim.Protocol.Async.S
 Doka.Scim.Protocol.Async.ScimAsyncOptions.Mode.init -> void
 Doka.Scim.Protocol.Async.ScimAsyncOptions.ResultLifetime.get -> System.TimeSpan
 Doka.Scim.Protocol.Async.ScimAsyncOptions.ResultLifetime.init -> void
+Doka.Scim.Protocol.Async.ScimAsyncOptions.RetryLifetime.get -> System.TimeSpan
+Doka.Scim.Protocol.Async.ScimAsyncOptions.RetryLifetime.init -> void
 Doka.Scim.Protocol.Async.ScimAsyncOptions.ScimAsyncOptions() -> void
 Doka.Scim.Protocol.Async.ScimAsyncOptions.SensitiveInputLifetime.get -> System.TimeSpan
 Doka.Scim.Protocol.Async.ScimAsyncOptions.SensitiveInputLifetime.init -> void

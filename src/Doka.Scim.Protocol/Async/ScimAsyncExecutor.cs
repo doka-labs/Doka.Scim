@@ -113,12 +113,14 @@ internal sealed partial class ScimAsyncExecutor
                         cancellationToken)
                     .ConfigureAwait(false);
             }
-            catch when (!cancellationToken.IsCancellationRequested)
+            catch (Exception error) when (!cancellationToken.IsCancellationRequested)
             {
                 // WHY: A failed or uncertain commit remains recoverable from the durable operation, so the scan goes on
                 // with the next one. The exception stays out of the log because host and store exceptions can carry
                 // protected request data.
                 OperationFailure(_logger);
+                await EndExpiredAsync(record, error, cancellationToken)
+                    .ConfigureAwait(false);
             }
             finally
             {
@@ -223,7 +225,7 @@ internal sealed partial class ScimAsyncExecutor
             await ExecuteAsync(services, execution, record.Intent, data, cycle, cancellationToken)
                 .ConfigureAwait(false);
         }
-        catch (ScimProtocolException error)
+        catch (ScimProtocolException error) when (Ends(error, record.Accepted))
         {
             if (cycle is null)
             {
@@ -321,7 +323,18 @@ internal sealed partial class ScimAsyncExecutor
 
         if (access is null)
         {
-            return;
+            // WHY: The host can restore the original catalog, so the operation waits. RFC 9967 section 2.5.1.2 still
+            // requires its completion event, and the grant that signs it is available.
+            // https://www.rfc-editor.org/rfc/rfc9967#section-2.5.1.2
+            if (!execution.Expired)
+            {
+                return;
+            }
+
+            throw new ScimProtocolException(
+                ScimHttpStatusCodes.InternalServerError,
+                null,
+                "The original provisioning context is unavailable.");
         }
 
         execution.MarkCatalogChecked();

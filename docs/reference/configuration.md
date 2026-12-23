@@ -60,6 +60,7 @@ points while an `IScimAsyncAuthority` is registered. Guides:
 | `WaitWithoutPreference` | `TimeSpan` | zero | zero or more | Waiting interval for an asynchronous preference without a wait. |
 | `MaximumWait` | `TimeSpan` | 30 seconds | more than zero | Longest requested synchronous wait after acceptance. |
 | `SensitiveInputLifetime` | `TimeSpan` | 24 hours | more than zero | Lifetime of a separately protected sensitive request body. |
+| `RetryLifetime` | `TimeSpan` | 24 hours | more than zero | Time from acceptance in which the worker repeats an attempt that failed with HTTP 500 or 503, or waits for the original reference catalog. Later parts of a Bulk request wait at most this long for a part without a grant. |
 | `ResultLifetime` | `TimeSpan` | 7 days | more than zero | Retention of completed results from their completion. |
 | `HistoryLifetime` | `TimeSpan` | 90 days | more than zero | Retention of data-minimized terminal evidence. |
 | `UseResourceLocation` | `bool` | false | - | Uses the permanent resource URI as the acceptance `Location` when allowed. |
