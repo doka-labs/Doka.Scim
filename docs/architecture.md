@@ -1411,7 +1411,7 @@ flowchart LR
 | `Doka.Scim.Conformance.Tests` | The statement catalog against the test inventory | - |
 
 `tests/Shared/Database` owns the container start and the image selection of the
-MySQL, PostgreSQL and SQL Server projects. `tests/PackageConsumer` qualifies the
+MySQL, PostgreSQL and SQL Server projects. `eng/package-consumer` qualifies the
 packed packages in a separate host with its own package cache and database.
 
 ## Architectural invariants

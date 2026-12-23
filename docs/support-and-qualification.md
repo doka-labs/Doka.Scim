@@ -72,7 +72,7 @@ Only the latest release receives fixes.
 | PostgreSQL | `tests/Doka.EntityFrameworkCore.Scim.PostgreSql.Tests` | CI, `tests-postgres.yml`, one job per version |
 | SQLite | `tests/Doka.EntityFrameworkCore.Scim.Sqlite.Tests` | CI, `tests-sqlite.yml` |
 | SQL Server | `tests/Doka.EntityFrameworkCore.Scim.SqlServer.Tests` | CI, `tests-sqlserver.yml`, sharded jobs per pair of levels |
-| Packed packages in a separate host | `tests/PackageConsumer` | CI, `pack.yml` |
+| Packed packages in a separate host | `eng/package-consumer` | CI, `pack.yml` |
 | External SCIM testers against the reference host | `eng/external-testers` | CI, `conformance.yml`; it reports results and is no required check |
 
 The CI runs for every pull request, once a week on `main` and on request. A
@@ -158,7 +158,7 @@ they concern.
 | Core | `dotnet test --project tests/Doka.Scim.Tests --configuration Release` | schemas, attributes and text rules |
 | Without a server | the core command for each project of `tests-unit.yml` and for the SQLite project | protocol, HTTP provider and store on SQLite |
 | Database | the core command for each remaining database project, once per version | the server versions of the platform matrix; needs Docker |
-| Packages | `python3 tests/PackageConsumer/qualify.py` | packs the repository and runs a separate host with the packages on SQLite |
+| Packages | `python3 eng/package-consumer/qualify.py` | packs the repository and runs a separate host with the packages on SQLite |
 | Scripts | `eng/python-checks/run.sh` | the Python scripts; needs Python 3.13 or later and Node.js |
 
 The full qualification is every level, with every version of each database.

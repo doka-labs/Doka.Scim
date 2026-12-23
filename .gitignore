@@ -29,6 +29,6 @@ coverage*/
 appsettings.Local.json
 appsettings.*.Local.json
 
-# Python helper scripts under eng/ and tests/PackageConsumer
+# Python helper scripts under eng/ and samples/
 **/__pycache__/
 **/*.pyc

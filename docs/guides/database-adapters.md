@@ -232,7 +232,7 @@ membership graph by a string token of its assembly and full type name. They
 build without an import of `Doka.EntityFrameworkCore.Scim`, and a host type
 named `ScimMembershipGraph` in the migration or compiled-model namespace does
 not replace it. The package-consumer check in
-`tests/PackageConsumer/graph_type_identity.py` generates both with such
+`eng/package-consumer/graph_type_identity.py` generates both with such
 same-name host types. It compares the access type in the snapshot, migration
 target and selected compiled model. It then applies the migration and reads a
 nested group membership through the same model the application uses. Pass

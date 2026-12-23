@@ -60,7 +60,7 @@ from the repository root.
 | Architecture document | after the restore under [Build](#build): `docker run --rm --network none --volume "${PWD}:${PWD}:ro" --volume "${HOME}/.nuget/packages:${HOME}/.nuget/packages:ro" --workdir "${PWD}" ghcr.io/kdominic89/as-built-dotnet@sha256:88bbc7c38b970c9100a648435a6a383044885f0ea81ebef22d3cf98736e99ffd check docs/architecture.md`; with `write` instead of `check` and a writable mount of the checkout, it updates the blocks it owns |
 | Release policy | from a checkout of `doka-labs/workflows` next to this one: `python3 -E -s -m tools.release_lines check --root ../Doka.Scim --line refs/heads/main` |
 | Workflow lint | `actionlint` and `zizmor --offline --persona=regular .github/workflows` |
-| Pack | `dotnet pack src/<package>/<package>.csproj --configuration Release --output artifacts/packages` for each of the nine projects under `src/`, then `dotnet tool restore` and `python3 tests/PackageConsumer/qualify.py --feed artifacts/packages --package-version <version>` |
+| Pack | `dotnet pack src/<package>/<package>.csproj --configuration Release --output artifacts/packages` for each of the nine projects under `src/`, then `dotnet tool restore` and `python3 eng/package-consumer/qualify.py --feed artifacts/packages --package-version <version>` |
 | Package check | runs only in CI |
 
 The external SCIM testers run in CI as a diagnostic job and are not part of
