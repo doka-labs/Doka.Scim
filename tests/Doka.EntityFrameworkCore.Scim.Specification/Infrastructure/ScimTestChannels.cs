@@ -123,6 +123,34 @@ internal static class ScimTestChannels
                 : null));
     }
 
+    /// <summary>
+    ///     Keeps every registered channel, but the channels of <paramref name="profile" /> no longer select it, as
+    ///     after a change of the host configuration.
+    /// </summary>
+    internal static void WithdrawScimTestProfile(
+        this IServiceCollection services,
+        ScimCompatibilityProfile profile
+    ) => services.PostConfigure<ScimChannelConfiguration>(configuration =>
+    {
+        for (var index = 0; index < configuration.Entries.Count; index++)
+        {
+            var (catalog, channel) = configuration.Entries[index];
+            if (channel.CompatibilityProfile != profile)
+            {
+                continue;
+            }
+
+            var changed = new ScimChannel(
+                channel.Id,
+                channel.Kind,
+                channel.Operations,
+                channel.CallerMatches,
+                channel.Grants) { TenantId = channel.TenantId };
+
+            configuration.Entries[index] = (catalog, changed);
+        }
+    });
+
     private static string ProfileChannel(
         string tenant,
         ScimCompatibilityProfile profile

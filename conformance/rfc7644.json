@@ -1867,7 +1867,7 @@
             "date": "2026-12-21",
             "verdict": "proven"
           },
-          "note": "Only a channel with the Entra profile may compare a sub-attribute with eq after the bracket, a client compatibility recorded in D-004."
+          "note": "Only a channel with the Entra profile may compare a sub-attribute with eq after the bracket, a client compatibility recorded in D-027."
         },
         {
           "id": "rfc7644-3.4.2.2-21",
@@ -5984,7 +5984,7 @@
             "date": "2026-12-21",
             "verdict": "proven"
           },
-          "note": "Personal data in a GET filter means the sub-attributes of name and addresses other than type and primary, the value and display of emails, phoneNumbers and ims, a userName containing @, and attributes the host restricts; the choice of these values is recorded in D-040, passwords in D-032. Only a channel with the Entra or Okta profile may look up userName and emails values with eq by GET, a client compatibility recorded in D-004."
+          "note": "Personal data in a GET filter means the sub-attributes of name and addresses other than type and primary, the value and display of emails, phoneNumbers and ims, a userName containing @, and attributes the host restricts; the choice of these values is recorded in D-040, passwords in D-032. Only a channel with the Entra or Okta profile may look up userName and emails values with eq by GET, a client compatibility recorded in D-027."
         },
         {
           "id": "rfc7644-7.5.2-03",

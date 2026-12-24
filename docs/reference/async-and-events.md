@@ -118,6 +118,12 @@ The catalog is stored inside the protected request envelope and uses the EF
 source-key format. Every accepted command also records its collection, which the
 worker compares with the current grant before it runs the write.
 
+Accepted work also keeps the channel that accepted it. Changing the
+compatibility profile of that channel ends its outstanding work with HTTP 403.
+Let the pending operations of a channel finish before you change its profile.
+[D-004](../decisions/D-004-select-client-conventions-per-connection.md) records
+this rule.
+
 ## Worker scans
 
 The worker reads pending writes in acceptance order, with the transaction ID as

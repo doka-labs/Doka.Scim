@@ -1,7 +1,7 @@
 ---
 id: D-058
 status: implemented
-date: 2026-12-22
+date: 2026-12-24
 decision-makers: ["Dominic Kalkbrenner"]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
@@ -107,9 +107,12 @@ Checks performed by the test suites:
 - `ScimPutValidatorTests` shows the SCIM default and the host option of the
   case of two contradicting RFCs that
   [D-037](D-037-confirm-proven-repeats-of-conditional-writes.md) records.
-- The opt-in compatibilities of
-  [D-004](D-004-select-client-conventions-per-connection.md) name each
-  deviation, and their tests show that other channels keep the RFC behavior.
+- [D-023](D-023-validate-references-lists-and-language-values-by-their-own-rules.md)
+  and
+  [D-027](D-027-limit-client-conventions-to-named-profiles-and-agreements.md)
+  name each deviation of the profiles that
+  [D-004](D-004-select-client-conventions-per-connection.md) lets a
+  channel select. Their tests show that other channels keep the RFC behavior.
 - The tests of [D-053](D-053-map-undefined-client-members-through-named-agreements.md)
   show that a client without the agreement keeps the RFC behavior on PUT and
   for `noTarget`.
@@ -161,6 +164,8 @@ Editor and the handling of editorial observations.
   contradict each other: the SCIM-specific rule is the default and the other
   rule an explicit host option. D-037 applies it to validators after a
   transformed PUT.
+- 2026-12-24: The confirmation names D-023 and D-027 as the records of the
+  client deviations, because D-004 keeps only the selection of a profile.
 
 ### Implementation References
 

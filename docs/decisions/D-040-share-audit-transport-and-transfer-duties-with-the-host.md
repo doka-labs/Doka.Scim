@@ -1,7 +1,7 @@
 ---
 id: D-040
 status: implemented
-date: 2026-12-23
+date: 2026-12-24
 decision-makers: ["Dominic Kalkbrenner"]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
@@ -119,12 +119,9 @@ The provisions of this decision are:
   and a host marks further attributes, such as extension attributes that hold
   addresses, through `ScimSearchGrant.RestrictsUriFilter`. This is the choice
   RFC 7644 section 7.5.2 leaves to the provider.
-- A channel with the Entra or Okta profile may compare `userName` and the
-  value of `emails` with `eq` in a GET filter. Entra documents a lookup by
-  either attribute, Okta by a unique attribute with `userName` as its
-  example. [D-004](D-004-select-client-conventions-per-connection.md) records
-  this compatibility. Every other personal comparison stays refused there,
-  and `RestrictsUriFilter` can refuse the lookup as well.
+- The only exception is the user lookup of an Entra or Okta channel, which
+  [D-027](D-027-limit-client-conventions-to-named-profiles-and-agreements.md)
+  defines.
 - Provider inventory, publisher delivery, receiver application and relying
   party caching are separate responsibilities. The maximum cache period, its
   anchor and its refresh and error rules belong to the actual host or relying
@@ -187,9 +184,6 @@ contains none.
   `ScimSearchHttpTests.BodyPrecedence` refuses the same personal filters and
   host-restricted attributes in a URL without echoing the literal and accepts
   them in the body of a POST search.
-- `ScimIdentityJourneyTests.UriLookup` finds a user by address through GET on
-  Entra and Okta channels. It refuses the lookup on a channel without a
-  profile, every further personal comparison, and a lookup the host restricts.
 
 ## Pros and Cons of the Options
 
@@ -276,6 +270,8 @@ recorded in
   `@`, and the tests that prove the refusal and the POST alternative.
 - 2026-12-23: Channels with the Entra or Okta profile may look up a user by
   `userName` or email value through GET. Tests prove the lookup and its limits.
+- 2026-12-24: D-027 alone defines the user lookup of Entra and Okta and names
+  its tests; this record refers to it. Behavior is unchanged.
 
 ### Implementation References
 
@@ -287,7 +283,6 @@ recorded in
 - [tests/Doka.AspNetCore.Scim.Tests/Hosting/ScimTransportSecurityTests.cs](../../tests/Doka.AspNetCore.Scim.Tests/Hosting/ScimTransportSecurityTests.cs)
 - [src/Doka.Scim.Protocol/Search/ScimSearchPrivacy.cs](../../src/Doka.Scim.Protocol/Search/ScimSearchPrivacy.cs)
 - [tests/Doka.AspNetCore.Scim.Tests/Search/ScimSearchHttpTests.UriPrivacy.cs](../../tests/Doka.AspNetCore.Scim.Tests/Search/ScimSearchHttpTests.UriPrivacy.cs)
-- [tests/Doka.AspNetCore.Scim.Tests/Provisioning/ScimIdentityJourneyTests.UriLookup.cs](../../tests/Doka.AspNetCore.Scim.Tests/Provisioning/ScimIdentityJourneyTests.UriLookup.cs)
 
 ### Sources
 

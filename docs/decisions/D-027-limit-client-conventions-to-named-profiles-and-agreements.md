@@ -5,7 +5,7 @@ date: 2026-12-24
 decision-makers: ["Dominic Kalkbrenner"]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
-scope: "PATCH conventions of Entra and Okta clients, the member removal guard, profile activation and primitive selectors"
+scope: "Request conventions of Entra and Okta clients, the member removal guard, profile activation and primitive selectors"
 supersedes: []
 superseded-by: []
 amends: []
@@ -28,6 +28,9 @@ attribute name, and a `remove` of `members` with a `value` list that means
 of `members` removes all members, and RFC 6902 ignores members it does not
 define, so the Entra request would empty the group. Okta sends a `password` on
 user creation even when password sync is off, and calls it a placeholder.
+Both clients look up users by a GET filter with an email address. RFC 7644
+section 7.5.2 recommends to refuse such a filter. Entra also writes a
+comparison after a value path, which the filter grammar does not contain.
 Some hosts also want to select a single value of a primitive multi-valued
 attribute. RFC 7644 section 3.5.2.2 removes "the values matched by" a
 "complex filter ... comparing a `value`" on a multi-valued attribute. This
@@ -63,6 +66,10 @@ conventions that cannot change a meaning are accepted for every client, while
 conventions that do change a meaning apply only to the connection the host
 bound to that profile.
 
+The conventions of the Entra and Okta profiles are compatibilities for clients
+that deviate from the RFCs, one of the cases
+[D-058](D-058-never-let-a-record-replace-a-specification-duty.md) allows.
+
 The provisions of this decision are:
 
 - For every client, the three PATCH operation names `add`, `remove` and
@@ -90,6 +97,20 @@ The provisions of this decision are:
   PATCH form is based, says that members an operation does not define MUST
   be ignored. The `value` therefore never narrows the removal. A filtered
   removal keeps its RFC 7644 meaning as well.
+- Under the Entra and the Okta profile, a GET filter may compare `userName`
+  and the value of `emails` with `eq`. Entra documents a lookup by either
+  attribute, Okta by a unique attribute with `userName` as its example. The
+  host can refuse the lookup through `ScimSearchGrant.RestrictsUriFilter`.
+  Every other comparison of personal data stays refused, as
+  [D-040](D-040-share-audit-transport-and-transfer-duties-with-the-host.md)
+  defines.
+- Only under the Entra profile, a search filter may compare a sub-attribute
+  with `eq` after a value path, as in
+  `emails[type eq "work"].value eq "ada@example.org"`. It means the same as
+  `emails[type eq "work" and value eq "ada@example.org"]`. The filter grammar
+  of RFC 7644 section 3.4.2.2 does not allow this form, so every other profile
+  answers HTTP 400 `invalidFilter`.
+- The Entra profile binds the connection ID that its inventory rules use.
 - The Entra profile of a connection is activated only after a scan of the
   authorized inventory finds no conflict with its rules. A conflict refuses
   the activation and names the conflicts the administrator may see; there is
@@ -149,6 +170,12 @@ Checks already performed by the test suites:
   primitive selector for a client without any agreement.
 - `ScimIdentityJourneyTests.OktaPassword` ignores the creation `password` on
   an Okta connection and stores it on a connection without the profile.
+- `ScimIdentityJourneyTests.UriLookup` finds a user by address through GET on
+  Entra and Okta channels. It refuses the lookup on a channel without a
+  profile, every further personal comparison and a lookup the host restricts.
+- `ScimIdentityJourneyTests.UriLookup` and `ScimFilterElementComparisonTests`
+  accept the comparison after a value path only for Entra. Entra gets no
+  operator other than `eq` there.
 
 Pending: qualification against real Okta and Entra tenants. The tests above
 use the documented request forms.
@@ -177,8 +204,8 @@ use the documented request forms.
 ## More Information
 
 The activation and its rule matrix are described in
-[Activate the Entra profile of a connection](../guides/entra-profile.md). The email exception
-of the Entra profile is recorded in
+[Activate the Entra profile of a connection](../guides/entra-profile.md). The values that
+an Entra channel stores as sent are recorded in
 [D-023](D-023-validate-references-lists-and-language-values-by-their-own-rules.md).
 
 ### Re-evaluation Triggers
@@ -187,6 +214,7 @@ of the Entra profile is recorded in
 - A real Okta or Entra qualification shows a request this record rejects or
   misreads.
 - A revision of RFC 7644 defines the removal of listed members by value.
+- Okta changes its documentation of the placeholder password.
 
 ### Decision History
 
@@ -212,6 +240,9 @@ of the Entra profile is recorded in
   every client and the Okta password exception are implemented with tests.
 - 2026-12-24: Under the Entra profile a PATCH accepts the manager forms of
   Entra. Every channel answered them with HTTP 400 before.
+- 2026-12-24: The record takes over the user lookup by GET, the comparison
+  after a value path and the bound connection ID from D-004. Behavior is
+  unchanged.
 
 ### Implementation References
 
@@ -224,13 +255,22 @@ of the Entra profile is recorded in
 - [src/Doka.Scim.Protocol/Patch/ScimEntraManagerForm.cs](../../src/Doka.Scim.Protocol/Patch/ScimEntraManagerForm.cs)
 - [tests/Doka.Scim.Protocol.Tests/Patch/ScimPatchApplicatorTests.EntraManager.cs](../../tests/Doka.Scim.Protocol.Tests/Patch/ScimPatchApplicatorTests.EntraManager.cs)
 - [tests/Doka.AspNetCore.Scim.Tests/Provisioning/ScimIdentityJourneyTests.EntraManager.cs](../../tests/Doka.AspNetCore.Scim.Tests/Provisioning/ScimIdentityJourneyTests.EntraManager.cs)
+- [src/Doka.Scim.Protocol/Patch/ScimPatchParser.cs](../../src/Doka.Scim.Protocol/Patch/ScimPatchParser.cs)
+- [src/Doka.Scim.Protocol/Search/ScimSearchPrivacy.cs](../../src/Doka.Scim.Protocol/Search/ScimSearchPrivacy.cs)
+- [tests/Doka.AspNetCore.Scim.Tests/Provisioning/ScimIdentityJourneyTests.UriLookup.cs](../../tests/Doka.AspNetCore.Scim.Tests/Provisioning/ScimIdentityJourneyTests.UriLookup.cs)
+- [tests/Doka.Scim.Protocol.Tests/Filters/ScimFilterElementComparisonTests.cs](../../tests/Doka.Scim.Protocol.Tests/Filters/ScimFilterElementComparisonTests.cs)
+- [src/Doka.EntityFrameworkCore.Scim/Compatibility/EfScimEntraProfiles.cs](../../src/Doka.EntityFrameworkCore.Scim/Compatibility/EfScimEntraProfiles.cs)
+- [src/Doka.EntityFrameworkCore.Scim/Compatibility/ScimEntraRules.cs](../../src/Doka.EntityFrameworkCore.Scim/Compatibility/ScimEntraRules.cs)
+- [tests/Doka.EntityFrameworkCore.Scim.Specification/Cases/Compatibility](../../tests/Doka.EntityFrameworkCore.Scim.Specification/Cases/Compatibility)
 - Pending: qualification against real Okta and Entra tenants.
 
 ### Sources
 
 - [RFC 7644, section 3.5.2.2, Remove Operation](https://www.rfc-editor.org/rfc/rfc7644.html#section-3.5.2.2) (primary source; retrieved 2026-10-24). An unselected remove of a multi-valued attribute removes all values.
 - [RFC 6902, section 4, Operations](https://www.rfc-editor.org/rfc/rfc6902.html#section-4) (primary source; retrieved 2026-12-15). Members not defined for an operation are ignored.
-- [Microsoft Learn, Tutorial - Develop a SCIM endpoint for user provisioning to apps from Microsoft Entra ID](https://learn.microsoft.com/en-us/entra/identity/app-provisioning/use-scim-to-provision-users-and-groups) (primary source; retrieved 2026-12-24). Documented PATCH requests of Entra provisioning; Example 5 sends the path `manager` and a list with one entry.
+- [Microsoft Learn, Tutorial - Develop a SCIM endpoint for user provisioning to apps from Microsoft Entra ID](https://learn.microsoft.com/en-us/entra/identity/app-provisioning/use-scim-to-provision-users-and-groups) (primary source; retrieved 2026-12-24). Documented PATCH requests of Entra provisioning; Example 5 sends the path `manager` and a list with one entry. A GET to `/Users` must allow for `emails[type eq "work"].value eq "user@contoso.com"` when users are matched by email address.
 - [Microsoft Q&A, SCIM user provisioning setup with manager attribute](https://learn.microsoft.com/en-us/answers/questions/188003/scim-user-provisioning-setup-with-manager-attribut) (primary source; retrieved 2026-12-24). A Microsoft employee confirms on 2021-09-07 that Entra sends the manager as a plain identifier.
 - [RFC 7643, section 4.3, Enterprise User Schema Extension](https://www.rfc-editor.org/rfc/rfc7643.html#section-4.3) (primary source; retrieved 2026-12-24). The manager is one complex value.
-- [Okta, SCIM 2.0 protocol reference](https://developer.okta.com/docs/api/openapi/okta-scim/guides/scim-20/) (primary source; retrieved 2026-12-20). Okta sends `password` in a create user request even when password sync is off, as a placeholder.
+- [Okta, SCIM 2.0 protocol reference](https://developer.okta.com/docs/api/openapi/okta-scim/guides/scim-20/) (primary source; retrieved 2026-12-20). Okta sends `password` in a create user request even when password sync is off, as a placeholder. It documents the user lookup as a GET with a `userName` filter.
+- [Known issues with SCIM 2.0 protocol compliance, Microsoft Entra ID](https://learn.microsoft.com/en-us/entra/identity/app-provisioning/application-provisioning-config-problem-scim-compatibility) (primary source; retrieved 2026-12-20). Without the compliance flag Entra sends `active` as the string `"False"` and removes members by `value` instead of a filter.
+- [RFC 7644, section 7.5.2, Disclosure of Sensitive Information in URIs](https://www.rfc-editor.org/rfc/rfc7644.html#section-7.5.2) (primary source; retrieved 2026-12-22). Servers SHOULD answer GET filters with sensitive or confidential personal information with HTTP 403.

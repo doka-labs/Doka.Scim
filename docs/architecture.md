@@ -833,13 +833,13 @@ flowchart LR
 | `Filters` | - |
 | `Imports` | [D-054](decisions/D-054-route-every-input-channel-through-scim-as-a-configured-client.md), [D-057](decisions/D-057-run-every-channel-through-one-scim-pipeline-without-http.md) |
 | `Mapping` | - |
-| `Patch` | [D-004](decisions/D-004-select-client-conventions-per-connection.md), [D-053](decisions/D-053-map-undefined-client-members-through-named-agreements.md) |
+| `Patch` | [D-027](decisions/D-027-limit-client-conventions-to-named-profiles-and-agreements.md), [D-053](decisions/D-053-map-undefined-client-members-through-named-agreements.md) |
 | `Projection` | - |
 | `Properties` | - |
-| `Provisioning` | [D-002](decisions/D-002-persist-resources-in-the-host-dbcontext.md), [D-004](decisions/D-004-select-client-conventions-per-connection.md), [D-037](decisions/D-037-confirm-proven-repeats-of-conditional-writes.md), [D-047](decisions/D-047-process-me-requests-directly-with-a-host-bound-subject.md), [D-053](decisions/D-053-map-undefined-client-members-through-named-agreements.md), [D-055](decisions/D-055-resolve-concurrent-writers-by-a-configured-rank-per-field.md), [D-057](decisions/D-057-run-every-channel-through-one-scim-pipeline-without-http.md) |
-| `Resources` | [D-004](decisions/D-004-select-client-conventions-per-connection.md), [D-053](decisions/D-053-map-undefined-client-members-through-named-agreements.md) |
+| `Provisioning` | [D-002](decisions/D-002-persist-resources-in-the-host-dbcontext.md), [D-004](decisions/D-004-select-client-conventions-per-connection.md), [D-023](decisions/D-023-validate-references-lists-and-language-values-by-their-own-rules.md), [D-037](decisions/D-037-confirm-proven-repeats-of-conditional-writes.md), [D-047](decisions/D-047-process-me-requests-directly-with-a-host-bound-subject.md), [D-053](decisions/D-053-map-undefined-client-members-through-named-agreements.md), [D-055](decisions/D-055-resolve-concurrent-writers-by-a-configured-rank-per-field.md), [D-057](decisions/D-057-run-every-channel-through-one-scim-pipeline-without-http.md) |
+| `Resources` | [D-023](decisions/D-023-validate-references-lists-and-language-values-by-their-own-rules.md), [D-053](decisions/D-053-map-undefined-client-members-through-named-agreements.md) |
 | `Rest` | [D-054](decisions/D-054-route-every-input-channel-through-scim-as-a-configured-client.md), [D-055](decisions/D-055-resolve-concurrent-writers-by-a-configured-rank-per-field.md) |
-| `Search` | [D-004](decisions/D-004-select-client-conventions-per-connection.md), [D-008](decisions/D-008-keep-rfc-7644-index-pagination-next-to-cursors.md), [D-034](decisions/D-034-protect-cursor-state-and-temporary-secrets-with-data-protection.md), [D-036](decisions/D-036-define-cursor-pagination-rules-left-open-by-rfc-9865.md), [D-040](decisions/D-040-share-audit-transport-and-transfer-duties-with-the-host.md), [D-042](decisions/D-042-search-the-whole-inventory-when-the-host-passes-no-search-grant.md) |
+| `Search` | [D-008](decisions/D-008-keep-rfc-7644-index-pagination-next-to-cursors.md), [D-027](decisions/D-027-limit-client-conventions-to-named-profiles-and-agreements.md), [D-034](decisions/D-034-protect-cursor-state-and-temporary-secrets-with-data-protection.md), [D-036](decisions/D-036-define-cursor-pagination-rules-left-open-by-rfc-9865.md), [D-040](decisions/D-040-share-audit-transport-and-transfer-duties-with-the-host.md), [D-042](decisions/D-042-search-the-whole-inventory-when-the-host-passes-no-search-grant.md) |
 | `SearchRate` | [D-030](decisions/D-030-limit-searches-with-coordinated-token-buckets.md), [D-032](decisions/D-032-gate-password-equality-searches-by-grant-and-candidate-budgets.md) |
 
 It builds on `Doka.Scim`. Its areas refer to each other because one operation
@@ -918,6 +918,7 @@ flowchart LR
   area_Rest --> area_Provisioning
   area_Rest --> area_Search
   area_Rest --> area_SearchRate
+  area_Rest --> area_Transport
   area_Search --> area__root_
   area_Search --> area_Admission
   area_Search --> area_Conditions
@@ -942,7 +943,7 @@ flowchart LR
 | `Hosting` | `(root)`, `Delivery`, `Events`, `Provisioning` |
 | `Journal` | - |
 | `Provisioning` | `(root)`, `Admission`, `Async`, `Conditions`, `Hosting`, `Search`, `Transport` |
-| `Rest` | `(root)`, `Admission`, `Conditions`, `Hosting`, `Provisioning`, `Search`, `SearchRate` |
+| `Rest` | `(root)`, `Admission`, `Conditions`, `Hosting`, `Provisioning`, `Search`, `SearchRate`, `Transport` |
 | `Search` | `(root)`, `Admission`, `Conditions`, `Hosting`, `Provisioning`, `SearchRate`, `Transport` |
 | `SearchRate` | `Search` |
 | `Telemetry` | - |
@@ -1039,6 +1040,7 @@ flowchart LR
   area_Admission --> area_Queries
   area_Async --> area__root_
   area_Async --> area_Accounts
+  area_Async --> area_Engines
   area_Async --> area_Events
   area_Async --> area_Provisioning
   area_Async --> area_Telemetry
@@ -1171,7 +1173,7 @@ flowchart LR
 | `(root)` | `Accounts`, `Admission`, `Async`, `Collation`, `Compatibility`, `Credentials`, `Cursors`, `Delivery`, `Devices`, `Engines`, `Events`, `Journal`, `Memberships`, `Provisioning`, `Queries`, `Recovery`, `Rest`, `SearchRate` |
 | `Accounts` | `(root)`, `Credentials`, `Delivery`, `Engines`, `Journal`, `Mappings`, `Memberships`, `Profiles`, `Provisioning`, `Queries`, `Recovery` |
 | `Admission` | `(root)`, `Accounts`, `Attributes`, `Provisioning`, `Queries` |
-| `Async` | `(root)`, `Accounts`, `Events`, `Provisioning`, `Telemetry` |
+| `Async` | `(root)`, `Accounts`, `Engines`, `Events`, `Provisioning`, `Telemetry` |
 | `Attributes` | `(root)`, `Collation`, `Credentials`, `Devices`, `Engines`, `Journal`, `Provisioning`, `Queries` |
 | `Collation` | `(root)`, `Attributes`, `Compatibility`, `Engines`, `Memberships`, `Provisioning`, `Queries`, `Telemetry` |
 | `Compatibility` | `(root)`, `Accounts`, `Attributes`, `Engines`, `Journal`, `Memberships`, `Provisioning`, `Queries` |
@@ -1203,7 +1205,7 @@ flowchart LR
 | `Async` | - |
 | `Attributes` | - |
 | `Collation` | - |
-| `Compatibility` | [D-004](decisions/D-004-select-client-conventions-per-connection.md) |
+| `Compatibility` | [D-027](decisions/D-027-limit-client-conventions-to-named-profiles-and-agreements.md) |
 | `Credentials` | [D-014](decisions/D-014-derive-argon2id-password-verifiers-with-bouncycastle.md), [D-029](decisions/D-029-check-new-passwords-against-length-and-an-offline-blocklist.md), [D-033](decisions/D-033-store-structured-argon2id-verifiers-with-an-optional-host-pepper.md) |
 | `Cursors` | [D-034](decisions/D-034-protect-cursor-state-and-temporary-secrets-with-data-protection.md) |
 | `Delivery` | [D-038](decisions/D-038-recover-blocked-security-relevant-deliveries-and-escalate.md) |

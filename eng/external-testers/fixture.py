@@ -30,7 +30,7 @@ SERVICE_BASE = "https://scim:8443/scim/v2"
 PROFILES = ("standard", "extended")
 
 # WHY: Okta's test looks users up by email address through GET, which the host accepts only from a client with the
-# Okta profile (D-004); the other testers check the behavior without a profile.
+# Okta profile (D-027); the other testers check the behavior without a profile.
 TESTERS = (
     HostClient("scim-validator"),
     HostClient("scim2-tester"),

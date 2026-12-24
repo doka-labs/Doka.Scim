@@ -1,7 +1,7 @@
 ---
 id: D-054
 status: implemented
-date: 2026-12-22
+date: 2026-12-24
 decision-makers: ["Dominic Kalkbrenner"]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]

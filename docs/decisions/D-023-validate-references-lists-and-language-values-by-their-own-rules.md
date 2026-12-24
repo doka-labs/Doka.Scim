@@ -1,7 +1,7 @@
 ---
 id: D-023
 status: implemented
-date: 2026-12-22
+date: 2026-12-24
 decision-makers: ["Dominic Kalkbrenner"]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
@@ -244,9 +244,13 @@ The compatibility profiles per connection are recorded in
   names the value; local numbers stay as sent and the reason is recorded.
   Records that a PATCH `replace` makes share a pair are merged, so a replace
   of several selected records succeeds as RFC 7644 section 3.5.2.3 requires.
+- 2026-12-24: The implementation references name the code of the stored values,
+  which D-004 listed before.
 
 ### Implementation References
 
+- [src/Doka.Scim.Protocol/Provisioning/ScimProvisioningFields.cs](../../src/Doka.Scim.Protocol/Provisioning/ScimProvisioningFields.cs)
+- [src/Doka.Scim.Protocol/Resources/ScimIdentityLocale.cs](../../src/Doka.Scim.Protocol/Resources/ScimIdentityLocale.cs)
 - [tests/Doka.AspNetCore.Scim.Tests/Provisioning/ScimUserAttributeHttpTests.Emails.cs](../../tests/Doka.AspNetCore.Scim.Tests/Provisioning/ScimUserAttributeHttpTests.Emails.cs)
 - [tests/Doka.AspNetCore.Scim.Tests/Provisioning/ScimIdentityJourneyTests.EmailProfiles.cs](../../tests/Doka.AspNetCore.Scim.Tests/Provisioning/ScimIdentityJourneyTests.EmailProfiles.cs)
 - [tests/Doka.AspNetCore.Scim.Tests/Provisioning/ScimIdentityJourneyTests.References.cs](../../tests/Doka.AspNetCore.Scim.Tests/Provisioning/ScimIdentityJourneyTests.References.cs)
