@@ -205,6 +205,26 @@ identifier selected as `EMPLOYEE.NUMBER` requires access to both `employee`
 and `employee.number` when those are the declared names. The identifier
 in the signed subject retains the spelling agreed with the receiver.
 
+## Values the provider assigns
+
+A client can add a group member by its `value` alone. The Full PATCH event then
+also carries the `type` and `$ref` the provider supplied. When the field grant
+of the recipient excludes one of them, the event omits that value. When
+`AllowsChangedPath` denies one of them, no Full event is available. [RFC 9967
+section 2.4](https://www.rfc-editor.org/rfc/rfc9967.html#section-2.4)
+
+The provider stores the default `false` when a PATCH leaves the Bluetooth
+extension without `isRandom`. The Full PATCH event carries this default.
+
+A PATCH or PUT can also make the provider assign a read-only value. Assigning
+`applications` to a Device, for example, adds `$ref` and
+`deviceControlEnterpriseEndpoint`. No Full event is available for such a
+change. [D-048](../decisions/D-048-publish-full-events-as-processed-and-signal-lifecycle-only-from-confirmed-effects.md)
+gives the reason. A `FullWithNoticeFallback` feed receives a Notice, and a
+Full-only feed blocks the publication. With `RequireRepresentableBeforeCommit`
+the write fails with status 409. Later changes that assign no read-only value
+have a Full event again.
+
 ## Reconcile group membership
 
 A Full PATCH event carries a value selector on a multi-valued attribute of

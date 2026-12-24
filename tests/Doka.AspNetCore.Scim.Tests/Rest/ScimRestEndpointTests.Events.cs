@@ -54,10 +54,13 @@ public sealed partial class ScimRestEndpointTests
         ConfigureServices = services => services.AddSingleton<IScimPublicationPreparer>(publisher),
     };
 
-    /// <summary>Builds the full event of every write for a recipient that may see everything.</summary>
+    /// <summary>Builds the full event of every write for a recipient that may not read <see cref="Hidden" />.</summary>
     private sealed class RecordingPublisher : IScimPublicationPreparer
     {
         private JsonObject? _full;
+
+        /// <summary>The field the recipient may not read; null when it may read everything.</summary>
+        internal string? Hidden { get; init; }
 
         public Task<IReadOnlyList<ScimPreparedPublication>> PrepareAsync(
             ScimPublicationChange change,
@@ -69,7 +72,7 @@ public sealed partial class ScimRestEndpointTests
                 change,
                 new ScimProvisioningScope(ScimProviderTestPolicy.TenantId, ScimProviderTestPolicy.SourceId, "reader")
                     .WithServiceBase(new Uri("https://scim.example/scim/v2/")),
-                new ScimResourceProjection(change.Type, static _ => true, static (_, _) => true),
+                new ScimResourceProjection(change.Type, static _ => true, (_, field) => field != Hidden),
                 static _ => true);
 
             return Task.FromResult<IReadOnlyList<ScimPreparedPublication>>([]);
@@ -82,6 +85,15 @@ public sealed partial class ScimRestEndpointTests
                     .IsType<JsonObject>(_full)["Operations"])
             .Select(operation => ((string?)operation?["op"], ((string?)operation?["path"])
                 ?.Split(':')[^1]))
+            .ToArray();
+
+        /// <summary>Lists the type and reference of every member the last full event carries, in its order.</summary>
+        internal (string? Type, string? Reference)[] Members() => Assert
+            .IsType<JsonArray>(
+                Assert
+                    .IsType<JsonObject>(_full)["Operations"])
+            .SelectMany(operation => operation?["value"] as JsonArray ?? [])
+            .Select(member => ((string?)member?["type"], (string?)member?["$ref"]))
             .ToArray();
     }
 }

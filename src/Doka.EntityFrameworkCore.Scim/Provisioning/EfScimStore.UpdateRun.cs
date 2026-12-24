@@ -237,12 +237,13 @@ public sealed partial class EfScimStore<TContext>
 
             var operations = new JsonArray();
             kept.DropStaleReferences(_type, _previous, _desired, operations);
-            var restored = kept.Restore(_type, _previous, _desired);
+            var restored = kept.Restore(_type, _previous, _desired, operations);
             _kept = operations.Count > 0 || restored.Count > 0;
-            if (operations.Count > 0)
+            if (_replacement is null
+                && operations.Count > 0)
             {
                 // WHY: A full event replays the recorded PATCH and is not published when the result differs, so the
-                // PATCH names the removal too.
+                // PATCH names these changes too.
                 _publicationPatch = _publicationPatch.AddRange(
                     ScimPatchParser.ParseElement(
                         JsonSerializer.SerializeToElement(

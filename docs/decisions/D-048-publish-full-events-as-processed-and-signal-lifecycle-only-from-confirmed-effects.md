@@ -1,7 +1,7 @@
 ---
 id: D-048
 status: implemented
-date: 2026-12-20
+date: 2026-12-24
 decision-makers: ["Dominic Kalkbrenner"]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
@@ -62,10 +62,16 @@ The provisions of this decision are:
 - A Full create event carries the final released resource including its
   assigned `id`, as section 2.4 says. A Full PATCH event carries a PatchOp
   document of the operations as processed, in their order and with their
-  effective targets, as Figure 6 shows. A Full PUT event carries the
-  replacement body as section 2.4.3 says, limited to the values that were
-  processed. For PATCH and PUT this record chooses the event sections over
-  the general sentence of section 2.4. Ignored read-only
+  effective targets, as Figure 6 shows. A group member that the client sent
+  without `type` or `$ref` carries the values the provider supplied, as far as
+  the recipient may read them. The same holds for the Bluetooth address mode
+  `isRandom` that the provider stores by default. A Full PUT event carries
+  the replacement body as section 2.4.3 says, limited to the values that were
+  processed. A PATCH or PUT that makes the provider assign a read-only value
+  has no Full event. RFC 9967 section 2.2 calls the data the equivalent SCIM
+  command. RFC 7644 sections 3.5.1 and 3.5.2 let no such command modify a
+  read-only value. For PATCH and PUT this record chooses the event sections
+  over the general sentence of section 2.4. Ignored read-only
   input, rejected changes and private application overrides are not
   presented as SCIM changes.
 - Outgoing activate and deactivate events are published by default only from
@@ -98,6 +104,11 @@ Checks already performed by the test suites:
 - `ScimAsyncJourneyTests.EventRegistry` verifies Full create and PUT events
   with version and resource data and Full PATCH events with the patch
   operation.
+- `ScimPublicationDisclosureTests.Members` and
+  `ScimRestEndpointTests.EventMembers` verify the supplied `type` and `$ref`
+  of group members, `ScimSetDeliveryTests.MemberReferences` under a strict
+  Full feed. `ScimSuppliedDeviceEventTests` verifies the address mode and the
+  read-only value.
 - `ScimPublicationLifecycleTests` detects unambiguous `active` changes, and
   `ScimCoupledLifecycleSpecification` stages the activation event with the
   commit and keeps only the creation event when the commit is rejected.
@@ -145,6 +156,10 @@ Event validation is recorded in
   and sections 2.4.2 and 2.4.3 on Full event content. Each provision names the
   side it chooses; the earlier text said the RFC is silent. The behavior is
   unchanged.
+- 2026-12-24: A Full PATCH event carries the `type` and `$ref` the provider
+  supplied for a group member, and the `isRandom` it supplied for a device.
+  Such a change had no Full event before. The record names the read-only
+  values; their behavior is unchanged.
 
 ### Implementation References
 
@@ -153,6 +168,7 @@ Event validation is recorded in
 
 ### Sources
 
-- [RFC 9967, System for Cross-Domain Identity Management (SCIM) Profile for Security Event Tokens (SETs)](https://www.rfc-editor.org/rfc/rfc9967.html) (primary source; retrieved 2026-10-24). Full and lifecycle events in section 2.4.
+- [RFC 9967, System for Cross-Domain Identity Management (SCIM) Profile for Security Event Tokens (SETs)](https://www.rfc-editor.org/rfc/rfc9967.html) (primary source; retrieved 2026-10-24). Event data in section 2.2, full and lifecycle events in section 2.4.
+- [RFC 7644, System for Cross-domain Identity Management: Protocol](https://www.rfc-editor.org/rfc/rfc7644.html) (primary source; retrieved 2026-12-24). Read-only values in PUT and PATCH, sections 3.5.1 and 3.5.2.
 - [RFC 8935, Push-Based Security Event Token (SET) Delivery Using HTTP](https://www.rfc-editor.org/rfc/rfc8935.html) (primary source; retrieved 2026-12-14). Acknowledgment by the receiver.
 - [RFC 8936, Poll-Based Security Event Token (SET) Delivery Using HTTP](https://www.rfc-editor.org/rfc/rfc8936.html) (primary source; retrieved 2026-12-14). Acknowledgment in poll requests.

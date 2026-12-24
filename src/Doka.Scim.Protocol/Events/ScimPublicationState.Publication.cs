@@ -90,6 +90,7 @@ public sealed partial class ScimPublicationState
                 => operation.Action == ScimPatchAction.RemoveMembersById || operation.AgreedElement);
 
             _historical = before.Resource;
+            _visible = visible;
 
             // WHY: The evaluator is bound before translation so that an invalid recipient type set fails before any
             // operation is inspected.

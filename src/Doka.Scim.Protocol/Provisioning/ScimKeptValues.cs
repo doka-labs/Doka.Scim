@@ -60,11 +60,13 @@ internal sealed class ScimKeptValues
     /// <param name="type">The resource type.</param>
     /// <param name="previous">The stored body.</param>
     /// <param name="desired">The body the write would store; changed in place.</param>
+    /// <param name="operations">Receives the SCIM PATCH operation that adds the restored members.</param>
     /// <returns>The restored attributes, qualified by their schema when that is an extension.</returns>
     internal IReadOnlyList<string> Restore(
         ScimResourceTypeDefinition type,
         JsonObject previous,
-        JsonObject desired
+        JsonObject desired,
+        JsonArray operations
     )
     {
         List<string> restored = [];
@@ -78,7 +80,7 @@ internal sealed class ScimKeptValues
         }
 
         if (type.BaseSchema.Id == ScimIdentitySchemas.Group.Id
-            && RestoreMembers(previous, desired))
+            && RestoreMembers(previous, desired, operations))
         {
             restored.Add(ScimAttributeNames.Members);
         }
@@ -250,7 +252,8 @@ internal sealed class ScimKeptValues
 
     private bool RestoreMembers(
         JsonObject previous,
-        JsonObject desired
+        JsonObject desired,
+        JsonArray operations
     )
     {
         var current = desired[ScimAttributeNames.Members] as JsonArray;
@@ -271,12 +274,41 @@ internal sealed class ScimKeptValues
             desired[ScimAttributeNames.Members] = current;
         }
 
+        var added = new JsonArray();
         foreach (var member in missing)
         {
             current.Add(member);
+            added.Add(Named(member));
         }
 
+        operations.Add(
+            new JsonObject
+            {
+                [ScimMessageMembers.Op] = ScimPatchOperations.Add,
+                [ScimMessageMembers.Path] = ScimAttributeNames.Members,
+                [ScimMessageMembers.Value] = added,
+            });
+
         return true;
+    }
+
+    /// <summary>
+    ///     Copies a member without the type and reference that follow from its <c>value</c>; an event supplies them as
+    ///     far as its recipient may see them.
+    /// </summary>
+    private static JsonNode Named(
+        JsonNode member
+    )
+    {
+        var copy = member.DeepClone();
+        if (copy is JsonObject named
+            && named[ScimAttributeNames.Value] is not null)
+        {
+            named.Remove(ScimAttributeNames.Type);
+            named.Remove(ScimAttributeNames.Ref);
+        }
+
+        return copy;
     }
 
     private bool Writes(

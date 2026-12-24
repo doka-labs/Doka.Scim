@@ -153,10 +153,14 @@ public sealed partial class ScimPublicationState
             }
 
             var removal = operation.Action == ScimPatchAction.Remove;
+            var value = removal
+                ? assignment.Value
+                : WithSuppliedMemberValues(target, assignment.Value);
+
             if (!removal
                 && (!CanDisclose(field)
                     || !CanDisclose(target.Parent)
-                    || !SafeValue(assignment.Value, field, target.SchemaId, local, _projection, AllowsLocal)))
+                    || !SafeValue(value, field, target.SchemaId, local, _projection, AllowsLocal)))
             {
                 return false;
             }
@@ -174,14 +178,14 @@ public sealed partial class ScimPublicationState
                 node[ScimMessageMembers.Path] = target.Expression;
                 if (!removal)
                 {
-                    node[ScimMessageMembers.Value] = JsonNode.Parse(assignment.Value.GetRawText());
+                    node[ScimMessageMembers.Value] = JsonNode.Parse(value.GetRawText());
                 }
 
                 operations.Add(node);
             }
             else
             {
-                paths[target.Expression] = JsonNode.Parse(assignment.Value.GetRawText());
+                paths[target.Expression] = JsonNode.Parse(value.GetRawText());
             }
 
             return true;
@@ -215,6 +219,7 @@ public sealed partial class ScimPublicationState
                 var replayed = Authorized(finalState);
                 replayed.Remove(ScimAttributeNames.Meta);
                 visible.Remove(ScimAttributeNames.Meta);
+                SupplyAddressMode(replayed, visible, operations);
 
                 return JsonNode.DeepEquals(replayed, visible)
                     ? result
