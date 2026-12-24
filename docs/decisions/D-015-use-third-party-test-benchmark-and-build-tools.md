@@ -53,7 +53,7 @@ these tools reach no shipped package.
 The provisions of this decision are:
 
 - xunit v3 and Testcontainers run the tests, and coverlet collects their
-  coverage. ReportGenerator is available for local reports only.
+  coverage. ReportGenerator turns it into a local HTML report.
 - BenchmarkDotNet runs the benchmarks.
 - JetBrains.Annotations marks usage for the analyzer.
 - ruff and pyright check the Python scripts.
@@ -77,7 +77,7 @@ The provisions of this decision are:
   expressions xunit.v3 4.0.3 and xunit.runner.visualstudio 4.0.1 Apache-2.0,
   Testcontainers 4.17.0 MIT, coverlet.MTP 10.1.1 MIT, BenchmarkDotNet 0.15.8
   MIT and JetBrains.Annotations 2026.2.0 MIT.
-- Performed 2026-12-24: the package metadata declares ReportGenerator 5.6.0
+- Performed 2026-12-24: the package metadata declares ReportGenerator 5.6.3
   Apache-2.0, ruff 0.17.8 MIT and pyright 1.1.414 MIT.
 - Performed 2026-12-24: the OSV database lists no vulnerability for these three
   versions. Their official pages mention no telemetry; that is not proof.
@@ -113,7 +113,9 @@ The provisions of this decision are:
 - coverlet.MTP collects coverage only when the coverlet switch is given.
 - BenchmarkDotNet runs the benchmark project.
 - JetBrains.Annotations marks usage for the analyzer at build time.
-- `dotnet-tools.json` pins ReportGenerator. No script and no CI job uses it.
+- `dotnet-tools.json` pins ReportGenerator. The
+  [testing guide](../guides/testing.md#create-a-local-coverage-report) shows its
+  use. CI does not need it.
 - ruff and pyright check the Python scripts of the repository.
   `eng/python-checks` pins both.
 
@@ -137,6 +139,8 @@ reference and was removed from the list on 2026-12-15.
 - 2026-12-17: Implementation confirmed by the checks under Confirmation in the test suites run on 2026-12-17.
 - 2026-12-24: The provisions name every tool, among them ReportGenerator, ruff
   and pyright, and the options are renamed to match.
+- 2026-12-24: ReportGenerator is updated to 5.6.3, and the testing guide
+  describes the local coverage report.
 
 ### Implementation References
 
@@ -146,7 +150,7 @@ reference and was removed from the list on 2026-12-15.
 
 ### Sources
 
-- [ReportGenerator 5.6.0 package metadata](https://api.nuget.org/v3-flatcontainer/dotnet-reportgenerator-globaltool/5.6.0/dotnet-reportgenerator-globaltool.nuspec) (primary source; retrieved 2026-12-24)
+- [ReportGenerator 5.6.3 package metadata](https://api.nuget.org/v3-flatcontainer/dotnet-reportgenerator-globaltool/5.6.3/dotnet-reportgenerator-globaltool.nuspec) (primary source; retrieved 2026-12-24)
 - [ruff 0.17.8 package metadata](https://pypi.org/pypi/ruff/0.17.8/json) (primary source; retrieved 2026-12-24)
 - [pyright 1.1.414 package metadata](https://registry.npmjs.org/pyright/1.1.414) (primary source; retrieved 2026-12-24)
 - [OSV vulnerability database](https://osv.dev/) (primary source; retrieved 2026-12-24)

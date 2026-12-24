@@ -190,6 +190,34 @@ JNA), and public domain with BSD and GPL parts (docutils).
 are checked against the suite's `go.sum`; the Maven dependencies come from Maven
 Central at the versions of the validator's `pom.xml`.
 
+## Create a local coverage report
+
+Every test project can measure which lines and branches of the shipped packages
+its tests run. `tests/Shared/testconfig.json` names the measured assemblies and
+the format. An ordinary test run measures nothing; only the switch `--coverlet`
+starts the measurement:
+
+```sh
+dotnet test --project tests/Doka.Scim.Tests --configuration Release \
+  --results-directory artifacts/coverage/core -- --coverlet
+dotnet tool restore
+dotnet reportgenerator '-reports:artifacts/coverage/*/coverage.cobertura.*.xml' \
+  '-targetdir:artifacts/coverage-report' '-reporttypes:Html'
+```
+
+Open `artifacts/coverage-report/index.html`. It shows the covered lines and
+branches of each class in its source.
+
+Measure further projects before the last command, each with its own results
+directory below `artifacts/coverage`. The report then combines them. Delete
+`artifacts/coverage` before a new measurement, because the report reads every
+file it finds there.
+
+A covered line was executed, which does not prove that a test checks its result.
+CI does not use this report. It checks the thresholds in
+`.github/coverage-policy.json`; [Contributing](../../CONTRIBUTING.md) names the
+command.
+
 ## Check the Python scripts
 
 The conformance run, the package qualification and the table generators are
