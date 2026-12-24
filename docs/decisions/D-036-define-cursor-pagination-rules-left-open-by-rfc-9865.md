@@ -1,7 +1,7 @@
 ---
 id: D-036
 status: implemented
-date: 2026-12-21
+date: 2026-12-24
 decision-makers: ["Dominic Kalkbrenner"]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
@@ -64,15 +64,15 @@ Which rules does the provider apply?
 ## Decision Outcome
 
 Chosen option: "Live keyset pages that end on permission changes", because
-each page then reflects current authorization and data without storing the
-position of each cursor, a cursor never carries a position computed under rights the caller
-no longer has, and the expiry error is given only to the caller it belongs
-to.
+each page then reflects current authorization and data without a stored result
+set. A cursor never carries a position computed under rights the caller no
+longer has. The expiry error is given only to the caller it belongs to.
 
 The provisions of this decision are:
 
-- Every page reads the authorized inventory current at its execution, starting
-  after the sort key of the previous page. A resource created behind the
+- By default every page reads the authorized inventory current at its execution,
+  starting after the sort key of the previous page. A host can supply a
+  qualified view through `IScimSearchConsistency`. A resource created behind the
   position appears on a later page, a deleted one disappears, and a deleted
   anchor still lets the walk continue with the following resource.
 - A cursor that verifies, matches its binding and whose only defect is its
@@ -96,12 +96,11 @@ The provisions of this decision are:
   the total and a `nextCursor`. RFC 9865
   section 2 allows omitting `nextCursor` only when no more pages exist, and
   RFC 7644 section 3.4.2.4 does not forbid it.
-- `totalResults` is the exact number of authorized matches before pagination
-  by default. An index page always reports it. For a cursor page in a case the
-  RFC allows, the total is omitted by default; a host can require it. A host
-  can explicitly allow qualified estimates for cursor counts. An unknown total
-  is omitted, never reported as zero, and an error is not reported as an
-  unknown total.
+- `totalResults` is the exact number of authorized matches before pagination on
+  index and cursor pages. A host can allow a qualified estimate for cursor pages
+  through `CursorEstimator`. An unknown total of that estimator or of a host
+  view is omitted, never reported as zero. `RequireCursorTotal` refuses such a
+  page instead. An error is not reported as an unknown total.
 - `/ServiceProviderConfig` publishes the effective `defaultPaginationMethod`,
   `defaultPageSize`, `maxPageSize` and `cursorTimeout` for the caller's
   context by default; each can be omitted explicitly. Values that differ by
@@ -110,8 +109,9 @@ The provisions of this decision are:
 ### Consequences
 
 - Good, because authorization changes take effect on the next page.
-- Good, because no stored position grows with open cursors; only issuer
-  proofs are kept, shared per key for Data Protection keys.
+- Good, because the provider stores no result set per cursor.
+  [D-034](D-034-protect-cursor-state-and-temporary-secrets-with-data-protection.md)
+  defines what it stores for a cursor.
 - Good, because the expiry error leaks nothing about cursors of other callers.
 - Good, because count-only requests, negative values and totals behave the
   same on every route, and clients never mistake an unknown total for an
@@ -166,8 +166,8 @@ Checks already performed by the test suites:
 
 ### Live keyset pages that end on permission changes
 
-- Good, because every page is authorized and current, without per-cursor
-  state.
+- Good, because every page is authorized and current, without a stored result
+  set.
 - Good, because a sort position computed from an attribute the caller may no
   longer read is never used again.
 - Bad, because results may shift between pages while data changes, and a
@@ -214,8 +214,7 @@ protection in
 
 ### Re-evaluation Triggers
 
-- A supported client requires snapshot consistency across pages or totals on
-  every cursor page.
+- A supported client requires snapshot consistency across pages by default.
 - A revision of RFC 9865 changes the error semantics or the relation of
   `count=0` and `nextCursor`.
 
@@ -237,6 +236,9 @@ protection in
   after permission changes are implemented with their tests.
 - 2026-12-21: The count-only cursor no longer claims a first-match start. A
   continuation repeats count=0 as RFC 9865 section 2 requires.
+- 2026-12-24: Cursor pages report the exact total by default; the earlier
+  text said the opposite. The host view and the stored state are named
+  correctly. Behavior is unchanged.
 
 ### Implementation References
 

@@ -1,7 +1,7 @@
 ---
 id: D-052
 status: implemented
-date: 2026-12-18
+date: 2026-12-24
 decision-makers: ["Dominic Kalkbrenner"]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
@@ -31,9 +31,8 @@ MySQL this write path requires repeatable read, which
 established for provider units.
 
 Two decisions preceded this record. Graph has been a required part of the
-provider since 2026-12-14; `UseScim()` registers it on every adapter since
-commit 75a3bc98ee37. Since 2026-12-15 the remaining cost of small membership
-changes after the warm measurement is accepted.
+provider since 2026-12-14, and `UseScim()` registers it on every adapter. Since
+2026-12-15 the remaining cost of a small membership change is accepted.
 
 How does the store register Graph, and how does it derive affiliations when
 memberships change?
@@ -83,8 +82,10 @@ The provisions of this decision are:
   membership writes stay as they were.
 - On MariaDB and MySQL, concurrent first memberships of different inventories
   can deadlock in Graph's write path; this is repeated like every other
-  deadlock, and the hosting guide recommends a retrying execution strategy
-  for hosts that create many inventories at the same time.
+  deadlock. [Transactions and
+  retries](../reference/transactions.md#deadlocks-on-empty-inventories-of-mariadb-and-mysql)
+  recommends a retrying execution strategy for hosts that create many
+  inventories at the same time.
 
 ### Consequences
 
@@ -96,9 +97,6 @@ The provisions of this decision are:
   17.8 s on MariaDB 12.3 and 1.09 s instead of 96.0 s on SQLite; a small
   membership cycle took 67 ms instead of 153 ms on MariaDB and 19 ms instead
   of 86 ms on SQLite.
-- Neutral, because the earlier estimate of about 19 milliseconds of fixed
-  cost per small change, taken before the delta of one save, no longer shows
-  in these measurements.
 - Bad, because first memberships of different inventories can now abort each
   other on MariaDB and MySQL and are only completed by a repetition.
 - Bad, because a defect in Graph's write path affects SCIM memberships, and
@@ -150,7 +148,8 @@ preparer or executor is replaced while such a hook is registered.
 ### Re-evaluation Triggers
 
 - Graph removes the shared gap lock between instances without edges.
-- A measurement shows small membership changes outside the accepted cost.
+- A small membership cycle takes clearly longer than the measured 67 ms on
+  MariaDB or 19 ms on SQLite under the same conditions.
 - Graph's change journal becomes part of the SCIM configuration.
 
 ### Decision History
@@ -163,6 +162,8 @@ preparer or executor is replaced while such a hook is registered.
 - 2026-12-17: Implementation confirmed by the checks under Confirmation in the test suites run on 2026-12-17.
 - 2026-12-18: Wording of the context made project-centered; the decision is
   unchanged.
+- 2026-12-24: The trigger names the measured cost. A commit id, a former
+  guide and an estimate without a source are removed.
 
 ### Implementation References
 

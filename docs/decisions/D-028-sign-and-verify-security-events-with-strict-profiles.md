@@ -1,7 +1,7 @@
 ---
 id: D-028
 status: implemented
-date: 2026-12-17
+date: 2026-12-24
 decision-makers: ["Dominic Kalkbrenner"]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
@@ -98,6 +98,9 @@ Checks already performed by the test suites:
   agreed as a dispensable supplement.
 - `ScimAsyncJourneyTests.EventRegistry` advertises exactly the registered
   event URIs and verifies the payload of each registered event.
+- `ScimSetProfileTests` covers the encryption profiles.
+- `ScimSetPollTests` and `ScimSetDeliveryTests.Poll` cover errors that a
+  receiver reports in `setErrs`.
 
 ## Pros and Cons of the Options
 
@@ -164,6 +167,7 @@ recorded in
   on 2026-11-03.
 - 2026-12-17: Status changed from accepted to implemented.
 - 2026-12-17: Implementation confirmed by the checks under Confirmation in the test suites run on 2026-12-17.
+- 2026-12-24: The confirmation names the tests of encryption and of `setErrs`.
 
 ### Implementation References
 

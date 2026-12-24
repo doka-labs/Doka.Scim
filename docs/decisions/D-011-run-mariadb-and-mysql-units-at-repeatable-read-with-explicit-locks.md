@@ -1,7 +1,7 @@
 ---
 id: D-011
 status: implemented
-date: 2026-12-23
+date: 2026-12-24
 decision-makers: ["Dominic Kalkbrenner"]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
@@ -21,9 +21,8 @@ doka-profile-version: "1.0"
 Provider units ran at serializable on every engine. The Graph write path that
 maintains memberships requires repeatable read on MariaDB and MySQL and rejects
 serializable there; it accepts serializable on SQLite, PostgreSQL and SQL
-Server. An inventory of the provider found 308 reads and 15 groups of decisions
-whose result depends on rows a concurrent unit can change; below serializable
-they need their own protection.
+Server. Many reads of the provider decide on rows that a concurrent unit can
+change. Below serializable they need their own protection.
 
 At which isolation do provider units run on each engine, and how do decisions
 stay correct where the engine does not serialize them?
@@ -131,8 +130,8 @@ Errors keep their meaning: a stale revision of a resource is HTTP 412, any other
 stale token or a serialization or deadlock conflict is the busy conflict of
 [D-010](D-010-run-provider-units-through-the-host-execution-strategy.md).
 
-The hosting guide describes what host code inside a unit reads and how it locks
-the rows its own checks depend on.
+[Isolation](../reference/transactions.md#isolation) describes what host code
+inside a unit reads and how it locks the rows its own checks depend on.
 
 ### Re-evaluation Triggers
 
@@ -145,7 +144,7 @@ the rows its own checks depend on.
 - 2026-12-14: Decision recorded with status proposed.
 - 2026-12-14: The owner made Graph a required part of the provider and
   confirmed locking the target row first.
-- 2026-12-15: Implemented in commit 75a3bc98ee37; formal acceptance of this
+- 2026-12-15: Implemented; formal acceptance of this
   record is pending.
 - 2026-12-17: Status changed from proposed to accepted.
 - 2026-12-17: Accepted by Dominic Kalkbrenner in the review of the decision records.
@@ -153,6 +152,8 @@ the rows its own checks depend on.
 - 2026-12-23: The CI matrix including SQL Server on Linux x64 confirms the
   decision; no check is pending.
 - 2026-12-23: Status changed from accepted to implemented.
+- 2026-12-24: References that a reader could not open are replaced or
+  removed: a former guide, an inventory and a commit id.
 
 ### Implementation References
 

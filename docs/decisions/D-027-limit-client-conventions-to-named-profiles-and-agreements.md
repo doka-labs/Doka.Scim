@@ -102,8 +102,7 @@ The provisions of this decision are:
   attribute, Okta by a unique attribute with `userName` as its example. The
   host can refuse the lookup through `ScimSearchGrant.RestrictsUriFilter`.
   Every other comparison of personal data stays refused, as
-  [D-040](D-040-share-audit-transport-and-transfer-duties-with-the-host.md)
-  defines.
+  [D-061](D-061-refuse-personal-data-in-get-filters.md) defines.
 - Only under the Entra profile, a search filter may compare a sub-attribute
   with `eq` after a value path, as in
   `emails[type eq "work"].value eq "ada@example.org"`. It means the same as
@@ -243,6 +242,8 @@ an Entra channel stores as sent are recorded in
 - 2026-12-24: The record takes over the user lookup by GET, the comparison
   after a value path and the bound connection ID from D-004. Behavior is
   unchanged.
+- 2026-12-24: The definition of personal data in a GET filter moved from
+  D-040 to D-061. Behavior is unchanged.
 
 ### Implementation References
 

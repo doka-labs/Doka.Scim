@@ -1,7 +1,7 @@
 ---
 id: D-030
 status: implemented
-date: 2026-12-17
+date: 2026-12-24
 decision-makers: ["Dominic Kalkbrenner"]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
@@ -78,13 +78,17 @@ The provisions of this decision are:
 - Each logical HTTP search costs one unit in each required budget; positive
   deterministic weights fixed before admission are an explicit alternative.
   The charge happens before protected SCIM work and stays consumed after a
-  later failure, error or disconnect.
+  later failure, error or disconnect. Only a host that proves a failure before
+  any search work through `CorrectBeforeExecution` gets the charge back.
+- Cursor and offset searches use the same budgets. No method, page direction,
+  `count=0` or empty result forms a free class.
 - Both budgets are charged atomically by default; ordered partial charging is
   configurable, client first by default.
-- An exhausted budget returns HTTP 429 with `Cache-Control: no-store` and
-  there is no queue by default. Explicit waiting holds up to 50 requests for at
-  most one second, oldest first by default and newest first on request, never
-  displacing a waiting request; the queue follows the scope of the budgets.
+- An exhausted budget returns HTTP 429 with `Cache-Control: no-store` and there
+  is no queue by default. Explicit waiting holds up to 50 requests for at most
+  one second, oldest first by default and newest first on request. It never
+  displaces a waiting request. The queue follows the scope of the budgets by
+  default. `InstanceQueue` keeps the queue per instance under shared budgets.
 
 ### Consequences
 
@@ -144,8 +148,8 @@ Checks already performed by the tests in
 
 The options are described in
 [Limit the rate of SCIM searches](../guides/search-rate.md). Password
-equality searches have additional candidate budgets, recorded with the
-password search decisions.
+equality searches have additional candidate budgets, recorded in
+[D-032](D-032-gate-password-equality-searches-by-grant-and-candidate-budgets.md).
 
 ### Re-evaluation Triggers
 
@@ -160,6 +164,9 @@ password search decisions.
   decisions of the project specification before implementation.
 - 2026-12-17: Status changed from accepted to implemented.
 - 2026-12-17: Implementation confirmed by the checks under Confirmation in the test suites run on 2026-12-17.
+- 2026-12-24: The provisions name `CorrectBeforeExecution` and
+  `InstanceQueue`. The shared budgets of cursor and offset searches move here
+  from D-032. Behavior is unchanged.
 
 ### Implementation References
 

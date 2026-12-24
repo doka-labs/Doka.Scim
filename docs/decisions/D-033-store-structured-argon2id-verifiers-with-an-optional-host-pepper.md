@@ -1,7 +1,7 @@
 ---
 id: D-033
 status: implemented
-date: 2026-12-18
+date: 2026-12-24
 decision-makers: ["Dominic Kalkbrenner"]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
@@ -63,9 +63,8 @@ The provisions of this decision are:
   16-byte CSPRNG salt per verifier and a full 32-byte tag. Hosts can configure
   other qualified profiles; earlier profiles stay readable as historical
   profiles, never weakened automatically.
-- The verifier is stored as an internal EF complex type in structured columns.
-  A PHC string is produced only at adapter boundaries that need it; there is
-  no second stored copy.
+- The verifier is stored as an EF complex type in structured columns. There is
+  no second stored copy and no PHC string.
 - When the host supplies a suitable key, the prepared password is first
   processed with HMAC-SHA256 (full 32-byte output) under that key, then
   derived with Argon2id. Without a key, the salted Argon2id verifier applies.
@@ -170,6 +169,8 @@ implementation in favor of the database-independent path.
 - 2026-12-17: Implementation confirmed by the checks under Confirmation in the test suites run on 2026-12-17.
 - 2026-12-18: Wording of the options made project-centered; the decision is
   unchanged.
+- 2026-12-24: The verifier type is public with a read-only property, and no
+  adapter produces a PHC string. The text now says so.
 
 ### Implementation References
 

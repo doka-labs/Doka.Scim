@@ -1,7 +1,7 @@
 ---
 id: D-042
 status: implemented
-date: 2026-12-21
+date: 2026-12-24
 decision-makers: ["Dominic Kalkbrenner"]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
@@ -60,10 +60,9 @@ The provisions of this decision are:
   inventory of its tenant and source with the default search options.
 - Search authorization by the provisioning resolver, field read grants, the
   search rate limits and the filter restrictions on unreadable fields apply
-  unchanged. Field read grants never hide a required schema extension or its
-  required attributes, as RFC 7643 section 6 requires and
+  unchanged.
   [D-054](D-054-route-every-input-channel-through-scim-as-a-configured-client.md)
-  records.
+  defines the fields a channel can read.
 - Such an access carries an authorization revision derived from the caller's
   effective read rights. These are the field and operation rights of its
   channel configuration and its provisioning access. Every change of these
@@ -141,6 +140,7 @@ The search grants are described in
   implemented with its tests.
 - 2026-12-21: Operation rights stay outside the revision; their withdrawal
   ends a walk with HTTP 403 or 404.
+- 2026-12-24: The rule for required schema extensions stands only in D-054.
 
 ### Implementation References
 

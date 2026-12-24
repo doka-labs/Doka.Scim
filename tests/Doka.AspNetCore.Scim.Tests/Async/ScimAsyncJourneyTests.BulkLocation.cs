@@ -83,6 +83,36 @@ public sealed partial class ScimAsyncJourneyTests
         Assert.False(accepted.Headers.Contains("Link"));
     }
 
+    [Fact]
+    public async Task DeleteUser_AcceptedWithResourceLocation_LocatesTheUser()
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        Client.Dispose();
+        await App.StopAsync(cancellationToken);
+        await App.DisposeAsync();
+        await StartAsync(
+            new AsyncHostOptions
+            {
+                Configure = builder
+                    => builder.Services.AddSingleton(new ScimAsyncOptions { UseResourceLocation = true }),
+            },
+            cancellationToken);
+
+        var id = await CreateUserAsync("located", cancellationToken);
+
+        // Act
+        using var accepted = await SendAsync(
+            HttpMethod.Delete,
+            "Users/" + id,
+            new AsyncSend { Async = true },
+            cancellationToken);
+
+        // Assert
+        Assert.Equal(HttpStatusCode.Accepted, accepted.StatusCode);
+        Assert.EndsWith("/Users/" + id, accepted.Headers.Location?.AbsoluteUri, StringComparison.Ordinal);
+    }
+
     /// <summary>Reads the result directory an accepted Bulk request links with rel="linkset".</summary>
     private static Uri DirectoryOf(
         HttpResponseMessage accepted

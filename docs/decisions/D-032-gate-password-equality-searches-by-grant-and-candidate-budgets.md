@@ -1,7 +1,7 @@
 ---
 id: D-032
 status: accepted
-date: 2026-12-22
+date: 2026-12-24
 decision-makers: ["Dominic Kalkbrenner"]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
@@ -76,9 +76,8 @@ The provisions of this decision are:
   installation 100 units capacity with 100 units per minute, each configurable.
   The installation reserve is 100 in total, not per client, and there is no
   bonus for restarts, aliases, new credentials or replicas.
-- Regular cursor and offset searches use the same general client and
-  installation budgets; no method, page direction, `count=0` or empty result
-  forms a free class.
+- The general search budgets are defined in
+  [D-030](D-030-limit-searches-with-coordinated-token-buckets.md).
 - Admission logs tenant, source, actor, number of occurrences and the outcome,
   never the candidate.
 
@@ -154,6 +153,8 @@ How verifiers are stored is recorded in
 - 2026-12-22: A comparison in a search body returns HTTP 400 `invalidFilter`,
   because the provider does not support it. It replaces HTTP 403 without the
   grant and HTTP 503 with it.
+- 2026-12-24: The rule on the general budgets of cursor and offset searches
+  stands in D-030 alone. Behavior is unchanged.
 
 ### Implementation References
 

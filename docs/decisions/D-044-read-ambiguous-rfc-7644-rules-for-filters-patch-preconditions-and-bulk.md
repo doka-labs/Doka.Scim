@@ -1,7 +1,7 @@
 ---
 id: D-044
 status: implemented
-date: 2026-12-21
+date: 2026-12-24
 decision-makers: ["Dominic Kalkbrenner"]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
@@ -72,10 +72,13 @@ The provisions of this decision are:
   selects nothing, succeeds without change. A `replace` whose filter selects
   nothing returns HTTP 400 `noTarget`. Operations apply in order and
   atomically.
-- Filtered `add`: existing parent records that match the filter are selected
-  and missing valid children added; no parent is constructed from the filter,
-  and zero matching parents return HTTP 400 `noTarget`. Selecting single
-  values of primitive arrays works for every client, as
+- Filtered `add`: existing parent records that match the filter are selected and
+  missing valid children added; no parent is constructed from the filter, and
+  zero matching parents return HTTP 400 `noTarget`. A PATCH that a member
+  agreement of
+  [D-053](D-053-map-undefined-client-members-through-named-agreements.md) writes
+  follows that record instead. Selecting single values of primitive arrays works
+  for every client, as
   [D-027](D-027-limit-client-conventions-to-named-profiles-and-agreements.md)
   decides.
 - Preconditions: `If-Match` compares strongly and `If-None-Match` weakly;
@@ -201,6 +204,8 @@ transformed PUT are recorded in
   without agreement are implemented with their tests.
 - 2026-12-21: The record states that failOnErrors 0 sets no threshold and
   that skipped operations receive 424. The confirmation names their tests.
+- 2026-12-24: The provision on filtered `add` names the PATCH of a member
+  agreement in D-053. Behavior is unchanged.
 
 ### Implementation References
 

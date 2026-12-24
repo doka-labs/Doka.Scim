@@ -55,7 +55,7 @@
 | No test runs against a real tenant | The profiles follow the documented request forms; behavior outside them has no evidence | [D-027](decisions/D-027-limit-client-conventions-to-named-profiles-and-agreements.md) |
 | The Entra profile needs an inventory without conflicts | Its activation is refused until the reported conflicts are corrected | [Activate the Entra profile of a connection](guides/entra-profile.md) |
 | The Okta profile ignores a password on creation | A connection that syncs real passwords sets them after the creation | [D-027](decisions/D-027-limit-client-conventions-to-named-profiles-and-agreements.md) |
-| Both clients look up Users by a filter in the URL | Email addresses can appear in the logs of the host and its proxies | [D-040](decisions/D-040-share-audit-transport-and-transfer-duties-with-the-host.md) |
+| Both clients look up Users by a filter in the URL | Email addresses can appear in the logs of the host and its proxies | [D-061](decisions/D-061-refuse-personal-data-in-get-filters.md) |
 
 ### Application
 

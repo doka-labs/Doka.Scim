@@ -1,7 +1,7 @@
 ---
 id: D-022
 status: implemented
-date: 2026-12-22
+date: 2026-12-24
 decision-makers: ["Dominic Kalkbrenner"]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
@@ -90,9 +90,8 @@ The provisions of this decision are:
 - Where RFC 7643 does not contradict itself, the provider publishes the
   characteristics of the section 8.7 listing, including its verified errata.
   Verified erratum 8475 makes `ResourceType.name` and
-  `ResourceType.endpoint` `caseExact: true` and `uniqueness: server`, so
-  `ResourceType.endpoint` is `uniqueness: server`.
-
+  `ResourceType.endpoint` `caseExact: true` and `uniqueness: server`. This
+  agrees with section 3.1, which makes `meta.resourceType` case exact.
 - The published User and Group schemas list the common attributes `id`,
   `externalId` and `meta`, which RFC 7643 section 3.1 allows existing schema
   definitions to list with MAY. They carry the characteristics of section
@@ -112,9 +111,6 @@ The provisions of this decision are:
   section 2.1 defines the names, and the filter grammar of RFC 7644 section
   3.4.2.2 omits `$`. This record chooses RFC 7643, so every valid name stays
   addressable.
-- `ResourceType.name` is `caseExact: true`. The section 8.7 listing says
-  `caseExact: false`, while section 3.1 makes `meta.resourceType`, which
-  holds that name, case exact. This record chooses section 3.1.
 - Section 7 makes every attribute of a Schema resource REQUIRED unless
   otherwise specified, returns its `id` always and calls its `name`
   OPTIONAL. The section 8.7.2 listing prints `required: false` for
@@ -163,10 +159,9 @@ Checks already performed by the test suites:
   each test proves its statement is reviewed as
   [D-059](D-059-count-a-statement-as-covered-only-when-a-test-proves-it.md)
   defines.
-
 - `SchemaDiscoveryTests.ServiceRepresentations` publishes
-  `ResourceType.endpoint` with `caseExact: true` and `uniqueness: none`, and
-  `ResourceType.name` with `caseExact: true`.
+  `ResourceType.endpoint` with `caseExact: true` and `uniqueness: server`,
+  and `ResourceType.name` with `caseExact: true`.
 - `ScimFilterParserTests` accepts a short filter path with an inner `$`, also
   as a sub-attribute, and rejects a name that starts with `$`.
 
@@ -229,6 +224,9 @@ with the password and user name decisions.
   `externalId` and `meta` with the characteristics of RFC 7643 section 3.1,
   as Dominic Kalkbrenner decided; the earlier listing followed section 8.7,
   which omits them.
+- 2026-12-24: The confirmation names `uniqueness: server` for
+  ResourceType.endpoint, as the decision and its test do. The case rule of
+  ResourceType.name rests on verified erratum 8475 alone.
 
 ### Implementation References
 

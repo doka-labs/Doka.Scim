@@ -1,7 +1,7 @@
 ---
 id: D-055
 status: implemented
-date: 2026-12-21
+date: 2026-12-24
 decision-makers: ["Dominic Kalkbrenner"]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
@@ -57,6 +57,12 @@ The provisions of this decision are:
   report entry in a file run. An equal value is accepted.
 - When a higher rank clears a field, the field stays empty until a channel
   writes it again.
+- A field is defined as in
+  [D-054](D-054-route-every-input-channel-through-scim-as-a-configured-client.md).
+  A multi-valued attribute with a `type` sub-attribute has one rank and one
+  origin per type value. Its elements without a type share one rank. A
+  multi-valued attribute without that sub-attribute has one rank for all its
+  elements.
 - The library stores for each field the channel that wrote the current value.
   It stores no values of other channels.
 
@@ -114,12 +120,6 @@ because RFC 7644 defines 409 only for version conflicts and duplicates. A
 silent drop would break the PUT rule that provided values replace existing
 ones.
 
-A field is an attribute path as in the channel configuration, such as
-`name.givenName`. A multi-valued attribute with a `type` sub-attribute has one
-rank and one origin per type value, such as `emails[type eq "work"]`. Its
-elements without a type share one rank. A multi-valued attribute without a
-`type` sub-attribute has one rank for all its elements.
-
 ### Re-evaluation Triggers
 
 - A customer needs a rank per element beyond its type, such as per value.
@@ -139,6 +139,8 @@ elements without a type share one rank. A multi-valued attribute without a
 - 2026-12-21: Status changed from accepted to implemented.
 - 2026-12-21: Implementation confirmed by the checks under Confirmation in the
   test suites run on 2026-12-21.
+- 2026-12-24: The granularity of ranks stands among the provisions, and D-054
+  alone defines a field.
 
 ### Implementation References
 

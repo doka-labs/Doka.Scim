@@ -1,11 +1,11 @@
 ---
 id: D-012
 status: implemented
-date: 2026-12-22
+date: 2026-12-24
 decision-makers: ["Dominic Kalkbrenner"]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
-scope: "When and in which order outgoing security event items receive their feed order"
+scope: "When outgoing security event items receive their feed order and which of them a poll page returns"
 supersedes: []
 superseded-by: []
 amends: []
@@ -47,6 +47,22 @@ Chosen option: "Number committed items in a separate sequencing unit", because
 publishers no longer contend for the feed and the order is still unique and
 stable.
 
+The provisions of this decision are:
+
+- A publication stores its items without an order. A separate unit numbers the
+  committed items before a push lease, a poll page or an order proof.
+- A poll page follows the feed order and returns only items a push lease could
+  take.
+- A page orders only the events its receiver can see. An event of another
+  disclosure revision, or one the receiver cannot open, neither joins the page
+  nor holds later events of its subject back.
+- A required event outside the receiver's sequence does not hold the dependent
+  event, because that receiver can never acknowledge it.
+- `moreAvailable` reports a further eligible event beyond the page. Held and
+  unseen events do not count.
+- A poll error the receiver reports in `setErrs` counts as an attempt, as a
+  failed push attempt does.
+
 ### Consequences
 
 - Good, because publishers of one feed commit independently.
@@ -56,7 +72,8 @@ stable.
   sequences the feed, so a reader must not expect a number right after
   publishing.
 - Bad, because publications of different processes that share a creation time
-  are concurrent and their mutual order is left to the item key.
+  are concurrent. Their mutual order follows the unrelated stages of the
+  processes, then the item key, and carries no meaning.
 
 ### Confirmation
 
@@ -125,18 +142,9 @@ leasing a push attempt, reading a poll page or applying an order proof,
 `SequenceAsync` locks the order row of the feed in
 `ScimCoordinationLocks`, reads the committed items without an order by
 creation time, stage and key, keeps the revisions of each resource in revision
-order among the positions they take, and writes the next orders. Poll pages
-read in the same order and hand out only the items a push lease could take,
-without serializing the whole feed. A page orders only the events its
-receiver can see: an event of another disclosure revision, or one the receiver
-cannot open, neither joins the page nor holds later events of its subject back.
-The same applies to a prerequisite: a required event that exists only outside
-the receiver's sequence does not hold the dependent event, because that
-receiver can never acknowledge it.
-`moreAvailable` reports a further eligible event beyond the page; held and
-unseen events do not count (RFC 8936 sections 2.2 and 2.3). A poll error the
-receiver reports in `setErrs` counts as an attempt, as a failed push attempt
-does. A publication that commits after a
+order among the positions they take, and writes the next orders. A poll page
+does not serialize the whole feed. The rules for `moreAvailable` and `setErrs`
+apply RFC 8936 sections 2.2 and 2.3. A publication that commits after a
 sequencing run receives its order in the next run.
 
 ### Re-evaluation Triggers
@@ -150,8 +158,8 @@ sequencing run receives its order in the next run.
 
 - 2026-12-15: Decision recorded with status proposed.
 - 2026-12-15: The owner chose this option.
-- 2026-12-15: Implemented in commit 75a3bc98ee37; the stage per process was
-  added in commit de3f4e5f46ec after publications with the same creation time
+- 2026-12-15: Implemented; the stage per process was
+  added after publications with the same creation time
   were ordered by key. Formal acceptance of this record is pending.
 - 2026-12-17: Status changed from proposed to accepted.
 - 2026-12-17: Accepted by Dominic Kalkbrenner in the review of the decision records.
@@ -167,6 +175,9 @@ sequencing run receives its order in the next run.
 - 2026-12-22: A prerequisite that exists only outside the poll receiver's
   sequence no longer holds the dependent event forever; the same rule as for
   invisible events applies.
+- 2026-12-24: The rules of a poll page stand among the provisions, and the
+  scope names them. The order between processes is described as implemented.
+  Behavior is unchanged.
 
 ### Implementation References
 

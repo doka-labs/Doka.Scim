@@ -1,7 +1,7 @@
 ---
 id: D-001
 status: implemented
-date: 2026-12-17
+date: 2026-12-24
 decision-makers: ["Dominic Kalkbrenner"]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
@@ -57,6 +57,9 @@ record.
   ID that code comments and guides can name.
 - Good, because the frontmatter is the only source of status, date and
   relationships, so no hand-maintained index can drift from the records.
+- Neutral, because older history entries name the project specification. That
+  planning document came before the records and is not published. The records
+  stand on their own.
 - Bad, because a change of behavior that touches a recorded decision now has
   to update the guide and the record together.
 
@@ -64,8 +67,8 @@ record.
 
 - Each record in this folder starts with the thirteen metadata keys of
   [MADR-PROFILE.md](MADR-PROFILE.md) in the prescribed order and contains every
-  required section once, in order. This is checked by reading the records; no
-  automated check exists.
+  required section once, in order. The CI job `decision-records` checks every
+  record against the profile.
 - Each record uses ASCII, LF line endings and a final newline.
 
 ## Pros and Cons of the Options
@@ -108,6 +111,8 @@ folder introduces the corpus and lists no records.
 - 2026-12-11: Acceptance given by Dominic Kalkbrenner in the review of the repository standards.
 - 2026-12-17: Status changed from accepted to implemented.
 - 2026-12-17: Implementation confirmed by the checks under Confirmation in the test suites run on 2026-12-17.
+- 2026-12-24: The confirmation names the CI job that checks the records. The
+  consequences explain the project specification in older history entries.
 
 ### Implementation References
 

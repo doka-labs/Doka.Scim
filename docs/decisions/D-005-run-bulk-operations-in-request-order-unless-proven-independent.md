@@ -1,7 +1,7 @@
 ---
 id: D-005
 status: implemented
-date: 2026-12-17
+date: 2026-12-24
 decision-makers: ["Dominic Kalkbrenner"]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
@@ -47,7 +47,8 @@ Chosen option: "Request order by default, pairs only with a proof of
 independence", because it keeps the stateful result of ordered processing that
 RFC 7644 section 3.7 demands and still allows two operations to run together
 where the store proves that they are independent and the database queues the
-second writer.
+second writer. Pairs also need an active `IScimBulkHostIsolation` guard of the
+host. Without it every Bulk request runs in order.
 
 ### Consequences
 
@@ -62,8 +63,8 @@ second writer.
   compatibility fence row. With PostgreSQL one of the writes loses its commit
   and SQL Server is not qualified, so both run every Bulk request in order.
 - Good, because a host can extend the proof for its own resource service by
-  implementing `IScimBulkResourceIsolation` under an `IScimBulkHostIsolation`
-  guard, and can switch pairs off with `ScimBulkOptions.ForceSerial`.
+  implementing `IScimBulkResourceIsolation`, and can switch pairs off with
+  `ScimBulkOptions.ForceSerial`.
 - Good, because asynchronously accepted Bulk requests never run pairs; the
   worker executes them in dependency order.
 - Bad, because a host that registers any mapping or durable delivery gains no
@@ -129,6 +130,8 @@ The RFC statements and their tests are listed in the conformance view for
 - 2026-12-14: Rationale for the MariaDB and MySQL adapter corrected to its repeatable read isolation; the decision is unchanged.
 - 2026-12-17: Status changed from accepted to implemented.
 - 2026-12-17: Implementation confirmed by the checks under Confirmation in the test suites run on 2026-12-17.
+- 2026-12-24: The outcome names the host guard that every pair needs.
+  Behavior is unchanged.
 
 ### Implementation References
 

@@ -1,7 +1,7 @@
 ---
 id: D-002
 status: implemented
-date: 2026-12-17
+date: 2026-12-24
 decision-makers: ["Dominic Kalkbrenner"]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
@@ -76,6 +76,9 @@ supported engine through its EF Core provider.
   against MariaDB 12.3.4, of which one cursor scale test failed with a database
   time limit on a heavily loaded machine; PostgreSQL and SQL Server were not run
   that day.
+- Performed 2026-12-23: CI run 51197360004 of commit 59fd6609884f on Linux x64
+  ran the suite on SQLite, MariaDB, MySQL, PostgreSQL and SQL Server. The jobs
+  for MariaDB, which include `MySqlCursorScaleTests`, passed.
 - A negative case: a write while the host holds an open transaction or unsaved
   changes on the request's context is refused, as described in
   [Bulk operations and admission](../reference/bulk-and-admission.md).
@@ -125,6 +128,7 @@ capabilities a custom resource service has to implement, is described in
 - 2026-12-11: Acceptance given by Dominic Kalkbrenner in the review of the repository standards.
 - 2026-12-17: Status changed from accepted to implemented.
 - 2026-12-17: Implementation confirmed by the checks under Confirmation in the test suites run on 2026-12-17.
+- 2026-12-24: The confirmation names the run on all five engines.
 
 ### Implementation References
 

@@ -107,7 +107,7 @@ search, not in a URL: the values of `emails`, `phoneNumbers` and `ims`, the
 sub-attributes of `name` and `addresses` other than `type` and `primary`, and a
 `userName` that contains `@`. A GET with such a filter returns HTTP 403 with
 `scimType` `sensitive`; see
-[D-040](../decisions/D-040-share-audit-transport-and-transfer-duties-with-the-host.md).
+[D-061](../decisions/D-061-refuse-personal-data-in-get-filters.md).
 
 A channel with the Entra or Okta compatibility profile may compare `userName`
 and the value of `emails` with `eq` in a GET filter. Both clients look up a user
@@ -149,10 +149,11 @@ of its tenant and source with the default search options. Search authorization
 by the channel and the provisioning resolver, field read grants and the search
 rate limit apply unchanged.
 
-Such an access carries a fixed authorization revision. The host therefore cannot
-end a running cursor by changing a revision, although field and object rights
-are evaluated again for every page. A host whose search policy changes at
-runtime passes an explicit grant with its own revision. A cursor issued without
+Such an access derives its authorization revision from the read rights of the
+caller. A change of these rights ends running cursors with `invalidCursor`
+([D-042](../decisions/D-042-search-the-whole-inventory-when-the-host-passes-no-search-grant.md)).
+A host whose search policy changes in another way passes an explicit grant with
+its own revision. A cursor issued without
 a grant ends with `invalidCursor` once the host supplies a grant, unless that
 grant allows continuation from the prior revision.
 

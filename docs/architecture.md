@@ -839,7 +839,7 @@ flowchart LR
 | `Provisioning` | [D-002](decisions/D-002-persist-resources-in-the-host-dbcontext.md), [D-004](decisions/D-004-select-client-conventions-per-connection.md), [D-023](decisions/D-023-validate-references-lists-and-language-values-by-their-own-rules.md), [D-037](decisions/D-037-confirm-proven-repeats-of-conditional-writes.md), [D-047](decisions/D-047-process-me-requests-directly-with-a-host-bound-subject.md), [D-053](decisions/D-053-map-undefined-client-members-through-named-agreements.md), [D-055](decisions/D-055-resolve-concurrent-writers-by-a-configured-rank-per-field.md), [D-057](decisions/D-057-run-every-channel-through-one-scim-pipeline-without-http.md) |
 | `Resources` | [D-023](decisions/D-023-validate-references-lists-and-language-values-by-their-own-rules.md), [D-053](decisions/D-053-map-undefined-client-members-through-named-agreements.md) |
 | `Rest` | [D-054](decisions/D-054-route-every-input-channel-through-scim-as-a-configured-client.md), [D-055](decisions/D-055-resolve-concurrent-writers-by-a-configured-rank-per-field.md) |
-| `Search` | [D-008](decisions/D-008-keep-rfc-7644-index-pagination-next-to-cursors.md), [D-027](decisions/D-027-limit-client-conventions-to-named-profiles-and-agreements.md), [D-034](decisions/D-034-protect-cursor-state-and-temporary-secrets-with-data-protection.md), [D-036](decisions/D-036-define-cursor-pagination-rules-left-open-by-rfc-9865.md), [D-040](decisions/D-040-share-audit-transport-and-transfer-duties-with-the-host.md), [D-042](decisions/D-042-search-the-whole-inventory-when-the-host-passes-no-search-grant.md) |
+| `Search` | [D-008](decisions/D-008-keep-rfc-7644-index-pagination-next-to-cursors.md), [D-027](decisions/D-027-limit-client-conventions-to-named-profiles-and-agreements.md), [D-034](decisions/D-034-protect-cursor-state-and-temporary-secrets-with-data-protection.md), [D-036](decisions/D-036-define-cursor-pagination-rules-left-open-by-rfc-9865.md), [D-042](decisions/D-042-search-the-whole-inventory-when-the-host-passes-no-search-grant.md), [D-061](decisions/D-061-refuse-personal-data-in-get-filters.md) |
 | `SearchRate` | [D-030](decisions/D-030-limit-searches-with-coordinated-token-buckets.md), [D-032](decisions/D-032-gate-password-equality-searches-by-grant-and-candidate-budgets.md) |
 
 It builds on `Doka.Scim`. Its areas refer to each other because one operation
@@ -951,7 +951,7 @@ flowchart LR
 
 | Area | Decisions |
 | --- | --- |
-| `(root)` | [D-020](decisions/D-020-accept-both-json-media-types-and-read-every-body-as-utf-8.md), [D-021](decisions/D-021-answer-unsupported-methods-paths-and-capabilities-with-scim-errors.md), [D-046](decisions/D-046-publish-service-provider-config-anonymously-and-protect-schemas-and-resource-types.md) |
+| `(root)` | [D-020](decisions/D-020-accept-both-json-media-types-and-read-every-body-as-utf-8.md), [D-021](decisions/D-021-answer-unsupported-methods-paths-and-capabilities-with-scim-errors.md), [D-046](decisions/D-046-publish-service-provider-config-anonymously-and-protect-schemas-and-resource-types.md), [D-062](decisions/D-062-publish-the-mounted-endpoints-as-default-catalog.md) |
 | `Accounts` | - |
 | `Admission` | - |
 | `Async` | - |

@@ -1,7 +1,7 @@
 ---
 id: D-013
 status: implemented
-date: 2026-12-23
+date: 2026-12-24
 decision-makers: ["Dominic Kalkbrenner"]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
@@ -114,13 +114,14 @@ asynchronous operations, and exposes it as `ScimPushAttempt.TraceParent` and
 ### Decision History
 
 - 2026-12-15: Decision recorded with status proposed.
-- 2026-12-15: Implemented in commit 8a54b7836bd5; formal acceptance of this
+- 2026-12-15: Implemented; formal acceptance of this
   record is pending.
 - 2026-12-17: Status changed from proposed to accepted.
 - 2026-12-17: Accepted by Dominic Kalkbrenner in the review of the decision records.
 - 2026-12-23: The CI matrix including SQL Server on Linux x64 confirms the
   decision; no check is pending.
 - 2026-12-23: Status changed from accepted to implemented.
+- 2026-12-24: A commit id outside the published history is removed.
 
 ### Implementation References
 

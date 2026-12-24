@@ -1,11 +1,11 @@
 ---
 id: D-018
 status: implemented
-date: 2026-12-22
+date: 2026-12-24
 decision-makers: ["Dominic Kalkbrenner"]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
-scope: "What the Location of an accepted asynchronous Bulk request points to and how a client reaches each completion"
+scope: "What the Location of an accepted asynchronous request points to and how a client reaches each completion of a Bulk request"
 supersedes: []
 superseded-by: []
 amends: []
@@ -28,8 +28,8 @@ response has only one `Location`. Section 2.5.1.1 requires that `Location`
 to be a URI where the completion event can be retrieved, or the normal SCIM
 location. It does not say which event or how a client finds the others.
 
-What does the `Location` of an accepted asynchronous Bulk request point to,
-and how does a client reach the completion of each operation?
+What does the `Location` of an accepted asynchronous request point to? How does
+a client reach the completion of each operation of a Bulk request?
 
 ## Decision Drivers
 
@@ -53,8 +53,8 @@ and how does a client reach the completion of each operation?
 
 Chosen option: "Location names the completion of one designated operation,
 with a separate directory address", because only this form meets RFC 9967
-section 2.5.1.1. The directory still gives one entry point for the whole
-request.
+section 2.5.1.1. The directory in the `Link` header stays the one entry point
+for the whole request that depends on no single operation.
 
 The provisions of this decision are:
 
@@ -113,7 +113,9 @@ Checks already performed by the test suites:
 
 - `ScimAsyncJourneyTests.BulkLocation` shows the `Location` of an accepted
   asynchronous Bulk request naming the completion of operation 0. It also
-  shows a `Link` header with `rel="linkset"` naming the directory.
+  shows a `Link` header with `rel="linkset"` naming the directory. An accepted
+  single request names its completion, or the resource when
+  `UseResourceLocation` is set.
 
 
 ## Pros and Cons of the Options
@@ -149,7 +151,7 @@ nor forbids further events in it. All its completion examples carry only
 `misc:asyncresp`, and section 2.2 allows several SETs with one `txn`. The
 author describes separate SETs for a provisioning change and the completion
 (GitHub issue 15, mailing list 2023-09-26). The provider therefore delivers
-provisioning events through the SET feed, as D-012 records.
+provisioning events through the SET feed.
 
 Microsoft Entra ID and Okta do not send asynchronous SCIM requests and do not
 consume SCIM events. Entra does not support Bulk. Their security event
@@ -182,6 +184,10 @@ Reading the directory without the HTTP provider is described in
   implemented with their test.
 - 2026-12-22: More Information records the sources on retrieval URLs per Bulk
   operation and on the content of a completion token.
+- 2026-12-24: A reference to D-012 is removed, because that record does not
+  decide this point.
+- 2026-12-24: Scope and question include the Location of a single request,
+  which the provisions already decided. A test proves `UseResourceLocation`.
 
 ### Implementation References
 

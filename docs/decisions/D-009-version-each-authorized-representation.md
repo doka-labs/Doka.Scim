@@ -1,7 +1,7 @@
 ---
 id: D-009
 status: implemented
-date: 2026-12-20
+date: 2026-12-24
 decision-makers: ["Dominic Kalkbrenner"]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
@@ -108,6 +108,8 @@ The validator is described in
   [D-056](D-056-version-each-resource-per-channel.md): the store counts one
   revision per resource, so a write to a field the reader cannot see still
   changes the reader's entity tag; D-056 versions each resource per channel.
+- 2026-12-24: The history names the state of D-056: accepted on 2026-12-20 and
+  implemented on 2026-12-21. This record is unchanged.
 
 ### Implementation References
 

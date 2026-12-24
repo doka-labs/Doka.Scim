@@ -1,7 +1,7 @@
 ---
 id: D-045
 status: implemented
-date: 2026-12-21
+date: 2026-12-24
 decision-makers: ["Dominic Kalkbrenner"]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
@@ -43,16 +43,17 @@ encryption?
 
 ## Considered Options
 
-- Trigger the host's policy with evidence of the withdrawal, and minimize log
-  content while the host encrypts logs
+- Trigger the host's policy with evidence of the withdrawal, encrypt the
+  provider's journal, and minimize log content while the host encrypts logs
 - Delete the record only and leave network effects and logs to the host
 
 ## Decision Outcome
 
-Chosen option: "Trigger the host's policy with evidence of the withdrawal, and
-minimize log content while the host encrypts logs", because only the host
-knows its network and its logging pipeline, and the provider can still make
-sure every deletion reaches that policy and leaves an auditable trace.
+Chosen option: "Trigger the host's policy with evidence of the withdrawal,
+encrypt the provider's journal, and minimize log content while the host encrypts
+logs", because only the host knows its network and its logging pipeline. The
+provider still makes sure that every deletion reaches that policy and leaves an
+auditable trace.
 
 The provisions of this decision are:
 
@@ -100,13 +101,13 @@ Checks already performed by the test suites:
 Outside the provider: encrypted log storage and transport are proven in
 the qualification of each deployment.
 
-- `ScimDeviceJournalProtectionTests` finds no device path or value in clear
-  text in the stored journal row of a Device. An authorized journal read
-  returns the decrypted entry, and user entries stay readable.
+- `ScimDeviceJournalProtectionTests` finds no device path or value in clear text
+  in the stored journal row of a Device or an EndpointApp. An authorized journal
+  read returns the decrypted entry, and user entries stay readable.
 
 ## Pros and Cons of the Options
 
-### Trigger the host's policy with evidence of the withdrawal, and minimize log content while the host encrypts logs
+### Trigger the host's policy with evidence of the withdrawal, encrypt the provider's journal, and minimize log content while the host encrypts logs
 
 - Good, because responsibilities follow ownership of network and logs.
 - Good, because the host receives a durable intent per deletion and the
@@ -156,6 +157,8 @@ and [Admit EndpointApps at control and telemetry services](../guides/endpoint-se
   implemented with its tests.
 - 2026-12-21: The note on log encryption names it as a duty of each deployment,
   not a pending provider check.
+- 2026-12-24: The chosen option names the encrypted journal. A test proves it
+  for EndpointApp entries too.
 
 ### Implementation References
 

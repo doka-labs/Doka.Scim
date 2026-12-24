@@ -1,7 +1,7 @@
 ---
 id: D-010
 status: implemented
-date: 2026-12-23
+date: 2026-12-24
 decision-makers: ["Dominic Kalkbrenner"]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
@@ -130,8 +130,8 @@ without any common resource can end each other this way. Host mappings run
 again on each attempt. Any other commit failure, a failed fresh read or a
 reservation that is found keeps the outcome unknown and quarantines the session.
 
-The guideline follows Graph decision D-030: host execution strategies remain
-part of the complete host unit, without a Graph-owned retry.
+The host execution strategy always covers the complete host unit. No library
+below the provider adds a retry of its own.
 
 ### Re-evaluation Triggers
 
@@ -145,7 +145,7 @@ part of the complete host unit, without a Graph-owned retry.
 - 2026-12-14: Decision recorded with status proposed.
 - 2026-12-14: The owner chose this option over rejecting retrying strategies
   and asked for a restartability review of all twelve units before code.
-- 2026-12-14: Implemented in commit c98dd5fe033e; formal acceptance of this
+- 2026-12-14: Implemented; formal acceptance of this
   record is pending.
 - 2026-12-15: Retry test for concurrent first memberships added.
 - 2026-12-17: Status changed from proposed to accepted.
@@ -156,6 +156,9 @@ part of the complete host unit, without a Graph-owned retry.
 - 2026-12-23: The CI matrix including SQL Server on Linux x64 confirms the
   decision; no check is pending.
 - 2026-12-23: Status changed from accepted to implemented.
+- 2026-12-24: The record states the guideline on retries itself instead of
+  naming a record of another repository.
+- 2026-12-24: A commit id outside the published history is removed.
 
 ### Implementation References
 

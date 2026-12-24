@@ -1,7 +1,7 @@
 ---
 id: D-049
 status: implemented
-date: 2026-12-21
+date: 2026-12-24
 decision-makers: ["Dominic Kalkbrenner"]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
@@ -58,9 +58,7 @@ The provisions of this decision are:
 - A held or reported erratum changes behavior only where it resolves a
   contradiction inside the published text. The record that adopts it names
   both contradicting passages, the erratum and the tests that prove the
-  chosen side, as
-  [D-058](D-058-never-let-a-record-replace-a-specification-duty.md)
-  requires. Without such a contradiction the published text applies, even
+  chosen side. Without such a contradiction the published text applies, even
   where an erratum would simplify the code.
 - Rejected errata are not applied.
 - Editorial observations on examples, definitions or registry text that
@@ -112,10 +110,7 @@ The provisions of this decision are:
 ## More Information
 
 [D-058](D-058-never-let-a-record-replace-a-specification-duty.md) amends this
-record. Records that adopted an unverified erratum without a contradiction
-lose that basis and are re-evaluated; D-058 names
-[D-029](D-029-check-new-passwords-against-length-and-an-offline-blocklist.md)
-and [D-031](D-031-compare-strings-by-unicode-rules-and-user-names-by-precis.md).
+record: a decision alone no longer adopts a held or reported erratum.
 [D-022](D-022-resolve-conflicting-characteristics-of-the-core-schemas.md),
 [D-044](D-044-read-ambiguous-rfc-7644-rules-for-filters-patch-preconditions-and-bulk.md)
 and [D-050](D-050-compare-member-and-group-identifiers-case-exactly.md) adopt
@@ -145,6 +140,8 @@ The conformance catalog is recorded in
 - 2026-12-20: Pending: D-029 and D-031 are re-evaluated against this rule.
 - 2026-12-21: D-029 and D-031 are re-evaluated against the amended rule; neither
   rests on a held or reported erratum any longer.
+- 2026-12-24: The rule for errata stands only here; D-058 refers to it. The
+  provision is unchanged.
 
 ### Implementation References
 

@@ -5,7 +5,7 @@ date: 2026-12-24
 decision-makers: ["Dominic Kalkbrenner"]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
-scope: "Division of responsibility between provider and host for access audit, TLS and proxies, transfers across organizational boundaries, user authorization and relying party caches"
+scope: "Division of responsibility between provider and host for access audit, TLS and proxies, transfers across organizational boundaries, user authorization, relying party caches and the protection of persisted data"
 supersedes: []
 superseded-by: []
 amends: []
@@ -26,19 +26,17 @@ sending it to other parties. RFC 7642 is informational: its section 3.5 says
 the user must authorize a directory to transfer data to a relying party and to
 notify it, and its section 3.4 says relying parties must be aware of changes
 to their cached copy and that a maximum caching period should be set. It names
-no mechanism, duration or responsible party. RFC 7644 section 7.5.2 asks a
-provider with SHOULD to answer a GET whose filter contains sensitive or
-confidential personal information with HTTP 403, and leaves to the provider
-which values count as such.
+no mechanism, duration or responsible party.
 
 The provider is a library inside a host application: it sees requests, writes
 and outgoing deliveries, but not the TLS configuration of a proxy, the storage
 of audit records, the consent model of the host or the caches of remote
 recipients.
 
-What does the provider do itself for access audit, transport security,
-transfers across organizational or regional boundaries, user authorization of
-transfers and caching periods, and what remains with the host?
+What does the provider do itself, and what remains with the host? The question
+covers access audit, transport security, transfers across organizational or
+regional boundaries and user authorization of transfers. It also covers caching
+periods and persisted data.
 
 ## Decision Drivers
 
@@ -100,28 +98,16 @@ The provisions of this decision are:
   on enterprise provisioning.
 - RFC 7643 section 9.3 asks for appropriate protection of persisted data
   against unauthorized parties, including administrators and parties with
-  access to backups, and leaves the mechanism open. The provider stores
-  passwords only as Argon2id verifiers, keeps values that require protected
-  storage and retained device journal values encrypted, and protects
-  temporary sensitive input with the protector of
+  access to backups, and leaves the mechanism open. The provider protects
+  passwords as
+  [D-033](D-033-store-structured-argon2id-verifiers-with-an-optional-host-pepper.md)
+  decides and the journal of Device and EndpointApp resources as
+  [D-045](D-045-trigger-host-network-policy-on-device-deletion-and-keep-device-logs-minimal.md)
+  decides. It keeps values that require protected storage encrypted. Temporary
+  sensitive input uses the protector of
   [D-034](D-034-protect-cursor-state-and-temporary-secrets-with-data-protection.md).
   The database at rest and its backups are protected by the database
   operation of the host.
-- A GET search whose filter compares personal data of a core `User` returns
-  HTTP 403 with `scimType` `sensitive`, and the same filter is accepted in the
-  body of a POST search (RFC 7644 section 7.5.2). Personal data means every
-  sub-attribute of `name` and `addresses` except `type` and `primary`, the
-  `value` and `display` of `emails`, `phoneNumbers` and `ims`, and a
-  `userName` literal that contains `@`, since such a user name is usually an
-  email address. A plain `userName`, `type` values and other attributes stay
-  allowed in a URL. Passwords follow
-  [D-032](D-032-gate-password-equality-searches-by-grant-and-candidate-budgets.md),
-  and a host marks further attributes, such as extension attributes that hold
-  addresses, through `ScimSearchGrant.RestrictsUriFilter`. This is the choice
-  RFC 7644 section 7.5.2 leaves to the provider.
-- The only exception is the user lookup of an Entra or Okta channel, which
-  [D-027](D-027-limit-client-conventions-to-named-profiles-and-agreements.md)
-  defines.
 - Provider inventory, publisher delivery, receiver application and relying
   party caching are separate responsibilities. The maximum cache period, its
   anchor and its refresh and error rules belong to the actual host or relying
@@ -136,8 +122,6 @@ The provisions of this decision are:
 - Good, because hosts can terminate TLS where they already do and integrate
   the consent model they already have.
 - Good, because every disclosure is still checked against current grants.
-- Good, because a search filter with personal data in a URL is refused by
-  default, so clients have no reason to put it where logs and proxies keep it.
 - Bad, because the host must provide and protect an audit consumer to keep
   access records beyond the journal.
 - Bad, because the provider cannot verify the TLS configuration of a proxy or
@@ -147,10 +131,6 @@ The provisions of this decision are:
   before any SCIM request succeeds.
 - Bad, because a deployment that needs user consent must model it in its host
   grants, and the provider cannot guarantee how long a recipient keeps data.
-- Bad, because a client that filters by an email-shaped user name through GET
-  receives HTTP 403 and has to use POST search.
-- Bad, because the lookup of an Entra or Okta channel leaves email addresses in
-  URLs. The host must protect or shorten the URLs in its logs and proxies.
 
 ### Confirmation
 
@@ -177,13 +157,6 @@ contains none.
   effect for plain HTTP to each mapped entry point, without any opt-in call.
   A request through a verified proxy succeeds.
 - `ScimProxyTransportTests.DirectPeers` serves a direct TLS peer.
-- `ScimSearchHttpTests.UriPrivacy` returns HTTP 403 `sensitive` for GET
-  filters on `name`, `addresses`, `phoneNumbers`, `ims` and `emails` values
-  and on a `userName` with `@` in any letter case of the name, and accepts a
-  plain `userName`, `displayName` and `type` filters.
-  `ScimSearchHttpTests.BodyPrecedence` refuses the same personal filters and
-  host-restricted attributes in a URL without echoing the literal and accepts
-  them in the body of a POST search.
 
 ## Pros and Cons of the Options
 
@@ -271,7 +244,10 @@ recorded in
 - 2026-12-23: Channels with the Entra or Okta profile may look up a user by
   `userName` or email value through GET. Tests prove the lookup and its limits.
 - 2026-12-24: D-027 alone defines the user lookup of Entra and Okta and names
-  its tests; this record refers to it. Behavior is unchanged.
+  its tests. Behavior is unchanged.
+- 2026-12-24: [D-061](D-061-refuse-personal-data-in-get-filters.md) alone
+  defines personal data in a GET filter. Scope and question name the protection
+  of persisted data. Behavior is unchanged.
 
 ### Implementation References
 
@@ -281,12 +257,9 @@ recorded in
 - [tests/Doka.AspNetCore.Scim.Tests/Provisioning/ScimIdentityJourneyTests.Audit.cs](../../tests/Doka.AspNetCore.Scim.Tests/Provisioning/ScimIdentityJourneyTests.Audit.cs)
 - [src/Doka.AspNetCore.Scim/Hosting/ScimTransportSecurity.cs](../../src/Doka.AspNetCore.Scim/Hosting/ScimTransportSecurity.cs)
 - [tests/Doka.AspNetCore.Scim.Tests/Hosting/ScimTransportSecurityTests.cs](../../tests/Doka.AspNetCore.Scim.Tests/Hosting/ScimTransportSecurityTests.cs)
-- [src/Doka.Scim.Protocol/Search/ScimSearchPrivacy.cs](../../src/Doka.Scim.Protocol/Search/ScimSearchPrivacy.cs)
-- [tests/Doka.AspNetCore.Scim.Tests/Search/ScimSearchHttpTests.UriPrivacy.cs](../../tests/Doka.AspNetCore.Scim.Tests/Search/ScimSearchHttpTests.UriPrivacy.cs)
 
 ### Sources
 
 - [RFC 7644, section 7, Security Considerations](https://www.rfc-editor.org/rfc/rfc7644.html#section-7) (primary source; retrieved 2026-10-24). Service providers MUST require transport-layer security in section 7.2, and the privacy of transfers in section 7.5.
-- [RFC 7644, section 7.5.2, Disclosure of Sensitive Information in URIs](https://www.rfc-editor.org/rfc/rfc7644.html#section-7.5.2) (primary source; retrieved 2026-12-22). Servers SHOULD answer GET filters with sensitive or confidential personal information with HTTP 403.
 - [RFC 7643, section 9.3, Privacy](https://www.rfc-editor.org/rfc/rfc7643.html#section-9.3) (primary source; retrieved 2026-10-24). Privacy of identity data.
 - [RFC 7642, System for Cross-domain Identity Management: Definitions, Overview, Concepts, and Requirements](https://www.rfc-editor.org/rfc/rfc7642.html) (primary source; retrieved 2026-10-24). Informational scenarios, user authorization in section 3.5 and cache periods in section 3.4.

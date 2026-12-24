@@ -1,7 +1,7 @@
 ---
 id: D-059
 status: implemented
-date: 2026-12-21
+date: 2026-12-24
 decision-makers: ["Dominic Kalkbrenner"]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
@@ -55,7 +55,6 @@ The provisions of this decision are:
   counts as open.
 - The statement text keeps every requirement of its RFC lines. A review that
   finds a dropped or added requirement corrects the text.
-- Catalogs exist for RFC 8935 and RFC 8936.
 - The summary reports proven and open statements per RFC.
 
 ### Consequences
@@ -127,6 +126,7 @@ catalog structure; this record replaces its rule for open statements.
   verdict and the review date.
 - 2026-12-21: Implementation confirmed by the checks under Confirmation in the
   test suites run on 2026-12-21.
+- 2026-12-24: D-007 alone names the documents with a catalog.
 
 ### Implementation References
 

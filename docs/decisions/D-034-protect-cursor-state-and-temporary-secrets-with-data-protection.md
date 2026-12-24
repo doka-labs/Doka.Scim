@@ -1,7 +1,7 @@
 ---
 id: D-034
 status: implemented
-date: 2026-12-17
+date: 2026-12-24
 decision-makers: ["Dominic Kalkbrenner"]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
@@ -62,15 +62,19 @@ The provisions of this decision are:
 - The default protector for cursor state and temporary provisioning secrets is
   the ASP.NET Core Data Protection adapter under the host's existing
   configuration; a host can register its own qualified protector instead.
+- The store keeps an issuer proof for the cursors it issued. Data Protection
+  shares one proof per key; another protector needs one proof per cursor.
 - A cursor protected under another protector or another purpose is rejected as
-  `invalidCursor`; a protection failure while issuing returns HTTP 503 and
-  clears the serialized state.
+  `invalidCursor`. When the issuer proof shows that the provider issued the
+  cursor and only the key is missing, the answer is HTTP 503. A cursor under a
+  revoked key is `invalidCursor`. A protection failure while issuing returns
+  HTTP 503 and clears the serialized state.
 - Stored cursor state is bound to its tenant and source and returns nothing to
   another source.
 
 ### Consequences
 
-- Good, because ordinary cursors need no database write.
+- Good, because ordinary cursors store no position, only an issuer proof.
 - Good, because key rotation, key storage and replica sharing come from the
   host's Data Protection setup.
 - Good, because a host with strict data residency can keep every state on the
@@ -131,6 +135,8 @@ The pagination methods are recorded in
   protection adapter, before implementation.
 - 2026-12-17: Status changed from accepted to implemented.
 - 2026-12-17: Implementation confirmed by the checks under Confirmation in the test suites run on 2026-12-17.
+- 2026-12-24: The provisions name the issuer proof and HTTP 503 for a cursor
+  whose key is missing. Behavior is unchanged.
 
 ### Implementation References
 

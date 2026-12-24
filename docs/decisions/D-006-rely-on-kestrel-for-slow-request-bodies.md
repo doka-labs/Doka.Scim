@@ -1,7 +1,7 @@
 ---
 id: D-006
 status: implemented
-date: 2026-12-21
+date: 2026-12-24
 decision-makers: ["Dominic Kalkbrenner"]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
@@ -46,7 +46,7 @@ does that require of the host's ASP.NET Core version?
 
 Chosen option: "Kestrel minimum body data rate on ASP.NET Core 10.0.16 or
 later", because Kestrel enforces `MinRequestBodyDataRate` while it receives the
-body, before the provider reads it, and since ASP.NET Core 10.0.16 it resets
+body, before the provider acts on it, and since ASP.NET Core 10.0.16 it resets
 only the slow HTTP/2 stream instead of judging the whole connection.
 
 The provisions of this decision are:
@@ -98,7 +98,7 @@ The provisions of this decision are:
 
 ### Kestrel minimum body data rate on ASP.NET Core 10.0.16 or later
 
-- Good, because the server ends the request before any SCIM code runs.
+- Good, because the server ends a slow body before any write takes effect.
 - Good, because the patched release also contains the fixes for
   CVE-2026-133296 and CVE-2026-128145.
 - Bad, because hosts have to keep their runtime at or above the patched
@@ -143,6 +143,8 @@ described in [Body data rate](../reference/request-limits.md#body-data-rate).
   408. The body and its test are pending.
 - 2026-12-21: The SCIM error body on the HTTP/1.1 408 is implemented with
   its test.
+- 2026-12-24: The text says that SCIM code runs before Kestrel ends a slow
+  body, but no write takes effect. The advisory of CVE-2026-128145 is a source.
 
 ### Implementation References
 
@@ -152,5 +154,6 @@ described in [Body data rate](../reference/request-limits.md#body-data-rate).
 
 ### Sources
 
+- [Microsoft Security Advisory CVE-2026-128145, .NET Denial of Service Vulnerability](https://github.com/dotnet/announcements/issues/527) (primary source; retrieved 2026-12-24). Lists 10.0.16 as the patched .NET 10 runtime.
 - [Microsoft Security Advisory CVE-2026-133296, ASP.NET Core Denial of Service Vulnerability](https://github.com/dotnet/announcements/issues/540) (primary source; retrieved 2026-12-10). States that slow streams could evade the HTTP/2 and HTTP/3 minimum body data rate and lists 10.0.16 as the patched .NET 10 runtime.
 - [RFC 7644, section 3.12, HTTP Status and Error Response Handling](https://www.rfc-editor.org/rfc/rfc7644.html#section-3.12) (primary source; retrieved 2026-10-24). Implementers MUST return errors in a JSON body.

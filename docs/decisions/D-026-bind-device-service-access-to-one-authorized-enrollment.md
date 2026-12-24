@@ -1,7 +1,7 @@
 ---
 id: D-026
 status: implemented
-date: 2026-12-21
+date: 2026-12-24
 decision-makers: ["Dominic Kalkbrenner"]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
@@ -51,20 +51,20 @@ Which defaults does the provider apply, and what can a host change?
 
 ## Considered Options
 
-- One unambiguous binding, fresh evidence, unique endpoints, owner-forwarded
-  vouchers, creator rights and reference-preserving deletion by default, each
-  with an explicit host alternative
+- Unique endpoints always; one unambiguous binding, fresh evidence,
+  owner-forwarded vouchers, creator rights and reference-preserving deletion by
+  default, each default with an explicit host alternative
 - Most specific matching binding and the last good DNS answer during refresh
   failures
-- Strict endpoint and reference integrity by default
+- Strict reference integrity by default
 
 ## Decision Outcome
 
-Chosen option: "One unambiguous binding, fresh evidence, unique endpoints,
-owner-forwarded vouchers, creator rights and reference-preserving deletion by
-default, each with an explicit host alternative", because every default fails
-closed on authorization while leaving data in place, and each alternative is a
-named host decision.
+Chosen option: "Unique endpoints always; one unambiguous binding, fresh
+evidence, owner-forwarded vouchers, creator rights and reference-preserving
+deletion by default, each default with an explicit host alternative", because
+every default fails closed on authorization and leaves data in place. Each
+alternative is a named host decision.
 
 The provisions of this decision are:
 
@@ -126,19 +126,20 @@ Checks already performed by the test suites:
   maximum staleness and denies it without one, denies stale NODATA, and counts
   a zero-TTL answer for the current probe only.
 - `ScimEnterpriseEndpointSpecification.Uniqueness` returns HTTP 409
-  `uniqueness` by default while devices share an endpoint, also under
-  concurrent creations.
+  `uniqueness` for a second device on an endpoint, also under concurrent
+  creations.
 - `ScimFdoDeliverySpecification` returns HTTP 503 for a device outside the
   owner route, hands the committed voucher to the owner once, and keeps the
   voucher out of the journal and responses.
 - `ScimDeviceGrantSpecification` and `ScimDeviceCreatorSpecification` cover
   creator and administrative grants for reads and changes, their withdrawal
   and the correction of a creator retirement.
-- `ScimEnterpriseEndpointSpecification.ReferenceDeletion` keeps a stored
-  reference on later device writes after its app was deleted, returns HTTP 409
-  for a restricted deletion and for the only app of a device, HTTP 403 for an
-  unauthorized cleanup, and deletes the app and its references together under
-  an authorized cleanup.
+- `ScimEnterpriseEndpointSpecification` keeps a stored reference on later device
+  writes after its app was deleted.
+- `ScimEnterpriseEndpointSpecification.ReferenceDeletion` returns HTTP 409 for a
+  restricted deletion and for the only app of a device. An unauthorized cleanup
+  returns HTTP 403. An authorized cleanup deletes the app and its references
+  together.
 
 - `ScimDeviceGrantsSpecification.Delete` lets the creator and a delegation
   with the deletion right delete a Device. A peer without that right
@@ -148,7 +149,7 @@ Checks already performed by the test suites:
 
 ## Pros and Cons of the Options
 
-### One unambiguous binding, fresh evidence, unique endpoints, owner-forwarded vouchers, creator rights and reference-preserving deletion by default, each with an explicit host alternative
+### Unique endpoints always; one unambiguous binding, fresh evidence, owner-forwarded vouchers, creator rights and reference-preserving deletion by default, each default with an explicit host alternative
 
 - Good, because the defaults fail closed for access and keep data unchanged.
 - Good, because every relaxation is an explicit, versioned host choice, and
@@ -173,16 +174,13 @@ authoritative servers are unreachable.
 - Bad, because a stale positive answer keeps admitting a peer whose PTR record
   was already changed or removed, for as long as the outage lasts.
 
-### Strict endpoint and reference integrity by default
+### Strict reference integrity by default
 
-Every Device gets its own control and telemetry URLs, and an EndpointApp cannot
-be deleted while a Device references it, as a database foreign key would
-enforce.
+An EndpointApp cannot be deleted while a Device references it, as a database
+foreign key would enforce.
 
-- Good, because each URL identifies exactly one Device, and no Device ever
-  references a missing EndpointApp.
-- Bad, because it also blocks deleting an EndpointApp that Devices still
-  reference.
+- Good, because no Device ever references a missing EndpointApp.
+- Bad, because it blocks deleting an EndpointApp that Devices still reference.
 - Bad, because deleting a compromised EndpointApp would first require
   changing every referencing Device, which the caller may not be allowed to
   write.
@@ -220,6 +218,8 @@ and [Delegate device access and map device identifiers](../guides/device-delegat
   implemented with their tests. A test for another tenant stays pending.
 - 2026-12-21: The acceptance of an endpoint URL in another tenant has its
   test.
+- 2026-12-24: The options say that endpoint uniqueness has no host
+  alternative, as the provisions do since 2026-12-20. Behavior is unchanged.
 
 ### Implementation References
 

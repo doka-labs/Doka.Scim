@@ -522,7 +522,7 @@ forwards the same filter as a POST search.
 
 </details>
 
-- Decision: [D-040](../decisions/D-040-share-audit-transport-and-transfer-duties-with-the-host.md)
+- Decision: [D-061](../decisions/D-061-refuse-personal-data-in-get-filters.md)
 - [scim-validator Rfc7644FilteringSpec](https://github.com/scimsandbox/scim-validator/blob/0f626c5a42d8b32ab0e063930248e0973050b38e/src/main/groovy/de/palsoftware/scim/validator/specs/Rfc7644FilteringSpec.groovy), retrieved 2026-12-22
 - [scim-validator ScimBaseSpec (filter helpers)](https://github.com/scimsandbox/scim-validator/blob/0f626c5a42d8b32ab0e063930248e0973050b38e/src/main/groovy/de/palsoftware/scim/validator/base/ScimBaseSpec.groovy), retrieved 2026-12-22
 

@@ -1,11 +1,11 @@
 ---
 id: D-021
 status: implemented
-date: 2026-12-21
+date: 2026-12-24
 decision-makers: ["Dominic Kalkbrenner"]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
-scope: "Responses to unsupported methods, unknown paths, disabled capabilities and discovery parameters, and the default resource catalog"
+scope: "Responses to unsupported methods, unknown paths, disabled capabilities and discovery parameters"
 supersedes: []
 superseded-by: []
 amends: []
@@ -26,11 +26,9 @@ offer, for an unknown method, for a path below the provider that no endpoint
 serves, for a switched-off feature that a request still uses, or for query
 parameters on discovery endpoints beyond RFC 7644 section 4, which says that
 filtering, sorting and pagination there SHALL be ignored and that a filter
-SHOULD receive HTTP 403. A host can also mount the provider without passing a
-resource type catalog.
+SHOULD receive HTTP 403.
 
-Which response does each of these cases receive, and which resource types does
-the provider publish when the host passes none?
+Which response does each of these cases receive?
 
 ## Decision Drivers
 
@@ -79,22 +77,17 @@ The provisions of this decision are:
   error. Unknown parameters on resource endpoints are ignored.
 - `filter.maxResults` equals the effective maximum page size.
 - Only protocol version 2.0 exists. RFC 7644 section 3.13 lets the base URL
-  carry a version segment. A request with the segment `v2` before the
-  resource endpoint is served. A request without a segment is served with
+  carry a version segment. `MapScimProvider` serves a request with the segment
+  `v2` before the resource endpoint. A host that maps endpoints one by one
+  serves only the paths it maps. A request without a segment is served with
   version 2.0, the most recent version, as section 3.13 asks with SHOULD. A
   request naming another version is rejected with a SCIM error.
-- When the host passes no resource types in the discovery access, the
-  catalog of the mounted provider endpoints applies to `/ResourceTypes`,
-  `/Schemas`, `/ServiceProviderConfig` and Bulk. Passed resource types narrow
-  this catalog for the caller.
 
 ### Consequences
 
 - Good, because every provider failure has a SCIM error body and a status
   that separates method, path and feature problems.
 - Good, because clients learn the allowed methods from `Allow`.
-- Good, because a host that mounts the provider without its own catalog gets
-  consistent discovery and Bulk for the endpoints it mounted.
 - Bad, because a provider mounted at the application root takes over the
   404 responses of the whole application.
 - Bad, because ignored discovery and unknown parameters give a client no
@@ -123,12 +116,9 @@ Checks already performed by the test suites:
   without `scimType`, also when repeated.
 - `ScimDefaultCapabilitiesTests`: without a searchable collection the service
   maximum is published as `filter.maxResults`.
-- `ScimSearchHttpTests.BasePath`: repeated unknown parameters return the
-  stored user. Its check that a configured version segment stays under the
-  mount describes the earlier rule and does not prove the version handling
-  above.
-- `ScimMountedCatalogDiscoveryTests`: without a host catalog a resource type
-  outside the mounted provider returns HTTP 404.
+- `ScimSearchHttpTests.BasePath`: repeated unknown parameters return the stored
+  user. Endpoints that a host maps one by one answer HTTP 404 on a version path
+  the host did not map.
 
 - `SchemaDiscoveryTests.Projection` returns the full response with HTTP 200
   for `attributes`, `excludedAttributes` and both together on the discovery
@@ -185,6 +175,9 @@ The media types of all these responses follow
   their tests. Version routing without a segment stays pending.
 - 2026-12-21: Version routing with and without the segment is implemented
   with its tests.
+- 2026-12-24: The default catalog moved to
+  [D-062](D-062-publish-the-mounted-endpoints-as-default-catalog.md). The
+  version rule names `MapScimProvider`. Behavior is unchanged.
 
 ### Implementation References
 
@@ -194,7 +187,6 @@ The media types of all these responses follow
 - [tests/Doka.AspNetCore.Scim.Tests/Hosting/ScimUnknownEndpointTests.cs](../../tests/Doka.AspNetCore.Scim.Tests/Hosting/ScimUnknownEndpointTests.cs)
 - [tests/Doka.AspNetCore.Scim.Tests/Events/ScimSetMethodTests.cs](../../tests/Doka.AspNetCore.Scim.Tests/Events/ScimSetMethodTests.cs)
 - [tests/Doka.AspNetCore.Scim.Tests/Hosting/ScimCapabilityOptOutTests.cs](../../tests/Doka.AspNetCore.Scim.Tests/Hosting/ScimCapabilityOptOutTests.cs)
-- [tests/Doka.AspNetCore.Scim.Tests/Hosting/ScimMountedCatalogDiscoveryTests.cs](../../tests/Doka.AspNetCore.Scim.Tests/Hosting/ScimMountedCatalogDiscoveryTests.cs)
 - [tests/Doka.AspNetCore.Scim.Tests/SchemaDiscoveryTests.Projection.cs](../../tests/Doka.AspNetCore.Scim.Tests/SchemaDiscoveryTests.Projection.cs)
 - [src/Doka.AspNetCore.Scim/ScimProviderExtensions.cs](../../src/Doka.AspNetCore.Scim/ScimProviderExtensions.cs)
 

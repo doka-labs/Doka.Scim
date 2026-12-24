@@ -84,8 +84,9 @@ The provisions of this decision are:
   cleaned up automatically and promptly once it is no longer needed; a host
   can configure a finite additional retention for a named purpose.
 - The duties of each role (publisher, receiver, push, poll, JWS, subject and
-  linkset bindings) are kept in the specification's source register and
-  mapped to tests.
+  linkset bindings) are mapped to tests. The
+  [conformance catalog](../conformance/README.md) does this for RFC 9967, RFC
+  8935 and RFC 8936.
 
 ### Consequences
 
@@ -160,6 +161,8 @@ Event validation is recorded in
   supplied for a group member, and the `isRandom` it supplied for a device.
   Such a change had no Full event before. The record names the read-only
   values; their behavior is unchanged.
+- 2026-12-24: The record names the conformance catalog instead of a register
+  outside the repository.
 
 ### Implementation References
 

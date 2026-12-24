@@ -1737,7 +1737,7 @@
             "date": "2026-12-21",
             "verdict": "proven"
           },
-          "note": "The provider does not accept anonymous resource requests, the choice RFC 7644 section 2.2 leaves (D-058): an anonymous query receives 401, and an authenticated query whose result exceeds the ceiling receives 400 with tooMany."
+          "note": "The provider does not accept anonymous resource requests, the choice RFC 7644 section 2.2 leaves (D-060): an anonymous query receives 401, and an authenticated query whose result exceeds the ceiling receives 400 with tooMany."
         },
         {
           "id": "rfc9865-5.3-04",

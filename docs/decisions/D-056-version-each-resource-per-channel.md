@@ -1,7 +1,7 @@
 ---
 id: D-056
 status: implemented
-date: 2026-12-21
+date: 2026-12-24
 decision-makers: ["Dominic Kalkbrenner"]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
@@ -19,9 +19,9 @@ doka-profile-version: "1.0"
 ## Context and Problem Statement
 
 [D-009](D-009-version-each-authorized-representation.md) binds an entity tag to
-the representation a reader receives. The store still counts one revision per
-resource. A write to a field that a channel cannot see therefore changes the
-entity tag and `meta.lastModified` of that channel. Under
+the representation a reader receives. Before this decision the store counted one
+revision per resource. A write to a field that a channel cannot see therefore
+changed the entity tag and `meta.lastModified` of that channel. Under
 [D-054](D-054-route-every-input-channel-through-scim-as-a-configured-client.md)
 a field the configuration does not list does not exist for a channel. Which
 writes change the version and the modification time a channel receives?
@@ -30,8 +30,8 @@ writes change the version and the modification time a channel receives?
 
 - A field that does not exist for a channel leaves no trace for that channel.
 - A conditional request of a channel fails only when its own view changed.
-- `meta.version`, the `ETag` header, sorting and filtering use one value per
-  channel.
+- `meta.version`, the `ETag` header, sorting and filtering derive from one
+  version per channel.
 - Events reach a channel only for changes it can see.
 
 ## Considered Options
@@ -47,7 +47,8 @@ does an invisible field stay invisible.
 The provisions of this decision are:
 
 - A write raises the version and sets the modification time of every channel
-  that may read a changed field. Other channels keep both values.
+  that may read a changed field. Other channels keep both values. A write of
+  the host that names no channel raises the version of every channel.
 - The entity tag of a channel derives from its version. `meta.version` equals
   the entity tag.
 - `meta.lastModified` of a channel is the time of the last change the channel
@@ -93,7 +94,7 @@ Checks performed by the test suites:
 
 ### One version and one modification time per resource
 
-- Good, because the store keeps one revision as today.
+- Good, because the store keeps one revision.
 - Bad, because a channel learns that an invisible field changed.
 - Bad, because a conditional request fails with 412 although the view of the
   channel did not change.
@@ -126,6 +127,8 @@ chosen behavior.
 - 2026-12-21: Status changed from accepted to implemented.
 - 2026-12-21: Implementation confirmed by the checks under Confirmation in the
   test suites run on 2026-12-21.
+- 2026-12-24: The context describes the state before the decision in the past
+  tense. The provisions name a write without a channel.
 
 ### Implementation References
 

@@ -1,7 +1,7 @@
 ---
 id: D-043
 status: accepted
-date: 2026-12-18
+date: 2026-12-24
 decision-makers: ["Dominic Kalkbrenner"]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
@@ -52,7 +52,8 @@ The provisions of this decision are:
 
 - The provider ships Unicode 18 data and a pinned managed normalizer, used by
   default for password preparation and comparison keys.
-- A host can enable a qualified host normalization route. It accepts only a
+- A host can enable a qualified host normalization route for password
+  preparation. It accepts only a
   narrow class of input that can be checked in one pass, at most 128 UTF-16
   units of printable ASCII with defined combining sequences; every other input
   and unsuitable globalization mode uses the pinned managed normalizer.
@@ -118,6 +119,8 @@ the password preparation in
   technical qualification path of the project specification; the qualification
   on real hosts is still pending.
 - 2026-12-18: Host route qualified on Linux arm64 with ICU 72, ICU 74 and invariant mode.
+- 2026-12-24: The provision says that the host route covers password
+  preparation only.
 
 ### Implementation References
 

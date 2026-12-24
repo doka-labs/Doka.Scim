@@ -1,7 +1,7 @@
 ---
 id: D-053
 status: implemented
-date: 2026-12-21
+date: 2026-12-24
 decision-makers: ["Dominic Kalkbrenner"]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
@@ -288,10 +288,9 @@ failed the `noTarget` test, each in three runs.
 
 ## More Information
 
-The design is in the review notes of 2026-12-18 for the member mapping. The
-design named the member as a body path in the syntax of the duplicate rules;
-the implementation uses the attribute notation of RFC 7644, which the PATCH
-paths and filters of the same client already use.
+An agreement names a member in the attribute notation of RFC 7644, because the
+PATCH paths and filters of the same client already use it. The duplicate rules
+name a body path instead.
 
 ### Re-evaluation Triggers
 
@@ -336,6 +335,8 @@ paths and filters of the same client already use.
   and noTarget stays pending.
 - 2026-12-21: The confirmation names the tests of a client without the
   agreement for PUT and `noTarget`; no check is pending.
+- 2026-12-24: The record states the choice of the member notation itself instead
+  of naming notes outside the repository.
 
 ### Implementation References
 
