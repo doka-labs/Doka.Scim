@@ -117,6 +117,9 @@ jobs:
   conformance:
     needs: scope
     if: needs.scope.outputs.scope == 'full'
+    permissions:
+      contents: read
+      packages: read
     uses: $/.github/workflows/conformance.yml
 
   required:

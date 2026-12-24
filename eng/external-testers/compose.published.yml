@@ -1,0 +1,7 @@
+# Replaces the local build of scim-validator by the image that .github/workflows/scim-validator-image.yml published.
+# Only CI adds this file, because the package is private; every other run builds the image from its Dockerfile.
+
+services:
+  scim-validator:
+    build: !reset null
+    image: ghcr.io/doka-labs/doka-scim-tester-scim-validator:1@sha256:597008914463517caff0fa24276be92e2b59e2a97ec63162a4d0aa8307136513

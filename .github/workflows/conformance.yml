@@ -43,6 +43,9 @@ jobs:
     # WHY: A bound against hangs; the first local run built every image in about ten minutes and ran the
     # testers one after another; the second profile reuses the images.
     timeout-minutes: 90
+    permissions:
+      contents: read
+      packages: read
     outputs:
       artifact: ${{ steps.upload.outputs.artifact-id }}
       digest: ${{ steps.upload.outputs.artifact-digest }}
@@ -55,6 +58,27 @@ jobs:
         with:
           persist-credentials: false
 
+      # WHY: Building scim-validator downloads several hundred artifacts from Maven Central, which refuses repeated
+      # downloads with status 429. The published image is used only for the Dockerfile it was built from, so a changed
+      # Dockerfile is still built and tested. Without the image the run builds it as before.
+      # https://central.sonatype.org/faq/429-error/
+      - name: Fetch the published scim-validator image
+        env:
+          TOKEN: ${{ github.token }}
+          ACTOR: ${{ github.actor }}
+        run: |
+          files=eng/external-testers/compose.yml
+          published="$files:eng/external-testers/compose.published.yml"
+          if ! sha256sum --check --status eng/external-testers/testers/scim-validator/published.sha256; then
+            echo "::notice::The Dockerfile of scim-validator differs from the published image; this run builds it."
+          elif printf '%s' "$TOKEN" | docker login ghcr.io --username "$ACTOR" --password-stdin \
+            && COMPOSE_FILE="$published" docker compose pull scim-validator; then
+            files="$published"
+          else
+            echo "::warning::The published scim-validator image is not available; this run builds it."
+          fi
+          echo "COMPOSE_FILE=$files" >> "$GITHUB_ENV"
+
       # WHY: Each profile is its own compose project; both run even when the first one fails, so the job
       # summary and the raw results show both, and the step fails afterwards.
       - name: Run the testers against both profiles of the reference host
@@ -65,7 +89,7 @@ jobs:
         run: |
           failed=0
           for profile in standard extended; do
-            CONFORMANCE_PROFILE="$profile" docker compose -f eng/external-testers/compose.yml run --build --rm report \
+            CONFORMANCE_PROFILE="$profile" docker compose run --build --rm report \
               || failed=1
             {
               echo "### SCIM conformance, $profile profile"
@@ -80,8 +104,7 @@ jobs:
         if: always()
         run: |
           for profile in standard extended; do
-            CONFORMANCE_PROFILE="$profile" docker compose -f eng/external-testers/compose.yml down --volumes \
-              --remove-orphans
+            CONFORMANCE_PROFILE="$profile" docker compose down --volumes --remove-orphans
           done
 
       # WHY: The raw tester output stays a private diagnostic of the run; only the reviewed HTML is published.

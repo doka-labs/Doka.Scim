@@ -11,6 +11,7 @@ known deviations.
 | Path | Content |
 | --- | --- |
 | [compose.yml](compose.yml) | The run: the order of the services, the four testers and the report |
+| [compose.published.yml](compose.published.yml) | The published scim-validator image, which CI uses instead of a build |
 | [fixture.py](fixture.py) | One client, tenant and token per tester, for this run only |
 | [check_profile.py](check_profile.py) | Proof that the host profile is in place before the first tester starts |
 | [testers/](testers/) | One folder per tester with its pinned image, and `run-tester.sh`, which starts a tester and records its result |
@@ -30,12 +31,23 @@ same host.
 Maven Central [limits clients that download the same artifacts
 repeatedly](https://central.sonatype.org/faq/429-error/) and then answers with
 status 429. The workflow `.github/workflows/scim-validator-image.yml` therefore
-builds this image once and publishes it to the GitHub container registry.
+builds this image once and publishes it as a private package. CI uses the
+package. A local run builds the image from its Dockerfile.
 
 1. Change `testers/scim-validator/Dockerfile` and commit the change.
 2. Push a tag `scim-validator-image-v<number>` with the next free number on that
    commit.
-3. Copy the image reference with its digest from the summary of the run.
+3. Copy the image reference with its digest from the summary of the run to
+   `compose.published.yml`.
+4. Update `testers/scim-validator/published.sha256` from the repository root:
+
+   ```sh
+   shasum -a 256 eng/external-testers/testers/scim-validator/Dockerfile \
+     > eng/external-testers/testers/scim-validator/published.sha256
+   ```
+
+CI builds the image itself while the Dockerfile differs from that checksum, or
+when the package is not available.
 
 The workflow builds the image for amd64 and arm64. It publishes an image only
 after the suite has compiled in it without a network. It refuses a number that
