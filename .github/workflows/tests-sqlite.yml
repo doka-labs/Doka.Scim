@@ -27,3 +27,4 @@ jobs:
           suites: |
             Doka.EntityFrameworkCore.Scim.Sqlite.Tests sqlite true
           artifact: sqlite
+          timeout: 35m

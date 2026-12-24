@@ -62,4 +62,5 @@ jobs:
         with:
           suites: ${{ matrix.suites }}
           artifact: ${{ matrix.artifact }}
+          timeout: 60m
           mysql-target: ${{ matrix.target }}

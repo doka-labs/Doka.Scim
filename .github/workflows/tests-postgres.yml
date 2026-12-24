@@ -57,4 +57,5 @@ jobs:
         with:
           suites: ${{ matrix.suites }}
           artifact: ${{ matrix.artifact }}
+          timeout: 45m
           postgresql-target: ${{ matrix.target }}
