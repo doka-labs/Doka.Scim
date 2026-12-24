@@ -25,6 +25,22 @@ event receiver and readiness check are in
 because the [playground](../../samples/Doka.Scim.Playground/README.md) starts the
 same host.
 
+## Publish the scim-validator image
+
+Maven Central [limits clients that download the same artifacts
+repeatedly](https://central.sonatype.org/faq/429-error/) and then answers with
+status 429. The workflow `.github/workflows/scim-validator-image.yml` therefore
+builds this image once and publishes it to the GitHub container registry.
+
+1. Change `testers/scim-validator/Dockerfile` and commit the change.
+2. Push a tag `scim-validator-image-v<number>` with the next free number on that
+   commit.
+3. Copy the image reference with its digest from the summary of the run.
+
+The workflow builds the image for amd64 and arm64. It publishes an image only
+after the suite has compiled in it without a network. It refuses a number that
+is already published.
+
 ## Add a tester
 
 1. Create `testers/<name>/Dockerfile` with the image and the tool pinned by

@@ -18,3 +18,7 @@ RUN mvn --batch-mode --no-transfer-progress test -Dtest=NoTestSelectedAtBuild -D
 RUN mkdir -p /opt/catalog \
     && cp src/main/groovy/de/palsoftware/scim/validator/specs/*.groovy docs/TEST_SPEC_MAP.md /opt/catalog/
 ENV VALIDATOR_COMMIT=$VALIDATOR_COMMIT
+LABEL org.opencontainers.image.title="scim-validator for Doka.Scim" \
+    org.opencontainers.image.source=https://github.com/doka-labs/Doka.Scim \
+    org.opencontainers.image.description="scimsandbox/scim-validator at a fixed commit, prepared for the external tester run of Doka.Scim" \
+    org.opencontainers.image.revision=$VALIDATOR_COMMIT
