@@ -1,7 +1,7 @@
 ---
 id: D-027
 status: accepted
-date: 2026-12-21
+date: 2026-12-24
 decision-makers: ["Dominic Kalkbrenner"]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
@@ -72,8 +72,15 @@ The provisions of this decision are:
   made of schema URN and attribute name; duplicate or ambiguous targets are
   rejected.
 - Only under the Entra profile, `"True"` and `"False"` as the value of
-  `active` in a PATCH are read as booleans. Other attributes, filters, POST and
-  PUT get no type coercion.
+  `active` in a PATCH are read as booleans.
+- Only under the Entra profile, a PATCH may name the manager of a user in the
+  forms of Entra. The path `manager` stands for the Enterprise User attribute
+  when the base schema has no attribute of that name. The value may be a list
+  with one manager object or the plain identifier. The provider stores the
+  complex value of RFC 7643 section 4.3. A plain identifier replaces the whole
+  manager, so it also clears a stored `$ref`. Every other profile answers these
+  forms with HTTP 400.
+- Other attributes, filters, POST and PUT get no such conversion.
 - Only under the Entra profile, a `remove` of `members` with a `value` list
   removes exactly the listed members; a present but invalid `value` never
   becomes a removal of all members.
@@ -129,6 +136,11 @@ Checks already performed by the test suites:
   user for an Entra caller and reject a present invalid value. Outside Entra
   a member removal without a filter removes all members, with and without a
   value.
+- `ScimPatchApplicatorTests.EntraManager` and
+  `ScimIdentityJourneyTests.EntraManager` store the manager from each Entra
+  form, alone and in Bulk. They reject the forms outside the profile.
+- `ScimAsyncJourneyTests.EntraManager` stores the manager from a PATCH that runs
+  after its acceptance, also when a later part of the Bulk creates that user.
 - `ScimEntraCompatibilitySpecification` and `ScimEntraUniquenessSpecification`
   refuse activation of a conflicting inventory without a new revision and
   report the conflicts the administrator may read, accept it after repair,
@@ -198,6 +210,8 @@ of the Entra profile is recorded in
   password on creation is ignored. Both changes and their tests are pending.
 - 2026-12-21: The member removal outside Entra, the primitive selector for
   every client and the Okta password exception are implemented with tests.
+- 2026-12-24: Under the Entra profile a PATCH accepts the manager forms of
+  Entra. Every channel answered them with HTTP 400 before.
 
 ### Implementation References
 
@@ -207,11 +221,16 @@ of the Entra profile is recorded in
 - [docs/guides/entra-profile.md](../guides/entra-profile.md)
 - [tests/Doka.AspNetCore.Scim.Tests/Provisioning/ScimPrimitivePatchSelectorHttpTests.cs](../../tests/Doka.AspNetCore.Scim.Tests/Provisioning/ScimPrimitivePatchSelectorHttpTests.cs)
 - [tests/Doka.AspNetCore.Scim.Tests/Provisioning/ScimIdentityJourneyTests.OktaPassword.cs](../../tests/Doka.AspNetCore.Scim.Tests/Provisioning/ScimIdentityJourneyTests.OktaPassword.cs)
+- [src/Doka.Scim.Protocol/Patch/ScimEntraManagerForm.cs](../../src/Doka.Scim.Protocol/Patch/ScimEntraManagerForm.cs)
+- [tests/Doka.Scim.Protocol.Tests/Patch/ScimPatchApplicatorTests.EntraManager.cs](../../tests/Doka.Scim.Protocol.Tests/Patch/ScimPatchApplicatorTests.EntraManager.cs)
+- [tests/Doka.AspNetCore.Scim.Tests/Provisioning/ScimIdentityJourneyTests.EntraManager.cs](../../tests/Doka.AspNetCore.Scim.Tests/Provisioning/ScimIdentityJourneyTests.EntraManager.cs)
 - Pending: qualification against real Okta and Entra tenants.
 
 ### Sources
 
 - [RFC 7644, section 3.5.2.2, Remove Operation](https://www.rfc-editor.org/rfc/rfc7644.html#section-3.5.2.2) (primary source; retrieved 2026-10-24). An unselected remove of a multi-valued attribute removes all values.
 - [RFC 6902, section 4, Operations](https://www.rfc-editor.org/rfc/rfc6902.html#section-4) (primary source; retrieved 2026-12-15). Members not defined for an operation are ignored.
-- [Microsoft Learn, Tutorial - Develop a SCIM endpoint for user provisioning to apps from Microsoft Entra ID](https://learn.microsoft.com/en-us/entra/identity/app-provisioning/use-scim-to-provision-users-and-groups) (primary source; retrieved 2026-12-15). Documented PATCH requests of Entra provisioning.
+- [Microsoft Learn, Tutorial - Develop a SCIM endpoint for user provisioning to apps from Microsoft Entra ID](https://learn.microsoft.com/en-us/entra/identity/app-provisioning/use-scim-to-provision-users-and-groups) (primary source; retrieved 2026-12-24). Documented PATCH requests of Entra provisioning; Example 5 sends the path `manager` and a list with one entry.
+- [Microsoft Q&A, SCIM user provisioning setup with manager attribute](https://learn.microsoft.com/en-us/answers/questions/188003/scim-user-provisioning-setup-with-manager-attribut) (primary source; retrieved 2026-12-24). A Microsoft employee confirms on 2021-09-07 that Entra sends the manager as a plain identifier.
+- [RFC 7643, section 4.3, Enterprise User Schema Extension](https://www.rfc-editor.org/rfc/rfc7643.html#section-4.3) (primary source; retrieved 2026-12-24). The manager is one complex value.
 - [Okta, SCIM 2.0 protocol reference](https://developer.okta.com/docs/api/openapi/okta-scim/guides/scim-20/) (primary source; retrieved 2026-12-20). Okta sends `password` in a create user request even when password sync is off, as a placeholder.

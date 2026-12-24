@@ -88,3 +88,21 @@ email values through `emails[type eq "work"].value` and its documented requests
 carry one work address. Entries without a type are therefore left to the general
 schema rules. [Microsoft Entra SCIM endpoint
 tutorial](https://learn.microsoft.com/en-us/entra/identity/app-provisioning/use-scim-to-provision-users-and-groups)
+
+On a channel with this profile a PATCH may name the manager of a user in the
+forms of Entra. The path and the value can be combined as Entra sends them:
+
+| Form | Example |
+|---|---|
+| Path without the schema URN | `"path": "manager"` |
+| List with one manager object | `"value": [{"value": "<id>", "$ref": "<URI>"}]` |
+| Plain identifier | `"value": "<id>"` |
+
+The provider stores the complex `manager` of [RFC 7643 section
+4.3](https://www.rfc-editor.org/rfc/rfc7643.html#section-4.3). A plain
+identifier replaces the whole manager and clears a stored `$ref`. Without the
+write right for `manager.$ref`, a channel that would clear one receives HTTP
+403. A channel that may neither read nor write `manager.$ref` always receives
+HTTP 403 for a plain identifier. A list with several entries receives HTTP 400
+`invalidValue`. POST and PUT accept only the RFC form. Every other channel
+receives HTTP 400 for these forms.

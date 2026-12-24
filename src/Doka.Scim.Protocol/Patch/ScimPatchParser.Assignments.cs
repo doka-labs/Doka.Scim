@@ -109,6 +109,12 @@ public static partial class ScimPatchParser
             throw InvalidValue();
         }
 
+        if (profile == ScimCompatibilityProfile.Entra
+            && IsWhole(path, ScimIdentitySchemas.EnterpriseUser, ScimAttributeNames.Manager))
+        {
+            value = ScimEntraManagerForm.ReadValue(value);
+        }
+
         var destination = path.Child ?? path.Parent;
         if (path.Selector is not null
             && destination.MultiValued

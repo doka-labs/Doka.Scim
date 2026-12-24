@@ -78,7 +78,7 @@ public static partial class ScimBulkExecutor
         int index,
         IReadOnlyList<ScimResourceTypeDefinition> types,
         ScimFilterLimits limits,
-        int maximumJsonDepth
+        ScimBulkRequest request
     )
     {
         var work = new Work
@@ -119,7 +119,14 @@ public static partial class ScimBulkExecutor
 
             if (entry.Error is null)
             {
-                var references = new ScimBulkReferences(type, work.Method, entry.Data, limits, maximumJsonDepth);
+                var references = new ScimBulkReferences(
+                    type,
+                    work.Method,
+                    entry.Data,
+                    limits,
+                    request.MaximumJsonDepth,
+                    request.Profile);
+
                 work.References = references;
                 var ids = references.Dependencies;
                 if (work.Id is { } surrogate

@@ -2,6 +2,7 @@ namespace Doka.Scim.Protocol.Bulk;
 
 internal sealed class ScimBulkReferences
 {
+    private readonly bool _acceptsEntraManager;
     private readonly JsonObject? _body;
     private readonly List<Action> _finishPaths = [];
     private readonly bool _ignoreReadOnly;
@@ -15,10 +16,12 @@ internal sealed class ScimBulkReferences
         string method,
         JsonElement? data,
         ScimFilterLimits limits,
-        int maximumJsonDepth
+        int maximumJsonDepth,
+        ScimCompatibilityProfile profile
     )
     {
         _type = type;
+        _acceptsEntraManager = method == ScimHttpMethods.Patch && profile == ScimCompatibilityProfile.Entra;
         _ignoreReadOnly = method is ScimHttpMethods.Post or ScimHttpMethods.Put;
         _original = data;
         _maximumJsonDepth = maximumJsonDepth;
@@ -41,7 +44,9 @@ internal sealed class ScimBulkReferences
                         && name.TryGetValue<string>(out var text))
                     {
                         var path = ScimPatchPathResolver.Resolve(
-                            text,
+                            _acceptsEntraManager
+                                ? ScimEntraManagerForm.Qualify(text, type)
+                                : text,
                             type,
                             limits,
                             true,
@@ -220,13 +225,20 @@ internal sealed class ScimBulkReferences
     )
     {
         var reference = IsResourceReference(attr);
+        var entraManager = _acceptsEntraManager
+            && parent is null
+            && schema == ScimIdentitySchemas.EnterpriseUser.Id
+            && attr.Name == ScimAttributeNames.Manager;
+
         var identifier = attr.Name == ScimAttributeNames.Value
             && ((schema == ScimIdentitySchemas.Group.Id && parent?.Name == ScimAttributeNames.Members)
                 || (schema == ScimIdentitySchemas.EnterpriseUser.Id && parent?.Name == ScimAttributeNames.Manager)
                 || (schema == ScimSchemaUris.EndpointApplications && parent?.Name == ScimAttributeNames.Applications)
                 || (schema == ScimIdentitySchemas.User.Id && parent?.Name == ScimAttributeNames.Groups));
 
-        if (reference || identifier)
+        if (reference
+            || identifier
+            || entraManager)
         {
             _slots.Add(new Slot(text[7..], reference, replace));
         }

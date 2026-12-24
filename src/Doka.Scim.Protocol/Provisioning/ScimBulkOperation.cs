@@ -42,7 +42,7 @@ internal static partial class ScimBulkOperation
                 throw new ScimProtocolException(ScimHttpStatusCodes.NotImplemented, null, "Bulk is disabled.");
             }
 
-            ScimChannelAccessResolver.Demand(
+            var channel = ScimChannelAccessResolver.Demand(
                 context.Services,
                 context.Caller,
                 context.ChannelId,
@@ -51,7 +51,12 @@ internal static partial class ScimBulkOperation
 
             RequireCleanHostUnit(context);
 
-            return await ProcessAsync(context, request, (grant, resolver), planning, cancellationToken)
+            return await ProcessAsync(
+                    context,
+                    request,
+                    (grant, resolver, channel.CompatibilityProfile),
+                    planning,
+                    cancellationToken)
                 .ConfigureAwait(false);
         }
         catch (OperationCanceledException error) when (!request.ResponseStarted()
@@ -105,7 +110,7 @@ internal static partial class ScimBulkOperation
     private static async Task<ScimBulkOperationOutcome> ProcessAsync(
         ScimOperationContext context,
         ScimBulkOperationRequest request,
-        (ScimDiscoveryAccess Grant, IScimDiscoveryAccessResolver Resolver) scope,
+        (ScimDiscoveryAccess Grant, IScimDiscoveryAccessResolver Resolver, ScimCompatibilityProfile Profile) scope,
         ScimOperationBudget planning,
         CancellationToken cancellationToken
     )
@@ -130,7 +135,7 @@ internal static partial class ScimBulkOperation
             include,
             exclude);
 
-        var binding = Bind(context, request, grant, catalog, include, exclude);
+        var binding = Bind(context, request, (grant, scope.Profile), catalog, include, exclude);
         context.Set(binding);
         Func<CancellationToken, Task<ScimBulkOperationOutcome>>? accepted;
         await using (var reservation = options.ReserveSerialRequest
@@ -292,12 +297,13 @@ internal static partial class ScimBulkOperation
     private static ScimBulkBinding Bind(
         ScimOperationContext context,
         ScimBulkOperationRequest request,
-        ScimDiscoveryAccess grant,
+        (ScimDiscoveryAccess Grant, ScimCompatibilityProfile Profile) scope,
         ScimResourceCatalog? catalog,
         string[]? include,
         string[]? exclude
     )
     {
+        var grant = scope.Grant;
         var limits = request.BodyLimits(context);
 
         return new ScimBulkBinding(
@@ -312,6 +318,7 @@ internal static partial class ScimBulkOperation
             Include = include,
             Exclude = exclude,
             ChannelId = context.ChannelId,
+            Profile = scope.Profile,
         };
     }
 
@@ -331,7 +338,8 @@ internal static partial class ScimBulkOperation
         .WithInventory(
             context.Services.GetService<ScimResourceIdAllocator>() ?? ScimResourceIdAllocator.Default,
             grant.TenantId,
-            grant.SourceId);
+            grant.SourceId)
+        .WithProfile(binding.Profile);
 
     /// <summary>
     ///     Gets whether a part writes a device or endpoint application whose response may carry credentials.

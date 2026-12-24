@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Doka.Scim.Protocol.Events;
 using Doka.Scim.Protocol.Patch;
+using Doka.Scim.Protocol.Projection;
 using Doka.Scim.Protocol.Provisioning;
 
 namespace Doka.Scim.Protocol.Tests.Events;
@@ -165,6 +166,100 @@ public sealed partial class ScimPublicationDisclosureTests
 
         // Assert
         Assert.Null(full);
+    }
+
+    [Fact]
+    public void Full_EntraManagerIdentifier_ReturnsTheStandardForm()
+    {
+        // Act
+        var full = PublishManagerIdentifier(
+            "manager",
+            JsonValue.Create("B"),
+            ScimCompatibilityProfile.Entra,
+            readsReference: true);
+
+        // Assert
+        var operation = Assert.Single(
+            Assert.IsType<JsonArray>(
+                Assert
+                    .IsType<JsonObject>(full)["Operations"]));
+
+        Assert.Equal(ScimIdentitySchemas.EnterpriseUser.Id + ":manager", (string?)operation?["path"]);
+        Assert.Equal("B", (string?)operation?["value"]?["value"]);
+    }
+
+    [Fact]
+    public void Full_ManagerReferenceClearedForARecipientWithoutTheReference_ReturnsNullInBothForms()
+    {
+        // Act
+        var entra = PublishManagerIdentifier(
+            "manager",
+            JsonValue.Create("B"),
+            ScimCompatibilityProfile.Entra,
+            readsReference: false);
+
+        var standard = PublishManagerIdentifier(
+            ScimIdentitySchemas.EnterpriseUser.Id + ":manager",
+            new JsonObject
+            {
+                ["value"] = "B",
+                ["$ref"] = null,
+            },
+            ScimCompatibilityProfile.Default,
+            readsReference: false);
+
+        // Assert
+        Assert.Null(entra);
+        Assert.Null(standard);
+    }
+
+    private static JsonObject? PublishManagerIdentifier(
+        string path,
+        JsonNode value,
+        ScimCompatibilityProfile profile,
+        bool readsReference
+    )
+    {
+        var type = ScimIdentityResourceTypes.User;
+        var scope = new ScimProvisioningScope(
+            "tenant",
+            "source",
+            "actor",
+            serviceBase: new Uri("https://example.test/scim/"));
+
+        var body = JsonSerializer.SerializeToElement(
+            new
+            {
+                schemas = new[] { ScimMessageUris.PatchOp },
+                Operations = new[]
+                {
+                    new
+                    {
+                        op = "add",
+                        path,
+                        value,
+                    },
+                },
+            });
+
+        var state = new ScimPublicationState(
+            new ScimResourceSnapshot(ManagedUserSnapshot(type, Manager("A", "Users/A")), 1),
+            new ScimResourceSnapshot(ManagedUserSnapshot(type, new JsonObject { ["value"] = "B" }), 2),
+            ScimPatchParser.ParseElement(body, type, profile),
+            []);
+
+        return state.Full(
+            Change(
+                scope,
+                type,
+                "1",
+                "PATCH",
+                "transaction",
+                2,
+                ScimIdentitySchemas.EnterpriseUser.Id + ":manager.value"),
+            scope,
+            new ScimResourceProjection(type, static _ => true, (_, field) => readsReference || field != "manager.$ref"),
+            _ => true);
     }
 
     private static (ScimPublicationState State, ScimPublicationChange Change, ScimProvisioningScope Recipient,

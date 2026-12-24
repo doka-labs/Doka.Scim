@@ -37,7 +37,7 @@ public static partial class ScimBulkExecutor
             var limits = filterLimits ?? new ScimFilterLimits();
             Prepared = request
                 .Entries
-                .Select((entry, index) => Prepare(entry, index, resourceTypes, limits, request.MaximumJsonDepth))
+                .Select((entry, index) => Prepare(entry, index, resourceTypes, limits, request))
 
                 // WHY: The fluent chain stays an explicit materialization instead of a spread.
                 // ReSharper disable once UseCollectionExpression

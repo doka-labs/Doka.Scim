@@ -2070,12 +2070,14 @@
             "Doka.AspNetCore.Scim.Tests.Provisioning.ScimIdentityJourneyTests.PatchUser_ManagerReferenceNotMatchingTheValue_Returns400InvalidValue",
             "Doka.AspNetCore.Scim.Tests.Provisioning.ScimIdentityJourneyTests.PostSearch_ManagerValue_MatchesCaseExactly",
             "Doka.AspNetCore.Scim.Tests.Provisioning.ScimIdentityJourneyTests.PatchUser_ManagerValueAndReferenceTogether_ReassignsTheManager",
-            "Doka.Scim.Protocol.Tests.Resources.ScimResourceInputValidatorTests.ParseRedactedState_ManagerReferenceContradictingTheManagerValue_ThrowsInvalidValue"
+            "Doka.Scim.Protocol.Tests.Resources.ScimResourceInputValidatorTests.ParseRedactedState_ManagerReferenceContradictingTheManagerValue_ThrowsInvalidValue",
+            "Doka.Scim.Protocol.Tests.Patch.ScimPatchApplicatorTests.Apply_EntraManagerFormOutsideTheProfile_IsRejected"
           ],
           "review": {
-            "date": "2026-12-21",
+            "date": "2026-12-24",
             "verdict": "proven"
-          }
+          },
+          "note": "Only a channel with the Entra profile may name the manager in a PATCH without the URN, as a list with one entry or as a plain identifier, a client compatibility recorded in D-027. The provider stores the complex value."
         },
         {
           "id": "rfc7643-4.3-08",

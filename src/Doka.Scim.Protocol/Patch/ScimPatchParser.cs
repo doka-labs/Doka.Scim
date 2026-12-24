@@ -231,7 +231,15 @@ public static partial class ScimPatchParser
                 "A PATCH path must be a string.");
         }
 
-        var target = ScimPatchPathResolver.Resolve(path.GetRequiredString(), resource, limits, true);
+        var text = path.GetRequiredString();
+        var target = ScimPatchPathResolver.Resolve(
+            profile == ScimCompatibilityProfile.Entra
+                ? ScimEntraManagerForm.Qualify(text, resource)
+                : text,
+            resource,
+            limits,
+            true);
+
         var agreed = agreedElements
             && Properties(operation)
                 .GetValueOrDefault(AgreedElementMember)
