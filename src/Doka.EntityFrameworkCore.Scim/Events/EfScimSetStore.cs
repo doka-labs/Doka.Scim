@@ -349,9 +349,14 @@ internal sealed partial class EfScimSetStore<TContext> : IScimSetStore, IScimLif
             .Take(maximum)
             .Select(row => row.Key);
 
-        return rows
-            .Where(row => candidates.Contains(row.Key) && row.Acknowledged <= cutoff)
-            .ExecuteUpdateAsync(setters => setters.SetProperty(row => row.Content, (byte[]?)null), cancellationToken);
+        return ScimCleanup.RunAsync(
+            _db,
+            statementCancellationToken => rows
+                .Where(row => candidates.Contains(row.Key) && row.Acknowledged <= cutoff)
+                .ExecuteUpdateAsync(
+                    setters => setters.SetProperty(row => row.Content, (byte[]?)null),
+                    statementCancellationToken),
+            cancellationToken);
     }
 
     /// <summary>Selects the acknowledged originals whose recovery window ended at the cutoff.</summary>

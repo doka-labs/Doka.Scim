@@ -1,7 +1,7 @@
 ---
 id: D-013
 status: implemented
-date: 2026-12-24
+date: 2026-12-25
 decision-makers: ["Dominic Kalkbrenner"]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
@@ -95,8 +95,8 @@ Sources and meters:
   `scim.store.unit` (tag `scim.resource_type`, error status on failure) and
   `scim.store.search` (tag `scim.search.scope`). Counters:
   `doka.scim.store.conflicts` (tag `scim.conflict.kind`, `serialization` or
-  `stale_token`) and `doka.scim.store.repeats` (tag `scim.unit`, `mutation` or
-  `observation`). Histogram: `doka.scim.search.duration`.
+  `stale_token`) and `doka.scim.store.repeats` (tag `scim.unit`, `mutation`,
+  `observation` or `cleanup`). Histogram: `doka.scim.search.duration`.
 - Activity source `Doka.AspNetCore.Scim`.
 - Meter `Doka.Scim.Protocol`: histograms `doka.scim.admission.wait.duration`
   (tags `scim.admission.use` and `scim.admission.outcome`) and
@@ -129,6 +129,8 @@ asynchronous operations. It is exposed as `ScimPushAttempt.TraceParent` and
 - 2026-12-24: The meter `Doka.Scim.Protocol` publishes waits, held permits and
   unreturned permits of the admission budget. `ScimAdmissionTelemetryTests`
   confirms its three instruments and their tags.
+- 2026-12-25: The repeats counter also counts cleanup statements, with the unit
+  `cleanup`.
 
 ### Implementation References
 

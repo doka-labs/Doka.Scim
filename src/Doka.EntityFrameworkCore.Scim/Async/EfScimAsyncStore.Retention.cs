@@ -19,10 +19,14 @@ internal sealed partial class EfScimAsyncStore<TContext>
             .Take(maximum)
             .Select(row => row.TransactionId);
 
-        return await expired
-            .Where(row => ids.Contains(row.TransactionId))
-            .ExecuteUpdateAsync(
-                setters => setters.SetProperty(row => row.SensitiveBody, (byte[]?)null),
+        return await ScimCleanup
+            .RunAsync(
+                _context,
+                statementCancellationToken => expired
+                    .Where(row => ids.Contains(row.TransactionId))
+                    .ExecuteUpdateAsync(
+                        setters => setters.SetProperty(row => row.SensitiveBody, (byte[]?)null),
+                        statementCancellationToken),
                 cancellationToken)
             .ConfigureAwait(false);
     }
@@ -111,14 +115,18 @@ internal sealed partial class EfScimAsyncStore<TContext>
             .Take(maximum)
             .Select(row => row.TransactionId);
 
-        var redacted = await rows
-            .Where(row => ids.Contains(row.TransactionId) && row.Completed <= cutoff)
-            .ExecuteUpdateAsync(
-                setters => setters
-                    .SetProperty(row => row.Status, (int?)null)
-                    .SetProperty(row => row.ResourceRevision, (long?)null)
-                    .SetProperty(row => row.Reason, (string?)null)
-                    .SetProperty(row => row.Started, (long?)null),
+        var redacted = await ScimCleanup
+            .RunAsync(
+                _context,
+                statementCancellationToken => rows
+                    .Where(row => ids.Contains(row.TransactionId) && row.Completed <= cutoff)
+                    .ExecuteUpdateAsync(
+                        setters => setters
+                            .SetProperty(row => row.Status, (int?)null)
+                            .SetProperty(row => row.ResourceRevision, (long?)null)
+                            .SetProperty(row => row.Reason, (string?)null)
+                            .SetProperty(row => row.Started, (long?)null),
+                        statementCancellationToken),
                 cancellationToken)
             .ConfigureAwait(false);
 
@@ -133,9 +141,13 @@ internal sealed partial class EfScimAsyncStore<TContext>
             .Take(maximum)
             .Select(row => row.TransactionId);
 
-        await rows
-            .Where(row => removable.Contains(row.TransactionId))
-            .ExecuteDeleteAsync(cancellationToken)
+        await ScimCleanup
+            .RunAsync(
+                _context,
+                statementCancellationToken => rows
+                    .Where(row => removable.Contains(row.TransactionId))
+                    .ExecuteDeleteAsync(statementCancellationToken),
+                cancellationToken)
             .ConfigureAwait(false);
 
         return redacted;
@@ -155,13 +167,17 @@ internal sealed partial class EfScimAsyncStore<TContext>
             .Take(maximum)
             .Select(row => row.TransactionId);
 
-        return await _context
-            .Set<ScimAsyncOperation>()
-            .Where(row => ids.Contains(row.TransactionId) && row.Revision == 1)
-            .ExecuteUpdateAsync(
-                setters => setters
-                    .SetProperty(row => row.Result, (byte[]?)null)
-                    .SetProperty(row => row.Revision, 2),
+        return await ScimCleanup
+            .RunAsync(
+                _context,
+                statementCancellationToken => _context
+                    .Set<ScimAsyncOperation>()
+                    .Where(row => ids.Contains(row.TransactionId) && row.Revision == 1)
+                    .ExecuteUpdateAsync(
+                        setters => setters
+                            .SetProperty(row => row.Result, (byte[]?)null)
+                            .SetProperty(row => row.Revision, 2),
+                        statementCancellationToken),
                 cancellationToken)
             .ConfigureAwait(false);
     }

@@ -216,9 +216,15 @@ internal sealed class EfScimSetProcessing<TContext> : IScimSetProcessingStore, I
             .Take(maximum)
             .Select(row => row.Key);
 
-        await rows
-            .Where(row => originals.Contains(row.Key) && row.Releasable <= originalCutoff)
-            .ExecuteUpdateAsync(setters => setters.SetProperty(row => row.Content, (byte[]?)null), cancellationToken)
+        await ScimCleanup
+            .RunAsync(
+                _db,
+                statementCancellationToken => rows
+                    .Where(row => originals.Contains(row.Key) && row.Releasable <= originalCutoff)
+                    .ExecuteUpdateAsync(
+                        setters => setters.SetProperty(row => row.Content, (byte[]?)null),
+                        statementCancellationToken),
+                cancellationToken)
             .ConfigureAwait(false);
 
         var historical = DueEvidence(rows, historyCutoff)
@@ -227,27 +233,31 @@ internal sealed class EfScimSetProcessing<TContext> : IScimSetProcessingStore, I
             .Take(maximum)
             .Select(row => row.Key);
 
-        await rows
-            .Where(row => historical.Contains(row.Key) && row.Content == null && row.Lease == null)
-            .ExecuteUpdateAsync(
-                setters => setters
-                    .SetProperty(row => row.HistoryRemoved, true)
-                    .SetProperty(row => row.Reason, (string?)null)
-                    .SetProperty(row => row.ReleaseEvidence, (string?)null)
-                    .SetProperty(row => row.Paths, (string?)null)
-                    .SetProperty(row => row.ProcessingRevision, (string?)null)
-                    .SetProperty(row => row.AttemptPolicy, (string?)null)
-                    .SetProperty(
-                        row => row.SubjectUri,
-                        row => row.Ended.HasValue
-                            ? row.SubjectUri
-                            : null)
-                    .SetProperty(row => row.Transaction, (string?)null)
-                    .SetProperty(row => row.TerminationEvidence, (string?)null)
-                    .SetProperty(row => row.RecoveryPolicy, (string?)null)
-                    .SetProperty(row => row.Subject, (string?)null)
-                    .SetProperty(row => row.Method, (string?)null)
-                    .SetProperty(row => row.Agreement, (string?)null),
+        await ScimCleanup
+            .RunAsync(
+                _db,
+                statementCancellationToken => rows
+                    .Where(row => historical.Contains(row.Key) && row.Content == null && row.Lease == null)
+                    .ExecuteUpdateAsync(
+                        setters => setters
+                            .SetProperty(row => row.HistoryRemoved, true)
+                            .SetProperty(row => row.Reason, (string?)null)
+                            .SetProperty(row => row.ReleaseEvidence, (string?)null)
+                            .SetProperty(row => row.Paths, (string?)null)
+                            .SetProperty(row => row.ProcessingRevision, (string?)null)
+                            .SetProperty(row => row.AttemptPolicy, (string?)null)
+                            .SetProperty(
+                                row => row.SubjectUri,
+                                row => row.Ended.HasValue
+                                    ? row.SubjectUri
+                                    : null)
+                            .SetProperty(row => row.Transaction, (string?)null)
+                            .SetProperty(row => row.TerminationEvidence, (string?)null)
+                            .SetProperty(row => row.RecoveryPolicy, (string?)null)
+                            .SetProperty(row => row.Subject, (string?)null)
+                            .SetProperty(row => row.Method, (string?)null)
+                            .SetProperty(row => row.Agreement, (string?)null),
+                        statementCancellationToken),
                 cancellationToken)
             .ConfigureAwait(false);
 
@@ -263,9 +273,14 @@ internal sealed class EfScimSetProcessing<TContext> : IScimSetProcessingStore, I
             .Take(maximum)
             .Select(row => row.DependencyKey ?? row.Key);
 
-        await edges
-            .Where(edge => edge.Required != EfScimPushStore<TContext>.ClosedGap && completed.Contains(edge.Dependent))
-            .ExecuteDeleteAsync(cancellationToken)
+        await ScimCleanup
+            .RunAsync(
+                _db,
+                statementCancellationToken => edges
+                    .Where(edge => edge.Required != EfScimPushStore<TContext>.ClosedGap
+                        && completed.Contains(edge.Dependent))
+                    .ExecuteDeleteAsync(statementCancellationToken),
+                cancellationToken)
             .ConfigureAwait(false);
     }
 

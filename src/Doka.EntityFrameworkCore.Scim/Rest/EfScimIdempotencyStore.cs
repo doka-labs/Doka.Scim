@@ -152,9 +152,13 @@ internal sealed class EfScimIdempotencyStore<TContext> : IScimIdempotencyStore
             .Append(key)
             .ToArray();
 
-        await Rows()
-            .Where(row => keys.Contains(row.StorageKey) && row.ExpiresUtcTicks <= now)
-            .ExecuteDeleteAsync(cancellationToken)
+        await ScimCleanup
+            .RunAsync(
+                _context,
+                statementCancellationToken => Rows()
+                    .Where(row => keys.Contains(row.StorageKey) && row.ExpiresUtcTicks <= now)
+                    .ExecuteDeleteAsync(statementCancellationToken),
+                cancellationToken)
             .ConfigureAwait(false);
     }
 

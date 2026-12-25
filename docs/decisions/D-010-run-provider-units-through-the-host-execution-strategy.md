@@ -125,6 +125,12 @@ of the way. Without such a strategy the provider repeats a replayable unit up to
 four more times. It waits with a randomized backoff window that starts at 20
 milliseconds and doubles per attempt.
 
+A cleanup statement clears or removes rows whose time has passed, and it commits
+on its own. SQL Server can end one of two such statements of different hosts as
+a deadlock victim. The provider repeats it under the same rules, because it
+selects its rows by their state. One lost conflict therefore does not end the
+pass of a worker.
+
 A unit that joins a transaction of the host never repeats work itself.
 
 On PostgreSQL the COMMIT of a resource store unit can report a serialization
@@ -181,11 +187,14 @@ below the provider adds a retry of its own.
 - 2026-12-25: On PostgreSQL the status of the transaction proves a rollback at
   the commit for every resource store unit. It replaces the search for identity
   reservations, which covered creations only.
+- 2026-12-25: Cleanup statements that commit on their own are repeated after a
+  lost lock conflict. Before, a deadlock ended the pass of the worker.
 
 ### Implementation References
 
 - [ScimStoreExecution](../../src/Doka.EntityFrameworkCore.Scim/Provisioning/ScimStoreExecution.cs)
 - [ScimConflictBackoff](../../src/Doka.EntityFrameworkCore.Scim/Provisioning/ScimConflictBackoff.cs)
+- [ScimCleanup](../../src/Doka.EntityFrameworkCore.Scim/Provisioning/ScimCleanup.cs)
 - [Unit transaction and replay loops](../../src/Doka.EntityFrameworkCore.Scim/Provisioning/EfScimStore.Transaction.cs)
 - [Retrying execution strategies](../reference/transactions.md#retrying-execution-strategies)
 - [Concurrent first memberships under EnableRetryOnFailure](../../tests/Doka.EntityFrameworkCore.Scim.MySql.Tests/MySqlFirstMembershipRaceTests.cs)
@@ -193,6 +202,7 @@ below the provider adds a retry of its own.
 
 ### Sources
 
+- [MSSQLSERVER_1205](https://learn.microsoft.com/en-us/sql/relational-databases/errors-events/mssqlserver-1205-database-engine-error) (primary source; retrieved 2026-12-25)
 - [Connection resiliency](https://learn.microsoft.com/en-us/ef/core/miscellaneous/connection-resiliency) (primary source; retrieved 2026-12-15)
 - [PostgreSQL: Serialization Failure Handling](https://www.postgresql.org/docs/current/mvcc-serialization-failure-handling.html) (primary source; retrieved 2026-12-21)
 - [PostgreSQL: System Information Functions](https://www.postgresql.org/docs/current/functions-info.html) (primary source; retrieved 2026-12-25)

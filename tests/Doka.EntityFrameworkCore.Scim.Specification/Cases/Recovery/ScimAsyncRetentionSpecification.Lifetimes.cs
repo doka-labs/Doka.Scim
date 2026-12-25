@@ -164,6 +164,36 @@ public abstract partial class ScimAsyncRetentionSpecification<TServer>
         Assert.Equal(ScimHttpStatusCodes.BadRequest, evidence?.Status);
     }
 
+    [Theory]
+    [DatabaseLines("UPDATE")]
+    [DatabaseLines("DELETE")]
+    public async Task PurgeEvidenceAsync_LostLockConflictOnce_RunsTheStatementAgain(
+        int databaseLevel,
+        int efLevel,
+        string statement
+    )
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await Server.CreateAsync(databaseLevel, efLevel, cancellationToken);
+        var conflict = new ScimFirstCommandFailure(
+            command => ScimDecisionGate.IsStatement(command, statement, "ScimAsyncOperations"),
+            () => new ScimSerializationConflict()) { Armed = false };
+
+        await using var lab = await CompletedLab.StartAsync(database, 1, cancellationToken, conflict);
+        lab.Clock.Advance(TimeSpan.FromDays(90));
+        await lab.PurgeResultsAsync(Lifetimes);
+        conflict.Armed = true;
+        using var telemetry = new ScimTelemetryCapture();
+
+        // Act
+        var redacted = await lab.PurgeEvidenceAsync(Lifetimes);
+
+        // Assert
+        Assert.Equal((1, 2), (redacted, conflict.Matches));
+        Assert.Equal(1, telemetry.Count("doka.scim.store.repeats", "cleanup"));
+    }
+
     /// <summary>Operations that ended at the same time, over a clock the test moves.</summary>
     private sealed class CompletedLab : IAsyncDisposable
     {
@@ -198,11 +228,16 @@ public abstract partial class ScimAsyncRetentionSpecification<TServer>
         internal static async Task<CompletedLab> StartAsync(
             ScimTestDatabase database,
             int operations,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken,
+            params IInterceptor[] interceptors
         )
         {
             var lab = new CompletedLab(
-                await ScimAdapterHost.StartAsync(database, cancellationToken),
+                await ScimAdapterHost.StartAsync(
+                    database,
+                    _ => { },
+                    options => options.AddInterceptors(interceptors),
+                    cancellationToken),
                 cancellationToken);
 
             for (var index = 0; index < operations; index++)

@@ -12,8 +12,8 @@ The meter is `Doka.EntityFrameworkCore.Scim`.
 | Instrument | Kind | Meaning | Tag |
 | --- | --- | --- | --- |
 | `doka.scim.search.duration` | Histogram, seconds | Elapsed time per relational search attempt, including authorization checks, query execution and materialization. Failed and cancelled attempts are included. | `scim.search.scope`: `collection` or `root` |
-| `doka.scim.store.conflicts` | Counter | Store units rolled back because a concurrent unit changed what they decided on. | `scim.conflict.kind`: `serialization` or `stale_token` |
-| `doka.scim.store.repeats` | Counter | Units the provider runs again after such a conflict. | `scim.unit`: `mutation` or `observation` |
+| `doka.scim.store.conflicts` | Counter | Store units and cleanup statements rolled back because of a concurrent one. | `scim.conflict.kind`: `serialization` or `stale_token` |
+| `doka.scim.store.repeats` | Counter | Units and cleanup statements the provider runs again after such a conflict. | `scim.unit`: `mutation`, `observation` or `cleanup` |
 
 A host retrying strategy repeats units itself, so the provider then counts no
 repeats.

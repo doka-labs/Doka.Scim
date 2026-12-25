@@ -269,7 +269,8 @@ public sealed partial class EfScimStore<TContext>
     )
     {
         if (transactionNumber is null
-            || !DatabaseCauses(error)
+            || !ScimLockConflict
+                .Causes(error)
                 .Any(cause => cause.SqlState is "40001" or "40P01"))
         {
             return false;

@@ -25,10 +25,14 @@ internal sealed partial class EfScimCursorStateStore<TContext> : IScimCursorStat
         var deadline = _clock.GetUtcNow()
             .UtcTicks;
 
-        return await _context
-            .Set<ScimCursorReference>()
-            .Where(row => row.ExpiresUtcTicks <= deadline)
-            .ExecuteDeleteAsync(cancellationToken)
+        return await ScimCleanup
+            .RunAsync(
+                _context,
+                statementCancellationToken => _context
+                    .Set<ScimCursorReference>()
+                    .Where(row => row.ExpiresUtcTicks <= deadline)
+                    .ExecuteDeleteAsync(statementCancellationToken),
+                cancellationToken)
             .ConfigureAwait(false);
     }
 
@@ -170,9 +174,13 @@ internal sealed partial class EfScimCursorStateStore<TContext> : IScimCursorStat
 
         if (keys.Length > 0)
         {
-            await rows
-                .Where(row => keys.Contains(row.StorageKey) && row.ExpiresUtcTicks <= deadline)
-                .ExecuteDeleteAsync(cancellationToken)
+            await ScimCleanup
+                .RunAsync(
+                    _context,
+                    statementCancellationToken => rows
+                        .Where(row => keys.Contains(row.StorageKey) && row.ExpiresUtcTicks <= deadline)
+                        .ExecuteDeleteAsync(statementCancellationToken),
+                    cancellationToken)
                 .ConfigureAwait(false);
         }
     }

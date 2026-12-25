@@ -58,6 +58,10 @@ It waits between half and all of a window that starts at 20 milliseconds and
 doubles with each attempt. When the conflict persists, the request returns HTTP
 503 with the detail `The provisioning inventory is busy.` and stores nothing.
 
+The same rule applies to a cleanup statement that commits on its own, such as
+the purge of expired results. When its conflict persists, the worker pass or the
+request that runs it fails, and a later one repeats the work.
+
 On PostgreSQL a resource creation that such a conflict rolled back counts as
 replayable. Serializable isolation there can end one of two creations that share
 no resource, because its predicate locks cover whole index pages. Repeating the

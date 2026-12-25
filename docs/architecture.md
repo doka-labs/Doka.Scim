@@ -1199,6 +1199,7 @@ flowchart LR
   area_Recovery --> area_Accounts
   area_Recovery --> area_Provisioning
   area_Rest --> area__root_
+  area_Rest --> area_Provisioning
   area_SearchRate --> area__root_
   area_SearchRate --> area_Provisioning
   area_Telemetry --> area__root_
@@ -1229,7 +1230,7 @@ flowchart LR
 | `Provisioning` | `(root)`, `Accounts`, `Async`, `Attributes`, `Collation`, `Compatibility`, `Credentials`, `Delivery`, `Devices`, `Engines`, `Events`, `Journal`, `Mappings`, `Memberships`, `Queries`, `Recovery`, `Rest`, `Telemetry` |
 | `Queries` | `(root)`, `Attributes`, `Collation`, `Compatibility`, `Credentials`, `Devices`, `Engines`, `Memberships`, `Provisioning`, `Telemetry` |
 | `Recovery` | `(root)`, `Accounts`, `Provisioning` |
-| `Rest` | `(root)` |
+| `Rest` | `(root)`, `Provisioning` |
 | `SearchRate` | `(root)`, `Provisioning` |
 | `Telemetry` | `(root)` |
 
