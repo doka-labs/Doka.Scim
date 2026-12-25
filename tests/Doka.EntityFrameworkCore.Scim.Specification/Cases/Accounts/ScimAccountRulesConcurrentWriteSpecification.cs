@@ -268,12 +268,20 @@ public abstract class ScimAccountRulesConcurrentWriteSpecification<TServer> : Sc
 
                 return;
             }
-            catch (DbUpdateConcurrencyException) when (attempt < 2)
+            catch (Exception error) when (attempt < 2 && LostToTheLink(error))
             {
-                // WHY: The link stored its change first; the application reads the account again.
+                // WHY: The link stored its change first or won a deadlock; the application reads the account again.
             }
         }
     }
+
+    // WHY: SqlClient reports no SQLSTATE; it records the engine error number under HelpLink.EvtID.
+    // https://learn.microsoft.com/en-us/sql/relational-databases/errors-events/mssqlserver-1205-database-engine-error
+    private static bool LostToTheLink(
+        Exception error
+    ) => error is DbUpdateConcurrencyException
+        || (error.GetBaseException() is DbException database
+            && (database.SqlState is "40001" or "40P01" || database.Data["HelpLink.EvtID"] is "1205"));
 
     private Task<ScimAccountLab> StartAsync(
         int databaseLevel,

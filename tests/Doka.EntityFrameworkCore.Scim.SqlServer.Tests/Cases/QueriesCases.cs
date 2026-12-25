@@ -65,10 +65,12 @@ public sealed class SqlServerScimKeysetPlanTests : ScimKeysetPlanSpecification<S
         SqlServerServer server
     ) : base(server) { }
 
-    // WHY: The planner reads a table of a few pages as a whole. The page count makes that as expensive as in a large
-    // inventory.
-    protected override string Statistics
-        => "UPDATE STATISTICS [Plan_ScimResources] WITH ROWCOUNT = 600, PAGECOUNT = 1000000";
+    // WHY: The planner reads a table of a few pages as a whole and then looks up a resource for each of its rows. The
+    // counts describe a large inventory, in which both tables are too expensive for that.
+    protected override string Statistics => """
+        UPDATE STATISTICS [Plan_ScimResources] WITH ROWCOUNT = 1000000, PAGECOUNT = 1000000;
+        UPDATE STATISTICS [Plan_ScimAttributeValues] WITH ROWCOUNT = 1000000, PAGECOUNT = 1000000;
+        """;
 
     protected override async Task<string> ExplainAsync(
         DbCommand command,
