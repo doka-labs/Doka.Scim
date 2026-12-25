@@ -98,6 +98,55 @@ public sealed class ScimUserNamePreparationTests
         Assert.Null(key);
     }
 
+    // WHY: Each character is allowed only in the context that its rule names.
+    // https://www.rfc-editor.org/rfc/rfc5892#appendix-A
+    [Theory]
+    [InlineData("\u0375\u03b1")]
+    [InlineData("\u05d0\u05f3")]
+    [InlineData("\u05d0\u05f4\u05d1")]
+    [InlineData("\u0628\u0661")]
+    [InlineData("\u0628\u06f1")]
+    [InlineData("\u0915\u094d\u200d\u0937")]
+    [InlineData("\u0915\u094d\u200c\u0937")]
+    [InlineData("\u0628\u064e\u200c\u064e\u0627")]
+    public void GetComparisonKey_ContextualCharacterInItsContext_KeepsTheName(
+        string input
+    )
+    {
+        // Act
+        var key = s_profile.GetComparisonKey(input);
+
+        // Assert
+        Assert.Equal(input, key);
+    }
+
+    [Theory]
+    [InlineData("\u00b7l")]
+    [InlineData("l\u00b7")]
+    [InlineData("a\u00b7l")]
+    [InlineData("l\u00b7a")]
+    [InlineData("\u0375")]
+    [InlineData("\u0375a")]
+    [InlineData("\u05f3\u05d0")]
+    [InlineData("\u0628\u05f4")]
+    [InlineData("\u0628\u0661\u06f1")]
+    [InlineData("\u200d\u0937")]
+    [InlineData("\u200c\u0628")]
+    [InlineData("\u0628\u200c")]
+    [InlineData("\u0627\u200c\u0628")]
+    [InlineData("\u0628\u200c\u05d0")]
+    public void TryGetComparisonKey_ContextualCharacterOutsideItsContext_ReturnsFalse(
+        string input
+    )
+    {
+        // Act
+        var valid = s_profile.TryGetComparisonKey(input, out var key);
+
+        // Assert
+        Assert.False(valid);
+        Assert.Null(key);
+    }
+
     [Theory]
     [MemberData(nameof(AnyUnicodeScalarCases))]
     public void GetFragmentComparisonKey_AnyUnicodeScalar_ReturnsKeyWithIndependentContext(

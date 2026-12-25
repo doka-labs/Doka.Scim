@@ -114,8 +114,8 @@ implemented standards to its tests.
 | `Doka.AspNetCore.Scim` | 96 % | 88 % |
 | `Doka.EntityFrameworkCore.Scim` | 95 % | 80 % |
 | `Doka.EntityFrameworkCore.Scim.MySql` | 91 % | 75 % |
-| `Doka.EntityFrameworkCore.Scim.PostgreSql` | 93 % | none |
-| `Doka.EntityFrameworkCore.Scim.Sqlite` | 90 % | none |
+| `Doka.EntityFrameworkCore.Scim.PostgreSql` | 93 % | 98 % |
+| `Doka.EntityFrameworkCore.Scim.Sqlite` | 90 % | 98 % |
 | `Doka.EntityFrameworkCore.Scim.SqlServer` | 89 % | 88 % |
 
 Security-relevant and rule-heavy classes have thresholds of their own:

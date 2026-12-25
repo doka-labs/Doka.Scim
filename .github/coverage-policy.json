@@ -35,12 +35,12 @@
     {
       "name": "Doka.EntityFrameworkCore.Scim.PostgreSql",
       "minimumLinePercent": 93,
-      "minimumBranchPercent": null
+      "minimumBranchPercent": 98
     },
     {
       "name": "Doka.EntityFrameworkCore.Scim.Sqlite",
       "minimumLinePercent": 90,
-      "minimumBranchPercent": null
+      "minimumBranchPercent": 98
     },
     {
       "name": "Doka.EntityFrameworkCore.Scim.SqlServer",

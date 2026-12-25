@@ -84,6 +84,38 @@ public sealed class PostgreSqlServerCheckTests
             StringComparison.Ordinal);
     }
 
+    [Fact]
+    public void Configured_ProviderOfTheHostWithoutAVersion_ReturnsNull()
+    {
+        // Arrange
+        var options = new DbContextOptionsBuilder().UseNpgsql("Host=localhost")
+            .Options;
+
+        // Act
+        var configured = PostgreSqlScimServer.Configured(options);
+
+        // Assert
+        Assert.Null(configured);
+    }
+
+    [Fact]
+    public async Task Check_ProviderOfTheHostWithoutAVersion_AcceptsASupportedServer()
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _server.CreateAsync(0, 0, cancellationToken);
+        await using var connection = new NpgsqlConnection(database.ConnectionString);
+        await connection.OpenAsync(cancellationToken);
+        var options = new DbContextOptionsBuilder().UseNpgsql(connection)
+            .Options;
+
+        // Act
+        var reason = PostgreSqlScimServer.Check(options, connection);
+
+        // Assert
+        Assert.Null(reason);
+    }
+
     private static Version? Configured(
         Version? selected
     ) => PostgreSqlScimServer.Configured(
