@@ -30,7 +30,7 @@ internal sealed partial class ScimIdentitySearchRun
             return new ScimIdentityPage([], total, null, Snapshots: [], Positions: [], CountEvidence: count.Evidence);
         }
 
-        var (pageRows, pageOffset) = await LimitPageRowsAsync(query.Sorted, offset, count.Observed, cancellationToken)
+        var (pageRows, pageOffset) = await LimitPageRowsAsync(query, offset, count.Observed, cancellationToken)
             .ConfigureAwait(false);
 
         var result = await Project(Sort(pageRows, offset), pageOffset)
@@ -38,13 +38,7 @@ internal sealed partial class ScimIdentitySearchRun
             .ConfigureAwait(false);
 
         var more = TrimPage(result);
-        var (next, previous) = await NavigateAsync(
-                query.Sorted,
-                result,
-                offset,
-                count.Observed,
-                more,
-                cancellationToken)
+        var (next, previous) = await NavigateAsync(query.Edges, result, offset, count.Observed, more, cancellationToken)
             .ConfigureAwait(false);
 
         var page = StoredResources(result);
@@ -175,12 +169,13 @@ internal sealed partial class ScimIdentitySearchRun
 
     /// <summary>Narrows the sorted rows to a bounded candidate set where that is exact.</summary>
     private async Task<(IQueryable<ScimSearchRow> Rows, long Offset)> LimitPageRowsAsync(
-        IQueryable<ScimSearchRow> rows,
+        ScimSearchRows query,
         long offset,
         long? observedCount,
         CancellationToken cancellationToken
     )
     {
+        var rows = query.Sorted;
         var pageRows = rows;
         var pageOffset = offset;
         if (UsesRestrictedSortPage(offset, observedCount))
@@ -222,6 +217,7 @@ internal sealed partial class ScimIdentitySearchRun
             pageRows = await ScimIdentitySearchOrder
                 .LimitIdBucketsAsync(
                     rows,
+                    query.Edges,
                     _request.Descending != _request.Backward,
                     _after,
                     _request.Count,
@@ -229,10 +225,10 @@ internal sealed partial class ScimIdentitySearchRun
                     cancellationToken)
                 .ConfigureAwait(false);
         }
-
-        if (UsesTimeIndex(offset))
+        else if (offset == 0
+            && UsesKeyIndex())
         {
-            pageRows = await LimitTimesAsync(rows, cancellationToken)
+            pageRows = await LimitKeysAsync(rows, query.Edges, cancellationToken)
                 .ConfigureAwait(false);
         }
 
@@ -241,6 +237,7 @@ internal sealed partial class ScimIdentitySearchRun
             pageRows = await ScimIdentitySearchOrder
                 .LimitTextsAsync(
                     rows,
+                    query.Edges,
                     _order,
                     _request.Descending != _request.Backward,
                     _request.Backward,

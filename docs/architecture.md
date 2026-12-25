@@ -685,6 +685,7 @@ flowchart LR
   area_Accounts["Accounts"]
   area_Admission["Admission"]
   area_Async["Async"]
+  area_Auditing["Auditing"]
   area_Bulk["Bulk"]
   area_Channels["Channels"]
   area_Conditions["Conditions"]
@@ -703,6 +704,7 @@ flowchart LR
   area_Rest["Rest"]
   area_Search["Search"]
   area_SearchRate["SearchRate"]
+  area__root_ --> area_Admission
   area_Accounts --> area_Filters
   area_Accounts --> area_Mapping
   area_Admission --> area__root_
@@ -710,6 +712,7 @@ flowchart LR
   area_Admission --> area_Provisioning
   area_Async --> area__root_
   area_Async --> area_Admission
+  area_Async --> area_Auditing
   area_Async --> area_Bulk
   area_Async --> area_Channels
   area_Async --> area_Conditions
@@ -720,6 +723,8 @@ flowchart LR
   area_Async --> area_Projection
   area_Async --> area_Provisioning
   area_Async --> area_Resources
+  area_Auditing --> area__root_
+  area_Auditing --> area_Provisioning
   area_Bulk --> area__root_
   area_Bulk --> area_Conditions
   area_Bulk --> area_Discovery
@@ -746,6 +751,8 @@ flowchart LR
   area_Discovery --> area_Search
   area_Events --> area__root_
   area_Events --> area_Async
+  area_Events --> area_Auditing
+  area_Events --> area_Channels
   area_Events --> area_Filters
   area_Events --> area_Patch
   area_Events --> area_Projection
@@ -755,6 +762,7 @@ flowchart LR
   area_Filters --> area_Resources
   area_Imports --> area__root_
   area_Imports --> area_Admission
+  area_Imports --> area_Auditing
   area_Imports --> area_Channels
   area_Imports --> area_Conditions
   area_Imports --> area_Filters
@@ -818,19 +826,20 @@ flowchart LR
 
 | Area | Uses |
 | --- | --- |
-| `(root)` | - |
+| `(root)` | `Admission` |
 | `Accounts` | `Filters`, `Mapping` |
 | `Admission` | `(root)`, `Bulk`, `Provisioning` |
-| `Async` | `(root)`, `Admission`, `Bulk`, `Channels`, `Conditions`, `Discovery`, `Events`, `Filters`, `Patch`, `Projection`, `Provisioning`, `Resources` |
+| `Async` | `(root)`, `Admission`, `Auditing`, `Bulk`, `Channels`, `Conditions`, `Discovery`, `Events`, `Filters`, `Patch`, `Projection`, `Provisioning`, `Resources` |
+| `Auditing` | `(root)`, `Provisioning` |
 | `Bulk` | `(root)`, `Conditions`, `Discovery`, `Filters`, `Patch`, `Provisioning`, `Resources` |
 | `Channels` | `(root)`, `Discovery`, `Events`, `Filters`, `Provisioning` |
 | `Conditions` | `(root)`, `Provisioning` |
 | `Credentials` | `Delivery` |
 | `Delivery` | `Provisioning` |
 | `Discovery` | `(root)`, `Admission`, `Async`, `Bulk`, `Channels`, `Conditions`, `Provisioning`, `Search` |
-| `Events` | `(root)`, `Async`, `Filters`, `Patch`, `Projection`, `Provisioning`, `Resources` |
+| `Events` | `(root)`, `Async`, `Auditing`, `Channels`, `Filters`, `Patch`, `Projection`, `Provisioning`, `Resources` |
 | `Filters` | `(root)`, `Resources` |
-| `Imports` | `(root)`, `Admission`, `Channels`, `Conditions`, `Filters`, `Patch`, `Provisioning`, `Resources`, `Rest`, `Search`, `SearchRate` |
+| `Imports` | `(root)`, `Admission`, `Auditing`, `Channels`, `Conditions`, `Filters`, `Patch`, `Provisioning`, `Resources`, `Rest`, `Search`, `SearchRate` |
 | `Mapping` | `(root)`, `Filters` |
 | `Patch` | `(root)`, `Filters`, `Provisioning`, `Resources` |
 | `Projection` | `(root)`, `Filters`, `Provisioning`, `Resources` |
@@ -845,8 +854,9 @@ flowchart LR
 | --- | --- |
 | `(root)` | - |
 | `Accounts` | [D-019](decisions/D-019-keep-account-status-rights-and-overrides-under-explicit-defaults.md) |
-| `Admission` | [D-003](decisions/D-003-admit-work-per-host-with-an-optional-shared-budget.md), [D-005](decisions/D-005-run-bulk-operations-in-request-order-unless-proven-independent.md), [D-016](decisions/D-016-admit-each-logical-operation-and-bound-the-optional-wait.md) |
+| `Admission` | [D-003](decisions/D-003-admit-work-per-host-with-an-optional-shared-budget.md), [D-005](decisions/D-005-run-bulk-operations-in-request-order-unless-proven-independent.md), [D-013](decisions/D-013-publish-telemetry-through-net-sources-and-continue-handed-over-traces.md), [D-016](decisions/D-016-admit-each-logical-operation-and-bound-the-optional-wait.md) |
 | `Async` | [D-017](decisions/D-017-return-permitted-success-bodies-by-default.md), [D-018](decisions/D-018-answer-asynchronous-bulk-requests-with-a-result-directory.md), [D-028](decisions/D-028-sign-and-verify-security-events-with-strict-profiles.md), [D-044](decisions/D-044-read-ambiguous-rfc-7644-rules-for-filters-patch-preconditions-and-bulk.md) |
+| `Auditing` | - |
 | `Bulk` | [D-005](decisions/D-005-run-bulk-operations-in-request-order-unless-proven-independent.md), [D-016](decisions/D-016-admit-each-logical-operation-and-bound-the-optional-wait.md), [D-017](decisions/D-017-return-permitted-success-bodies-by-default.md), [D-044](decisions/D-044-read-ambiguous-rfc-7644-rules-for-filters-patch-preconditions-and-bulk.md) |
 | `Channels` | [D-004](decisions/D-004-select-client-conventions-per-connection.md), [D-054](decisions/D-054-route-every-input-channel-through-scim-as-a-configured-client.md), [D-055](decisions/D-055-resolve-concurrent-writers-by-a-configured-rank-per-field.md), [D-056](decisions/D-056-version-each-resource-per-channel.md) |
 | `Conditions` | - |
@@ -857,7 +867,7 @@ flowchart LR
 | `Filters` | - |
 | `Imports` | [D-054](decisions/D-054-route-every-input-channel-through-scim-as-a-configured-client.md), [D-057](decisions/D-057-run-every-channel-through-one-scim-pipeline-without-http.md) |
 | `Mapping` | - |
-| `Patch` | [D-027](decisions/D-027-limit-client-conventions-to-named-profiles-and-agreements.md), [D-053](decisions/D-053-map-undefined-client-members-through-named-agreements.md) |
+| `Patch` | [D-025](decisions/D-025-read-ambiguous-rfc-9944-device-attribute-rules.md), [D-027](decisions/D-027-limit-client-conventions-to-named-profiles-and-agreements.md), [D-053](decisions/D-053-map-undefined-client-members-through-named-agreements.md) |
 | `Projection` | - |
 | `Properties` | - |
 | `Provisioning` | [D-002](decisions/D-002-persist-resources-in-the-host-dbcontext.md), [D-004](decisions/D-004-select-client-conventions-per-connection.md), [D-023](decisions/D-023-validate-references-lists-and-language-values-by-their-own-rules.md), [D-037](decisions/D-037-confirm-proven-repeats-of-conditional-writes.md), [D-047](decisions/D-047-process-me-requests-directly-with-a-host-bound-subject.md), [D-053](decisions/D-053-map-undefined-client-members-through-named-agreements.md), [D-055](decisions/D-055-resolve-concurrent-writers-by-a-configured-rank-per-field.md), [D-057](decisions/D-057-run-every-channel-through-one-scim-pipeline-without-http.md) |
@@ -904,6 +914,7 @@ flowchart LR
   area__root_ --> area_Hosting
   area__root_ --> area_Journal
   area__root_ --> area_Provisioning
+  area__root_ --> area_Rest
   area__root_ --> area_Search
   area_Admission --> area_Provisioning
   area_Async --> area__root_
@@ -955,7 +966,7 @@ flowchart LR
 
 | Area | Uses |
 | --- | --- |
-| `(root)` | `Accounts`, `Admission`, `Async`, `Bulk`, `Conditions`, `Credentials`, `Delivery`, `Events`, `Hosting`, `Journal`, `Provisioning`, `Search` |
+| `(root)` | `Accounts`, `Admission`, `Async`, `Bulk`, `Conditions`, `Credentials`, `Delivery`, `Events`, `Hosting`, `Journal`, `Provisioning`, `Rest`, `Search` |
 | `Accounts` | - |
 | `Admission` | `Provisioning` |
 | `Async` | `(root)`, `Admission`, `Conditions`, `Hosting`, `Provisioning`, `Telemetry` |
@@ -1108,6 +1119,7 @@ flowchart LR
   area_Delivery --> area_Accounts
   area_Delivery --> area_Engines
   area_Delivery --> area_Mappings
+  area_Delivery --> area_Profiles
   area_Delivery --> area_Provisioning
   area_Delivery --> area_Queries
   area_Delivery --> area_Recovery
@@ -1171,6 +1183,7 @@ flowchart LR
   area_Provisioning --> area_Memberships
   area_Provisioning --> area_Queries
   area_Provisioning --> area_Recovery
+  area_Provisioning --> area_Rest
   area_Provisioning --> area_Telemetry
   area_Queries --> area__root_
   area_Queries --> area_Attributes
@@ -1186,7 +1199,6 @@ flowchart LR
   area_Recovery --> area_Accounts
   area_Recovery --> area_Provisioning
   area_Rest --> area__root_
-  area_Rest --> area_Provisioning
   area_SearchRate --> area__root_
   area_SearchRate --> area_Provisioning
   area_Telemetry --> area__root_
@@ -1203,7 +1215,7 @@ flowchart LR
 | `Compatibility` | `(root)`, `Accounts`, `Attributes`, `Engines`, `Journal`, `Memberships`, `Provisioning`, `Queries` |
 | `Credentials` | `(root)`, `Accounts`, `Async`, `Attributes`, `Delivery`, `Devices`, `Mappings`, `Memberships`, `Provisioning`, `Queries` |
 | `Cursors` | `(root)`, `Provisioning` |
-| `Delivery` | `(root)`, `Accounts`, `Engines`, `Mappings`, `Provisioning`, `Queries`, `Recovery`, `Telemetry` |
+| `Delivery` | `(root)`, `Accounts`, `Engines`, `Mappings`, `Profiles`, `Provisioning`, `Queries`, `Recovery`, `Telemetry` |
 | `Devices` | `(root)`, `Accounts`, `Attributes`, `Compatibility`, `Credentials`, `Delivery`, `Engines`, `Journal`, `Mappings`, `Provisioning`, `Queries` |
 | `EndpointServices` | `(root)`, `Attributes`, `Credentials`, `Provisioning` |
 | `Engines` | `(root)` |
@@ -1214,10 +1226,10 @@ flowchart LR
 | `Memberships` | `(root)`, `Collation`, `Journal`, `Provisioning`, `Queries` |
 | `Profiles` | `(root)`, `Accounts`, `Attributes`, `Credentials`, `Mappings`, `Provisioning`, `Queries` |
 | `Properties` | - |
-| `Provisioning` | `(root)`, `Accounts`, `Async`, `Attributes`, `Collation`, `Compatibility`, `Credentials`, `Delivery`, `Devices`, `Engines`, `Events`, `Journal`, `Mappings`, `Memberships`, `Queries`, `Recovery`, `Telemetry` |
+| `Provisioning` | `(root)`, `Accounts`, `Async`, `Attributes`, `Collation`, `Compatibility`, `Credentials`, `Delivery`, `Devices`, `Engines`, `Events`, `Journal`, `Mappings`, `Memberships`, `Queries`, `Recovery`, `Rest`, `Telemetry` |
 | `Queries` | `(root)`, `Attributes`, `Collation`, `Compatibility`, `Credentials`, `Devices`, `Engines`, `Memberships`, `Provisioning`, `Telemetry` |
 | `Recovery` | `(root)`, `Accounts`, `Provisioning` |
-| `Rest` | `(root)`, `Provisioning` |
+| `Rest` | `(root)` |
 | `SearchRate` | `(root)`, `Provisioning` |
 | `Telemetry` | `(root)` |
 
@@ -1232,7 +1244,7 @@ flowchart LR
 | `Compatibility` | [D-027](decisions/D-027-limit-client-conventions-to-named-profiles-and-agreements.md) |
 | `Credentials` | [D-014](decisions/D-014-derive-argon2id-password-verifiers-with-bouncycastle.md), [D-029](decisions/D-029-check-new-passwords-against-length-and-an-offline-blocklist.md), [D-033](decisions/D-033-store-structured-argon2id-verifiers-with-an-optional-host-pepper.md) |
 | `Cursors` | [D-034](decisions/D-034-protect-cursor-state-and-temporary-secrets-with-data-protection.md) |
-| `Delivery` | [D-038](decisions/D-038-recover-blocked-security-relevant-deliveries-and-escalate.md) |
+| `Delivery` | [D-038](decisions/D-038-recover-blocked-security-relevant-deliveries-and-escalate.md), [D-041](decisions/D-041-declare-utf8mb4-on-every-scim-table-of-mariadb-and-mysql.md) |
 | `Devices` | - |
 | `EndpointServices` | [D-026](decisions/D-026-bind-device-service-access-to-one-authorized-enrollment.md) |
 | `Engines` | [D-011](decisions/D-011-run-mariadb-and-mysql-units-at-repeatable-read-with-explicit-locks.md) |
@@ -1243,10 +1255,10 @@ flowchart LR
 | `Memberships` | [D-052](decisions/D-052-write-group-memberships-through-the-graph-write-path.md) |
 | `Profiles` | - |
 | `Properties` | - |
-| `Provisioning` | [D-002](decisions/D-002-persist-resources-in-the-host-dbcontext.md), [D-010](decisions/D-010-run-provider-units-through-the-host-execution-strategy.md), [D-011](decisions/D-011-run-mariadb-and-mysql-units-at-repeatable-read-with-explicit-locks.md), [D-052](decisions/D-052-write-group-memberships-through-the-graph-write-path.md), [D-053](decisions/D-053-map-undefined-client-members-through-named-agreements.md), [D-054](decisions/D-054-route-every-input-channel-through-scim-as-a-configured-client.md), [D-055](decisions/D-055-resolve-concurrent-writers-by-a-configured-rank-per-field.md), [D-056](decisions/D-056-version-each-resource-per-channel.md) |
+| `Provisioning` | [D-002](decisions/D-002-persist-resources-in-the-host-dbcontext.md), [D-008](decisions/D-008-keep-rfc-7644-index-pagination-next-to-cursors.md), [D-010](decisions/D-010-run-provider-units-through-the-host-execution-strategy.md), [D-011](decisions/D-011-run-mariadb-and-mysql-units-at-repeatable-read-with-explicit-locks.md), [D-052](decisions/D-052-write-group-memberships-through-the-graph-write-path.md), [D-053](decisions/D-053-map-undefined-client-members-through-named-agreements.md), [D-054](decisions/D-054-route-every-input-channel-through-scim-as-a-configured-client.md), [D-055](decisions/D-055-resolve-concurrent-writers-by-a-configured-rank-per-field.md), [D-056](decisions/D-056-version-each-resource-per-channel.md) |
 | `Queries` | [D-008](decisions/D-008-keep-rfc-7644-index-pagination-next-to-cursors.md), [D-009](decisions/D-009-version-each-authorized-representation.md), [D-056](decisions/D-056-version-each-resource-per-channel.md) |
 | `Recovery` | - |
-| `Rest` | - |
+| `Rest` | [D-054](decisions/D-054-route-every-input-channel-through-scim-as-a-configured-client.md) |
 | `SearchRate` | - |
 | `Telemetry` | [D-013](decisions/D-013-publish-telemetry-through-net-sources-and-continue-handed-over-traces.md) |
 
@@ -1262,15 +1274,18 @@ flowchart LR
   accTitle: Areas of Doka.EntityFrameworkCore.Scim.MySql
   accDescr: The areas of Doka.EntityFrameworkCore.Scim.MySql and which area depends on which.
   area__root_["(root)"]
+  area_Properties["Properties"]
 ```
 
 | Area | Uses |
 | --- | --- |
 | `(root)` | - |
+| `Properties` | - |
 
 | Area | Decisions |
 | --- | --- |
 | `(root)` | [D-002](decisions/D-002-persist-resources-in-the-host-dbcontext.md), [D-052](decisions/D-052-write-group-memberships-through-the-graph-write-path.md) |
+| `Properties` | - |
 
 It registers the store on the EF provider and the membership graph of MariaDB
 and MySQL.
@@ -1282,15 +1297,18 @@ flowchart LR
   accTitle: Areas of Doka.EntityFrameworkCore.Scim.PostgreSql
   accDescr: The areas of Doka.EntityFrameworkCore.Scim.PostgreSql and which area depends on which.
   area__root_["(root)"]
+  area_Properties["Properties"]
 ```
 
 | Area | Uses |
 | --- | --- |
 | `(root)` | - |
+| `Properties` | - |
 
 | Area | Decisions |
 | --- | --- |
 | `(root)` | - |
+| `Properties` | - |
 
 It registers the store on the EF provider and the membership graph of
 PostgreSQL.
@@ -1302,15 +1320,18 @@ flowchart LR
   accTitle: Areas of Doka.EntityFrameworkCore.Scim.Sqlite
   accDescr: The areas of Doka.EntityFrameworkCore.Scim.Sqlite and which area depends on which.
   area__root_["(root)"]
+  area_Properties["Properties"]
 ```
 
 | Area | Uses |
 | --- | --- |
 | `(root)` | - |
+| `Properties` | - |
 
 | Area | Decisions |
 | --- | --- |
 | `(root)` | - |
+| `Properties` | - |
 
 It registers the store on the EF provider and the membership graph of SQLite.
 
@@ -1390,6 +1411,7 @@ flowchart LR
   pkg_Doka_EntityFrameworkCore_Scim_MySql_Tests --> pkg_Doka_AspNetCore_Scim
   pkg_Doka_EntityFrameworkCore_Scim_MySql_Tests --> pkg_Doka_EntityFrameworkCore_Scim
   pkg_Doka_EntityFrameworkCore_Scim_MySql_Tests --> pkg_Doka_EntityFrameworkCore_Scim_MySql
+  pkg_Doka_EntityFrameworkCore_Scim_MySql_Tests --> pkg_Doka_EntityFrameworkCore_Scim_Sqlite
   pkg_Doka_EntityFrameworkCore_Scim_MySql_Tests --> pkg_Doka_Scim
   pkg_Doka_EntityFrameworkCore_Scim_MySql_Tests --> pkg_Doka_Scim_Protocol
   pkg_Doka_EntityFrameworkCore_Scim_PostgreSql_Tests --> pkg_Doka_EntityFrameworkCore_Scim
@@ -1402,6 +1424,7 @@ flowchart LR
   pkg_Doka_EntityFrameworkCore_Scim_Specification --> pkg_Doka_Scim_Protocol
   pkg_Doka_EntityFrameworkCore_Scim_SqlServer_Tests --> pkg_Doka_EntityFrameworkCore_Scim
   pkg_Doka_EntityFrameworkCore_Scim_SqlServer_Tests --> pkg_Doka_EntityFrameworkCore_Scim_SqlServer
+  pkg_Doka_EntityFrameworkCore_Scim_SqlServer_Tests --> pkg_Doka_Scim_Protocol
   pkg_Doka_EntityFrameworkCore_Scim_Sqlite_Tests --> pkg_Doka_EntityFrameworkCore_Scim
   pkg_Doka_EntityFrameworkCore_Scim_Sqlite_Tests --> pkg_Doka_EntityFrameworkCore_Scim_Sqlite
   pkg_Doka_EntityFrameworkCore_Scim_Sqlite_Tests --> pkg_Doka_Scim
@@ -1411,6 +1434,9 @@ flowchart LR
   pkg_Doka_EntityFrameworkCore_Scim_Tests --> pkg_Doka_Scim_Protocol
   pkg_Doka_Scim_Accounts --> pkg_Doka_EntityFrameworkCore_Scim
   pkg_Doka_Scim_Accounts --> pkg_Doka_EntityFrameworkCore_Scim_MySql
+  pkg_Doka_Scim_Accounts --> pkg_Doka_EntityFrameworkCore_Scim_PostgreSql
+  pkg_Doka_Scim_Accounts --> pkg_Doka_EntityFrameworkCore_Scim_SqlServer
+  pkg_Doka_Scim_Accounts --> pkg_Doka_EntityFrameworkCore_Scim_Sqlite
   pkg_Doka_Scim_Accounts --> pkg_Doka_Scim
   pkg_Doka_Scim_Accounts --> pkg_Doka_Scim_Protocol
   pkg_Doka_Scim_Protocol_Tests --> pkg_Doka_Scim

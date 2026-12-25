@@ -64,15 +64,26 @@ public sealed partial class MySqlCursorScaleTests
     }
 
     [Theory]
-    [InlineData("meta.created", false)]
-    [InlineData("meta.created", true)]
-    [InlineData("meta.lastModified", false)]
-    [InlineData("meta.lastModified", true)]
-    [InlineData("externalId", false)]
-    [InlineData("externalId", true)]
+    [InlineData("id", false, 2_001)]
+    [InlineData("id", false, 18_001)]
+    [InlineData("id", true, 2_001)]
+    [InlineData("id", true, 18_001)]
+    [InlineData("meta.created", false, 2_001)]
+    [InlineData("meta.created", false, 18_001)]
+    [InlineData("meta.created", true, 2_001)]
+    [InlineData("meta.created", true, 18_001)]
+    [InlineData("meta.lastModified", false, 2_001)]
+    [InlineData("meta.lastModified", false, 18_001)]
+    [InlineData("meta.lastModified", true, 2_001)]
+    [InlineData("meta.lastModified", true, 18_001)]
+    [InlineData("externalId", false, 2_001)]
+    [InlineData("externalId", false, 18_001)]
+    [InlineData("externalId", true, 2_001)]
+    [InlineData("externalId", true, 18_001)]
     public async Task SearchAsync_DeepPageSortedByAnIndexedKey_ExaminesOnlyThePage(
         string sortBy,
-        bool descending
+        bool descending,
+        int startIndex
     )
     {
         // Arrange
@@ -92,7 +103,7 @@ public sealed partial class MySqlCursorScaleTests
         var skipped = await session.Service.SearchAsync(
             request with
             {
-                StartIndex = 18_001,
+                StartIndex = startIndex,
                 Count = 1,
             },
             cancellationToken);

@@ -10,11 +10,7 @@ internal sealed partial class ScimIdentitySearchRun
     public ScimSearchRows ComposeQuery()
     {
         _order = SelectOrder();
-        _after = ScimSearchBoundary.Parse(
-            _request.After,
-            _order,
-            _version && _metadata.Count > 0,
-            _textOrder);
+        _after = ScimSearchBoundary.Parse(_request.After, _order, _version && _metadata.Count > 0, _textOrder);
         var predicate = ScimSearchArms.Create(
             _branches.Where(arm => !_excluded.Contains(arm.Key)),
             _names,
@@ -32,15 +28,28 @@ internal sealed partial class ScimIdentitySearchRun
             .Distinct()
             .ToArray();
 
+        var rows = AuthorizedRows(resources, wireBranches, predicate);
+        var sorted = JoinSorts(rows);
+        var edges = ReadsEdgesByRange()
+            ? AuthorizedRows(InventoryRange(), wireBranches, predicate)
+            : sorted;
+
+        return new ScimSearchRows(resources, sorted, edges, rows, wireBranches);
+    }
+
+    private IQueryable<ScimSearchRow> AuthorizedRows(
+        IQueryable<ScimResourceRecord> resources,
+        ScimSearchBranch[] wireBranches,
+        Expression<Func<ScimSearchRow, bool>> predicate
+    )
+    {
         var rows = ScimSearchBranches.Assign(JoinUsers(resources), _branches, _collation);
         foreach (var wireBranch in wireBranches)
         {
             rows = ScimVersionValueQuery.Attach(_context, rows, wireBranch);
         }
 
-        rows = rows.Where(predicate);
-
-        return new ScimSearchRows(resources, JoinSorts(rows), rows, wireBranches);
+        return rows.Where(predicate);
     }
 
     private ScimSearchField SelectOrder()
@@ -66,16 +75,41 @@ internal sealed partial class ScimIdentitySearchRun
 
     private IQueryable<ScimResourceRecord> InventoryResources()
     {
+        var digest = InventoryDigest();
+
+        return ScopedResources()
+            .Where(item => item.InventoryDigest == digest);
+    }
+
+    /// <summary>Selects the resources of the inventory by a range of one digest instead of an equality.</summary>
+    /// <remarks>
+    ///     WHY: MariaDB 10.11 looks up an equality through the first column of an index alone when it expects more rows
+    ///     behind the cursor than in an average inventory. It then starts at the end of the inventory instead of at the
+    ///     cursor. A range has no such lookup, so the read enters the index at the cursor.
+    /// </remarks>
+    private IQueryable<ScimResourceRecord> InventoryRange()
+    {
+        var digest = InventoryDigest();
+
+        return ScopedResources()
+            .Where(item => item.InventoryDigest.CompareTo(digest) >= 0 && item.InventoryDigest.CompareTo(digest) <= 0);
+    }
+
+    private IQueryable<ScimResourceRecord> ScopedResources()
+    {
         var scopeKey = ScimIdentitySearchKeys.Inventory(_request.Scope);
-        var digest = ScimIdentityReservation.KeyFor(_request.Scope.TenantId, _request.Scope.SourceId, string.Empty);
         var collation = _collation;
 
         return _context
             .Set<ScimResourceRecord>()
             .AsNoTracking()
-            .Where(item => item.InventoryDigest == digest
-                && EF.Functions.Collate(item.InventoryKey, collation) == scopeKey);
+            .Where(item => EF.Functions.Collate(item.InventoryKey, collation) == scopeKey);
     }
+
+    private string InventoryDigest() => ScimIdentityReservation.KeyFor(
+        _request.Scope.TenantId,
+        _request.Scope.SourceId,
+        string.Empty);
 
     private IQueryable<ScimSearchRow> JoinUsers(
         IQueryable<ScimResourceRecord> resources

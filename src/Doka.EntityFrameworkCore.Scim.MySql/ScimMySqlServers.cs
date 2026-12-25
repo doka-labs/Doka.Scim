@@ -4,6 +4,12 @@ namespace Doka.EntityFrameworkCore.Scim.MySql;
 [PublicAPI]
 public static class ScimMySqlServers
 {
+    /// <summary>
+    ///     The text MariaDB 10.x puts in front of its version for old replication clients; 11.0 and later omit it.
+    ///     https://mariadb.com/docs/server/reference/clientserver-protocol/1-connecting/connection
+    /// </summary>
+    private const string ReplicationPrefix = "5.5.5-";
+
     private static readonly Version s_oldestMariaDb = new(10, 11);
     private static readonly Version s_oldestMySql = new(8, 4);
 
@@ -17,7 +23,7 @@ public static class ScimMySqlServers
         IDbContextOptions options,
         DbConnection connection
     ) => Configured(options) is { } configured
-        ? Describe(configured, connection.ServerVersion)
+        ? Describe(configured, WithoutReplicationPrefix(connection.ServerVersion))
         : null;
 
     /// <summary>Reads the server the SQL of the context is generated for.</summary>
@@ -67,6 +73,14 @@ public static class ScimMySqlServers
                 : s_oldestMySql,
             configured.Version);
     }
+
+    /// <summary>Returns the version of the server without the prefix of MariaDB 10.x.</summary>
+    internal static string WithoutReplicationPrefix(
+        string reported
+    ) => reported.StartsWith(ReplicationPrefix, StringComparison.Ordinal)
+        && reported.Contains("MariaDB", StringComparison.OrdinalIgnoreCase)
+            ? reported[ReplicationPrefix.Length..]
+            : reported;
 
     private static string Product(
         bool mariaDb

@@ -243,13 +243,14 @@ public sealed partial class EfScimDeliveryDispatcher<TContext> : IScimDeliveryDi
     /// The parallelism holds across all mappings and hosts of the target inventory, and the cleanup removes history
     /// only while no incident is open, which another unit of the target can open at the same time without sharing a
     /// row with it. Every writing unit of the target therefore starts with the same lock, before its first ordinary
-    /// read, and decides on what the preceding unit committed.
+    /// read, and decides on what the preceding unit committed. PostgreSQL and SQL Server can end the waiting unit
+    /// instead. Every stage reads its state again and changes only the database, so the unit then runs again.
     /// </remarks>
     private Task<TResult> RunTargetMutationAsync<TResult>(
         ScimProvisioningScope scope,
         Func<ScimCreateSession, CancellationToken, Task<TResult>> stage,
         CancellationToken cancellationToken
-    ) => _writer.RunMutationAsync(
+    ) => _writer.RunReplayableMutationAsync(
         scope,
         async (session, unitCancellationToken) =>
         {
@@ -260,7 +261,6 @@ public sealed partial class EfScimDeliveryDispatcher<TContext> : IScimDeliveryDi
             return await stage(session, unitCancellationToken)
                 .ConfigureAwait(false);
         },
-        null,
         cancellationToken);
 
     private void Approve(

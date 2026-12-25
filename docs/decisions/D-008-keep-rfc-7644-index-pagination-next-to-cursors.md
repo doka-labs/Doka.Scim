@@ -1,7 +1,7 @@
 ---
 id: D-008
 status: implemented
-date: 2026-12-24
+date: 2026-12-25
 decision-makers: ["Dominic Kalkbrenner"]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
@@ -75,11 +75,13 @@ from the sort key of the previous page.
   shows two cases. A request without pagination parameters is served by cursor
   unless the host chooses index as the default. An explicit cursor request is
   still served when index is the default.
-- `MySqlCursorScaleTests` reads the execution plan of a deep page for `id`,
-  `externalId`, `meta.created` and `meta.lastModified` on 20,000 users. Each
-  page reads through its index and examines a bounded number of rows.
+- `MySqlCursorScaleTests` reads the execution plans of pages near the start and
+  the end of 20,000 users on MariaDB. It covers `id`, `externalId`,
+  `meta.created` and `meta.lastModified`. Each page reads through its index and
+  examines a bounded number of rows.
 - `ScimKeysetPlanSpecification` checks on SQLite, PostgreSQL and SQL Server that
-  a page sorted by one of these keys reads through its index.
+  a page sorted by one of these keys reads through its index. The plan may
+  examine only a bounded number of resources.
 - The RFC conformance view lists the statements of RFC 7644 section 3.4.2.4
   and RFC 9865 with the tests referenced for them.
 
@@ -131,6 +133,9 @@ The search options and their defaults are described in
 - 2026-12-24: Indexes for `meta.created` and `meta.lastModified` added. The
   record promised an index for every sort key; it now names the sort keys that
   have one. Pages by `externalId` and `displayName` now use their indexes.
+- 2026-12-25: The confirmation names the bounded number of resources and the
+  tested page positions. Pages by `id` now enter their index at the cursor on
+  every database. The decision is unchanged.
 
 ### Implementation References
 

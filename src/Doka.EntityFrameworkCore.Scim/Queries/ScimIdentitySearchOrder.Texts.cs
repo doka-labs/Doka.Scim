@@ -13,6 +13,7 @@ internal static partial class ScimIdentitySearchOrder
     /// </remarks>
     internal static async Task<IQueryable<ScimSearchRow>> LimitTextsAsync(
         IQueryable<ScimSearchRow> rows,
+        IQueryable<ScimSearchRow> edges,
         ScimSearchField field,
         bool descending,
         bool backward,
@@ -39,20 +40,15 @@ internal static partial class ScimIdentitySearchOrder
         }
 
         var present = FromText(rows, field, descending, after?.Bucket);
-        var following = after is null
-            ? present
-            : Following(Keys(present, field, []), after, descending, backward, includeBoundary: false, collation)
-                .Select(item => item.Row);
-
-        var buckets = field == ScimSearchField.ExternalId
-            ? following.Select(row => (long?)row.Resource.ExternalBucket)
-            : following.Select(row => (long?)row.Resource.DisplayBucket);
-
-        var edge = await (descending
-                ? buckets.OrderDescending()
-                : buckets.Order())
-            .Skip(count)
-            .FirstOrDefaultAsync(cancellationToken)
+        var edge = await ReadEdgeAsync(
+                FromText(edges, field, descending, after?.Bucket),
+                field,
+                descending,
+                backward,
+                after,
+                count,
+                collation,
+                cancellationToken)
             .ConfigureAwait(false);
 
         if (edge is { } bucket)

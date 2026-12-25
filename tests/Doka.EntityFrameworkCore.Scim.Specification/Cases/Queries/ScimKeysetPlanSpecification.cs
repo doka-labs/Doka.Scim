@@ -59,7 +59,10 @@ public abstract class ScimKeysetPlanSpecification<TServer> : ScimDatabaseSpecifi
             plans.Add(await ExplainAsync(command, TestCancellationToken));
         }
 
-        Assert.Contains(plans, plan => plan.Contains("InventoryDigest_" + column, StringComparison.Ordinal));
+        Assert.True(
+            plans.Exists(plan => plan.Contains("InventoryDigest_" + column, StringComparison.Ordinal)),
+            string.Join("\n\n", plans));
+
         Assert.All(plans, AssertBounded);
     }
 
@@ -69,7 +72,10 @@ public abstract class ScimKeysetPlanSpecification<TServer> : ScimDatabaseSpecifi
         CancellationToken cancellationToken
     );
 
-    /// <summary>Asserts that a plan does not read the whole inventory.</summary>
+    /// <summary>Asserts that a plan reads only a bounded part of the resources.</summary>
+    /// <remarks>
+    /// The other tables hold as few rows as the inventory of the test, so the planner may read them as a whole.
+    /// </remarks>
     protected abstract void AssertBounded(
         string plan
     );
@@ -158,10 +164,10 @@ public abstract class ScimKeysetPlanSpecification<TServer> : ScimDatabaseSpecifi
         ) : base(options) { }
     }
 
-    /// <summary>One recorded statement with its parameter values.</summary>
+    /// <summary>One recorded statement with its parameters.</summary>
     private sealed record Statement(
         string Sql,
-        IReadOnlyList<(string Name, object? Value)> Parameters
+        IReadOnlyList<DbParameter> Parameters
     )
     {
         internal DbCommand CreateCommand(
@@ -170,15 +176,31 @@ public abstract class ScimKeysetPlanSpecification<TServer> : ScimDatabaseSpecifi
         {
             var command = connection.CreateCommand();
             command.CommandText = Sql;
-            foreach (var (name, value) in Parameters)
+            foreach (var source in Parameters)
             {
-                var parameter = command.CreateParameter();
-                parameter.ParameterName = name;
-                parameter.Value = value;
-                command.Parameters.Add(parameter);
+                command.Parameters.Add(Copy(command, source));
             }
 
             return command;
+        }
+
+        // WHY: The type of a parameter decides whether the engine converts the column and so cannot use its index.
+        // The providers of the engines with fixed column types copy it with the parameter; SQLite has none to copy.
+        private static DbParameter Copy(
+            DbCommand command,
+            DbParameter source
+        )
+        {
+            if (source is ICloneable typed)
+            {
+                return Assert.IsType<DbParameter>(typed.Clone(), exactMatch: false);
+            }
+
+            var parameter = command.CreateParameter();
+            parameter.ParameterName = source.ParameterName;
+            parameter.Value = source.Value;
+
+            return parameter;
         }
     }
 
@@ -200,7 +222,6 @@ public abstract class ScimKeysetPlanSpecification<TServer> : ScimDatabaseSpecifi
                     command
                         .Parameters
                         .Cast<DbParameter>()
-                        .Select(parameter => (parameter.ParameterName, parameter.Value))
                         .ToArray()));
 
             return new ValueTask<InterceptionResult<DbDataReader>>(result);

@@ -65,6 +65,11 @@ public sealed class SqlServerScimKeysetPlanTests : ScimKeysetPlanSpecification<S
         SqlServerServer server
     ) : base(server) { }
 
+    // WHY: The planner reads a table of a few pages as a whole. The page count makes that as expensive as in a large
+    // inventory.
+    protected override string Statistics
+        => "UPDATE STATISTICS [Plan_ScimResources] WITH ROWCOUNT = 600, PAGECOUNT = 1000000";
+
     protected override async Task<string> ExplainAsync(
         DbCommand command,
         CancellationToken cancellationToken
@@ -81,7 +86,12 @@ public sealed class SqlServerScimKeysetPlanTests : ScimKeysetPlanSpecification<S
         string plan
     ) => Assert.All(
         Regex
-            .Matches(plan, "ActualRows(?:Read)?=\"(\\d+)\"", RegexOptions.CultureInvariant)
+            .Split(plan, "(?=<RelOp )", RegexOptions.CultureInvariant)
+            .Where(node => Regex.IsMatch(
+                node,
+                "<Object [^>]*Table=\"\\[Plan_ScimResources\\]\"",
+                RegexOptions.CultureInvariant))
+            .SelectMany(node => Regex.Matches(node, "ActualRows(?:Read)?=\"(\\d+)\"", RegexOptions.CultureInvariant))
             .Select(match => int.Parse(match.Groups[1].Value, CultureInfo.InvariantCulture)),
         rows => Assert.InRange(rows, 0, 100));
 

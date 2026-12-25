@@ -81,7 +81,12 @@ public sealed class PostgreSqlScimKeysetPlanTests : ScimKeysetPlanSpecification<
         string plan
     ) => Assert.All(
         Regex
-            .Matches(plan, @"(?:rows=|Rows Removed by [^:]+: )(\d+)", RegexOptions.CultureInvariant)
+            .Split(plan, @"\n(?=\s*->)", RegexOptions.CultureInvariant)
+            .Where(node => node.Contains("Plan_ScimResources", StringComparison.Ordinal))
+            .SelectMany(node => Regex.Matches(
+                node,
+                @"(?:rows=|Rows Removed by [^:]+: )(\d+)",
+                RegexOptions.CultureInvariant))
             .Select(match => int.Parse(match.Groups[1].Value, CultureInfo.InvariantCulture)),
         rows => Assert.InRange(rows, 0, 100));
 }

@@ -114,13 +114,9 @@ internal sealed partial class ScimIdentitySearchRun
             : result[0];
 
         var boundary = new ScimSearchBoundary(edge.Sort, edge.Bucket, edge.Missing, edge.IdSort);
-        if (UsesTimeIndex(0))
+        if (UsesKeyIndex())
         {
-            rows = ScimIdentitySearchOrder.FromTime(
-                rows,
-                _order,
-                _request.Descending == _request.Backward,
-                edge.Bucket);
+            rows = ScimIdentitySearchOrder.FromKey(rows, _order, _request.Descending == _request.Backward, edge.Bucket);
         }
 
         // WHY: In ascending direction the rows without a value also follow the edge, so only the other direction has a

@@ -81,6 +81,22 @@ public sealed class MySqlServerCheckTests
         Assert.Contains(reported, reason, StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData("5.5.5-10.11.20-MariaDB-ubu2204", "10.11.20-MariaDB-ubu2204")]
+    [InlineData("11.8.10-MariaDB", "11.8.10-MariaDB")]
+    [InlineData("5.5.5-log", "5.5.5-log")]
+    public void WithoutReplicationPrefix_ReportedVersion_DropsOnlyThePrefixOfMariaDb(
+        string reported,
+        string expected
+    )
+    {
+        // Act
+        var version = ScimMySqlServers.WithoutReplicationPrefix(reported);
+
+        // Assert
+        Assert.Equal(expected, version);
+    }
+
     [Fact]
     public void Describe_MySqlOlderThanTheConfiguredLine_NamesBothVersions()
     {
@@ -156,7 +172,9 @@ public sealed class MySqlServerCheckTests
         await using var connection = new MySqlConnection(settings.ConnectionString);
         await connection.OpenAsync(cancellationToken);
         await using var context = new DbContext(
-            new DbContextOptionsBuilder().UseScimMySqlConnection(connection, "Check_", FutureServer())
+            new DbContextOptionsBuilder()
+                .UseScimMySqlConnection(connection, "Check_", FutureServer())
+                .EnableServiceProviderCaching(false)
                 .Options);
 
         // Act
@@ -196,10 +214,13 @@ public sealed class MySqlServerCheckTests
             : MySqlServerVersion.MySql(version, MySqlServerVersionCompatibilityMode.AllowUnsupported);
     }
 
+    // WHY: EF Core throws once a process caches twenty internal service providers, and every server version needs one.
     private DbContext Context(
         MySqlServerVersion version
     ) => new(
-        new DbContextOptionsBuilder().UseScimMySql(_server.Connection("mysql", pooled: false), "Check_", version)
+        new DbContextOptionsBuilder()
+            .UseScimMySql(_server.Connection("mysql", pooled: false), "Check_", version)
+            .EnableServiceProviderCaching(false)
             .Options);
 
     private static MySqlServerVersion Configured(
