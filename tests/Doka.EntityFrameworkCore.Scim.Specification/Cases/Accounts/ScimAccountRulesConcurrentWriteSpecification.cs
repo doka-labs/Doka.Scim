@@ -51,18 +51,23 @@ public abstract class ScimAccountRulesConcurrentWriteSpecification<TServer> : Sc
     {
         // Arrange
         await using var lab = await StartAsync(databaseLevel, efLevel);
-        lab.Host.Applying = LockTheAccount(lab);
+        var locks = new List<Task>();
+        lab.Host.Applying = LockTheAccountOnce(lab, locks);
         var first = await lab.OpenAsync(Policy(1));
 
         // Act
         var error = await Record.ExceptionAsync(() => first.UserAsync(Hr, true));
+        await Task.WhenAll(locks);
 
         // Assert
-        Assert.NotNull(error);
-        lab.Host.Applying = null;
+        // WHY: The engine decides whether the link fails, runs again inside the store or stores its change first.
         Assert.False((await lab.StateAsync()).Effective);
-        var second = await lab.OpenAsync(Policy(1));
-        await second.UserAsync(Hr, true);
+        if (error is not null)
+        {
+            var second = await lab.OpenAsync(Policy(1));
+            await second.UserAsync(Hr, true);
+        }
+
         Assert.False((await lab.StateAsync()).Effective);
     }
 
@@ -230,15 +235,45 @@ public abstract class ScimAccountRulesConcurrentWriteSpecification<TServer> : Sc
         return Task.CompletedTask;
     });
 
-    private static Func<ScimAccountProjection, Task> LockTheAccount(
-        ScimAccountLab lab
-    ) => _ => lab.EditAsync(async db =>
+    /// <summary>Starts the lock of the application beside the first link and keeps its task for the test.</summary>
+    private static Func<ScimAccountProjection, Task> LockTheAccountOnce(
+        ScimAccountLab lab,
+        List<Task> locks
+    ) => async _ =>
     {
-        var account = await db.Accounts.SingleAsync(TestCancellationToken);
-        account.Locked = true;
-        account.Effective = false;
-        account.Version++;
-    });
+        lab.Host.Applying = null;
+        var work = LockTheAccountAsync(lab);
+        locks.Add(work);
+        await lab.BlockedOrDoneAsync(work);
+    };
+
+    /// <summary>
+    ///     Locks the account like the application and repeats the lock when the account changed meanwhile.
+    /// </summary>
+    private static async Task LockTheAccountAsync(
+        ScimAccountLab lab
+    )
+    {
+        for (var attempt = 0;; attempt++)
+        {
+            try
+            {
+                await lab.EditAsync(async db =>
+                {
+                    var account = await db.Accounts.SingleAsync(TestCancellationToken);
+                    account.Locked = true;
+                    account.Effective = false;
+                    account.Version++;
+                });
+
+                return;
+            }
+            catch (DbUpdateConcurrencyException) when (attempt < 2)
+            {
+                // WHY: The link stored its change first; the application reads the account again.
+            }
+        }
+    }
 
     private Task<ScimAccountLab> StartAsync(
         int databaseLevel,

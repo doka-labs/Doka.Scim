@@ -16,6 +16,7 @@ public sealed class PostgreSqlDirectoryExamplesTests : ScimDatabaseSpecification
     )
     {
         // Arrange
+        SkipBelowTheVersionOfTheSample();
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var store = await Server.CreateAsync(databaseLevel, efLevel, cancellationToken);
 
@@ -37,6 +38,7 @@ public sealed class PostgreSqlDirectoryExamplesTests : ScimDatabaseSpecification
     )
     {
         // Arrange
+        SkipBelowTheVersionOfTheSample();
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var store = await Server.CreateAsync(databaseLevel, efLevel, cancellationToken);
         await using var recipient = await Server.CreateAsync(databaseLevel, efLevel, cancellationToken);
@@ -61,6 +63,7 @@ public sealed class PostgreSqlDirectoryExamplesTests : ScimDatabaseSpecification
     )
     {
         // Arrange
+        SkipBelowTheVersionOfTheSample();
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var store = await Server.CreateAsync(databaseLevel, efLevel, cancellationToken);
 
@@ -73,4 +76,9 @@ public sealed class PostgreSqlDirectoryExamplesTests : ScimDatabaseSpecification
         // Assert
         Assert.Null(error);
     }
+
+    // WHY: The sample generates SQL for PostgreSQL 18, and the store refuses a server older than that.
+    private void SkipBelowTheVersionOfTheSample() => Assert.SkipWhen(
+        Server.IsOlderThan(18),
+        "The sample is configured for PostgreSQL 18.");
 }

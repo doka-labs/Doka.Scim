@@ -350,16 +350,18 @@ public abstract partial class ScimAccountRuleSpecification<TServer>
         await line.RegisterAsync(Policy());
         var user = await line.CreateUserAsync(Hr, true);
         await line.RegisterAsync(Policy(generation: 2));
-        var other = line.StoreBesideTheNextEffect(store => ReplaceAsync(
+        Func<EfScimStore<AppDb>, Task> write = store => ReplaceAsync(
             store,
             Hr,
             ScimIdentityResourceTypes.User,
             user,
-            User("user", false)));
+            User("user", false));
+
+        var other = line.StoreBesideTheNextEffect(write);
 
         // Act
         await line.WithRetryAsync(() => line.ReconcileAsync());
-        await other;
+        await line.FinishBesideReconciliationAsync(other, write);
 
         // Assert
         Assert.False((await line.ReadAsync()).Effective);

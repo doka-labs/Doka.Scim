@@ -17,6 +17,8 @@ public sealed class PostgreSqlServer : IScimConcurrentWriteServer, IAsyncLifetim
     private PostgreSqlContainer? _container;
     private string? _image;
 
+    private string Tag => DatabaseImages.TagOf(Assert.IsType<string>(_image, exactMatch: false));
+
     public async ValueTask InitializeAsync()
     {
         var cancellationToken = TestContext.Current.CancellationToken;
@@ -51,12 +53,22 @@ public sealed class PostgreSqlServer : IScimConcurrentWriteServer, IAsyncLifetim
         var name = $"scim_{Guid.NewGuid():N}";
         await ExecuteAsync($"CREATE DATABASE \"{name}\"", cancellationToken);
 
-        return new PostgreSqlDatabase(
-            this,
-            name,
-            Connection(name),
-            DatabaseImages.TagOf(Assert.IsType<string>(_image, exactMatch: false)));
+        return new PostgreSqlDatabase(this, name, Connection(name), Tag);
     }
+
+    /// <summary>Returns whether the server runs an earlier major version.</summary>
+    internal bool IsOlderThan(
+        int major
+    ) => VersionOf(Tag)
+            .Major
+        < major;
+
+    /// <summary>Reads the server version from an image tag such as 18.4-trixie.</summary>
+    internal static Version VersionOf(
+        string tag
+    ) => Version.Parse(
+        tag
+            .Split('-')[0]);
 
     internal Task DropAsync(
         string name,
@@ -111,9 +123,7 @@ internal sealed class PostgreSqlDatabase : ScimTestDatabase
         _name = name;
         _connectionString = connectionString;
         Tag = tag;
-        _version = Version.Parse(
-            tag
-                .Split('-')[0]);
+        _version = PostgreSqlServer.VersionOf(tag);
     }
 
     public override string Engine => "postgres";

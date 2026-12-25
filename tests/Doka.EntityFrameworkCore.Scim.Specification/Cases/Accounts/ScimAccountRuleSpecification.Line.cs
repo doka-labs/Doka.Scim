@@ -296,6 +296,34 @@ public abstract partial class ScimAccountRuleSpecification<TServer>
             });
         }
 
+        /// <summary>
+        /// Waits for a source write that ran beside a reconciliation and sends it again when the worker refused it.
+        /// </summary>
+        /// <remarks>
+        /// WHY: A worker with new rules refuses a source write until the account follows them. Whether the write
+        /// reaches the account before or after the reconciliation depends on the locks of the engine.
+        /// </remarks>
+        internal async Task FinishBesideReconciliationAsync(
+            Task other,
+            Func<EfScimStore<AppDb>, Task> write
+        )
+        {
+            try
+            {
+                await other;
+            }
+            catch (InvalidOperationException ex) when (ex.Message.Contains(
+                "requires an authorized reconciliation",
+                StringComparison.Ordinal))
+            {
+                var provider = _provider
+                    ?? throw new InvalidOperationException("The case registered no account policy.");
+
+                await using var worker = provider.CreateAsyncScope();
+                await write(worker.ServiceProvider.GetRequiredService<EfScimStore<AppDb>>());
+            }
+        }
+
         /// <summary>Repeats a change in a restarted application when the engine rolled the first attempt
         /// back.</summary>
         internal async Task WithRetryAsync(

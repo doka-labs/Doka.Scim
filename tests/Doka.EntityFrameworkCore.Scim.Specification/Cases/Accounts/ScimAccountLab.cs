@@ -109,6 +109,17 @@ internal sealed class ScimAccountLab : IAsyncDisposable
         await db.SaveChangesAsync(_cancellationToken);
     }
 
+    /// <summary>Waits until other work on the database waits for a lock or is done.</summary>
+    internal async Task BlockedOrDoneAsync(
+        Task work
+    )
+    {
+        await using var connection = _database.CreateScimConnection();
+        await connection.OpenAsync(_cancellationToken);
+        await using var observer = CreateContext(connection);
+        await ScimLockWait.BlockedOrDoneAsync(observer, work, _cancellationToken);
+    }
+
     internal async Task<TResult> ReadAsync<TResult>(
         Func<ScimAccountLabDb, Task<TResult>> read
     )

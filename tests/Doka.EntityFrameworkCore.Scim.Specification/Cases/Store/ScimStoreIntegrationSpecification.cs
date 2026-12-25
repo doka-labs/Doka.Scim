@@ -278,9 +278,13 @@ public abstract partial class ScimStoreIntegrationSpecification<TServer> : ScimD
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await Server.CreateAsync(databaseLevel, efLevel, cancellationToken);
         await using var connection = OpenConnection(database);
+
+        // WHY: EF Core throws once a process caches twenty internal service providers, and only this case needs this
+        // configuration.
         var options = HostBuilder<HostContext>(database, connection)
             .ReplaceService<IModelCustomizer, HostCustomizer>()
             .UseScimStore("Application_")
+            .EnableServiceProviderCaching(false)
             .Options;
 
         await using var db = new HostContext(options);

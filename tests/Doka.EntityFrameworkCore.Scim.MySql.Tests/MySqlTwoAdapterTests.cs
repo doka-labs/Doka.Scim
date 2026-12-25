@@ -54,11 +54,16 @@ public sealed class MySqlTwoAdapterTests
         SqliteConnection file
     )
     {
+        // WHY: EF Core throws once a process caches twenty internal service providers, and no other test of this
+        // project uses these two configurations again.
         services.AddDbContext<ServerContext>(options => database
             .UseHost(options)
-            .UseScimStore("Two_"));
+            .UseScimStore("Two_")
+            .EnableServiceProviderCaching(false));
 
-        services.AddDbContext<FileContext>(options => options.UseScimSqliteConnection(file, "Two_"));
+        services.AddDbContext<FileContext>(options => options
+            .UseScimSqliteConnection(file, "Two_")
+            .EnableServiceProviderCaching(false));
     }
 
     private static Task<ScimStoredResource> CreateAsync<TContext>(

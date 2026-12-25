@@ -99,16 +99,18 @@ public abstract partial class ScimAccountRuleSpecification<TServer>
         await line.RegisterAsync(Policy(), NameProfile());
         var user = await line.CreateUserAsync(Hr, true, displayName: "first");
         await line.RegisterAsync(Policy(generation: 2), UpperCaseProfile(2));
-        var other = line.StoreBesideTheNextEffect(store => ReplaceAsync(
+        Func<EfScimStore<AppDb>, Task> write = store => ReplaceAsync(
             store,
             Hr,
             ScimIdentityResourceTypes.User,
             user,
-            User("user", true, "second")));
+            User("user", true, "second"));
+
+        var other = line.StoreBesideTheNextEffect(write);
 
         // Act
         await line.WithRetryAsync(() => line.ReconcileAsync());
-        await other;
+        await line.FinishBesideReconciliationAsync(other, write);
 
         // Assert
         Assert.Equal("SECOND", (await line.ReadAsync()).Name);
