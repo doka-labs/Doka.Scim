@@ -84,15 +84,17 @@ A failure at or after the commit of a provider write is never repeated, because
 the first attempt may have committed. The strategy receives the original failure
 instead of a further attempt.
 
-One case is proven instead. The COMMIT of a resource creation on PostgreSQL can
-report a serialization failure (SQLSTATE 40001) or a deadlock (40P01). When a
-fresh read then finds none of the identity reservations the creation wrote,
-nothing was stored. That creation is recorded as `RolledBack` and repeated like
-a creation rolled back before its commit, by the strategy or by the provider.
-Any other commit failure, a failed fresh read or a reservation that is found
-keeps the outcome unknown.
+One case is proven instead. On PostgreSQL the COMMIT of a resource write can
+report a serialization failure (SQLSTATE 40001) or a deadlock (40P01). The
+provider then asks PostgreSQL for the status of that transaction. The status
+`aborted` proves that nothing was stored. The write is recorded as `RolledBack`
+and treated like a write rolled back before its commit: the strategy or the
+provider repeats it, or the request returns HTTP 503 with the detail `The
+provisioning inventory is busy.` Any other commit failure, any other status or a
+failed status query keeps the outcome unknown. [PostgreSQL system information
+functions](https://www.postgresql.org/docs/current/functions-info.html)
 
-A recognized lock conflict there returns HTTP 503 with the detail `The
+A recognized lock conflict without that proof returns HTTP 503 with the detail `The
 provisioning commit could not be confirmed.`; any other failure is reported with
 HTTP 500 and no database text. [Unconfirmed
 writes](errors.md#unconfirmed-writes) describes how to establish the outcome. A

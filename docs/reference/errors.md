@@ -86,7 +86,7 @@ SCIM 503.
 
 A host observing `ScimTransactionEvidence` sees `Unknown` when the commit call
 did not confirm the outcome. A callback can fail after the database applied the
-write. A confirmed rollback before commit is recorded as `RolledBack`.
+write. A confirmed rollback is recorded as `RolledBack`.
 
 A host uses a fresh context and checks the operation's durable evidence before
 it repeats any effect. For a versioned resource, it re-reads the resource with

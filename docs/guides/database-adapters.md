@@ -129,10 +129,10 @@ tables in its database for graph traversals.
 Units run at serializable isolation. PostgreSQL can end one of two concurrent
 resource creations with a serialization failure even when they share no
 resource. The cause is that its predicate locks cover whole index pages. The
-commit of a creation can report a serialization failure or a deadlock. A fresh
-read may then find none of the identity reservations the creation wrote. The
-provider then records the creation as rolled back and repeats it like any other
-replayable unit
+commit of a resource store unit can report a serialization failure or a
+deadlock. The provider then asks PostgreSQL for the status of the transaction.
+When it is `aborted`, the unit counts as rolled back, and a creation is repeated
+like any other replayable unit
 ([D-010](../decisions/D-010-run-provider-units-through-the-host-execution-strategy.md)).
 Any other commit failure keeps the outcome unknown and is never repeated.
 

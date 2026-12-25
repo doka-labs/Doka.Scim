@@ -1,7 +1,7 @@
 ---
 id: D-010
 status: implemented
-date: 2026-12-24
+date: 2026-12-25
 decision-makers: ["Dominic Kalkbrenner"]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
@@ -61,7 +61,10 @@ transactions with host data stay possible.
   outside the database belong after the commit.
 - Bad, because a failure at or after the commit is never repeated. It reaches
   the caller as an unconfirmed outcome that the host reconciles. The exception
-  is a creation on PostgreSQL whose rollback is proven as described below.
+  is a resource store unit on PostgreSQL whose rollback is proven as described
+  below.
+- Bad, because every committing resource store unit on PostgreSQL sends one more
+  small query. It also uses a transaction ID when it changed nothing.
 
 ### Confirmation
 
@@ -85,6 +88,11 @@ transactions with host data stay possible.
 - In the first attempt of that run one SQL Server 2022 test failed: the server
   could not create the test database. The repeated job passed; the cause is not
   known.
+- Performed 2026-12-25 on PostgreSQL 18: a conflict at the commit is injected
+  into a creation, a replayable change and a change that is not replayable. The
+  first two are stored once on the second attempt. The third ends as
+  `RolledBack` without a second attempt, and its context stays usable. A
+  failure after the commit and any other commit failure stay unconfirmed.
 
 ## Pros and Cons of the Options
 
@@ -119,17 +127,27 @@ milliseconds and doubles per attempt.
 
 A unit that joins a transaction of the host never repeats work itself.
 
-On PostgreSQL the COMMIT of a resource creation can report a serialization
-failure (40001) or deadlock (40P01). This is a proven rollback once a fresh read
-finds none of the unit's own identity reservations. A reservation commits with
-its unit and outlives the removal of the resource, so its absence shows that
-nothing was stored. Such a unit is not quarantined. A retrying strategy starts
-it again. Without one the provider repeats the creation like a replayable unit.
-It does the same on PostgreSQL for a creation rolled back by such a conflict
-before its commit. PostgreSQL's predicate locks cover whole index pages, so two
-creations without any common resource can end each other this way. Host mappings
-run again on each attempt. Any other commit failure, a failed fresh read or a
-reservation that is found keeps the outcome unknown and quarantines the session.
+On PostgreSQL the COMMIT of a resource store unit can report a serialization
+failure (40001) or deadlock (40P01). The error alone proves no rollback, because
+a commit callback can fail with it after the database stored the unit. Each such
+unit therefore reads its transaction ID with `pg_current_xact_id()` before the
+commit. After such an error the provider asks `pg_xact_status` for the outcome
+of that transaction. The status `aborted` proves that nothing was stored.
+
+A unit with a proven rollback is not quarantined. A retrying strategy starts it
+again. Without one the provider repeats it if it is replayable; any other unit
+returns HTTP 503 for the caller to repeat. Any other commit failure, any other
+status and a failed status query keep the outcome unknown and quarantine the
+session.
+
+The other owned units do not need this proof. A read stores nothing. A fenced
+delivery or repair finds its stored proof when it runs again. A rebuild of the
+text order can run again without a further effect. A search rate exchange
+reports an unknown outcome.
+
+A resource creation counts as replayable on PostgreSQL. PostgreSQL's predicate
+locks cover whole index pages, so two creations without any common resource can
+end each other. Host mappings run again on each attempt.
 
 The host execution strategy always covers the complete host unit. No library
 below the provider adds a retry of its own.
@@ -160,6 +178,9 @@ below the provider adds a retry of its own.
 - 2026-12-24: The record states the guideline on retries itself instead of
   naming a record of another repository.
 - 2026-12-24: A commit id outside the published history is removed.
+- 2026-12-25: On PostgreSQL the status of the transaction proves a rollback at
+  the commit for every resource store unit. It replaces the search for identity
+  reservations, which covered creations only.
 
 ### Implementation References
 
@@ -168,10 +189,11 @@ below the provider adds a retry of its own.
 - [Unit transaction and replay loops](../../src/Doka.EntityFrameworkCore.Scim/Provisioning/EfScimStore.Transaction.cs)
 - [Retrying execution strategies](../reference/transactions.md#retrying-execution-strategies)
 - [Concurrent first memberships under EnableRetryOnFailure](../../tests/Doka.EntityFrameworkCore.Scim.MySql.Tests/MySqlFirstMembershipRaceTests.cs)
-- [Commit failures of a creation on PostgreSQL](../../tests/Doka.EntityFrameworkCore.Scim.PostgreSql.Tests/PostgreSqlScimCommitFailureTests.cs)
+- [Commit failures on PostgreSQL](../../tests/Doka.EntityFrameworkCore.Scim.PostgreSql.Tests/PostgreSqlScimCommitFailureTests.cs)
 
 ### Sources
 
 - [Connection resiliency](https://learn.microsoft.com/en-us/ef/core/miscellaneous/connection-resiliency) (primary source; retrieved 2026-12-15)
 - [PostgreSQL: Serialization Failure Handling](https://www.postgresql.org/docs/current/mvcc-serialization-failure-handling.html) (primary source; retrieved 2026-12-21)
+- [PostgreSQL: System Information Functions](https://www.postgresql.org/docs/current/functions-info.html) (primary source; retrieved 2026-12-25)
 - [PostgreSQL: Transaction Isolation](https://www.postgresql.org/docs/current/transaction-iso.html) (primary source; retrieved 2026-12-21)

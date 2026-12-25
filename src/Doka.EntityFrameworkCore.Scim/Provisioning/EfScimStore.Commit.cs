@@ -25,6 +25,7 @@ public sealed partial class EfScimStore<TContext>
         session.Bind(tx);
         evidence?.Observe(ScimTransactionOutcome.Unknown);
         TResult result;
+        string? transactionNumber;
         try
         {
             result = await stage(session, cancellationToken)
@@ -44,6 +45,9 @@ public sealed partial class EfScimStore<TContext>
             }
 
             await PrepareCommitAsync(session, scope, cancellationToken)
+                .ConfigureAwait(false);
+
+            transactionNumber = await ReadTransactionNumberAsync(cancellationToken)
                 .ConfigureAwait(false);
         }
         catch (Exception error) when (ScimDatabaseFailure.IsCanceled(error, cancellationToken))
@@ -66,7 +70,7 @@ public sealed partial class EfScimStore<TContext>
         ExceptionDispatchInfo? rolledBack;
         try
         {
-            rolledBack = await CommitUnitAsync(tx, session)
+            rolledBack = await CommitUnitAsync(tx, session, transactionNumber)
                 .ConfigureAwait(false);
 
             if (rolledBack is null)
@@ -188,7 +192,8 @@ public sealed partial class EfScimStore<TContext>
     /// </summary>
     private async Task<ExceptionDispatchInfo?> CommitUnitAsync(
         IDbContextTransaction tx,
-        ScimCreateSession session
+        ScimCreateSession session,
+        string? transactionNumber
     )
     {
         session.AllowTransactionEnd();
@@ -202,7 +207,7 @@ public sealed partial class EfScimStore<TContext>
         }
         catch (Exception error) when (IsInventoryLockConflict(error) || IsInventoryLockWaitTimeout(error))
         {
-            if (await IsRolledBackAtCommitAsync(tx, session, error)
+            if (await IsRolledBackAtCommitAsync(tx, transactionNumber, error)
                 .ConfigureAwait(false))
             {
                 return ExceptionDispatchInfo.Capture(error);
@@ -223,24 +228,47 @@ public sealed partial class EfScimStore<TContext>
     }
 
     /// <summary>
-    ///     Reports whether a PostgreSQL serialization failure or deadlock at the commit of a unit that reserved
-    ///     identities left none of them stored.
+    ///     Reads the number of the open PostgreSQL transaction, or returns null on every other database.
+    /// </summary>
+    /// <remarks>
+    ///     WHY: Only PostgreSQL reports a lost conflict as late as at the COMMIT, when the transaction can no longer be
+    ///     asked for its number.
+    /// </remarks>
+    private async Task<string?> ReadTransactionNumberAsync(
+        CancellationToken cancellationToken
+    )
+    {
+        if (_context.Database.ProviderName != "Npgsql.EntityFrameworkCore.PostgreSQL")
+        {
+            return null;
+        }
+
+        var numbers = await _context
+            .Database
+            .SqlQueryRaw<string>("SELECT pg_current_xact_id()::text AS \"Value\"")
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
+        return numbers.Single();
+    }
+
+    /// <summary>
+    ///     Reports whether PostgreSQL rolled a unit back whose commit ended with a serialization failure or deadlock.
     /// </summary>
     /// <remarks>
     ///     WHY: PostgreSQL rolls back a transaction whose COMMIT ends with a serialization failure, but a commit
-    ///     callback can also fail after persistence with such an error. A reservation is committed with its unit and
-    ///     outlives the removal of the resource, so a fresh read that finds none of the unit's own reservations proves
-    ///     the rollback. A failed read proves nothing.
+    ///     callback can also fail after persistence with such an error. The recorded status of the transaction tells
+    ///     the two apart. A failed read proves nothing.
     ///     https://www.postgresql.org/docs/current/mvcc-serialization-failure-handling.html
+    ///     https://www.postgresql.org/docs/current/functions-info.html
     /// </remarks>
     private async Task<bool> IsRolledBackAtCommitAsync(
         IDbContextTransaction tx,
-        ScimCreateSession session,
+        string? transactionNumber,
         Exception error
     )
     {
-        if (_context.Database.ProviderName != "Npgsql.EntityFrameworkCore.PostgreSQL"
-            || session.ReservationKeys.Count == 0
+        if (transactionNumber is null
             || !DatabaseCauses(error)
                 .Any(cause => cause.SqlState is "40001" or "40P01"))
         {
@@ -253,9 +281,14 @@ public sealed partial class EfScimStore<TContext>
 
         try
         {
-            return !await ScimIdentityReservation
-                .CommittedCollisionAsync(_context, session.ReservationKeys, CancellationToken.None)
+            // WHY: The status is null once PostgreSQL has discarded it, and the read must not fail for that.
+            var states = await _context
+                .Database
+                .SqlQueryRaw<string>("SELECT coalesce(pg_xact_status({0}::xid8), '') AS \"Value\"", transactionNumber)
+                .ToListAsync(CancellationToken.None)
                 .ConfigureAwait(false);
+
+            return states.Single() == "aborted";
         }
         catch (DbException)
         {
