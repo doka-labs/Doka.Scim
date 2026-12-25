@@ -27,7 +27,7 @@ jobs:
     permissions:
       contents: write
       attestations: read
-    uses: doka-labs/workflows/.github/workflows/release-preflight.yml@233223e0b6bdb8deb43470211ff751a1100146c4 # v0.14.0
+    uses: doka-labs/workflows/.github/workflows/release-preflight.yml@f4f1fb96ad4d0d688ec2d06fcfee6b7b6de8cae9 # v0.14.1
     with:
       version: ${{ inputs.version }}
       qualification-only: ${{ inputs.qualification-only }}
@@ -73,14 +73,14 @@ jobs:
     permissions:
       contents: read
       actions: read
-    uses: doka-labs/workflows/.github/workflows/coverage-gate.yml@233223e0b6bdb8deb43470211ff751a1100146c4 # v0.14.0
+    uses: doka-labs/workflows/.github/workflows/coverage-gate.yml@f4f1fb96ad4d0d688ec2d06fcfee6b7b6de8cae9 # v0.14.1
     with:
       reports-pattern: coverage-*
       release-version: ${{ inputs.version }}
 
   # WHY: The producer of the quality reports. Known deviations appear in the reports without blocking the release; a
   # non-passing check that is not listed, or a missing or unsafe report, fails the job and with it the qualification.
-  # https://github.com/doka-labs/workflows/blob/v0.14.0/docs/workflows/releases.md#deliver-reports-in-the-release-run
+  # https://github.com/doka-labs/workflows/blob/v0.14.1/docs/workflows/releases.md#deliver-reports-in-the-release-run
   product-reports:
     needs: preflight
     if: needs.preflight.outputs.resume == 'false'
@@ -100,7 +100,7 @@ jobs:
       actions: read
       id-token: write
       attestations: write
-    uses: doka-labs/workflows/.github/workflows/release-qualification.yml@233223e0b6bdb8deb43470211ff751a1100146c4 # v0.14.0
+    uses: doka-labs/workflows/.github/workflows/release-qualification.yml@f4f1fb96ad4d0d688ec2d06fcfee6b7b6de8cae9 # v0.14.1
     with:
       version: ${{ inputs.version }}
       qualification-only: ${{ inputs.qualification-only }}
@@ -125,7 +125,7 @@ jobs:
       actions: read
       id-token: write
       attestations: write
-    uses: doka-labs/workflows/.github/workflows/release-candidate.yml@233223e0b6bdb8deb43470211ff751a1100146c4 # v0.14.0
+    uses: doka-labs/workflows/.github/workflows/release-candidate.yml@f4f1fb96ad4d0d688ec2d06fcfee6b7b6de8cae9 # v0.14.1
     with:
       version: ${{ inputs.version }}
       packages-artifact: packages
@@ -163,7 +163,7 @@ jobs:
     timeout-minutes: 180
     steps:
       - name: Publish the approved candidate
-        uses: doka-labs/workflows/.github/actions/release-publish@233223e0b6bdb8deb43470211ff751a1100146c4 # v0.14.0
+        uses: doka-labs/workflows/.github/actions/release-publish@f4f1fb96ad4d0d688ec2d06fcfee6b7b6de8cae9 # v0.14.1
         with:
           tag: ${{ needs.preflight.outputs.tag }}
           nuget-user: ${{ secrets.NUGET_USER }}
@@ -183,6 +183,6 @@ jobs:
       actions: write
       pages: write
       id-token: write
-    uses: doka-labs/workflows/.github/workflows/api-reference.yml@233223e0b6bdb8deb43470211ff751a1100146c4 # v0.14.0
+    uses: doka-labs/workflows/.github/workflows/api-reference.yml@f4f1fb96ad4d0d688ec2d06fcfee6b7b6de8cae9 # v0.14.1
     with:
       tag: ${{ needs.preflight.outputs.tag }}

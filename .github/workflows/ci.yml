@@ -24,22 +24,22 @@ concurrency:
 
 jobs:
   scope:
-    uses: doka-labs/workflows/.github/workflows/change-scope.yml@233223e0b6bdb8deb43470211ff751a1100146c4 # v0.14.0
+    uses: doka-labs/workflows/.github/workflows/change-scope.yml@f4f1fb96ad4d0d688ec2d06fcfee6b7b6de8cae9 # v0.14.1
 
   lint:
     needs: scope
     if: needs.scope.outputs.scope == 'full'
-    uses: doka-labs/workflows/.github/workflows/workflow-lint.yml@233223e0b6bdb8deb43470211ff751a1100146c4 # v0.14.0
+    uses: doka-labs/workflows/.github/workflows/workflow-lint.yml@f4f1fb96ad4d0d688ec2d06fcfee6b7b6de8cae9 # v0.14.1
 
   policy:
     needs: scope
     if: needs.scope.outputs.scope == 'full'
-    uses: doka-labs/workflows/.github/workflows/release-policy-check.yml@233223e0b6bdb8deb43470211ff751a1100146c4 # v0.14.0
+    uses: doka-labs/workflows/.github/workflows/release-policy-check.yml@f4f1fb96ad4d0d688ec2d06fcfee6b7b6de8cae9 # v0.14.1
 
   style:
     needs: scope
     if: needs.scope.outputs.scope == 'full'
-    uses: doka-labs/workflows/.github/workflows/code-style.yml@233223e0b6bdb8deb43470211ff751a1100146c4 # v0.14.0
+    uses: doka-labs/workflows/.github/workflows/code-style.yml@f4f1fb96ad4d0d688ec2d06fcfee6b7b6de8cae9 # v0.14.1
     with:
       solution: Doka.Scim.slnx
 
@@ -50,11 +50,11 @@ jobs:
 
   # WHY: Decision records are documentation, so the check runs for docs pull requests too and is not skippable.
   decision-records:
-    uses: doka-labs/workflows/.github/workflows/decision-records.yml@233223e0b6bdb8deb43470211ff751a1100146c4 # v0.14.0
+    uses: doka-labs/workflows/.github/workflows/decision-records.yml@f4f1fb96ad4d0d688ec2d06fcfee6b7b6de8cae9 # v0.14.1
 
   # WHY: The document describes the code, so the check runs for docs pull requests too and is not skippable.
   architecture-document:
-    uses: doka-labs/workflows/.github/workflows/architecture-document.yml@233223e0b6bdb8deb43470211ff751a1100146c4 # v0.14.0
+    uses: doka-labs/workflows/.github/workflows/architecture-document.yml@f4f1fb96ad4d0d688ec2d06fcfee6b7b6de8cae9 # v0.14.1
     with:
       solution: Doka.Scim.slnx
 
@@ -91,7 +91,7 @@ jobs:
     permissions:
       contents: read
       actions: read
-    uses: doka-labs/workflows/.github/workflows/coverage-gate.yml@233223e0b6bdb8deb43470211ff751a1100146c4 # v0.14.0
+    uses: doka-labs/workflows/.github/workflows/coverage-gate.yml@f4f1fb96ad4d0d688ec2d06fcfee6b7b6de8cae9 # v0.14.1
     with:
       reports-pattern: coverage-*
 
@@ -107,7 +107,7 @@ jobs:
     permissions:
       contents: read
       actions: read
-    uses: doka-labs/workflows/.github/workflows/package-check.yml@233223e0b6bdb8deb43470211ff751a1100146c4 # v0.14.0
+    uses: doka-labs/workflows/.github/workflows/package-check.yml@f4f1fb96ad4d0d688ec2d06fcfee6b7b6de8cae9 # v0.14.1
     with:
       version: ${{ needs.pack.outputs.version }}
       packages-artifact: packages
@@ -126,7 +126,7 @@ jobs:
     needs: [scope, lint, policy, style, python, decision-records, architecture-document, unit, mysql, postgres,
       sqlite, sqlserver, coverage, pack, packages]
     if: always()
-    uses: doka-labs/workflows/.github/workflows/required-gate.yml@233223e0b6bdb8deb43470211ff751a1100146c4 # v0.14.0
+    uses: doka-labs/workflows/.github/workflows/required-gate.yml@f4f1fb96ad4d0d688ec2d06fcfee6b7b6de8cae9 # v0.14.1
     with:
       results: ${{ toJSON(needs) }}
       scope: ${{ needs.scope.outputs.scope }}
@@ -144,4 +144,4 @@ jobs:
       actions: read
       id-token: write
       attestations: write
-    uses: doka-labs/workflows/.github/workflows/release-pr-attestation.yml@233223e0b6bdb8deb43470211ff751a1100146c4 # v0.14.0
+    uses: doka-labs/workflows/.github/workflows/release-pr-attestation.yml@f4f1fb96ad4d0d688ec2d06fcfee6b7b6de8cae9 # v0.14.1

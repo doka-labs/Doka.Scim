@@ -143,7 +143,7 @@ jobs:
 
       # WHY: The release qualification checks this exact artifact by ID and digest and binds each file to the
       # candidate; the name carries the attempt and the check run, so a rerun never meets an earlier upload.
-      # https://github.com/doka-labs/workflows/blob/v0.14.0/docs/workflows/releases.md#repository-reports
+      # https://github.com/doka-labs/workflows/blob/v0.14.1/docs/workflows/releases.md#repository-reports
       - name: Upload public reports
         if: inputs.upload-reports
         id: upload
