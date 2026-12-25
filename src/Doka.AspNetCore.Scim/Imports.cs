@@ -1,4 +1,3 @@
-global using Doka.AspNetCore.Scim.Rest;
 global using System;
 global using System.Buffers;
 global using System.Collections.Concurrent;
@@ -32,6 +31,7 @@ global using Doka.AspNetCore.Scim.Events;
 global using Doka.AspNetCore.Scim.Hosting;
 global using Doka.AspNetCore.Scim.Journal;
 global using Doka.AspNetCore.Scim.Provisioning;
+global using Doka.AspNetCore.Scim.Rest;
 global using Doka.AspNetCore.Scim.Search;
 global using Doka.AspNetCore.Scim.Transport;
 global using Doka.Scim;

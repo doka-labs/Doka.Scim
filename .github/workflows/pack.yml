@@ -136,11 +136,20 @@ jobs:
           name: packages
           path: ${{ runner.temp }}/packages
 
+      # WHY: The consumer restores third-party packages only from the package folder of this machine, which is empty in
+      # a new job.
+      - name: Restore the locked dependency graph
+        run: dotnet restore Doka.Scim.slnx --locked-mode
+
       - name: Restore the pinned .NET tools
         run: dotnet tool restore
 
       - name: Consume the packed packages
+        # WHY: Starting the SQL Server Developer container accepts Microsoft's license terms. The maintainers accept them
+        # for this CI job only, which runs SQL Server solely as a test target.
+        # https://github.com/microsoft/mssql-docker
         env:
+          DOKA_SCIM_SQLSERVER_ACCEPT_EULA: ${{ matrix.name == 'SQL Server' && 'Y' || '' }}
           SCIM_VERSION: ${{ needs.pack.outputs.version }}
         run: >-
           python3 eng/package-consumer/qualify.py ${{ matrix.arguments }} --feed "$RUNNER_TEMP/packages"
