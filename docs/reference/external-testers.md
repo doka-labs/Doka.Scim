@@ -5,18 +5,19 @@ check passes. Each result that does not pass is judged against the RFC text and
 listed here with its reason. A result without an entry counts as a possible
 defect of Doka.Scim until it is judged.
 
-The testers run against two profiles of the host. The standard profile answers
+The testers run against three profiles of the host. The standard profile answers
 synchronously. The extended profile also offers asynchronous requests, security
-events and a required extension on Group. A check can appear in both profiles,
-so the two columns cannot be added up.
+events and a required extension on Group. The entra profile is the standard
+profile with clients that use the Entra compatibility profile. A check can
+appear in several profiles, so the columns cannot be added up.
 
 Each reason also states what was measured on 2026-12-22. Corrected copies of the
 testers and an intermediary between tester and host changed only the test data
-or the defects named here. Some checks ran against a variant of the host that
-publishes the two documentation links, lets the client write externalId on
-TestResource and allows password comparisons. The copies and the variant are not
-part of this repository. An own request shows how the provider behaves; whether
-that is right follows from the quoted RFC text.
+or the defects named here. Some checks ran against a variant of the host. That
+variant publishes the two documentation links, lets the client write externalId
+on TestResource and allows password comparisons. The copies and the variant are
+not part of this repository. An own request shows how the provider behaves;
+whether that is right follows from the quoted RFC text.
 
 The testers cover RFC 7642, RFC 7643, RFC 7644, RFC 9865 and RFC 9967, each of
 them only in part. None of them checks the Device and EndpointApp resources of
@@ -29,48 +30,50 @@ describes how to change it.
 
 ## Testers
 
-| Tester | Checks that do not pass, standard | Checks that do not pass, extended |
-| --- | ---: | ---: |
-| [scimsandbox/scim-validator](https://github.com/scimsandbox/scim-validator) | 72 | 46 |
-| [scim2-tester via scim2-cli](https://github.com/python-scim/scim2-tester) | 40 | 43 |
-| [scim2/test-suite](https://github.com/scim2/test-suite) | 5 | 9 |
-| [Okta SCIM 2.0 spec test](https://developer.okta.com/docs/guides/scim-provisioning-integration-prepare/main/) | 0 | 0 |
+| Tester | Checks that do not pass, standard | Checks that do not pass, extended | Checks that do not pass, entra |
+| --- | ---: | ---: | ---: |
+| [scimsandbox/scim-validator](https://github.com/scimsandbox/scim-validator) | 72 | 46 | 63 |
+| [scim2-tester via scim2-cli](https://github.com/python-scim/scim2-tester) | 40 | 43 | 40 |
+| [scim2/test-suite](https://github.com/scim2/test-suite) | 5 | 9 | 5 |
+| [Okta SCIM 2.0 spec test](https://developer.okta.com/docs/guides/scim-provisioning-integration-prepare/main/) | 0 | 0 | 0 |
 
 ## Overview
 
-| Reason | Kind | Checks, standard | Checks, extended |
-| --- | --- | ---: | ---: |
-| [Unassigned attribute that is always returned](#always-returned-unassigned) | Defects of a tester | 10 | 10 |
-| [Random text in a date attribute](#no-date-time-generator) | Defects of a tester | 7 | 7 |
-| [Optional documentation links that the host does not publish](#optional-uri-absent) | Defects of a tester | 2 | 2 |
-| [Absolute member reference joined to the base URL](#absolute-member-reference) | Defects of a tester | 1 | 0 |
-| [Client library rejects its own meta object](#client-meta-class) | Defects of a tester | 1 | 1 |
-| [Random text in attributes with a prescribed format](#random-user-values) | Invalid test data | 18 | 18 |
-| [Emoji in a user name](#emoji-in-user-name) | Invalid test data | 2 | 2 |
-| [Random values in generated users and groups](#random-resource-values) | Invalid test data | 2 | 2 |
-| [Random bytes as an X.509 certificate](#random-certificate-bytes) | Invalid test data | 1 | 1 |
-| [Filter on personal data in a GET request](#personal-data-in-get-filter) | Expectations the RFC does not state | 15 | 15 |
-| [Provisioning events in the completion token](#events-in-completion) | Expectations the RFC does not state | 0 | 7 |
-| [URL of each operation in an asynchronous Bulk request](#bulk-operation-url) | Expectations the RFC does not state | 0 | 5 |
-| [Group created without its required extension](#group-without-required-extension) | Expectations the RFC does not state | 0 | 5 |
-| [Password comparison in a GET request](#password-in-get-filter) | Expectations the RFC does not state | 2 | 2 |
-| [Email type that the client did not send](#email-type-not-invented) | Expectations the RFC does not state | 1 | 1 |
-| [Filter on a discovery endpoint](#filter-on-discovery) | Expectations the RFC does not state | 1 | 1 |
-| [Pagination method inferred from the members of a page](#pagination-members) | Expectations the RFC does not state | 1 | 1 |
-| [Phone number returned in its canonical form](#phone-number-canonicalized) | Expectations the RFC does not state | 1 | 1 |
-| [Weak entity tag demanded in meta.version](#weak-tag-in-meta-version) | Expectations the RFC does not state | 1 | 1 |
-| [Immutable attribute on User or Group](#immutable-attribute) | Limits of a tester | 4 | 4 |
-| [Attribute returned only on request](#request-returned-attribute) | Limits of a tester | 1 | 1 |
-| [Discovery attribute of RFC 9967 unknown to the client library](#security-events-attribute-unknown) | Limits of a tester | 0 | 1 |
-| [No asynchronous requests or security events in the standard profile](#no-async-or-events) | Optional features not in use | 37 | 0 |
-| [Default value for active](#default-active-value) | Optional features not in use | 1 | 1 |
-| [Display label of a group member](#member-display-label) | Optional features not in use | 1 | 1 |
-| [Complex object within a sub-attribute](#nested-complex-attribute) | Optional features not in use | 1 | 1 |
-| [No resource type with a required extension in the standard profile](#no-required-extension) | Optional features not in use | 1 | 0 |
-| [Strong entity tag where the check wants a weak one](#strong-entity-tag) | Optional features not in use | 1 | 1 |
-| [Extension URN alone as a PATCH path](#bare-extension-path) | Decisions of Doka.Scim | 4 | 5 |
-| [Removal of a required extension by its URN alone](#bare-required-extension-path) | Decisions of Doka.Scim | 0 | 1 |
-| All | | 117 | 98 |
+| Reason | Kind | Checks, standard | Checks, extended | Checks, entra |
+| --- | --- | ---: | ---: | ---: |
+| [Unassigned attribute that is always returned](#always-returned-unassigned) | Defects of a tester | 10 | 10 | 10 |
+| [Random text in a date attribute](#no-date-time-generator) | Defects of a tester | 7 | 7 | 7 |
+| [Optional documentation links that the host does not publish](#optional-uri-absent) | Defects of a tester | 2 | 2 | 2 |
+| [Absolute member reference joined to the base URL](#absolute-member-reference) | Defects of a tester | 1 | 0 | 1 |
+| [Client library rejects its own meta object](#client-meta-class) | Defects of a tester | 1 | 1 | 1 |
+| [Random text in attributes with a prescribed format](#random-user-values) | Invalid test data | 18 | 18 | 18 |
+| [Emoji in a user name](#emoji-in-user-name) | Invalid test data | 2 | 2 | 2 |
+| [Random values in generated users and groups](#random-resource-values) | Invalid test data | 2 | 2 | 2 |
+| [Random bytes as an X.509 certificate](#random-certificate-bytes) | Invalid test data | 1 | 1 | 1 |
+| [Filter on personal data in a GET request](#personal-data-in-get-filter) | Expectations the RFC does not state | 15 | 15 | 2 |
+| [Provisioning events in the completion token](#events-in-completion) | Expectations the RFC does not state | 0 | 7 | 0 |
+| [URL of each operation in an asynchronous Bulk request](#bulk-operation-url) | Expectations the RFC does not state | 0 | 5 | 0 |
+| [Group created without its required extension](#group-without-required-extension) | Expectations the RFC does not state | 0 | 5 | 0 |
+| [Password comparison in a GET request](#password-in-get-filter) | Expectations the RFC does not state | 2 | 2 | 2 |
+| [Email type that the client did not send](#email-type-not-invented) | Expectations the RFC does not state | 1 | 1 | 1 |
+| [Filter on a discovery endpoint](#filter-on-discovery) | Expectations the RFC does not state | 1 | 1 | 1 |
+| [Pagination method inferred from the members of a page](#pagination-members) | Expectations the RFC does not state | 1 | 1 | 1 |
+| [Phone number returned in its canonical form](#phone-number-canonicalized) | Expectations the RFC does not state | 1 | 1 | 0 |
+| [Weak entity tag demanded in meta.version](#weak-tag-in-meta-version) | Expectations the RFC does not state | 1 | 1 | 1 |
+| [Immutable attribute on User or Group](#immutable-attribute) | Limits of a tester | 4 | 4 | 4 |
+| [Attribute returned only on request](#request-returned-attribute) | Limits of a tester | 1 | 1 | 1 |
+| [Discovery attribute of RFC 9967 unknown to the client library](#security-events-attribute-unknown) | Limits of a tester | 0 | 1 | 0 |
+| [No asynchronous requests or security events in the standard profile](#no-async-or-events) | Optional features not in use | 37 | 0 | 37 |
+| [Default value for active](#default-active-value) | Optional features not in use | 1 | 1 | 1 |
+| [Display label of a group member](#member-display-label) | Optional features not in use | 1 | 1 | 1 |
+| [Complex object within a sub-attribute](#nested-complex-attribute) | Optional features not in use | 1 | 1 | 1 |
+| [No resource type with a required extension in the standard profile](#no-required-extension) | Optional features not in use | 1 | 0 | 1 |
+| [Strong entity tag where the check wants a weak one](#strong-entity-tag) | Optional features not in use | 1 | 1 | 1 |
+| [Extension URN alone as a PATCH path](#bare-extension-path) | Decisions of Doka.Scim | 4 | 5 | 4 |
+| [Contact value kept as sent under the Entra profile](#entra-values-as-sent) | Decisions of Doka.Scim | 0 | 0 | 3 |
+| [Second work email address under the Entra profile](#entra-one-work-email) | Decisions of Doka.Scim | 0 | 0 | 2 |
+| [Removal of a required extension by its URN alone](#bare-required-extension-path) | Decisions of Doka.Scim | 0 | 1 | 0 |
+| All | | 117 | 98 | 108 |
 
 ## Defects of a tester
 
@@ -81,9 +84,10 @@ The tester itself is wrong: a bug in its code or its client library.
 ### Unassigned attribute that is always returned
 
 The client never sets the optional alwaysReturnedAttr, and the provider omits
-the unassigned attribute. scim2-models treats returned='always' as 'must have a
-value' and rejects the response. RFC 7643 lets unassigned attributes be omitted;
-'always' means the attribute is returned regardless of the attributes parameter.
+the unassigned attribute. The library scim2-models treats returned='always' as
+'must have a value' and rejects the response. RFC 7643 lets unassigned
+attributes be omitted; 'always' means the attribute is returned regardless of
+the attributes parameter.
 
 **Measured:** 8 of the 10 checks pass when a copy of the tester sets the
 attribute, 3 of them against the variant of the host. The other 2 then compare
@@ -106,7 +110,7 @@ although the response carries it.
 > [RFC 7643 section 2.5, lines 681-687](https://www.rfc-editor.org/rfc/rfc7643.txt)
 
 <details>
-<summary>10 checks of scim2-tester via scim2-cli: FAIL in standard and extended</summary>
+<summary>10 checks of scim2-tester via scim2-cli: FAIL in standard, extended and entra</summary>
 
 - `check_add_attribute[TestResource]`
 - `check_remove_required_attribute[TestResource]`
@@ -129,7 +133,7 @@ although the response carries it.
 ### Random text in a date attribute
 
 scim2-tester has no value generator for dateTime attributes and fills
-dateTimeAttr with a UUID string; its own model then rejects the value before any
+dateTimeAttr with a UUID string. Its own model then rejects the value before any
 request is sent.
 
 **Measured:** 6 of the 7 checks pass when a copy of the tester sends a valid
@@ -144,7 +148,7 @@ attribute.
 > [RFC 7643 section 2.3.5, lines 526-528](https://www.rfc-editor.org/rfc/rfc7643.txt)
 
 <details>
-<summary>7 checks of scim2-tester via scim2-cli: FAIL in standard and extended</summary>
+<summary>7 checks of scim2-tester via scim2-cli: FAIL in standard, extended and entra</summary>
 
 - `check_remove_attribute[TestResource]`
 - `object_list_with_attributes[TestResource]`
@@ -164,13 +168,13 @@ attribute.
 ### Optional documentation links that the host does not publish
 
 specUri and documentationUri are OPTIONAL and the reference host publishes
-neither. The check ends its expect block with present.each { ... }; Spock
-evaluates that expression as a condition, and an empty list is false in Groovy,
-so the check fails exactly when the optional member is absent.
+neither. The check ends its expect block with present.each { ... }. Spock
+evaluates that expression as a condition, and an empty list is false in Groovy.
+The check therefore fails exactly when the optional member is absent.
 
 **Measured:** Both checks pass with the unchanged tester against a variant of
-the host that publishes the two links, with an intermediary that forwards
-filters as a POST search.
+the host that publishes the two links. An intermediary forwards filters as a
+POST search.
 
 > specUri An HTTP-addressable URL pointing to the authentication scheme's
 > specification. OPTIONAL. documentationUri An HTTP-addressable URL pointing to
@@ -179,7 +183,7 @@ filters as a POST search.
 > [RFC 7643 section 5, lines 1596-1600](https://www.rfc-editor.org/rfc/rfc7643.txt)
 
 <details>
-<summary>2 checks of scimsandbox/scim-validator: FAIL in standard and extended</summary>
+<summary>2 checks of scimsandbox/scim-validator: FAIL in standard, extended and entra</summary>
 
 - `RFC7643-5-1b1ef1`
 - `RFC7643-5-ea5a12`
@@ -210,7 +214,7 @@ corrects the URL that the client joins wrongly.
 > [RFC 7643 section 2.3.7, lines 577-579](https://www.rfc-editor.org/rfc/rfc7643.txt)
 
 <details>
-<summary>1 check of scim2/test-suite: FAIL in standard</summary>
+<summary>1 check of scim2/test-suite: FAIL in standard and entra</summary>
 
 - `RFC7643-2.3.7-L578`
 
@@ -225,11 +229,11 @@ corrects the URL that the client joins wrongly.
 ### Client library rejects its own meta object
 
 The response to GET /Groups/{id}?attributes=externalId omits meta, as RFC 7643
-allows for a returned default attribute that was not requested, and carries an
-ETag header. scim2-client then assigns a scim2\_models Meta() to the resource,
-but the Group model generated from /Schemas (which lists the common attribute
-meta) expects its own generated Meta class, so pydantic rejects the assignment
-locally.
+allows for a returned default attribute that was not requested. It carries an
+ETag header. scim2-client then assigns a scim2\_models Meta() to the resource.
+However, the Group model generated from /Schemas (which lists the common
+attribute meta) expects its own generated Meta class, so pydantic rejects the
+assignment locally.
 
 **Measured:** The check passes when a copy of the client library creates the
 Meta class of the generated model.
@@ -247,7 +251,7 @@ Meta class of the generated model.
 > [RFC 7643 section 3.1, lines 859-860](https://www.rfc-editor.org/rfc/rfc7643.txt)
 
 <details>
-<summary>1 check of scim2-tester via scim2-cli: FAIL in standard and extended</summary>
+<summary>1 check of scim2-tester via scim2-cli: FAIL in standard, extended and entra</summary>
 
 - `object_query_with_attributes[Group]`
 
@@ -267,12 +271,13 @@ The tester sends values the RFC forbids, so a rejection is the correct answer.
 
 scim2-tester fills every writable User attribute with a UUID string (and
 x509Certificates with 16 random bytes). preferredLanguage, locale, timezone,
-addresses.country and x509Certificates have formats the RFC prescribes, so the
-provider answers 400 invalidValue before the check reaches its own assertion.
+addresses.country and x509Certificates have formats the RFC prescribes. The
+provider therefore answers 400 invalidValue before the check reaches its own
+assertion.
 
 **Measured:** 17 of the 18 checks pass when a copy of the tester sends valid
 values, 2 of them against the variant of the host. In the last one every single
-attribute passes; only the two paths that are a bare schema URN fail, as
+attribute passes. Only the two paths that are a bare schema URN fail, as
 described for the bare extension path.
 
 > The format of the value is the same as the HTTP Accept-Language header field
@@ -307,7 +312,7 @@ described for the bare extension path.
 > [RFC 7643 section 4.1.2, lines 1375-1381](https://www.rfc-editor.org/rfc/rfc7643.txt)
 
 <details>
-<summary>18 checks of scim2-tester via scim2-cli: FAIL in standard and extended</summary>
+<summary>18 checks of scim2-tester via scim2-cli: FAIL in standard, extended and entra</summary>
 
 - `check_add_attribute[User][addresses]`
 - `check_add_attribute[User][locale]`
@@ -344,8 +349,8 @@ whose IdentifierClass disallows symbols, so the provider answers 400
 invalidValue.
 
 **Measured:** Both checks pass when a copy of the tester sends a rare Chinese
-character, also four bytes long in UTF-8, in place of the emoji and an
-intermediary forwards its filter as a POST search.
+character, also four bytes long in UTF-8, in place of the emoji. An intermediary
+forwards its filter as a POST search.
 
 > Servers MUST accept requests and be able to return JSON-structured responses
 > using UTF-8 encoding \[RFC3629\].
@@ -361,7 +366,7 @@ intermediary forwards its filter as a POST search.
 > [RFC 7644 section 5, lines 4213-4217](https://www.rfc-editor.org/rfc/rfc7644.txt)
 
 <details>
-<summary>2 checks of scimsandbox/scim-validator: FAIL in standard and extended</summary>
+<summary>2 checks of scimsandbox/scim-validator: FAIL in standard, extended and entra</summary>
 
 - `RFC7644-3.8-325a8b`
 - `RFC7644-3.8-677ce9`
@@ -377,13 +382,13 @@ intermediary forwards its filter as a POST search.
 ### Random values in generated users and groups
 
 The fuzzed POST /Users and POST /Groups fill every writable attribute with
-random values: country, locale, preferredLanguage, timezone and x509Certificates
-ignore their RFC formats, and members name no existing resource. The provider
-answers 400 invalidValue, so the check never reaches its assertion. In addition,
-the suite's IsValidAttrName omits '$' from nameChar.
+random values. The values for country, locale, preferredLanguage, timezone and
+x509Certificates ignore their RFC formats, and members name no existing
+resource. The provider answers 400 invalidValue, so the check never reaches its
+assertion. In addition, the suite's IsValidAttrName omits '$' from nameChar.
 
 **Measured:** Both checks pass when a copy of the tester sends valid values and
-leaves out members that do not exist, and an intermediary corrects the wrongly
+leaves out members that do not exist. An intermediary corrects the wrongly
 joined URL.
 
 > Attribute names MUST conform to the following ABNF rules: ATTRNAME = ALPHA
@@ -430,7 +435,7 @@ joined URL.
 > [RFC 7643 section 4.2, lines 1416-1421](https://www.rfc-editor.org/rfc/rfc7643.txt)
 
 <details>
-<summary>2 checks of scim2/test-suite: FAIL in standard and extended</summary>
+<summary>2 checks of scim2/test-suite: FAIL in standard, extended and entra</summary>
 
 - `RFC7643-2.1-L366`
 - `RFC7643-2.1-L369`
@@ -468,7 +473,7 @@ certificate and an intermediary forwards its filter as a POST search.
 > [RFC 7643 section 2.3.6, lines 537-538](https://www.rfc-editor.org/rfc/rfc7643.txt)
 
 <details>
-<summary>1 check of scimsandbox/scim-validator: FAIL in standard and extended</summary>
+<summary>1 check of scimsandbox/scim-validator: FAIL in standard, extended and entra</summary>
 
 - `RFC7643-2.3.6-0cfc0f`
 
@@ -502,7 +507,7 @@ forwards the same filter as a POST search.
 > [RFC 7644 section 7.5.2, lines 4444-4448](https://www.rfc-editor.org/rfc/rfc7644.txt)
 
 <details>
-<summary>15 checks of scimsandbox/scim-validator: FAIL in standard and extended</summary>
+<summary>13 checks of scimsandbox/scim-validator: FAIL in standard and extended</summary>
 
 - `RFC7643-3.1-73e95d`
 - `RFC7643-7-139750`
@@ -511,14 +516,20 @@ forwards the same filter as a POST search.
 - `RFC7643-7-a1395e`
 - `RFC7644-1.2-258cd0`
 - `RFC7644-3.10-8d8c10`
-- `RFC7644-3.10-imp-00cc4b`
 - `RFC7644-3.2-bc7273`
 - `RFC7644-3.4.2.2-862c56`
 - `RFC7644-3.4.2.2-a8f5e2`
-- `RFC7644-3.4.2.2-f5314c`
 - `RFC7644-3.6-df3854`
 - `RFC7644-3.9-0a40b1`
 - `RFC7644-3.9-6f81ed`
+
+</details>
+
+<details>
+<summary>2 checks of scimsandbox/scim-validator: FAIL in standard, extended and entra</summary>
+
+- `RFC7644-3.10-imp-00cc4b`
+- `RFC7644-3.4.2.2-f5314c`
 
 </details>
 
@@ -582,15 +593,15 @@ the event feed, and the create notice names id among its attributes.
 ### URL of each operation in an asynchronous Bulk request
 
 The validator expects the Location of an asynchronous Bulk response to end with
-the txn value and builds the URL of each operation as Location + ':' + index.
-RFC 9967 defines the txn of each operation (txn:index) but no URL per operation;
-the Location only has to be a URI where the completion token MAY be retrieved.
+the txn value. It builds the URL of each operation as Location + ':' + index.
+RFC 9967 defines the txn of each operation (txn:index) but no URL per operation.
+The Location only has to be a URI where the completion token MAY be retrieved.
 The provider's Location is the completion of operation 0
-(/AsyncResults/{txn}/0), and a Link header (rel=linkset) names the directory
-that links the completion of every operation.
+(/AsyncResults/{txn}/0). A Link header (rel=linkset) names the directory that
+links the completion of every operation.
 
 **Measured:** Own request: every operation of an asynchronous Bulk request gets
-exactly one completion event, its txn is the Set-Txn value with the index of the
+exactly one completion event. Its txn is the Set-Txn value with the index of the
 operation, and the events follow the order of the request.
 
 > The "Location" header value MUST be one of the following: (a) a URI where the
@@ -633,8 +644,8 @@ operation, and the events follow the order of the request.
 
 The extended profile declares Group with a required schema extension. The
 suite's CreateGroup posts only the core schema, so the provider rejects the
-setup with 400; the fuzzed requests honor required extensions, this helper does
-not.
+setup with 400. The fuzzed requests honor required extensions, but this helper
+does not.
 
 **Measured:** All 5 checks pass with the unchanged tester in the standard
 profile, one of them with the corrected URL of the absolute member reference.
@@ -667,8 +678,8 @@ profile, one of them with the corrected URL of the absolute member reference.
 
 The check sends a password comparison in a GET query string. A password is
 confidential, so the provider answers HTTP 403 scimType sensitive (RFC 7644
-section 7.5.2). It supports no password comparison, which RFC 7643 makes a MAY;
-the same filter in a POST search body returns HTTP 400 invalidFilter (RFC 7644
+section 7.5.2). It supports no password comparison, which RFC 7643 makes a MAY.
+The same filter in a POST search body returns HTTP 400 invalidFilter (RFC 7644
 table 9).
 
 **Measured:** Own requests: the filter returns 403 sensitive by GET and 400
@@ -693,7 +704,7 @@ invalidFilter in a POST search body. The checks themselves do not pass.
 > [RFC 7644 section 7.5.2, lines 4444-4448](https://www.rfc-editor.org/rfc/rfc7644.txt)
 
 <details>
-<summary>2 checks of scimsandbox/scim-validator: FAIL in standard and extended</summary>
+<summary>2 checks of scimsandbox/scim-validator: FAIL in standard, extended and entra</summary>
 
 - `RFC7643-4.1.1-e0aeef`
 - `RFC7643-7-3a0cc1`
@@ -710,7 +721,7 @@ invalidFilter in a POST search body. The checks themselves do not pass.
 
 The check requires a non-blank email type although the client sent none. The RFC
 names returning a type only as an example and qualifies it with 'when
-appropriate'; the provider has no source to choose home or work and does not
+appropriate'. The provider has no source to choose home or work and does not
 invent one. Canonical spelling of sent type values is implemented.
 
 **Measured:** Own request with two addresses: the type WORK is returned as work,
@@ -724,7 +735,7 @@ not pass.
 > [RFC 7643 section 2.4, lines 655-658](https://www.rfc-editor.org/rfc/rfc7643.txt)
 
 <details>
-<summary>1 check of scimsandbox/scim-validator: FAIL in standard and extended</summary>
+<summary>1 check of scimsandbox/scim-validator: FAIL in standard, extended and entra</summary>
 
 - `RFC7643-2.4-994c5d`
 
@@ -753,7 +764,7 @@ RFC asks.
 > [RFC 7644 section 4, lines 4124-4128](https://www.rfc-editor.org/rfc/rfc7644.txt)
 
 <details>
-<summary>1 check of scim2/test-suite: FAIL in standard and extended</summary>
+<summary>1 check of scim2/test-suite: FAIL in standard, extended and entra</summary>
 
 - `RFC7644-4-L4125`
 
@@ -770,8 +781,8 @@ RFC asks.
 The check infers the pagination method from the members of the page and wants
 either nextCursor or startIndex. The default method is cursor (published as
 defaultPaginationMethod), so the partial page carries nextCursor as RFC 9865
-requires, and startIndex because RFC 7644 makes it REQUIRED on every partial
-result and RFC 9865 does not lift that.
+requires. It also carries startIndex, because RFC 7644 makes it REQUIRED on
+every partial result and RFC 9865 does not lift that.
 
 **Measured:** Own request: a partial page carries nextCursor and startIndex
 together. The check itself does not pass.
@@ -798,7 +809,7 @@ together. The check itself does not pass.
 > [RFC 7644 section 3.4.2, lines 832-834](https://www.rfc-editor.org/rfc/rfc7644.txt)
 
 <details>
-<summary>1 check of scimsandbox/scim-validator: FAIL in standard and extended</summary>
+<summary>1 check of scimsandbox/scim-validator: FAIL in standard, extended and entra</summary>
 
 - `RFC9865-2.4-65723e`
 
@@ -817,7 +828,7 @@ international number to its RFC 3966 tel URI (for example +155773379405 to
 tel:+155773379405), which RFC 7643 asks for with SHOULD.
 
 **Measured:** The check passes when a copy of the tester sends the number as a
-tel URI and an intermediary forwards its filter as a POST search.
+tel URI. An intermediary forwards its filter as a POST search.
 
 > phoneNumbers Phone numbers for the user. The value SHOULD be specified according
 > to the format defined in \[RFC3966\], e.g., 'tel:+1-201-555-0123'. Service
@@ -842,7 +853,7 @@ tel URI and an intermediary forwards its filter as a POST search.
 ### Weak entity tag demanded in meta.version
 
 The suite demands W/ on every version. The RFC asks for W/ only when the entity
-tag is not a strong validator; the provider's tag is a strong validator of the
+tag is not a strong validator. The provider's tag is a strong validator of the
 authorized representation and equals the ETag header.
 
 **Measured:** Own request: the version equals the ETag header and is a strong
@@ -866,7 +877,7 @@ tag. The check itself does not pass.
 > [RFC 7644 section 3.14, lines 3963-3969](https://www.rfc-editor.org/rfc/rfc7644.txt)
 
 <details>
-<summary>1 check of scim2/test-suite: FAIL in standard and extended</summary>
+<summary>1 check of scim2/test-suite: FAIL in standard, extended and entra</summary>
 
 - `RFC7643-3.1-L940`
 
@@ -889,7 +900,7 @@ schemas define none; the mounted TestResource type has one (immutableAttr), but
 the validator does not look there.
 
 **Measured:** All 4 checks pass when a copy of the tester uses the attribute of
-the TestResource type and an intermediary forwards its filter as a POST search.
+the TestResource type. An intermediary forwards its filter as a POST search.
 
 > immutable The attribute MAY be defined at resource creation (e.g., POST) or at
 > record replacement via a request (e.g., a PUT). The attribute SHALL NOT be
@@ -898,7 +909,7 @@ the TestResource type and an intermediary forwards its filter as a POST search.
 > [RFC 7643 section 7, lines 1764-1766](https://www.rfc-editor.org/rfc/rfc7643.txt)
 
 <details>
-<summary>4 checks of scimsandbox/scim-validator: SKIP in standard and extended</summary>
+<summary>4 checks of scimsandbox/scim-validator: SKIP in standard, extended and entra</summary>
 
 - `RFC7643-7-031493`
 - `RFC7644-3.5.1-019f75`
@@ -920,7 +931,7 @@ only. The core schemas define none; the mounted TestResource type has one
 (requestOnlyAttr), but the validator does not look there.
 
 **Measured:** The check passes when a copy of the tester uses the attribute of
-the TestResource type and an intermediary forwards its filter as a POST search.
+the TestResource type. An intermediary forwards its filter as a POST search.
 
 > request The attribute is returned in response to any PUT, POST, or PATCH
 > operations if the attribute was specified by the client (for example, the
@@ -930,7 +941,7 @@ the TestResource type and an intermediary forwards its filter as a POST search.
 > [RFC 7643 section 7, lines 1805-1809](https://www.rfc-editor.org/rfc/rfc7643.txt)
 
 <details>
-<summary>1 check of scimsandbox/scim-validator: SKIP in standard and extended</summary>
+<summary>1 check of scimsandbox/scim-validator: SKIP in standard, extended and entra</summary>
 
 - `RFC7643-7-imp-9a1eb1`
 
@@ -975,15 +986,15 @@ The check needs an optional (MAY or OPTIONAL) feature this profile does not use.
 
 ### No asynchronous requests or security events in the standard profile
 
-The standard profile offers no asynchronous requests and no security events; its
+The standard profile offers no asynchronous requests and no security events. Its
 ServiceProviderConfig has no securityEvents, which RFC 9967 defines as OPTIONAL
 and as 'not supported' when absent. The extended profile offers both and runs
 these checks.
 
 **Measured:** 25 of the 37 checks pass with the unchanged tester in the extended
-profile. It skips the other 12 there as well; own requests show the behavior
-they ask for, as described for the operation URLs of a Bulk response and the
-events in the completion token.
+profile. It skips the other 12 there as well. Own requests show the behavior
+they ask for. The entries for the operation URLs of a Bulk response and for the
+events in the completion token describe it.
 
 > securityEvents: A SCIM complex attribute that specifies the available
 > capabilities related to asynchronous Security Events based on \[RFC8417\]. This
@@ -998,7 +1009,7 @@ events in the completion token.
 > [RFC 9967 section 2.5.1.1, lines 735-736](https://www.rfc-editor.org/rfc/rfc9967.txt)
 
 <details>
-<summary>37 checks of scimsandbox/scim-validator: SKIP in standard</summary>
+<summary>37 checks of scimsandbox/scim-validator: SKIP in standard and entra</summary>
 
 - `RFC9967-2.1-085965`
 - `RFC9967-2.1-097f43`
@@ -1069,7 +1080,7 @@ check is not met.
 > [RFC 7644 section 3.4.2.2, lines 1202-1205](https://www.rfc-editor.org/rfc/rfc7644.txt)
 
 <details>
-<summary>1 check of scimsandbox/scim-validator: SKIP in standard and extended</summary>
+<summary>1 check of scimsandbox/scim-validator: SKIP in standard, extended and entra</summary>
 
 - `RFC7644-3.4.2.2-a1f250`
 
@@ -1086,7 +1097,7 @@ Group schema defines members with value, $ref and type; the provider returns a
 display only when the client sent one.
 
 **Measured:** Own request: the provider returns a display label for a member
-only when the client sent one, so the condition of the check is not met.
+only when the client sent one. The condition of the check is therefore not met.
 
 > "bjensen"). The value provided SHOULD be the primary textual label by which this
 > User is normally displayed by the service provider when presenting it to
@@ -1102,7 +1113,7 @@ only when the client sent one, so the condition of the check is not met.
 > [RFC 7643 section 4.2, lines 1416-1421](https://www.rfc-editor.org/rfc/rfc7643.txt)
 
 <details>
-<summary>1 check of scimsandbox/scim-validator: SKIP in standard and extended</summary>
+<summary>1 check of scimsandbox/scim-validator: SKIP in standard, extended and entra</summary>
 
 - `RFC7643-4.1.1-ba674c`
 
@@ -1127,7 +1138,7 @@ attribute within a sub-attribute, so the condition of the check is not met.
 > [RFC 7643 section 7, lines 1676-1678](https://www.rfc-editor.org/rfc/rfc7643.txt)
 
 <details>
-<summary>1 check of scimsandbox/scim-validator: SKIP in standard and extended</summary>
+<summary>1 check of scimsandbox/scim-validator: SKIP in standard, extended and entra</summary>
 
 - `RFC7643-7-ccf43b`
 
@@ -1155,7 +1166,7 @@ profile.
 > [RFC 7643 section 6, lines 1653-1658](https://www.rfc-editor.org/rfc/rfc7643.txt)
 
 <details>
-<summary>1 check of scimsandbox/scim-validator: SKIP in standard</summary>
+<summary>1 check of scimsandbox/scim-validator: SKIP in standard and entra</summary>
 
 - `RFC7643-6-88ed1f`
 
@@ -1183,7 +1194,7 @@ does not pass.
 > [RFC 7644 section 3.14, lines 3963-3969](https://www.rfc-editor.org/rfc/rfc7644.txt)
 
 <details>
-<summary>1 check of scimsandbox/scim-validator: FAIL in standard and extended</summary>
+<summary>1 check of scimsandbox/scim-validator: FAIL in standard, extended and entra</summary>
 
 - `RFC7644-3.14-d7fe9f`
 
@@ -1202,12 +1213,12 @@ The RFC leaves the behavior open and a decision record chooses it.
 
 The PATCH path is a bare extension schema URN. The PATCH path grammar is
 attrPath / valuePath with attrPath = \[URI ":"\] ATTRNAME, so a URN without an
-attribute name is no path; the provider answers 400 invalidPath and accepts the
+attribute name is no path. The provider answers 400 invalidPath and accepts the
 same change path-less or per attribute.
 
 **Measured:** All 5 checks pass when a copy of the tester sends valid values and
-an intermediary sends the same change without a path, against the variant of the
-host. With the bare URN as path the answer stays 400 invalidPath.
+an intermediary sends the same change without a path. The run uses the variant
+of the host. With the bare URN as path the answer stays 400 invalidPath.
 
 > The "path" attribute value is a String containing an attribute path describing
 > the target of the operation. The "path" attribute is OPTIONAL for "add" and
@@ -1229,7 +1240,7 @@ host. With the bare URN as path the answer stays 400 invalidPath.
 </details>
 
 <details>
-<summary>4 checks of scim2-tester via scim2-cli: FAIL in standard and extended</summary>
+<summary>4 checks of scim2-tester via scim2-cli: FAIL in standard, extended and entra</summary>
 
 - `check_add_attribute[User][urn:example:scim:schemas:extension:assignment:2.0:User]`
 - `check_add_attribute[User][urn:ietf:params:scim:schemas:extension:enterprise:2.0:User]`
@@ -1243,6 +1254,67 @@ host. With the bare URN as path the answer stays 400 invalidPath.
 - [scim2-tester checkers/patch\_add.py](https://github.com/python-scim/scim2-tester/blob/0.6.6/scim2_tester/checkers/patch_add.py), retrieved 2026-12-22
 - [RFC 7644 erratum 7122 (held for document update; adds attrExp to PATH, no bare URN)](https://www.rfc-editor.org/errata/eid7122), retrieved 2026-12-22
 
+<a id="entra-values-as-sent"></a>
+
+### Contact value kept as sent under the Entra profile
+
+The check expects a canonical email, phone or messaging value. RFC 7643 asks for
+it with SHOULD. Microsoft asks providers not to transform data received from
+Entra ID, so a channel with the Entra profile returns these values as sent.
+Channels with the default profile canonicalize them.
+
+**Measured:** The same checks pass in the standard profile, whose client uses
+the default compatibility profile.
+
+> emails Email addresses for the User. The value SHOULD be specified according to
+> \[RFC5321\]. Service providers SHOULD canonicalize the value according to
+> \[RFC5321\], e.g., "bjensen@example.com" instead of "bjensen@EXAMPLE.COM".
+>
+> [RFC 7643 section 4.1.2, lines 1243-1248](https://www.rfc-editor.org/rfc/rfc7643.txt)
+
+<details>
+<summary>3 checks of scimsandbox/scim-validator: FAIL in entra</summary>
+
+- `RFC7643-4.1.2-4c3cb4`
+- `RFC7643-4.1.2-b36a3c`
+- `RFC7643-4.1.2-cc4d0a`
+
+</details>
+
+- Decision: [D-023](../decisions/D-023-validate-references-lists-and-language-values-by-their-own-rules.md)
+- [scim-validator Rfc7643UserGroupSchemasSpec](https://github.com/scimsandbox/scim-validator/blob/0f626c5a42d8b32ab0e063930248e0973050b38e/src/main/groovy/de/palsoftware/scim/validator/specs/Rfc7643UserGroupSchemasSpec.groovy), retrieved 2026-12-24
+- [Microsoft Learn, Tutorial: Develop a SCIM endpoint](https://learn.microsoft.com/en-us/entra/identity/app-provisioning/use-scim-to-provision-users-and-groups), retrieved 2026-12-24
+
+<a id="entra-one-work-email"></a>
+
+### Second work email address under the Entra profile
+
+The check creates a user with two email addresses of the type work. An active
+Entra binding allows one, because Entra addresses the value as emails\[type eq
+"work"\].value, which would name both. The provider answers 400 invalidValue.
+Channels without the binding accept the user.
+
+**Measured:** The same checks pass in the standard profile, whose client uses
+the default compatibility profile.
+
+> invalidValue: A required value was missing, or the value specified was not
+> compatible with the operation or attribute type (see Section 2.2 of
+> \[RFC7643\]), or resource schema (see Section 4 of \[RFC7643\]).
+>
+> [RFC 7644 section 3.12, lines 3883-3890](https://www.rfc-editor.org/rfc/rfc7644.txt)
+
+<details>
+<summary>2 checks of scimsandbox/scim-validator: FAIL in entra</summary>
+
+- `RFC7644-3.5.2.2-4e484f`
+- `RFC7644-3.5.2.3-994959`
+
+</details>
+
+- Decision: [D-027](../decisions/D-027-limit-client-conventions-to-named-profiles-and-agreements.md)
+- [scim-validator Rfc7644PatchSpec](https://github.com/scimsandbox/scim-validator/blob/0f626c5a42d8b32ab0e063930248e0973050b38e/src/main/groovy/de/palsoftware/scim/validator/specs/Rfc7644PatchSpec.groovy), retrieved 2026-12-24
+- [Microsoft Learn, Tutorial: Develop a SCIM endpoint](https://learn.microsoft.com/en-us/entra/identity/app-provisioning/use-scim-to-provision-users-and-groups), retrieved 2026-12-24
+
 <a id="bare-required-extension-path"></a>
 
 ### Removal of a required extension by its URN alone
@@ -1252,8 +1324,8 @@ expects scimType mutability. A bare URN is no PATCH path, so the provider
 answers 400 invalidPath before mutability is evaluated.
 
 **Measured:** The check passes when a copy of the tester sends valid values and
-an intermediary sends the same change without a path, against the variant of the
-host. With the bare URN as path the answer stays 400 invalidPath.
+an intermediary sends the same change without a path. The run uses the variant
+of the host. With the bare URN as path the answer stays 400 invalidPath.
 
 > The "path" attribute value is a String containing an attribute path describing
 > the target of the operation. The "path" attribute is OPTIONAL for "add" and

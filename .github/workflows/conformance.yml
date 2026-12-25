@@ -1,12 +1,13 @@
 name: SCIM conformance
 
 # Runs the external SCIM testers of eng/external-testers/compose.yml against the
-# standard and the extended profile of the reference host and turns their
-# results into the public HTML reports. Checks that do not pass and are
+# standard, the extended and the entra profile of the reference host and turns
+# their results into the public HTML reports. Checks that do not pass and are
 # listed in known-deviations.json do not fail the job. A non-passing check that
-# is not listed, a missing, stale or empty result, a broken stack or a secret in
-# a report does. CI calls it for every full-scope pull request; the
-# release candidate calls it as the producer of the quality reports.
+# is not listed, a check of passing-checks.json without a result, a missing,
+# stale or empty result, a broken stack or a secret in a report does. CI calls
+# it for every full-scope pull request; the release candidate calls it as the
+# producer of the quality reports.
 
 on:
   workflow_call:
@@ -81,20 +82,32 @@ jobs:
 
       # WHY: Each profile is its own compose project; both run even when the first one fails, so the job
       # summary and the raw results show both, and the step fails afterwards.
-      - name: Run the testers against both profiles of the reference host
+      - name: Run the testers against every profile of the reference host
         env:
           CONFORMANCE_RUN: run-${{ github.run_attempt }}
           DOKA_SCIM_COMMIT: ${{ github.sha }}
           DOKA_SCIM_VERSION: ${{ inputs.version }}
         run: |
           failed=0
-          for profile in standard extended; do
+          results="artifacts/conformance/$CONFORMANCE_RUN"
+          # WHY: Docker would create the directory of the results as root, and the versions could not be written there.
+          mkdir -p "$results"
+          for profile in standard extended entra; do
             CONFORMANCE_PROFILE="$profile" docker compose run --build --rm report \
               || failed=1
             {
+              echo "commit: $DOKA_SCIM_COMMIT"
+              echo "database: $(CONFORMANCE_PROFILE="$profile" docker compose exec -T db mariadbd --version \
+                || echo unavailable)"
+              echo ".NET runtimes of the host:"
+              CONFORMANCE_PROFILE="$profile" docker compose exec -T scim dotnet --list-runtimes || echo unavailable
+            } > "$results/versions-$profile.txt"
+            {
               echo "### SCIM conformance, $profile profile"
               echo '```'
-              cat "artifacts/conformance/$CONFORMANCE_RUN/$profile/summary.txt" || echo "no summary"
+              cat "$results/versions-$profile.txt"
+              echo
+              cat "$results/$profile/summary.txt" || echo "no summary"
               echo '```'
             } >> "$GITHUB_STEP_SUMMARY"
           done
@@ -103,7 +116,7 @@ jobs:
       - name: Remove the conformance containers and volumes
         if: always()
         run: |
-          for profile in standard extended; do
+          for profile in standard extended entra; do
             CONFORMANCE_PROFILE="$profile" docker compose down --volumes --remove-orphans
           done
 
@@ -116,8 +129,9 @@ jobs:
           path: artifacts/conformance/run-${{ github.run_attempt }}
           if-no-files-found: error
 
-      # WHY: The reports of both profiles share one flat artifact; the extended ones get a suffix. The report of the
-      # expected deviations covers both profiles, so one copy is enough.
+      # WHY: The reports of the standard and the extended profile share one flat artifact; the extended ones get a
+      # suffix. The report of the expected deviations covers every profile, so one copy is enough. The reports of the
+      # entra profile stay with the raw results, because the release binds a fixed list of reports.
       - name: Collect the public reports
         if: inputs.upload-reports
         env:
@@ -132,7 +146,7 @@ jobs:
 
       # WHY: The release qualification checks this exact artifact by ID and digest and binds each file to the
       # candidate; the name carries the attempt and the check run, so a rerun never meets an earlier upload.
-      # https://github.com/doka-labs/workflows/blob/v0.13.0/docs/workflows/releases.md#repository-reports
+      # https://github.com/doka-labs/workflows/blob/v0.14.0/docs/workflows/releases.md#repository-reports
       - name: Upload public reports
         if: inputs.upload-reports
         id: upload

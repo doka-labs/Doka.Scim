@@ -1,6 +1,6 @@
 """Prove what the reference host profile of the run promises, before any tester starts.
 
-standard: discovery advertises no asynchronous requests and no security events, and a write that asks for an
+standard and entra: discovery advertises no asynchronous requests and no security events, and a write that asks for an
 asynchronous answer completes synchronously with 201 and a stored resource.
 
 extended: discovery advertises asyncRequest "request" and the event types of the checker's feed; a write that

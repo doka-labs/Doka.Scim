@@ -18,7 +18,7 @@ from pathlib import Path
 from known_deviations import DeviationFile, EntryRecord, Quote, ReasonRecord, read_deviation_file
 from report_page import STYLE, TOOLS, RunInfo, link, table_head
 
-PROFILES = ("standard", "extended")
+PROFILES = ("standard", "extended", "entra")
 
 # WHY: The order of the page: what is wrong on the side of a tester comes before what Doka.Scim chose.
 CATEGORY_TITLES = {
@@ -38,16 +38,17 @@ INTRO = (
 )
 
 PROFILE_NOTE = (
-    "The testers run against two profiles of the host. The standard profile answers synchronously. The extended "
-    "profile also offers asynchronous requests, security events and a required extension on Group. A check can "
-    "appear in both profiles, so the two columns cannot be added up."
+    "The testers run against three profiles of the host. The standard profile answers synchronously. The extended "
+    "profile also offers asynchronous requests, security events and a required extension on Group. The entra profile "
+    "is the standard profile with clients that use the Entra compatibility profile. A check can appear in several "
+    "profiles, so the columns cannot be added up."
 )
 
 MEASUREMENT_NOTE = (
     "Each reason also states what was measured on 2026-12-22. Corrected copies of the testers and an intermediary "
     "between tester and host changed only the test data or the defects named here. Some checks ran against a variant "
-    "of the host that publishes the two documentation links, lets the client write externalId on TestResource and "
-    "allows password comparisons. "
+    "of the host. That variant publishes the two documentation links, lets the client write externalId on "
+    "TestResource and allows password comparisons. "
     "The copies and the variant are not part of this repository. An own request shows how the provider behaves; "
     "whether that is right follows from the quoted RFC text."
 )
@@ -104,10 +105,20 @@ def checks_by_tester(cause: Cause) -> list[tuple[str, str, str, list[str]]]:
     """Return tester, result, profiles and check IDs for each combination a reason explains."""
     groups: dict[tuple[str, str, str], list[str]] = {}
     for entry in cause.entries:
-        profiles = " and ".join(profile for profile in PROFILES if profile in entry["profiles"])
+        profiles = enumerate_words([profile for profile in PROFILES if profile in entry["profiles"]])
         groups.setdefault((entry["tester"], entry["result"], profiles), []).append(entry["check"])
 
     return [(*key, sorted(checks)) for key, checks in sorted(groups.items())]
+
+
+def enumerate_words(words: Sequence[str]) -> str:
+    """Return the words as a list in a sentence."""
+    return " and ".join(filter(None, [", ".join(words[:-1]), words[-1]]))
+
+
+def table_line(*cells: str) -> str:
+    """Return a row of a Markdown table."""
+    return "| " + " | ".join(cells) + " |"
 
 
 def quote_label(quote: Quote) -> str:
@@ -142,7 +153,7 @@ def render_reason_report(document: DeviationFile, info: RunInfo) -> str:
         f"{html.escape(info.generated)}.</p>",
         f"<p>{INTRO}</p><p>{PROFILE_NOTE}</p><p>{MEASUREMENT_NOTE}</p><p>{COVERAGE_NOTE}</p>",
         '<p class="note">The reports of the individual checks show whether a run matched this list.</p>',
-        "<h2>Overview</h2>" + table_head("Reason", "Kind", "Checks, standard", "Checks, extended"),
+        "<h2>Overview</h2>" + table_head("Reason", "Kind", *(f"Checks, {profile}" for profile in PROFILES)),
         *(row + "</tr>" for row in rows),
         f"<tr><th>All</th><th></th>{totals}</tr></tbody></table>",
     ]
@@ -198,14 +209,14 @@ def render_document(document: DeviationFile, decisions: Path) -> str:
         ),
         "## Testers",
         "",
-        "| Tester | Checks that do not pass, standard | Checks that do not pass, extended |",
-        "| --- | ---: | ---: |",
+        table_line("Tester", *(f"Checks that do not pass, {profile}" for profile in PROFILES)),
+        "| ---" + " | ---:" * len(PROFILES) + " |",
         *tester_rows(document),
         "",
         "## Overview",
         "",
-        "| Reason | Kind | Checks, standard | Checks, extended |",
-        "| --- | --- | ---: | ---: |",
+        table_line("Reason", "Kind", *(f"Checks, {profile}" for profile in PROFILES)),
+        "| --- | ---" + " | ---:" * len(PROFILES) + " |",
     ]
 
     for category in categories:

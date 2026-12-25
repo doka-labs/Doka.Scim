@@ -233,6 +233,10 @@ def render_unexpected(deviations: Deviations, tools: Collection[str]) -> list[st
     return [
         *render_banner("non-passing results are not listed as expected", unlisted),
         *render_banner("expected entries no longer match the run", stale),
+        *render_banner(
+            "checks that passed before left no result",
+            [f"{tool} {check}" for tool, check in deviations.vanished if tool in tools],
+        ),
     ]
 
 

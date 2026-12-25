@@ -13,6 +13,7 @@ import secrets
 import shutil
 import sys
 import tempfile
+from collections.abc import Sequence
 from pathlib import Path
 
 from host_material import (
@@ -27,16 +28,13 @@ from host_settings import HostClient, HostSettings, grants
 from material import Token, sign_token
 
 SERVICE_BASE = "https://scim:8443/scim/v2"
-PROFILES = ("standard", "extended")
+PROFILES = ("standard", "extended", "entra")
 
 # WHY: Okta's test looks users up by email address through GET, which the host accepts only from a client with the
-# Okta profile (D-027); the other testers check the behavior without a profile.
-TESTERS = (
-    HostClient("scim-validator"),
-    HostClient("scim2-tester"),
-    HostClient("scim2-test-suite"),
-    HostClient("okta-spec-test", compatibility_profile="Okta"),
-)
+# Okta profile (D-027); the other testers check the behavior without a profile, and with the Entra profile in the
+# entra run.
+TESTERS = ("scim-validator", "scim2-tester", "scim2-test-suite")
+OKTA = HostClient("okta-spec-test", compatibility_profile="Okta")
 
 # WHY: The profile check writes under its own tenant and reads the result under a second one, so its proof does
 # not depend on what a tester leaves behind.
@@ -44,7 +42,7 @@ CHECKERS = (HostClient("profile-check"), HostClient("profile-check-foreign"))
 
 
 def profile() -> str:
-    """Return the reference host profile of the run, standard or extended."""
+    """Return the reference host profile of the run, standard, extended or entra."""
     value = os.environ.get("CONFORMANCE_PROFILE") or "standard"
     if value not in PROFILES:
         sys.exit(f"fixture: CONFORMANCE_PROFILE must be one of {', '.join(PROFILES)}, got {value!r}")
@@ -52,9 +50,9 @@ def profile() -> str:
     return value
 
 
-def write_tester_material(tokens: dict[str, str], nonce: str) -> None:
+def write_tester_material(testers: Sequence[HostClient], tokens: dict[str, str], nonce: str) -> None:
     """Give each tester the CA certificate, its token and the nonce of the run."""
-    for tester in TESTERS:
+    for tester in testers:
         folder = MATERIAL / tester.subject
         shutil.copy(MATERIAL / "gate/ca.crt", folder / "ca.crt")
         (folder / "token").write_text(tokens[tester.subject])
@@ -79,8 +77,10 @@ def main() -> None:
     lifetime = int(os.environ.get("CONFORMANCE_TOKEN_SECONDS", "7200"))
     selected = profile()
     extended = selected == "extended"
-    clients = [*TESTERS, *CHECKERS]
-    reset_material([*(tester.subject for tester in TESTERS), "receiver", "profile-check"])
+    compatibility = "Entra" if selected == "entra" else "Default"
+    testers = [*(HostClient(name, compatibility) for name in TESTERS), OKTA]
+    clients = [*testers, *CHECKERS]
+    reset_material([*(tester.subject for tester in testers), "receiver", "profile-check"])
     with tempfile.TemporaryDirectory(prefix="doka-scim-conformance-") as work:
         certs = Path(work)
         pfx_password = create_host_material(certs)
@@ -98,7 +98,9 @@ def main() -> None:
 
     settings.write(MATERIAL)
     nonce = secrets.token_hex(16)
-    write_tester_material(tokens, nonce)
+    write_tester_material(testers, tokens, nonce)
+    entra = [client.subject for client in clients if client.compatibility_profile == "Entra"]
+    (MATERIAL / "app/entra-subjects").write_text("".join(subject + "\n" for subject in entra))
     write_checker_material(tokens, nonce, selected, receiver.token)
     open_permissions()
     print(f"conformance material of the {selected} profile created for", ", ".join(tokens))

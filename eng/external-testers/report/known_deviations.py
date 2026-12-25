@@ -1,11 +1,11 @@
-"""Compare the results of a run with the expected non-passing results in known-deviations.json.
+"""Compare the results of a run with known-deviations.json and passing-checks.json.
 
 Why Python: the report scripts use it; reading JSON needs only the standard library.
 """
 
 import json
 from collections import defaultdict
-from collections.abc import Iterable
+from collections.abc import Collection, Iterable
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TypedDict
@@ -13,6 +13,7 @@ from typing import TypedDict
 from tester_results import RunError
 
 type Key = tuple[str, str, str]
+type Check = tuple[str, str]
 
 
 class Quote(TypedDict):
@@ -114,6 +115,8 @@ class Deviations:
     expected: list[Entry]
     unlisted: list[Unlisted]
     stale: list[Stale]
+    vanished: list[Check]
+    unrecorded: list[Check]
 
 
 def read_deviation_file(path: Path) -> DeviationFile:
@@ -163,8 +166,10 @@ def known_entries(document: DeviationFile) -> dict[Key, Entry]:
     return entries
 
 
-def match_deviations(rows: Iterable[Row], entries: dict[Key, Entry], profile: str) -> Deviations:
-    """Split every result of the run, passing ones included, against the entries of its profile."""
+def match_deviations(
+    rows: Iterable[Row], entries: dict[Key, Entry], passing: Collection[Check], profile: str
+) -> Deviations:
+    """Split every result of the run, passing ones included, against the entries and passing checks of its profile."""
     expected: list[Entry] = []
     unlisted: list[Unlisted] = []
     seen: defaultdict[tuple[str, str], set[str]] = defaultdict(set)
@@ -187,4 +192,9 @@ def match_deviations(rows: Iterable[Row], entries: dict[Key, Entry], profile: st
             observed = ", ".join(sorted(results)) or "not run"
             stale.append({"tool": tool, "check": ident, "listed": entry["result"], "observed": observed})
 
-    return Deviations(expected, unlisted, stale)
+    # WHY: A tester that no longer runs a check reports nothing for it. Only the stored list shows that a check that
+    # passed is gone.
+    vanished = sorted(set(passing) - seen.keys())
+    unrecorded = sorted({check for check, results in seen.items() if "PASS" in results} - set(passing))
+
+    return Deviations(expected, unlisted, stale, vanished, unrecorded)
