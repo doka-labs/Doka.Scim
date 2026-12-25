@@ -10,9 +10,12 @@ public sealed partial class EfScimDeliveryDispatcher<TContext>
         var now = _clock.GetUtcNow()
             .UtcTicks;
 
+        await RetireWithdrawnAsync(scope, now, cancellationToken)
+            .ConfigureAwait(false);
+
         var current = await RunTargetMutationAsync(
                 scope,
-                session => MaintainRecoveryRecordsAsync(session, now, cancellationToken),
+                (session, unitCancellationToken) => MaintainRecoveryRecordsAsync(session, now, unitCancellationToken),
                 cancellationToken)
             .ConfigureAwait(false);
 
@@ -37,7 +40,7 @@ public sealed partial class EfScimDeliveryDispatcher<TContext>
         CancellationToken cancellationToken
     )
     {
-        if (!await CurrentPolicyAsync(session, cancellationToken)
+        if (!await EnsureCurrentPolicyAsync(session, cancellationToken)
             .ConfigureAwait(false))
         {
             return false;
@@ -50,9 +53,6 @@ public sealed partial class EfScimDeliveryDispatcher<TContext>
             .ConfigureAwait(false);
 
         await EscalateDueAsync(session, now, cancellationToken)
-            .ConfigureAwait(false);
-
-        await CleanRecoveryAsync(session, now, cancellationToken)
             .ConfigureAwait(false);
 
         return true;

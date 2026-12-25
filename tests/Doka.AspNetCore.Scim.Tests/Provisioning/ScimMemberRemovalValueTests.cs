@@ -55,7 +55,7 @@ public sealed class ScimMemberRemovalValueTests
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var host = await ScimProviderTestHost.StartAsync(new ScimProviderTestPolicy(), cancellationToken);
         var team = await CreateTeamAsync(host, cancellationToken);
-        var rename = """{"op":"replace","path":"displayName","value":"renamed"}""";
+        const string rename = """{"op":"replace","path":"displayName","value":"renamed"}""";
         var removal = Removal("members", team.Fill("""[{"value":"{first}"}]"""));
 
         // Act

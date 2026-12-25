@@ -358,6 +358,9 @@ public abstract partial class ScimFileChannelSpecification<TServer>
                 Enumerable
                     .Range(1, records)
                     .Select(index => User(index, "n-" + index, "user" + index))
+
+                    // WHY: The fluent chain stays an explicit materialization instead of a spread.
+                    // ReSharper disable once UseCollectionExpression
                     .ToArray()),
             ScimSourceSyncMode.Complete,
             cancellationToken);

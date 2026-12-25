@@ -221,8 +221,9 @@
             "Doka.Scim.Protocol.Tests.Rest.ScimStructuredItemTests.Parse_ItemWithTheSizesParsersMustSupport_ReturnsTheKey"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "0795bbdb7f6d0588"
           }
         },
         {
@@ -304,21 +305,44 @@
           "id": "rfc9651-2.2-01",
           "lines": [
             282,
+            287
+          ],
+          "strength": "descriptive",
+          "role": "provider",
+          "statement": "When parsing fails, the entire field is ignored as section 4.2 describes; field definitions cannot override this and can only add constraints, such as a numeric range, a format, the allowed types or the number of items.",
+          "applies": true,
+          "note": "The channel treats such a message as malformed (section 4.2) and answers 400, the status a POST without the field receives.",
+          "tests": [
+            "Doka.Scim.Protocol.Tests.Rest.ScimRestConfigurationTests.Parse_FieldThatIsNoValidStructuredFieldItem_Throws400Malformed",
+            "Doka.Scim.Protocol.Tests.Rest.ScimStructuredItemTests.Parse_ParameterThatFailsTheAlgorithm_Throws400Malformed",
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Post_IdempotencyKeyThatIsNoStructuredString_Returns400ProblemAndCreatesNothing"
+          ],
+          "review": {
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "165f9e3895513184"
+          }
+        },
+        {
+          "id": "rfc9651-2.2-02",
+          "lines": [
+            289,
             294
           ],
           "strength": "descriptive",
           "role": "provider",
-          "statement": "When parsing fails or a field-specific constraint is violated, the entire field is ignored unless the field definition defines other handling.",
+          "statement": "When a field-specific constraint is violated, the entire field is ignored as well, unless the field definition defines other handling.",
           "applies": true,
+          "note": "The Idempotency-Key draft requires a String and defines other handling: a request without a usable key for an operation that requires one receives 400.",
           "tests": [
             "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Post_IdempotencyKeyThatIsNoStructuredString_Returns400ProblemAndCreatesNothing",
             "Doka.Scim.Protocol.Tests.Rest.ScimRestConfigurationTests.Parse_ItemThatIsNoString_Throws400Malformed"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
-          },
-          "note": "The channel treats such a message as malformed (section 4.2) and answers 400, the status a POST without the field receives."
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "5a3ea7a17a6eeb32"
+          }
         }
       ]
     },
@@ -473,8 +497,9 @@
             "Doka.Scim.Protocol.Tests.Rest.ScimStructuredItemTests.Parse_ParametersThatParseUnderTheAlgorithm_ReturnsTheKey"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "da012630a8b0774f"
           }
         },
         {
@@ -518,8 +543,9 @@
             "Doka.Scim.Protocol.Tests.Rest.ScimRestConfigurationTests.Parse_StructuredFieldString_ReturnsTheUnescapedKey"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "4ecbbc4b78b8d649"
           }
         },
         {
@@ -537,7 +563,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "b238b1403ad77e03"
           }
         }
       ]
@@ -592,8 +619,9 @@
             "Doka.Scim.Protocol.Tests.Rest.ScimRestConfigurationTests.Parse_StructuredFieldString_ReturnsTheUnescapedKey"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "d5c41d1241d0ba1b"
           }
         }
       ]
@@ -623,8 +651,9 @@
             "Doka.Scim.Protocol.Tests.Rest.ScimStructuredItemTests.Parse_ParameterThatFailsTheAlgorithm_Throws400Malformed"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "e53163daa3b045b2"
           }
         }
       ]
@@ -655,8 +684,9 @@
             "Doka.Scim.Protocol.Tests.Rest.ScimRestConfigurationTests.Parse_FieldThatIsNoValidStructuredFieldItem_Throws400Malformed"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "a7f5702a12382cf7"
           }
         }
       ]
@@ -687,8 +717,9 @@
             "Doka.Scim.Protocol.Tests.Rest.ScimStructuredItemTests.Parse_ParameterThatFailsTheAlgorithm_Throws400Malformed"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "703232e079293141"
           }
         },
         {
@@ -705,8 +736,9 @@
             "Doka.Scim.Protocol.Tests.Rest.ScimStructuredItemTests.Parse_StringOf1024Characters_Throws400UnacceptableNotMalformed"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "c4484c8040ea33e3"
           },
           "note": "The channel parses longer keys and then refuses keys over 255 characters as unacceptable, a constraint of the field, not of the parser."
         }
@@ -735,11 +767,14 @@
           "tests": [
             "Doka.Scim.Protocol.Tests.Rest.ScimStructuredItemTests.Parse_ItemWithTheSizesParsersMustSupport_ReturnsTheKey",
             "Doka.Scim.Protocol.Tests.Rest.ScimRestConfigurationTests.Parse_StructuredFieldString_ReturnsTheUnescapedKey",
-            "Doka.Scim.Protocol.Tests.Rest.ScimRestConfigurationTests.Parse_ItemThatIsNoString_Throws400Malformed"
+            "Doka.Scim.Protocol.Tests.Rest.ScimRestConfigurationTests.Parse_ItemThatIsNoString_Throws400Malformed",
+            "Doka.Scim.Protocol.Tests.Rest.ScimStructuredItemTests.Parse_ParameterThatFailsTheAlgorithm_Throws400Malformed",
+            "Doka.Scim.Protocol.Tests.Rest.ScimStructuredItemTests.Parse_ParametersThatParseUnderTheAlgorithm_ReturnsTheKey"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "bdb3ae070fd16ea2"
           }
         },
         {
@@ -783,8 +818,9 @@
             "Doka.Scim.Protocol.Tests.Rest.ScimStructuredItemTests.Parse_ParameterThatFailsTheAlgorithm_Throws400Malformed"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "157fc734a261033e"
           }
         }
       ]
@@ -814,8 +850,9 @@
             "Doka.Scim.Protocol.Tests.Rest.ScimStructuredItemTests.Parse_ParameterThatFailsTheAlgorithm_Throws400Malformed"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "c57d78141dd63bdd"
           }
         }
       ]
@@ -845,8 +882,9 @@
             "Doka.Scim.Protocol.Tests.Rest.ScimRestConfigurationTests.Parse_FieldThatIsNoValidStructuredFieldItem_Throws400Malformed"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "472c7eeb9e391661"
           }
         }
       ]
@@ -876,7 +914,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "0fc0354341f2fdb1"
           }
         },
         {
@@ -907,8 +946,9 @@
             "Doka.Scim.Protocol.Tests.Rest.ScimRestConfigurationTests.Parse_FieldThatIsNoValidStructuredFieldItem_Throws400Malformed"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "2448729f71c163c9"
           }
         }
       ]
@@ -1363,8 +1403,9 @@
             "Doka.Scim.Protocol.Tests.Rest.ScimRestConfigurationTests.Parse_StructuredFieldString_ReturnsTheUnescapedKey"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "d45325848020d6d9"
           }
         },
         {
@@ -1381,8 +1422,9 @@
             "Doka.Scim.Protocol.Tests.Rest.ScimRestConfigurationTests.Parse_TwoFieldLines_Throws400"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "18f6a405846259b3"
           }
         },
         {
@@ -1414,8 +1456,9 @@
             "Doka.Scim.Protocol.Tests.Rest.ScimStructuredItemTests.Parse_ParameterThatFailsTheAlgorithm_Throws400Malformed"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "5c1789f54c8eec0c"
           },
           "note": "The channel treats the message as malformed and answers 400 without processing the POST."
         },
@@ -1559,8 +1602,9 @@
             "Doka.Scim.Protocol.Tests.Rest.ScimStructuredItemTests.Parse_ParametersThatParseUnderTheAlgorithm_ReturnsTheKey"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "869e06d63aba5609"
           }
         }
       ]
@@ -1591,8 +1635,9 @@
             "Doka.Scim.Protocol.Tests.Rest.ScimStructuredItemTests.Parse_ParameterThatFailsTheAlgorithm_Throws400Malformed"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "1330794a6f033746"
           }
         }
       ]
@@ -1620,11 +1665,13 @@
           "tests": [
             "Doka.Scim.Protocol.Tests.Rest.ScimStructuredItemTests.Parse_ParametersThatParseUnderTheAlgorithm_ReturnsTheKey",
             "Doka.Scim.Protocol.Tests.Rest.ScimRestConfigurationTests.Parse_StructuredFieldString_ReturnsTheUnescapedKey",
-            "Doka.Scim.Protocol.Tests.Rest.ScimRestConfigurationTests.Parse_FieldThatIsNoValidStructuredFieldItem_Throws400Malformed"
+            "Doka.Scim.Protocol.Tests.Rest.ScimRestConfigurationTests.Parse_FieldThatIsNoValidStructuredFieldItem_Throws400Malformed",
+            "Doka.Scim.Protocol.Tests.Rest.ScimStructuredItemTests.Parse_ParameterThatFailsTheAlgorithm_Throws400Malformed"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "692d2284e645db53"
           }
         }
       ]
@@ -1652,11 +1699,13 @@
           "tests": [
             "Doka.Scim.Protocol.Tests.Rest.ScimRestConfigurationTests.Parse_FieldThatIsNoValidStructuredFieldItem_Throws400Malformed",
             "Doka.Scim.Protocol.Tests.Rest.ScimStructuredItemTests.Parse_ParameterThatFailsTheAlgorithm_Throws400Malformed",
-            "Doka.Scim.Protocol.Tests.Rest.ScimRestConfigurationTests.Parse_StructuredFieldString_ReturnsTheUnescapedKey"
+            "Doka.Scim.Protocol.Tests.Rest.ScimRestConfigurationTests.Parse_StructuredFieldString_ReturnsTheUnescapedKey",
+            "Doka.Scim.Protocol.Tests.Rest.ScimStructuredItemTests.Parse_ParametersThatParseUnderTheAlgorithm_ReturnsTheKey"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "acfbaa512f2836a8"
           }
         }
       ]
@@ -1687,8 +1736,9 @@
             "Doka.Scim.Protocol.Tests.Rest.ScimRestConfigurationTests.Parse_FieldThatIsNoValidStructuredFieldItem_Throws400Malformed"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "c664349f9b9d2ee4"
           }
         }
       ]
@@ -1719,8 +1769,9 @@
             "Doka.Scim.Protocol.Tests.Rest.ScimStructuredItemTests.Parse_ParameterThatFailsTheAlgorithm_Throws400Malformed"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "e700a510966df4e9"
           }
         }
       ]
@@ -1747,11 +1798,14 @@
           "applies": true,
           "tests": [
             "Doka.Scim.Protocol.Tests.Rest.ScimRestConfigurationTests.Parse_StructuredFieldString_ReturnsTheUnescapedKey",
-            "Doka.Scim.Protocol.Tests.Rest.ScimRestConfigurationTests.Parse_ItemThatIsNoString_Throws400Malformed"
+            "Doka.Scim.Protocol.Tests.Rest.ScimRestConfigurationTests.Parse_ItemThatIsNoString_Throws400Malformed",
+            "Doka.Scim.Protocol.Tests.Rest.ScimStructuredItemTests.Parse_ParameterThatFailsTheAlgorithm_Throws400Malformed",
+            "Doka.Scim.Protocol.Tests.Rest.ScimStructuredItemTests.Parse_ParametersThatParseUnderTheAlgorithm_ReturnsTheKey"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "36173585f58de944"
           }
         }
       ]
@@ -1781,8 +1835,9 @@
             "Doka.Scim.Protocol.Tests.Rest.ScimStructuredItemTests.Parse_ParametersThatParseUnderTheAlgorithm_ReturnsTheKey"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "adae80f47fff6c80"
           }
         },
         {
@@ -1799,8 +1854,9 @@
             "Doka.Scim.Protocol.Tests.Rest.ScimStructuredItemTests.Parse_ParametersThatParseUnderTheAlgorithm_ReturnsTheKey"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "9071587689f32663"
           }
         },
         {
@@ -1817,8 +1873,9 @@
             "Doka.Scim.Protocol.Tests.Rest.ScimStructuredItemTests.Parse_ParameterThatFailsTheAlgorithm_Throws400Malformed"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "e342ac25a1972881"
           }
         }
       ]
@@ -1849,8 +1906,9 @@
             "Doka.Scim.Protocol.Tests.Rest.ScimRestConfigurationTests.Parse_StructuredFieldString_ReturnsTheUnescapedKey"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "ef8fab09666f6192"
           }
         }
       ]
@@ -1881,8 +1939,9 @@
             "Doka.Scim.Protocol.Tests.Rest.ScimStructuredItemTests.Parse_ParameterThatFailsTheAlgorithm_Throws400Malformed"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "2dee5b176e25573a"
           }
         }
       ]
@@ -1913,8 +1972,9 @@
             "Doka.Scim.Protocol.Tests.Rest.ScimStructuredItemTests.Parse_ParameterThatFailsTheAlgorithm_Throws400Malformed"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "1787cb0172444a7e"
           }
         }
       ]

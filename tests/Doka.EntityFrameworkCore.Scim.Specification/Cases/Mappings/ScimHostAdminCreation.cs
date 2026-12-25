@@ -41,6 +41,9 @@ internal static class ScimHostAdminCreation
             users,
             journal
                 .Select(entry => (entry.ResourceId, entry.TenantId, entry.SourceId, entry.ActorId, entry.Revision))
+
+                // WHY: The fluent chain stays an explicit materialization instead of a spread.
+                // ReSharper disable once UseCollectionExpression
                 .ToArray());
     }
 

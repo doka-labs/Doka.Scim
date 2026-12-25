@@ -14,6 +14,8 @@ internal static class ScimProvisioningModel
         FixedKey(resource, nameof(ScimResourceRecord.ScopeTypeKey));
         FixedKey(resource, nameof(ScimResourceRecord.EndpointKey));
         FixedKey(resource, nameof(ScimResourceRecord.VersionToken));
+        FixedKey(resource, nameof(ScimResourceRecord.ExternalKey));
+        FixedKey(resource, nameof(ScimResourceRecord.DisplayKey));
         resource
             .RequiredProperty(
                 typeof(ScimResourceRecord).GetStorageProperty(nameof(ScimResourceRecord.ManagerDisplayJsonSuffix)))
@@ -24,6 +26,13 @@ internal static class ScimProvisioningModel
         resource.HasIndex([nameof(ScimResourceRecord.InventoryDigest), nameof(ScimResourceRecord.IdBucket)]);
         resource.HasIndex([nameof(ScimResourceRecord.InventoryDigest), nameof(ScimResourceRecord.DisplayBucket)]);
         resource.HasIndex([nameof(ScimResourceRecord.InventoryDigest), nameof(ScimResourceRecord.ExternalBucket)]);
+        resource.HasIndex([nameof(ScimResourceRecord.InventoryDigest), nameof(ScimResourceRecord.CreatedUtcTicks)]);
+        resource.HasIndex([nameof(ScimResourceRecord.InventoryDigest), nameof(ScimResourceRecord.ModifiedUtcTicks)]);
+
+        // WHY: A bucket holds only the first eight order bytes, so values with a common prefix share one bucket. An
+        // equality filter needs the key of the whole value.
+        resource.HasIndex([nameof(ScimResourceRecord.ExternalKey)]);
+        resource.HasIndex([nameof(ScimResourceRecord.DisplayKey)]);
         var subjects = builder.RequiredEntity(typeof(ScimSubjectBindingRecord), fromDataAnnotation: true);
         subjects.ToTable(prefix + "ScimMeBindings", fromDataAnnotation: true);
         FixedKey(subjects, nameof(ScimSubjectBindingRecord.SubjectDigest));
@@ -77,6 +86,10 @@ internal static class ScimProvisioningModel
         {
             ((IMutableEntityType)journal.Metadata).AddProperty(typeof(ScimJournalEntry).GetStorageProperty(name));
         }
+
+        journal
+            .RequiredProperty(typeof(ScimJournalEntry).GetStorageProperty(nameof(ScimJournalEntry.RunId)))
+            .HasMaxLength(ScimFileRunHost.MaximumRunIdLength);
 
         ScimJournalInventory.Configure(builder, prefix, journal);
     }

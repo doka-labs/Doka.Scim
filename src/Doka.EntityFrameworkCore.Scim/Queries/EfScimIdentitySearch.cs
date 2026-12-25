@@ -10,10 +10,13 @@ public sealed class EfScimIdentitySearch<TContext> : IScimIdentitySearch, IScimM
     private readonly TContext _context;
     private readonly ScimDeviceCredentialStore? _devices;
     private readonly IScimUserNamePreparation _names;
+    private ScimAccessTrail? _trail;
 
     // WHY: These overloads are the published constructor contract; optional parameters would alter it.
     // ReSharper disable once IntroduceOptionalParameters.Global
-    /// <summary>Creates an identity search without any protected credential disclosure or comparisons.</summary>
+    /// <summary>Creates a search that returns no device credential and refuses password comparison.</summary>
+    /// <param name="context">The context of the SCIM store.</param>
+    /// <param name="names">Prepares user names for comparison.</param>
     public EfScimIdentitySearch(
         TContext context,
         IScimUserNamePreparation names
@@ -30,7 +33,13 @@ public sealed class EfScimIdentitySearch<TContext> : IScimIdentitySearch, IScimM
         ScimDeviceCredentialStore? devices
     ) : this(context, names, devices, null) { }
 
-    /// <summary>Executes authorized identity searches on the configured relational host store.</summary>
+    /// <summary>Creates the search with every optional service.</summary>
+    /// <param name="context">The context of the SCIM store.</param>
+    /// <param name="names">Prepares user names for comparison.</param>
+    /// <param name="devices">Discloses returnable device credentials. Without it a result contains none.</param>
+    /// <param name="candidateAdmission">
+    ///     Limits the password candidates that a search may test. Without it a search on a password is refused.
+    /// </param>
     public EfScimIdentitySearch(
         TContext context,
         IScimUserNamePreparation names,
@@ -46,19 +55,6 @@ public sealed class EfScimIdentitySearch<TContext> : IScimIdentitySearch, IScimM
         _candidateAdmission = candidateAdmission;
     }
 
-    /// <summary>
-    ///     Reports missing prerequisites for password equality in this store without performing a search or consuming
-    ///     admission capacity.
-    /// </summary>
-    public ImmutableArray<ScimPasswordSearchPrerequisite> MissingPasswordSearchPrerequisites
-        => ScimPasswordComparisonReadiness
-            .Missing(_candidateAdmission is not null)
-            .Select(item => (ScimPasswordSearchPrerequisite)item)
-
-            // WHY: The fluent chain stays an explicit materialization instead of a spread.
-            // ReSharper disable once UseCollectionExpression
-            .ToImmutableArray();
-
     /// <inheritdoc />
     public Task<ScimIdentityPage> SearchAsync(
         ScimIdentitySearchRequest request,
@@ -66,7 +62,8 @@ public sealed class EfScimIdentitySearch<TContext> : IScimIdentitySearch, IScimM
     )
     {
         ArgumentNullException.ThrowIfNull(request);
-        return SearchCoreAsync([request], false, cancellationToken);
+
+        return ObserveAsync([request], false, cancellationToken);
     }
 
     /// <inheritdoc />
@@ -76,7 +73,71 @@ public sealed class EfScimIdentitySearch<TContext> : IScimIdentitySearch, IScimM
     )
     {
         ArgumentNullException.ThrowIfNull(requests);
-        return SearchCoreAsync(requests, true, cancellationToken);
+
+        return ObserveAsync(requests, true, cancellationToken);
+    }
+
+    /// <summary>
+    ///     Reports missing prerequisites for password equality in this store without performing a search or consuming
+    ///     admission capacity.
+    /// </summary>
+    public ImmutableArray<ScimPasswordSearchPrerequisite> FindMissingPasswordSearchPrerequisites()
+        => ScimPasswordComparisonReadiness
+            .Missing(_candidateAdmission is not null)
+            .Select(item => (ScimPasswordSearchPrerequisite)item)
+
+            // WHY: The fluent chain stays an explicit materialization instead of a spread.
+            // ReSharper disable once UseCollectionExpression
+            .ToImmutableArray();
+
+    internal static EfScimIdentitySearch<TContext> Create(
+        IServiceProvider services
+    )
+    {
+        var search = ActivatorUtilities.CreateInstance<EfScimIdentitySearch<TContext>>(services);
+        search._trail = ScimAccessTrail.Of(services);
+
+        return search;
+    }
+
+    /// <summary>
+    ///     Runs a search of the host and records it for the access audit. A search that serves a request or a file run
+    ///     belongs to that access and is not recorded again.
+    /// </summary>
+    private Task<ScimIdentityPage> ObserveAsync(
+        IReadOnlyList<ScimIdentitySearchRequest> requests,
+        bool multiple,
+        CancellationToken cancellationToken
+    )
+    {
+        if (requests.Count == 0
+            || _trail is not { IsActive: true } trail)
+        {
+            return SearchCoreAsync(requests, multiple, cancellationToken);
+        }
+
+        var call = new ScimAccessCall(ScimAccessOrigin.Local, Guid.NewGuid(), ScimAccessOperations.Search, false);
+
+        return trail.ObserveAsync(
+            call,
+            EvidenceOf(requests),
+            () => SearchCoreAsync(requests, multiple, cancellationToken),
+            cancellationToken);
+    }
+
+    // WHY: Searches of several types can carry different contexts. Naming one of them would attribute the access to a
+    // context that did not serve all of it.
+    private static ScimAccessEvidence EvidenceOf(
+        IReadOnlyList<ScimIdentitySearchRequest> requests
+    )
+    {
+        var first = requests[0].Scope;
+
+        return requests.All(request => request.Scope.TenantId == first.TenantId
+            && request.Scope.SourceId == first.SourceId
+            && request.Scope.ActorId == first.ActorId)
+            ? ScimAccessEvidence.Of(first)
+            : new ScimAccessEvidence();
     }
 
     private static ScimIdentitySearchRequest IntersectScope(

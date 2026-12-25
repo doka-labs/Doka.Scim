@@ -299,7 +299,7 @@ public static partial class ScimJsonDuplicateResolution
 
                 return (child, path + "/" + Escape(field.SchemaId + ":" + field.Parent.Name + suffix));
             }
-            catch (ScimProtocolException)
+            catch (ScimProtocolException error) when (error.Status == ScimHttpStatusCodes.BadRequest)
             {
                 return (new Context(Shape.Raw), path);
             }

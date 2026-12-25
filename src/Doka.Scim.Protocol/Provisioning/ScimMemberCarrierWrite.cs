@@ -16,20 +16,30 @@ public sealed class ScimMemberCarrierWrite
     /// <param name="clientId">The client whose responses mirror its members.</param>
     /// <param name="locators">The members whose carriers this write sets.</param>
     /// <param name="elements">The agreed elements of the client's agreement.</param>
+    /// <param name="members">Every member the client's agreement names, also those this write does not set.</param>
     /// <param name="preserveElements">Whether the write replaces lists that hold agreed elements.</param>
     public ScimMemberCarrierWrite(
         string clientId,
         IEnumerable<ScimMemberCarrierLocator> locators,
         IEnumerable<ScimAgreedElement> elements,
+        IEnumerable<string> members,
         bool preserveElements
     )
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(clientId);
         ArgumentNullException.ThrowIfNull(locators);
         ArgumentNullException.ThrowIfNull(elements);
+        ArgumentNullException.ThrowIfNull(members);
         ClientId = clientId;
+
+        // WHY: The fluent chain stays an explicit materialization instead of a spread.
+        // ReSharper disable once UseCollectionExpression
         Locators = locators.ToImmutableArray();
+
+        // WHY: The fluent chain stays an explicit materialization instead of a spread.
+        // ReSharper disable once UseCollectionExpression
         Elements = elements.ToImmutableArray();
+        Members = members.ToImmutableArray();
         PreserveElements = preserveElements;
     }
 
@@ -39,8 +49,9 @@ public sealed class ScimMemberCarrierWrite
         string clientId,
         ImmutableArray<ScimMemberCarrierLocator> locators,
         ImmutableArray<ScimAgreedElement> elements,
+        ImmutableArray<string> members,
         bool preserveElements
-    ) : this(clientId, (IEnumerable<ScimMemberCarrierLocator>)locators, elements, preserveElements) { }
+    ) : this(clientId, (IEnumerable<ScimMemberCarrierLocator>)locators, elements, members, preserveElements) { }
 
     /// <summary>Gets the client whose responses mirror its members.</summary>
     public string ClientId { get; }
@@ -50,6 +61,12 @@ public sealed class ScimMemberCarrierWrite
 
     /// <summary>Gets the agreed elements of the client's agreement.</summary>
     public ImmutableArray<ScimAgreedElement> Elements { get; }
+
+    /// <summary>
+    ///     Gets every member the client's agreement names. A store removes the recorded carriers of any other member
+    ///     of this client with the write.
+    /// </summary>
+    public ImmutableArray<string> Members { get; }
 
     /// <summary>Gets whether the write replaces lists that hold agreed elements.</summary>
     public bool PreserveElements { get; }

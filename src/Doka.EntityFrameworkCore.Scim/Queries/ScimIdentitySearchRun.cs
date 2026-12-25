@@ -24,9 +24,9 @@ internal sealed partial class ScimIdentitySearchRun
     private readonly IReadOnlyList<ScimIdentitySearchRequest> _requests;
     private readonly List<(string Branch, string Field, IQueryable<ScimAttributeRecord> Parents)> _restrictedSorts = [];
     private readonly ScimFilterPath _sortPath;
+    private readonly ScimTextOrder _textOrder;
     private readonly List<string> _typedFields = [];
     private readonly List<string> _typedTypes = [];
-    private readonly ScimTextOrder _textOrder;
     private readonly bool _version;
     private ScimSearchField? _selectedField;
     private ScimAttributeType? _sortType;
@@ -71,15 +71,17 @@ internal sealed partial class ScimIdentitySearchRun
         for (var index = 0; index < _branches.Count; index++)
         {
             var branch = _branches[index];
-            try
+            if (TryConfigureSort(branch))
             {
-                ConfigureSort(branch);
+                continue;
             }
-            catch (ScimProtocolException error) when (error.Status == ScimHttpStatusCodes.Forbidden
-                && branch.Variant is not null)
+
+            if (branch.Variant is null)
             {
-                _excluded.Add(branch.Key);
+                throw SortDenied();
             }
+
+            _excluded.Add(branch.Key);
         }
 
         if (_absentSort.Count == _branches.Count
@@ -92,14 +94,20 @@ internal sealed partial class ScimIdentitySearchRun
         }
     }
 
-    private void ConfigureSort(
+    private static ScimProtocolException SortDenied() => new(
+        ScimHttpStatusCodes.Forbidden,
+        null,
+        "The sort is outside the authorized field scope.");
+
+    /// <summary>Configures the sort of a branch and reports whether the branch may read the sort field.</summary>
+    private bool TryConfigureSort(
         ScimSearchBranch branch
     )
     {
         var item = branch.Request;
-        if (TryConfigurePairingSort(branch))
+        if (ConfigurePairingSort(branch) is { } pairing)
         {
-            return;
+            return pairing;
         }
 
         if (_multiple
@@ -110,7 +118,7 @@ internal sealed partial class ScimIdentitySearchRun
                 out _))
         {
             _absentSort.Add(branch.Key);
-            return;
+            return true;
         }
 
         if (!item.ResourceType.TryResolveAttribute(
@@ -127,24 +135,33 @@ internal sealed partial class ScimIdentitySearchRun
         }
 
         _sortType = leaf.Type;
-        if (TryConfigureBaseSort(branch, leaf))
+        if (ConfigureBaseSort(branch, leaf) is { } configured)
         {
-            return;
+            return configured;
         }
 
         if (ScimMembershipReference.Applies(item, _sortPath))
         {
-            _membershipSort.Add((branch, ScimMembershipSort.Resolve(item, _sortPath)));
-            return;
+            if (ScimMembershipSort.Resolve(item, _sortPath) is not { } child)
+            {
+                return false;
+            }
+
+            _membershipSort.Add((branch, child));
+
+            return true;
         }
 
         if (ScimTypedSearchPredicate.IsStored(item, _sortPath))
         {
-            ConfigureTypedSort(branch, leaf);
-            return;
+            return TryConfigureTypedSort(branch, leaf);
         }
 
-        var field = ScimSearchFields.Resolve(item, _sortPath);
+        if (ScimSearchFields.Resolve(item, _sortPath) is not { } field)
+        {
+            return false;
+        }
+
         if (_selectedField.HasValue
             && _selectedField != field)
         {
@@ -155,9 +172,15 @@ internal sealed partial class ScimIdentitySearchRun
         }
 
         _selectedField = field;
+
+        return true;
     }
 
-    private bool TryConfigurePairingSort(
+    /// <summary>
+    ///     Configures a sort on a pairing attribute and reports whether the branch may use it. The result is null when
+    ///     the path names no such attribute.
+    /// </summary>
+    private bool? ConfigurePairingSort(
         ScimSearchBranch branch
     )
     {
@@ -166,19 +189,27 @@ internal sealed partial class ScimIdentitySearchRun
             || !pairing.TryGetAttribute(_sortPath.Attribute, out var member)
             || _sortPath.SubAttribute is not null)
         {
-            return false;
+            return null;
         }
 
         if (ScimDeviceSchemas.IsExplicitNullMarker(pairing, member))
         {
-            ScimPairingQuery.RequireFieldAccess(item, ble.Id, pairing.Id, member.Name);
+            if (!ScimPairingQuery.CanReadField(item, ble.Id, pairing.Id, member.Name))
+            {
+                return false;
+            }
+
             _sortType = member.Type;
             _absentSort.Add(branch.Key);
 
             return true;
         }
 
-        ScimPairingQuery.Authorize(item, _devices, ble.Id, pairing.Id, member.Name);
+        if (!ScimPairingQuery.CanQuery(item, _devices, ble.Id, pairing.Id, member.Name))
+        {
+            return false;
+        }
+
         if (item is { Count: 0, After: null })
         {
             // WHY: A count without a continuation has no ordered rows or boundary to compare.
@@ -190,8 +221,11 @@ internal sealed partial class ScimIdentitySearchRun
         throw ScimPairingQuery.Unsupported();
     }
 
-    /// <summary>Configures sorts on metadata, the schema list and the resource type name of the base schema.</summary>
-    private bool TryConfigureBaseSort(
+    /// <summary>
+    ///     Configures a sort on metadata, the schema list or the resource type name of the base schema and reports
+    ///     whether the branch may read it. The result is null when the path names none of them.
+    /// </summary>
+    private bool? ConfigureBaseSort(
         ScimSearchBranch branch,
         ScimAttributeDefinition leaf
     )
@@ -218,24 +252,27 @@ internal sealed partial class ScimIdentitySearchRun
                     ScimAttributeNames.Location,
                     StringComparison.OrdinalIgnoreCase)))
         {
-            _metadata.Add(branch.Key, ScimSearchMetadata.Prefix(item, _version));
+            if (ScimSearchMetadata.Prefix(item, _version) is not { } prefix)
+            {
+                return false;
+            }
+
+            _metadata.Add(branch.Key, prefix);
+
             return true;
         }
 
         if (!baseSchema
             || (!schemas && !typeName))
         {
-            return false;
+            return null;
         }
 
         if (typeName
             && (!item.CanReadField(resourceType.BaseSchema.Id, ScimAttributeNames.Meta)
                 || !item.CanReadField(resourceType.BaseSchema.Id, ScimAttributePaths.MetaResourceType)))
         {
-            throw new ScimProtocolException(
-                ScimHttpStatusCodes.Forbidden,
-                null,
-                "The sort is outside the authorized field scope.");
+            return false;
         }
 
         var text = schemas
@@ -252,18 +289,22 @@ internal sealed partial class ScimIdentitySearchRun
         return true;
     }
 
-    private void ConfigureTypedSort(
+    private bool TryConfigureTypedSort(
         ScimSearchBranch branch,
         ScimAttributeDefinition leaf
     )
     {
         var item = branch.Request;
-        var key = ScimTypedSort.Resolve(item, _sortPath, out var parent);
+        if (ScimTypedSort.Resolve(item, _sortPath) is not var (key, parent))
+        {
+            return false;
+        }
+
         if (_sortPath.SubAttribute is not null
             && ScimManagerDisplayQuery.Applies(parent.Schema, parent.Path + "." + leaf.Name))
         {
             _managerSort.Add(branch);
-            return;
+            return true;
         }
 
         var parents = _sortPath.SubAttribute is null
@@ -275,10 +316,12 @@ internal sealed partial class ScimIdentitySearchRun
             _restrictedSorts.Add((branch.Key, key, parents));
             _typedTypes.Add(branch.Key);
 
-            return;
+            return true;
         }
 
         _typedFields.Add(key);
         _typedTypes.Add(branch.Key);
+
+        return true;
     }
 }

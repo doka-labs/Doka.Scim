@@ -13,143 +13,145 @@ internal static class ScimTestChannels
 
     private static readonly ConditionalWeakTable<ScimResourceCatalog, ServiceProvider> s_services = new();
 
-    /// <summary>
-    ///     Registers one channel per tenant with every operation and every field of the catalog, and maps each
-    ///     caller to the channel of the tenant <paramref name="tenantOf" /> names.
-    /// </summary>
     /// <param name="services">The services of the test host.</param>
-    /// <param name="catalog">The catalog with the resource type instances the host mounts.</param>
-    /// <param name="tenantOf">Names the tenant of a caller, as the host's resolvers bind it.</param>
-    /// <param name="tenants">Every tenant the host's resolvers bind a caller to.</param>
-    internal static IServiceCollection AddScimTestChannels(
-        this IServiceCollection services,
-        ScimResourceCatalog catalog,
-        Func<ClaimsPrincipal, string?> tenantOf,
-        params string[] tenants
-    ) => services.AddScimTestChannels([catalog], tenantOf, tenants);
-
-    /// <summary>
-    ///     Registers one channel per tenant with every operation and every field for each catalog a host mounts on its
-    ///     route groups, and maps each caller to the channel of its tenant.
-    /// </summary>
-    internal static IServiceCollection AddScimTestChannels(
-        this IServiceCollection services,
-        IEnumerable<ScimResourceCatalog> catalogs,
-        Func<ClaimsPrincipal, string?> tenantOf,
-        params string[] tenants
+    extension(
+        IServiceCollection services
     )
     {
-        foreach (var catalog in catalogs)
+        /// <summary>
+        ///     Registers one channel per tenant with every operation and every field of the catalog, and maps each
+        ///     caller to the channel of the tenant <paramref name="tenantOf" /> names.
+        /// </summary>
+        /// <param name="catalog">The catalog with the resource type instances the host mounts.</param>
+        /// <param name="tenantOf">Names the tenant of a caller, as the host's resolvers bind it.</param>
+        /// <param name="tenants">Every tenant the host's resolvers bind a caller to.</param>
+        internal IServiceCollection AddScimTestChannels(
+            ScimResourceCatalog catalog,
+            Func<ClaimsPrincipal, string?> tenantOf,
+            params string[] tenants
+        ) => services.AddScimTestChannels([catalog], tenantOf, tenants);
+
+        /// <summary>
+        ///     Registers one channel per tenant with every operation and every field for each catalog a host mounts on
+        ///     its route groups, and maps each caller to the channel of its tenant.
+        /// </summary>
+        internal IServiceCollection AddScimTestChannels(
+            IEnumerable<ScimResourceCatalog> catalogs,
+            Func<ClaimsPrincipal, string?> tenantOf,
+            params string[] tenants
+        )
         {
-            services.AddScimChannels(
-                catalog,
-                channels =>
-                {
-                    foreach (var channel in PerTenant(tenants, catalog, Full))
-                    {
-                        channels.Add(channel);
-                    }
-                });
-        }
-
-        services.AddSingleton<IScimChannelResolver>(new TenantChannels(tenantOf));
-
-        return services;
-    }
-
-    /// <summary>Registers one channel with every operation and every field for the single tenant of a host.</summary>
-    internal static IServiceCollection AddScimTestChannels(
-        this IServiceCollection services,
-        ScimResourceCatalog catalog,
-        string tenant
-    ) => services.AddScimTestChannels(catalog, _ => tenant, tenant);
-
-    /// <summary>
-    ///     Registers one channel with every operation and every field per compatibility profile for the single
-    ///     tenant of a host, and maps each caller to the channel of the profile <paramref name="profileOf" /> names.
-    /// </summary>
-    internal static void AddScimTestProfileChannels(
-        this IServiceCollection services,
-        ScimResourceCatalog catalog,
-        string tenant,
-        Func<ClaimsPrincipal, ScimCompatibilityProfile> profileOf
-    ) => services.AddScimTestProfileChannels([catalog], _ => tenant, profileOf, tenant);
-
-    /// <summary>
-    ///     Registers one channel per tenant and compatibility profile with every operation and every field for each
-    ///     catalog a host mounts, and maps each caller to the channel of its tenant and of the profile
-    /// <paramref name="profileOf" /> names. The channel of the default profile carries the tenant's name.
-    /// </summary>
-    internal static void AddScimTestProfileChannels(
-        this IServiceCollection services,
-        IEnumerable<ScimResourceCatalog> catalogs,
-        Func<ClaimsPrincipal, string?> tenantOf,
-        Func<ClaimsPrincipal, ScimCompatibilityProfile> profileOf,
-        params string[] tenants
-    )
-    {
-        foreach (var catalog in catalogs)
-        {
-            services.AddScimChannels(
-                catalog,
-                channels =>
-                {
-                    foreach (var tenant in tenants)
-                    {
-                        foreach (var profile in Enum.GetValues<ScimCompatibilityProfile>())
-                        {
-                            channels.Add(
-                                new ScimChannel(
-                                    ProfileChannel(tenant, profile),
-                                    ScimChannelKind.Scim,
-                                    All,
-                                    [],
-                                    catalog
-                                        .ResourceTypes
-                                        .Select(Full)
-                                        .ToList())
-                                {
-                                    TenantId = tenant,
-                                    CompatibilityProfile = profile,
-                                });
-                        }
-                    }
-                });
-        }
-
-        services.AddSingleton<IScimChannelResolver>(
-            new TenantChannels(caller => tenantOf(caller) is { } tenant
-                ? ProfileChannel(tenant, profileOf(caller))
-                : null));
-    }
-
-    /// <summary>
-    ///     Keeps every registered channel, but the channels of <paramref name="profile" /> no longer select it, as
-    ///     after a change of the host configuration.
-    /// </summary>
-    internal static void WithdrawScimTestProfile(
-        this IServiceCollection services,
-        ScimCompatibilityProfile profile
-    ) => services.PostConfigure<ScimChannelConfiguration>(configuration =>
-    {
-        for (var index = 0; index < configuration.Entries.Count; index++)
-        {
-            var (catalog, channel) = configuration.Entries[index];
-            if (channel.CompatibilityProfile != profile)
+            foreach (var catalog in catalogs)
             {
-                continue;
+                services.AddScimChannels(
+                    catalog,
+                    channels =>
+                    {
+                        foreach (var channel in PerTenant(tenants, catalog, Full))
+                        {
+                            channels.Add(channel);
+                        }
+                    });
             }
 
-            var changed = new ScimChannel(
-                channel.Id,
-                channel.Kind,
-                channel.Operations,
-                channel.CallerMatches,
-                channel.Grants) { TenantId = channel.TenantId };
+            services.AddSingleton<IScimChannelResolver>(new TenantChannels(tenantOf));
 
-            configuration.Entries[index] = (catalog, changed);
+            return services;
         }
-    });
+
+        /// <summary>
+        ///     Registers one channel with every operation and every field for the single tenant of a host.
+        /// </summary>
+        internal IServiceCollection AddScimTestChannels(
+            ScimResourceCatalog catalog,
+            string tenant
+        ) => services.AddScimTestChannels(catalog, _ => tenant, tenant);
+
+        /// <summary>
+        ///     Registers one channel with every operation and every field per compatibility profile for the single
+        ///     tenant of a host, and maps each caller to the channel of the profile <paramref name="profileOf" />
+        /// names.
+        /// </summary>
+        internal void AddScimTestProfileChannels(
+            ScimResourceCatalog catalog,
+            string tenant,
+            Func<ClaimsPrincipal, ScimCompatibilityProfile> profileOf
+        ) => services.AddScimTestProfileChannels([catalog], _ => tenant, profileOf, tenant);
+
+        /// <summary>
+        ///     Registers one channel per tenant and compatibility profile with every operation and every field for each
+        ///     catalog a host mounts, and maps each caller to the channel of its tenant and of the profile
+        /// <paramref name="profileOf" /> names. The channel of the default profile carries the tenant's name.
+        /// </summary>
+        internal void AddScimTestProfileChannels(
+            IEnumerable<ScimResourceCatalog> catalogs,
+            Func<ClaimsPrincipal, string?> tenantOf,
+            Func<ClaimsPrincipal, ScimCompatibilityProfile> profileOf,
+            params string[] tenants
+        )
+        {
+            foreach (var catalog in catalogs)
+            {
+                services.AddScimChannels(
+                    catalog,
+                    channels =>
+                    {
+                        foreach (var tenant in tenants)
+                        {
+                            foreach (var profile in Enum.GetValues<ScimCompatibilityProfile>())
+                            {
+                                channels.Add(
+                                    new ScimChannel(
+                                        ProfileChannel(tenant, profile),
+                                        ScimChannelKind.Scim,
+                                        All,
+                                        [],
+                                        catalog
+                                            .ResourceTypes
+                                            .Select(Full)
+                                            .ToList())
+                                    {
+                                        TenantId = tenant,
+                                        CompatibilityProfile = profile,
+                                    });
+                            }
+                        }
+                    });
+            }
+
+            services.AddSingleton<IScimChannelResolver>(
+                new TenantChannels(caller => tenantOf(caller) is { } tenant
+                    ? ProfileChannel(tenant, profileOf(caller))
+                    : null));
+        }
+
+        /// <summary>
+        ///     Keeps every registered channel, but the channels of <paramref name="profile" /> no longer select it, as
+        ///     after a change of the host configuration.
+        /// </summary>
+        internal void WithdrawScimTestProfile(
+            ScimCompatibilityProfile profile
+        ) => services.PostConfigure<ScimChannelConfiguration>(configuration =>
+        {
+            for (var index = 0; index < configuration.Entries.Count; index++)
+            {
+                var (catalog, channel) = configuration.Entries[index];
+                if (channel.CompatibilityProfile != profile)
+                {
+                    continue;
+                }
+
+                var changed = new ScimChannel(
+                    channel.Id,
+                    channel.Kind,
+                    channel.Operations,
+                    channel.CallerMatches,
+                    channel.Grants) { TenantId = channel.TenantId };
+
+                configuration.Entries[index] = (catalog, changed);
+            }
+        });
+    }
 
     private static string ProfileChannel(
         string tenant,

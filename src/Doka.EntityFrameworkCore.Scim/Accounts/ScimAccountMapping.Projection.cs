@@ -75,7 +75,7 @@ public sealed partial class ScimAccountMapping<TContext>
         CancellationToken cancellationToken
     )
     {
-        EnsureGeneration(account.Generation);
+        EnsureGeneration(account.Generation, account.PolicyFingerprint);
         var (accountLinks, links, contributions) = TrackedLinks(account, localLinks, localRights);
         var identity = new ScimAccountIdentity(account.Account, account.Incarnation);
         var state = await Host
@@ -89,11 +89,9 @@ public sealed partial class ScimAccountMapping<TContext>
             .ToHashSet(StringComparer.Ordinal);
 
         var (administrative, effective) = ApplyStatus(account, state, reason, options.HandoverStatus, now);
-        var versions = accountLinks
-            .Where(link => Bound(link) || link.LastOperation == operation)
-            .OrderBy(link => link.Id, StringComparer.Ordinal)
-            .Select(link => new ScimAccountLinkVersion(link.Id, link.Revision, Bound(link)))
-            .ToImmutableArray();
+        long? previousRevision = account.Revision == 0
+            ? null
+            : account.Revision;
 
         account.Revision = checked(account.Revision + 1);
         account.ProviderRights = JsonSerializer.Serialize(selected.Order(StringComparer.Ordinal));
@@ -111,6 +109,11 @@ public sealed partial class ScimAccountMapping<TContext>
             ? now
             : new DateTimeOffset(options.Deletion.ChangedUtcTicks, TimeSpan.Zero);
 
+        var removed = old
+            .Except(selected)
+            .Order(StringComparer.Ordinal)
+            .ToImmutableArray();
+
         var projection = new ScimAccountProjection(
             identity,
             Policy.Target,
@@ -123,10 +126,7 @@ public sealed partial class ScimAccountMapping<TContext>
                 .Except(old)
                 .Order(StringComparer.Ordinal)
                 .ToImmutableArray(),
-            old
-                .Except(selected)
-                .Order(StringComparer.Ordinal)
-                .ToImmutableArray(),
+            removed,
             contributions,
             Marks(deleting, reason, links.Count),
             reason,
@@ -138,12 +138,15 @@ public sealed partial class ScimAccountMapping<TContext>
                 : null,
             options.HandoverStatus,
             changed,
-            versions,
+            Versions(accountLinks, operation),
             profile)
         {
             DeletionOrigin = options.Deletion is null
                 ? null
                 : new ScimAccountDeletionOrigin(options.Deletion.SourceId, options.Deletion.ResourceId),
+            PreviousRevision = previousRevision,
+            DesiredOrigin = account.DesiredOrigin,
+            TransferProviderRights = TransferredRights(account, localRights, state, removed, reason, options),
         };
 
         RecordProjection(db, scope, account, operation, reason, changed);
@@ -156,6 +159,47 @@ public sealed partial class ScimAccountMapping<TContext>
                 links.Count,
                 cancellationToken)
             .ConfigureAwait(false);
+    }
+
+    private static ImmutableArray<ScimAccountLinkVersion> Versions(
+        IEnumerable<ScimAccountLink> links,
+        string operation
+    ) => links
+        .Where(link => Bound(link) || link.LastOperation == operation)
+        .OrderBy(link => link.Id, StringComparer.Ordinal)
+        .Select(link => new ScimAccountLinkVersion(link.Id, link.Revision, Bound(link)))
+        .ToImmutableArray();
+
+    /// <summary>
+    ///     Returns the removed rights that the policy hands to the host. A right that another contribution still
+    ///     names, for example of a paused source, or that the host suppresses, only loses its effect.
+    /// </summary>
+    private ImmutableArray<string> TransferredRights(
+        ScimAccountRecord account,
+        LocalView<ScimAccountRight> localRights,
+        ScimLocalAccount state,
+        ImmutableArray<string> removed,
+        string reason,
+        ScimAccountProjectionOptions options
+    )
+    {
+        var transfers = options.AdvancesGeneration
+            ? Policy.WithdrawnRights == ScimWithdrawnRightsRule.Transfer
+            : reason == "detach" && Policy.TransferWithdrawnRightsOnDetach;
+
+        if (!transfers
+            || state.SuppressAllProviderRights)
+        {
+            return [];
+        }
+
+        var held = CurrentByForeignKey(localRights, nameof(ScimAccountRight.AccountId), account.Id)
+            .Select(row => row.Right)
+            .ToHashSet(StringComparer.Ordinal);
+
+        return removed
+            .Where(right => !held.Contains(right) && state.SuppressProviderRights?.Contains(right) != true)
+            .ToImmutableArray();
     }
 
     private async Task<IReadOnlyList<ScimProfileFieldEffect>> ProfileEffectsAsync(
@@ -177,6 +221,7 @@ public sealed partial class ScimAccountMapping<TContext>
                     options.Incoming,
                     options.ChangedOverride,
                     false,
+                    _clock.GetUtcNow(),
                     ManagerAccess,
                     cancellationToken)
                 .ConfigureAwait(false)
@@ -203,16 +248,14 @@ public sealed partial class ScimAccountMapping<TContext>
             return;
         }
 
-        if (reason == "detach"
-            && Policy.TransferWithdrawnRightsOnDetach
-            && projection.RemoveProviderRights.Count > 0)
+        if (projection.TransferProviderRights.Count > 0)
         {
             var owner = Host as IScimAccountOwnershipHost<TContext>
                 ?? throw new InvalidOperationException(
                     "The selected rights transfer requires a host ownership adapter.");
 
             await owner
-                .TransferRightsOnDetachAsync(db, scope, projection, cancellationToken)
+                .TransferRightsAsync(db, scope, projection, cancellationToken)
                 .ConfigureAwait(false);
         }
 
@@ -296,7 +339,12 @@ public sealed partial class ScimAccountMapping<TContext>
                 .Select(l => new ScimAccountStatusSource(l.Source, l.UserId, l.Active))
                 .ToImmutableArray();
 
-            account.Desired = aggregate(sources, account.Desired);
+            var combined = aggregate(sources, account.Desired);
+            if (combined != account.Desired
+                || account.DesiredOrigin != ScimAccountStatusOrigin.Aggregated)
+            {
+                account.Desire(combined, ScimAccountStatusOrigin.Aggregated, null);
+            }
         }
 
         return (accountLinks, links, contributions);
@@ -371,6 +419,8 @@ public sealed partial class ScimAccountMapping<TContext>
             {
                 Generation = account.Generation,
                 TargetRevision = account.Revision,
+                Desired = account.Desired,
+                DesiredOrigin = account.DesiredOrigin,
                 UtcTicks = changed.UtcTicks,
             });
     }

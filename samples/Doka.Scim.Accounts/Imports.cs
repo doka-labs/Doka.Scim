@@ -1,6 +1,7 @@
 global using System;
 global using System.Collections.Generic;
 global using System.ComponentModel.DataAnnotations;
+global using System.Data.Common;
 global using System.Linq;
 global using System.Runtime.CompilerServices;
 global using System.Text.Json;
@@ -10,6 +11,9 @@ global using System.Threading.Tasks;
 global using Doka.EntityFrameworkCore.MySql;
 global using Doka.EntityFrameworkCore.Scim;
 global using Doka.EntityFrameworkCore.Scim.MySql;
+global using Doka.EntityFrameworkCore.Scim.PostgreSql;
+global using Doka.EntityFrameworkCore.Scim.Sqlite;
+global using Doka.EntityFrameworkCore.Scim.SqlServer;
 global using Doka.Scim.Accounts.Imports;
 global using Doka.Scim.Protocol;
 global using Doka.Scim.Protocol.Accounts;

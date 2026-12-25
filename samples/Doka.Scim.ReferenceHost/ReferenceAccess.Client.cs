@@ -137,6 +137,9 @@ internal sealed partial class ReferenceAccess
                 .Select(path => schema.Key == type.BaseSchema.Id
                     ? path
                     : schema.Key + ":" + path))
+
+            // WHY: The fluent chain stays an explicit materialization instead of a spread.
+            // ReSharper disable once UseCollectionExpression
             .ToList();
 
         private static bool IsImplicit(

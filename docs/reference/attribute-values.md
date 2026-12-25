@@ -7,7 +7,7 @@ attribute values it changes, checks or claims when it stores a resource.
 
 A schema URN is the prefix of an attribute name. On its own it names no
 attribute. An entry in `attributes` or `excludedAttributes` that consists only
-of an extension schema URN therefore selects and removes nothing; the other
+of an extension schema URN therefore selects and removes nothing. The other
 entries of the list apply. An entry that has an effect names the attribute, as
 in
 `excludedAttributes=urn:ietf:params:scim:schemas:extension:enterprise:2.0:User:department`.
@@ -25,7 +25,7 @@ part is stored and returned in lower case, so `BJensen@Mail.EXAMPLE.com` becomes
 treats it as case-sensitive. A value without `@`, with an empty domain or with a
 non-ASCII domain stays as submitted. A connection with the Entra compatibility
 profile keeps email values exactly as sent. Microsoft asks SCIM applications not
-to transform data received from Entra ID; an existing value also keeps its
+to transform data received from Entra ID. An existing value also keeps its
 spelling when a later PATCH changes another attribute.
 
 [RFC 7643 section
@@ -40,15 +40,27 @@ values. [RFC 7643 section
 4.1.2](https://www.rfc-editor.org/rfc/rfc7643.html#section-4.1.2)
 
 A `type` value that matches a declared canonical value in another case is stored
-and returned in the declared spelling, so `WORK` becomes `work`; a type outside
-the canonical values stays as sent.
+and returned in the declared spelling. Thus `WORK` becomes `work`. A type
+outside the canonical values stays as sent.
 
-A reference value, such as `profileUrl` or `photos.value`, is stored with its
-scheme and host in lower case, so `HTTPS://Example.COM/Profiles/Ada` becomes
-`https://example.com/Profiles/Ada`; the path, query and fragment keep their
-spelling. The Entra compatibility profile keeps both as sent. [RFC 7643 section
+A reference value, such as `profileUrl` or `photos.value`, is stored in its
+normal form:
+
+| Reference | Normal form | Example |
+| --- | --- | --- |
+| `http`, `https` | Scheme and host in lower case, no default port, no dot segments, escapes in upper case, escaped unreserved characters decoded | `HTTPS://Example.COM:443/a/../%7eada` becomes `https://example.com/~ada` |
+| URN | Prefix and namespace in lower case, escapes in upper case and never decoded | `URN:Example:a%2cB` becomes `urn:example:a%2CB` |
+| Other scheme | Scheme and host in lower case | `LDAP://Example.com/x` becomes `ldap://example.com/x` |
+| Relative | As sent | `../Users/42` |
+
+A reference that contains characters outside ASCII is refused with
+`invalidValue`. Such a reference is an IRI; the client sends it percent-encoded.
+
+Filters compare the normal forms. The Entra compatibility profile stores the
+reference, like the `type`, as sent. [RFC 7643 section
 2.4](https://www.rfc-editor.org/rfc/rfc7643.html#section-2.4), [RFC 3986 section
-6.2.2.1](https://www.rfc-editor.org/rfc/rfc3986.html#section-6.2.2.1)
+6.2.2](https://www.rfc-editor.org/rfc/rfc3986.html#section-6.2.2), [RFC 8141
+section 3.1](https://www.rfc-editor.org/rfc/rfc8141.html#section-3.1)
 
 ## Language, locale and time zone
 
@@ -77,10 +89,11 @@ reference](https://developer.okta.com/docs/api/openapi/okta-scim/guides/scim-20/
 
 ## Unique device identifiers
 
-The BLE and DPP device MAC addresses and the BLE identity resolving key are
-unique within a tenant. The schemas publish `deviceMacAddress` of the BLE and
-DPP extensions and the BLE `irk` with `uniqueness: server`; the Ethernet MAB
-address keeps `uniqueness: none`, as RFC 9944 Table 5 defines it.
+The BLE and DPP device MAC addresses and the BLE identity resolving key (IRK)
+are unique within a tenant. The schemas publish `deviceMacAddress` of the BLE
+and DPP extensions and the BLE `irk` with `uniqueness: server`. The Ethernet
+address for MAC Authenticated Bypass (MAB) keeps `uniqueness: none`, as RFC
+9944 Table 5 defines it.
 
 The store claims each assigned value in the resource transaction, across every
 source and every collection based on the Device schema. A value another Device
@@ -97,7 +110,7 @@ digits; a deployment with another agreed representation registers an
 
 The store keeps the IRK in protected storage and claims a keyed tag of its
 bytes. The tag key is an operational index key of the tenant, wrapped by the
-host key ring that `AddScimProvider` registers; without that registration a
+host key ring that `AddScimProvider` registers. Without that registration a
 write that assigns an IRK returns 503. The key of a tenant is committed before
 the first write that assigns an IRK. Concurrent first writers therefore compare
 their IRKs under one key, and the loser of an equal IRK receives 409. [RFC 9944

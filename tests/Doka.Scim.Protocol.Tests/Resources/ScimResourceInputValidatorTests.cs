@@ -287,4 +287,30 @@ public sealed partial class ScimResourceInputValidatorTests
     private static ScimResourceInput Parse(
         string body
     ) => ScimResourceInputValidator.Parse(Encoding.UTF8.GetBytes(body), s_type);
+
+    [Theory]
+    [InlineData("""{"meta":{"version":"1","VERSION":"2"}""")]
+    [InlineData("""{"META":{"location":"a","Location":"b","resourceType":"x"}""")]
+    [InlineData("""{"groups":[{"value":"1","VALUE":"2"}]""")]
+    public void Parse_ReadOnlyValueWithAMemberInTwoSpellings_IgnoresTheValue(
+        string start
+    )
+    {
+        // Arrange
+        var body = Encoding.UTF8.GetBytes(
+            start + ""","schemas":["urn:ietf:params:scim:schemas:core:2.0:User"],"userName":"ada"}""");
+
+        // Act
+        var input = ScimResourceInputValidator.Parse(body, ScimIdentityResourceTypes.User);
+
+        // Assert
+        Assert.Equal(
+            ["schemas", "userName"],
+            input
+                .WritableAttributes
+                .EnumerateObject()
+                .Select(member => member.Name)
+                .Order(StringComparer.Ordinal)
+                .ToArray());
+    }
 }

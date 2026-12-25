@@ -219,7 +219,7 @@ public sealed partial class ScimServiceCapabilities
         ImmutableArray<string> eventUris
     )
     {
-        if (eventUris.Any(value => !Uri.IsWellFormedUriString(value, UriKind.Absolute))
+        if (eventUris.Any(value => !ScimReferenceUri.IsAbsoluteUri(value))
             || eventUris
                 .Distinct(StringComparer.Ordinal)
                 .Count()

@@ -21,6 +21,8 @@ public sealed partial class ScimBulkJourneyTests
         private int _attempts;
         private int _lockRequests;
         internal ScimLogicalWriteIdentity? LogicalWrite { get; set; }
+        internal string Actor { get; set; } = "actor";
+        internal bool DiscloseObjectDenial { get; set; }
         internal bool BulkDisabled { get; set; }
         internal bool DiscoveryUnavailable { get; set; }
         internal string? HiddenField { get; set; }
@@ -168,7 +170,8 @@ public sealed partial class ScimBulkJourneyTests
                 resourceType == ScimIdentityResourceTypes.Group && !_isolation.AllowGroup
                     ? "other"
                     : source,
-                "actor");
+                _isolation.Actor,
+                discloseObjectDenial: _isolation.DiscloseObjectDenial);
 
             if (_isolation.BoundConnection is { } connection)
             {
@@ -292,15 +295,13 @@ public sealed partial class ScimBulkJourneyTests
         public Task StageAsync(
             HostContext context,
             ScimProvisioningScope scope,
-            ScimResourceTypeDefinition type,
-            ScimResourceSnapshot? before,
-            ScimResourceSnapshot? after,
+            ScimResourceChange change,
             CancellationToken cancellationToken
         )
         {
-            if (after is not null)
+            if (change.After is not null)
             {
-                Exports.Add(after.Resource.Clone());
+                Exports.Add(change.After.Resource.Clone());
             }
 
             return Task.CompletedTask;

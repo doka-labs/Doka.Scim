@@ -7,6 +7,34 @@ public sealed class ScimPutVersionTests
     private const string Replacement =
         $$"""{"schemas":["{{ScimTestExchange.UserSchema}}"],"userName":"subject","displayName":"Second"}""";
 
+    [Fact]
+    public async Task PostBulk_PutWithAStaleVersionOnlyInItsData_ReplacesTheUser()
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var host = await ScimProviderTestHost.StartAsync(new ScimProviderTestPolicy(), cancellationToken);
+        var created = await host.CreateUserAsync("subject", cancellationToken);
+        var body = $$"""
+            {"schemas":["{{ScimTestExchange.BulkSchema}}"],"Operations":[
+            {"method":"PUT","path":"/Users/{{created.Id()}}","data":
+            {"schemas":["{{ScimTestExchange.UserSchema}}"],"userName":"subject","displayName":"Second",
+            "meta":{"version":"\"stale\""}
+            }
+            }]}
+            """;
+
+        // Act
+        var answer = await host.ReadAsync(HttpMethod.Post, "/Bulk", HttpStatusCode.OK, cancellationToken, body);
+
+        // Assert
+        Assert.Equal(
+            "200",
+            answer
+                .GetProperty("Operations")[0]
+                .GetProperty("status")
+                .GetString());
+    }
+
     [Theory]
     [InlineData(null)]
     [InlineData("application/scim+json")]
@@ -38,6 +66,44 @@ public sealed class ScimPutVersionTests
         Assert.NotEqual(created.Version(), answer.Version());
         Assert.Equal(following.Headers.ETag?.ToString(), answer.Version());
         Assert.Equal(read.Version(), answer.Version());
+    }
+
+    [Theory]
+    [InlineData("PUT", Replacement)]
+    [InlineData(
+        "PATCH",
+        $$"""
+        {"schemas":["{{ScimTestExchange.PatchSchema}}"],"Operations":[
+        {"op":"replace","path":"displayName","value":"Second"}]}
+        """)]
+    public async Task WriteUser_ReturnedResource_ContentLocationEqualsMetaLocation(
+        string method,
+        string body
+    )
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var host = await ScimProviderTestHost.StartAsync(new ScimProviderTestPolicy(), cancellationToken);
+        var created = await host.CreateUserAsync("subject", cancellationToken);
+
+        // Act
+        using var response = await host.SendAsync(
+            HttpMethod.Parse(method),
+            "/Users/" + created.Id(),
+            cancellationToken,
+            body);
+
+        var answer = await response.ReadJsonAsync(cancellationToken);
+
+        // Assert
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var location = Assert.IsType<Uri>(response.Content.Headers.ContentLocation);
+        Assert.Equal(
+            answer
+                .GetProperty("meta")
+                .GetProperty("location")
+                .GetString(),
+            location.AbsoluteUri);
     }
 
     [Fact]

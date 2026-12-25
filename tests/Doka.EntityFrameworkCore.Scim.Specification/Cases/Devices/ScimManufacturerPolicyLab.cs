@@ -80,6 +80,10 @@ internal sealed partial class ScimManufacturerPolicyLab : IAsyncDisposable
     /// <summary>The unhandled failures the host met, one entry per exception in each chain.</summary>
     internal IReadOnlyCollection<string> Failures => _failures;
 
+    /// <summary>Every log entry of the host with its exception.</summary>
+    internal IReadOnlyCollection<string> Logs => _app.Services.GetRequiredService<LogRecorder>()
+        .Entries;
+
     /// <summary>Every response body the host sent.</summary>
     internal IReadOnlyCollection<string> Wires => _wires;
 
@@ -105,7 +109,13 @@ internal sealed partial class ScimManufacturerPolicyLab : IAsyncDisposable
             .UseKestrel()
             .UseUrls("http://127.0.0.1:0");
 
-        builder.Logging.ClearProviders();
+        var log = new LogRecorder();
+        builder
+            .Logging
+            .ClearProviders()
+            .AddProvider(log);
+
+        builder.Services.AddSingleton(log);
         builder.Services.AddDataProtection();
         if (withHostCodec)
         {

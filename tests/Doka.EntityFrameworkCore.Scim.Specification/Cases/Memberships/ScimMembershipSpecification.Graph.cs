@@ -1,7 +1,7 @@
 using System.Collections.Immutable;
 using System.Text.Json.Nodes;
+using Doka.EntityFrameworkCore.Scim.Specification.Infrastructure;
 using Doka.Scim.Protocol.Patch;
-using Microsoft.AspNetCore.DataProtection;
 
 namespace Doka.EntityFrameworkCore.Scim.Specification;
 
@@ -139,7 +139,7 @@ public abstract partial class ScimMembershipSpecification<TServer>
             TimeProvider.System,
             [],
             devices: new ScimDeviceCredentialStore(endpoints: new PrearrangedTelemetry()),
-            dataProtection: new EphemeralDataProtectionProvider());
+            dataProtection: new ScimRetainedKeyRing());
 
         var device = await CreateAsync(store, ScimDeviceResourceTypes.Device, new JsonObject { ["active"] = true });
         var app = await CreateAsync(
@@ -513,13 +513,21 @@ public abstract partial class ScimMembershipSpecification<TServer>
 
     private static ImmutableArray<ScimPatchOperation> AddValueMember(
         string user
+    ) => MemberPatch("add", user);
+
+    private static ImmutableArray<ScimPatchOperation> MemberPatch(
+        string kind,
+        params string[] users
     )
     {
         var operation = new JsonObject
         {
-            ["op"] = "add",
+            ["op"] = kind,
             ["path"] = "members",
-            ["value"] = new JsonArray(new JsonObject { ["value"] = user }),
+            ["value"] = new JsonArray(
+                users
+                    .Select(id => new JsonObject { ["value"] = id })
+                    .ToArray<JsonNode?>()),
         };
 
         var document = new JsonObject

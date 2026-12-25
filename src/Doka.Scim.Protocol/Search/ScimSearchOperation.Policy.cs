@@ -103,9 +103,21 @@ internal static partial class ScimSearchOperation
                     .Select(child => attribute.Name + "." + child.Name)
                     .Prepend(attribute.Name))
                 .Where(path => scope.CanReadField(schema.Id, path))
-                .Select(path => schema.Id + ":" + path))
+                .Select(path => schema.Id + ":" + path + ReadableTypes(item, schema.Id, path)))
+
+            // WHY: The fluent chain stays an explicit materialization instead of a spread.
+            // ReSharper disable once UseCollectionExpression
             .ToArray();
     }
+
+    /// <summary>Names the type values a channel may read of an attribute, or nothing when it may read all.</summary>
+    private static string? ReadableTypes(
+        GrantedType item,
+        string schemaId,
+        string path
+    ) => ScimChannelElements.Types(item.Access.Scope, item.Type, schemaId, path, false) is { } types
+        ? JsonSerializer.Serialize(types.Order(StringComparer.Ordinal))
+        : null;
 
     private static ScimProtocolException Unavailable() => new(
         ScimHttpStatusCodes.ServiceUnavailable,

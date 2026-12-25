@@ -1,6 +1,5 @@
 using System.Security.Cryptography;
 using System.Text.Json;
-using System.Threading.Tasks;
 using Doka.Scim.Protocol.Async;
 using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Tokens;
@@ -24,6 +23,7 @@ public sealed partial class ScimSetEnvelopeTests
         "uri missing",
         "absolute uri",
         "uri without leading slash",
+        "uri with a non-ASCII character",
         "events empty",
         "events missing",
         "jti missing",
@@ -86,7 +86,7 @@ public sealed partial class ScimSetEnvelopeTests
     }
 
     [Fact]
-    public async Task VerifyAsync_ScimSubjectInTheMainClaims_ReturnsTheSubjectUri()
+    public void VerifyAsync_ScimSubjectInTheMainClaims_ReturnsTheSubjectUri()
     {
         // Arrange
         using var signer = ECDsa.Create(ECCurve.NamedCurves.nistP256);
@@ -94,7 +94,7 @@ public sealed partial class ScimSetEnvelopeTests
         var token = SignIndependently(Claims(), new SigningCredentials(key, SecurityAlgorithms.EcdsaSha256));
 
         // Act
-        var claims = await ScimSetCodec.VerifyAsync(token, "issuer", "receiver", key);
+        var claims = ScimSetCodec.Verify(token, "issuer", "receiver", key);
 
         // Assert
         Assert.Equal("/Users/1", Text(claims.GetProperty("sub_id"), "uri"));
@@ -102,7 +102,7 @@ public sealed partial class ScimSetEnvelopeTests
 
     [Theory]
     [MemberData(nameof(ClaimsOutsideTheProfile))]
-    public async Task VerifyAsync_ClaimsOutsideTheScimEventProfile_RejectsWithBadRequest(
+    public void VerifyAsync_ClaimsOutsideTheScimEventProfile_RejectsWithBadRequest(
         string deviation
     )
     {
@@ -113,7 +113,7 @@ public sealed partial class ScimSetEnvelopeTests
         var token = SignIndependently(claims, new SigningCredentials(key, SecurityAlgorithms.EcdsaSha256));
 
         // Act
-        var error = await Record.ExceptionAsync(() => ScimSetCodec.VerifyAsync(token, "issuer", "receiver", key));
+        var error = Record.Exception(() => ScimSetCodec.Verify(token, "issuer", "receiver", key));
 
         // Assert
         var rejection = Assert.IsType<ScimProtocolException>(error);
@@ -152,6 +152,7 @@ public sealed partial class ScimSetEnvelopeTests
     [Theory]
     [InlineData("urn:ietf:params:scim:event:prov:create notice")]
     [InlineData("/Events/feed/add")]
+    [InlineData("urn:example:event:erg\u00e4nzung")]
     public void Sign_EventKeyThatIsNotAnAbsoluteUri_ThrowsArgumentException(
         string name
     )
@@ -177,9 +178,68 @@ public sealed partial class ScimSetEnvelopeTests
     }
 
     [Theory]
+    [InlineData("urn:ietf:params:scim:event:custom:add")]
+    [InlineData("urn:ietf:params:scim:event:Prov:create")]
+    [InlineData("urn:ietf:params:scim:event:prov")]
+    [InlineData("urn:ietf:params:scim:event:prov:")]
+    [InlineData("URN:IETF:params:scim:event:custom:add")]
+    public void Sign_ScimEventUriWithoutARegisteredClassAndAName_ThrowsArgumentException(
+        string name
+    )
+    {
+        // Arrange
+        using var signer = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        var signing = new SigningCredentials(new ECDsaSecurityKey(signer), SecurityAlgorithms.EcdsaSha256);
+        var events = new JsonObject { [name] = new JsonObject() };
+
+        // Act
+        var error = Record.Exception(() => ScimSetCodec.Sign(
+            "issuer",
+            "receiver",
+            null,
+            "/Users/1",
+            events,
+            s_issued,
+            signing));
+
+        // Assert
+        Assert.IsType<ArgumentException>(error);
+    }
+
+    [Theory]
+    [InlineData("urn:ietf:params:scim:event:misc:example")]
+    [InlineData("urn:ietf:params:scim:event:prov:example:full")]
+    [InlineData("urn:example:event:custom")]
+    public void Sign_EventUriOfARegisteredClassOrAnotherNamespace_ReturnsAToken(
+        string name
+    )
+    {
+        // Arrange
+        using var signer = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        var signing = new SigningCredentials(new ECDsaSecurityKey(signer), SecurityAlgorithms.EcdsaSha256);
+        var events = new JsonObject { [name] = new JsonObject() };
+
+        // Act
+        var token = ScimSetCodec.Sign(
+            "issuer",
+            "receiver",
+            null,
+            "/Users/1",
+            events,
+            s_issued,
+            signing);
+
+        // Assert
+        Assert.Contains(
+            new JsonWebToken(token).Claims,
+            claim => claim.Type == "events" && claim.Value.Contains(name, StringComparison.Ordinal));
+    }
+
+    [Theory]
     [InlineData("urn:ietf:params:scim:event:prov:create notice")]
     [InlineData("/Events/feed/add")]
-    public async Task VerifyAsync_EventKeyThatIsNotAnAbsoluteUri_RejectsWithBadRequest(
+    [InlineData("urn:example:event:erg\u00e4nzung")]
+    public void VerifyAsync_EventKeyThatIsNotAnAbsoluteUri_RejectsWithBadRequest(
         string name
     )
     {
@@ -194,7 +254,7 @@ public sealed partial class ScimSetEnvelopeTests
         var agreement = new ScimSetEventPolicy { CanIgnoreSupplement = (_, _) => true };
 
         // Act
-        var error = await Record.ExceptionAsync(() => ScimSetCodec.VerifyAsync(
+        var error = Record.Exception(() => ScimSetCodec.Verify(
             token,
             "issuer",
             "receiver",
@@ -208,7 +268,7 @@ public sealed partial class ScimSetEnvelopeTests
     }
 
     [Fact]
-    public async Task VerifyAsync_UnknownEventBesideAKnownEvent_RejectsWithBadRequest()
+    public void VerifyAsync_UnknownEventBesideAKnownEvent_RejectsWithBadRequest()
     {
         // Arrange
         using var signer = ECDsa.Create(ECCurve.NamedCurves.nistP256);
@@ -220,7 +280,7 @@ public sealed partial class ScimSetEnvelopeTests
         var token = SignIndependently(claims, new SigningCredentials(key, SecurityAlgorithms.EcdsaSha256));
 
         // Act
-        var error = await Record.ExceptionAsync(() => ScimSetCodec.VerifyAsync(token, "issuer", "receiver", key));
+        var error = Record.Exception(() => ScimSetCodec.Verify(token, "issuer", "receiver", key));
 
         // Assert
         var rejection = Assert.IsType<ScimProtocolException>(error);
@@ -228,7 +288,7 @@ public sealed partial class ScimSetEnvelopeTests
     }
 
     [Fact]
-    public async Task VerifyAsync_UnknownEventAgreedAsDispensable_AcceptsTheToken()
+    public void VerifyAsync_UnknownEventAgreedAsDispensable_AcceptsTheToken()
     {
         // Arrange
         using var signer = ECDsa.Create(ECCurve.NamedCurves.nistP256);
@@ -244,7 +304,7 @@ public sealed partial class ScimSetEnvelopeTests
         };
 
         // Act
-        var error = await Record.ExceptionAsync(() => ScimSetCodec.VerifyAsync(
+        var error = Record.Exception(() => ScimSetCodec.Verify(
             token,
             "issuer",
             "receiver",
@@ -301,6 +361,9 @@ public sealed partial class ScimSetEnvelopeTests
                 break;
             case "uri without leading slash":
                 subject["uri"] = "Users/1";
+                break;
+            case "uri with a non-ASCII character":
+                subject["uri"] = "/Users/\u00e4";
                 break;
             case "events empty":
                 claims["events"] = new JsonObject();

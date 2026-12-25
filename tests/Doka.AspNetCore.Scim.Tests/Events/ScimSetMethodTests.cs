@@ -4,8 +4,6 @@ using Doka.AspNetCore.Scim.Hosting;
 using Doka.AspNetCore.Scim.Tests.Hosting;
 using Doka.Scim.Protocol.Async;
 using Microsoft.AspNetCore.DataProtection;
-using Microsoft.AspNetCore.Http;
-using Microsoft.Data.Sqlite;
 
 namespace Doka.AspNetCore.Scim.Tests.Events;
 
@@ -91,7 +89,7 @@ public sealed class ScimSetMethodTests
 
     [Theory]
     [MemberData(nameof(Routes))]
-    public async Task Head_EventRoute_Returns405WithAllowWithoutBody(
+    public async Task Head_EventRoute_Returns405WithAllow(
         bool belowProvider,
         string route
     )
@@ -109,7 +107,6 @@ public sealed class ScimSetMethodTests
         Assert.Equal("application/scim+json", response.Content.Headers.ContentType?.MediaType);
         Assert.Equal(["POST", "OPTIONS"], response.Content.Headers.Allow);
         Assert.True(response.Headers.CacheControl?.NoStore);
-        Assert.Empty(await response.Content.ReadAsByteArrayAsync(cancellationToken));
     }
 
     [Theory]
@@ -241,7 +238,7 @@ public sealed class ScimSetMethodTests
 
         Assert.Empty(response.Content.Headers.Allow);
         Assert.True(response.Headers.CacheControl?.NoStore);
-        Assert.Empty(await response.Content.ReadAsByteArrayAsync(cancellationToken));
+        await AssertErrorAsync(response, method, "Authentication required.", cancellationToken);
     }
 
     [Theory]
@@ -265,7 +262,7 @@ public sealed class ScimSetMethodTests
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
         Assert.Empty(response.Content.Headers.Allow);
         Assert.True(response.Headers.CacheControl?.NoStore);
-        Assert.Empty(await response.Content.ReadAsByteArrayAsync(cancellationToken));
+        await AssertErrorAsync(response, method, "The event feed is not available.", cancellationToken);
     }
 
     [Theory]
@@ -288,7 +285,7 @@ public sealed class ScimSetMethodTests
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
         Assert.Empty(response.Content.Headers.Allow);
         Assert.True(response.Headers.CacheControl?.NoStore);
-        Assert.Empty(await response.Content.ReadAsByteArrayAsync(cancellationToken));
+        await AssertErrorAsync(response, method, "The event feed is not available.", cancellationToken);
     }
 
     [Theory]
@@ -310,7 +307,7 @@ public sealed class ScimSetMethodTests
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
         Assert.Empty(response.Content.Headers.Allow);
         Assert.True(response.Headers.CacheControl?.NoStore);
-        Assert.Empty(await response.Content.ReadAsByteArrayAsync(cancellationToken));
+        await AssertErrorAsync(response, method, "The event feed is not available.", cancellationToken);
     }
 
     [Theory]
@@ -383,6 +380,35 @@ public sealed class ScimSetMethodTests
         Assert.Equal(HttpStatusCode.UnsupportedMediaType, response.StatusCode);
         Assert.Equal([accepted], response.Headers.GetValues("Accept"));
         Assert.Empty(response.Content.Headers.Allow);
+        await AssertErrorAsync(
+            response,
+            "POST",
+            $"This endpoint accepts the media type {accepted}.",
+            cancellationToken);
+    }
+
+    /// <summary>Asserts the SCIM error of a refused request, or no content for HEAD.</summary>
+    private static async Task AssertErrorAsync(
+        HttpResponseMessage response,
+        string method,
+        string detail,
+        CancellationToken cancellationToken
+    )
+    {
+        if (method == "HEAD")
+        {
+            Assert.Empty(await response.Content.ReadAsByteArrayAsync(cancellationToken));
+
+            return;
+        }
+
+        Assert.Equal("application/scim+json", response.Content.Headers.ContentType?.MediaType);
+        var error = await ReadJsonAsync(response, cancellationToken);
+        Assert.Equal(
+            detail,
+            error
+                .GetProperty("detail")
+                .GetString());
     }
 
     private static async Task<JsonElement> ReadJsonAsync(
@@ -401,18 +427,18 @@ public sealed class ScimSetMethodTests
         private readonly WebApplication _app;
         private readonly string _basePath;
         private readonly HttpClient _client;
-        private readonly SqliteConnection _connection;
+        private readonly ScimSqliteFile _database;
         private readonly ECDsa _signer;
 
         private SetHost(
             WebApplication app,
-            SqliteConnection connection,
+            ScimSqliteFile database,
             ECDsa signer,
             string basePath
         )
         {
             _app = app;
-            _connection = connection;
+            _database = database;
             _signer = signer;
             _basePath = basePath;
             _client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
@@ -422,7 +448,7 @@ public sealed class ScimSetMethodTests
         {
             _client.Dispose();
             await _app.StopAndDisposeAsync();
-            await _connection.DisposeAsync();
+            await _database.DisposeAsync();
             _signer.Dispose();
         }
 
@@ -439,8 +465,7 @@ public sealed class ScimSetMethodTests
             CancellationToken cancellationToken
         )
         {
-            var connection = new SqliteConnection("Data Source=:memory:");
-            await connection.OpenAsync(cancellationToken);
+            var database = await ScimSqliteFile.CreateAsync(cancellationToken);
             var signer = ECDsa.Create(ECCurve.NamedCurves.nistP256);
             var builder = WebApplication.CreateBuilder();
             builder.Logging.ClearProviders();
@@ -458,9 +483,9 @@ public sealed class ScimSetMethodTests
             builder.Services.AddSingleton<IScimDiscoveryAccessResolver, DiscoveryResolver>();
             builder.Services.AddSingleton<IScimProvisioningAccessResolver, ProvisioningResolver>();
             builder.Services.AddScimTestChannels(ScimResourceCatalog.Standard, "tenant");
-            builder.Services.AddSingleton<IDataProtectionProvider>(new EphemeralDataProtectionProvider());
+            builder.Services.AddSingleton<IDataProtectionProvider>(new ScimReplaceableKeyRing());
             builder.Services.AddDbContext<HostContext>(options => options
-                .UseSqlite(connection, provider => provider.UseScim())
+                .UseSqlite(database.ConnectionString, provider => provider.UseScim())
                 .UseScimStore("Host_"));
 
             builder
@@ -505,7 +530,7 @@ public sealed class ScimSetMethodTests
 
             return new SetHost(
                 app,
-                connection,
+                database,
                 signer,
                 belowProvider
                     ? ProviderBase

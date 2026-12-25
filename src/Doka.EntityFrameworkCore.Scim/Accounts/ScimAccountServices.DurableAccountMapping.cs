@@ -109,7 +109,7 @@ public static partial class ScimAccountServices
         )
         {
             var key = DeliveryKey(identity);
-            var stream = ScimDeliveryProfile.StreamKey(_route.Destination, _route.Mapping, _route.Kind, key);
+            var stream = ScimDeliveryProfile.StreamKey(_route.DestinationKey(), _route.Mapping, _route.Kind, key);
             var head = await db
                 .Set<ScimDeliveryStreamRecord>()
                 .AsNoTracking()
@@ -162,11 +162,12 @@ public static partial class ScimAccountServices
         )
         {
             var id = pending.Evidence?.ToString("N");
+            var destination = _route.DestinationKey();
             var row = await db
                 .Set<ScimDeliveryMessage>()
                 .AsNoTracking()
                 .SingleOrDefaultAsync(
-                    message => message.Id == id && message.Destination == _route.Destination,
+                    message => message.Id == id && message.Destination == destination,
                     cancellationToken)
                 .ConfigureAwait(false);
 
@@ -240,17 +241,21 @@ public static partial class ScimAccountServices
             };
         }
 
-        public Task EnqueueAsync(
+        public async Task EnqueueAsync(
             TStore db,
             ScimAccountProjection projection,
             CancellationToken cancellationToken
         )
         {
+            if (projection.Cause == "link")
+            {
+                await WithdrawLifecycleOrdersAsync(db, projection.Account, cancellationToken)
+                    .ConfigureAwait(false);
+            }
+
             var retire = projection is { Cause: "delete", RemainingLinks: 0 } && _policy.DeleteOwnedAccountOnLastSource;
 
-            var transfer = projection is { Cause: "detach", RemoveProviderRights.Count: > 0 }
-                && _policy.TransferWithdrawnRightsOnDetach;
-
+            var transfer = projection.TransferProviderRights.Count > 0;
             var impact = retire switch
             {
                 true => ScimTargetImpact.Retire,
@@ -266,7 +271,9 @@ public static partial class ScimAccountServices
                 ["linkVersions"] = JsonSerializer.SerializeToNode(projection.LinkVersions),
                 ["account"] = projection.Account.Key,
                 ["incarnation"] = projection.Account.Incarnation,
+                ["previousTargetRevision"] = projection.PreviousRevision,
                 ["desiredActive"] = projection.DesiredActive,
+                ["desiredOrigin"] = projection.DesiredOrigin.ToString(),
                 ["localStatusOverride"] = projection.LocalStatusOverride,
                 ["overrideExpires"] = projection.OverrideExpires,
                 ["handoverStatus"] = projection.HandoverStatus,
@@ -278,6 +285,11 @@ public static partial class ScimAccountServices
                 ["requestOwnedDeletion"] = retire,
                 ["requestOwnershipTransfer"] = transfer,
             };
+
+            if (transfer)
+            {
+                payload["transferProviderRights"] = JsonSerializer.SerializeToNode(projection.TransferProviderRights);
+            }
 
             if (projection.ProfileFields.Count > 0)
             {
@@ -308,21 +320,106 @@ public static partial class ScimAccountServices
 
             var key = DeliveryKey(projection.Account);
 
-            return _route.StageAsync(
-                db,
-                key,
-                projection.TargetRevision,
-                projection.OperationId,
-                false,
-                null,
-                JsonSerializer.SerializeToElement(payload),
-                _clock.GetUtcNow()
-                    .UtcTicks,
-                impact,
-                [],
-                null,
-                null,
-                cancellationToken);
+            await _route
+                .StageAsync(
+                    db,
+                    key,
+                    projection.TargetRevision,
+                    projection.OperationId,
+                    false,
+                    new ScimDeliveryCause(null, projection.PreviousRevision, null),
+                    null,
+                    JsonSerializer.SerializeToElement(payload),
+                    _clock.GetUtcNow()
+                        .UtcTicks,
+                    impact,
+                    [],
+                    null,
+                    null,
+                    cancellationToken)
+                .ConfigureAwait(false);
+        }
+
+        /// <summary>
+        ///     Takes the deletion marker and the owned deletion out of the messages that wait for an account which
+        ///     gains a link.
+        /// </summary>
+        /// <remarks>
+        ///     Both orders belong to the ended link. A message that is on its way can no longer change, so a link to
+        ///     an account whose deletion may already run is refused until the outcome is known.
+        /// </remarks>
+        private async Task WithdrawLifecycleOrdersAsync(
+            TStore db,
+            ScimAccountIdentity identity,
+            CancellationToken cancellationToken
+        )
+        {
+            var stream = ScimDeliveryProfile.StreamKey(
+                _route.DestinationKey(),
+                _route.Mapping,
+                _route.Kind,
+                DeliveryKey(identity));
+
+            var open = await db
+                .Set<ScimDeliveryMessage>()
+                .AsTracking()
+                .Where(row => row.Stream == stream
+                    && (row.State == ScimDeliveryState.Pending
+                        || row.State == ScimDeliveryState.Claimed
+                        || row.State == ScimDeliveryState.Blocked
+                        || row.State == ScimDeliveryState.Unknown))
+                .ToListAsync(cancellationToken)
+                .ConfigureAwait(false);
+
+            foreach (var message in open)
+            {
+                if (message.Payload is not { } text)
+                {
+                    continue;
+                }
+
+                var payload = ScimJsonValues.Required<JsonObject>(text);
+                var deletes = payload["requestOwnedDeletion"]
+                        ?.GetValue<bool>()
+                    == true;
+
+                if (message.State != ScimDeliveryState.Pending
+                    || message.Uncertain)
+                {
+                    if (deletes)
+                    {
+                        throw new ScimProtocolException(
+                            ScimHttpStatusCodes.Conflict,
+                            null,
+                            "The deletion of this account is being delivered. Link it after the outcome is known.");
+                    }
+
+                    continue;
+                }
+
+                if (!deletes
+                    && payload["signalDeletionMarker"]
+                        ?.GetValue<bool>()
+                    != true)
+                {
+                    continue;
+                }
+
+                payload["requestOwnedDeletion"] = false;
+                payload["signalDeletionMarker"] = false;
+                message.Payload = payload.ToJsonString();
+                message.Version = checked(message.Version + 1);
+                if (message.Impact == ScimTargetImpact.Retire)
+                {
+                    message.Impact = ScimTargetImpact.Deactivate;
+                }
+
+                var entry = db.Entry(message);
+                entry.DetectChanges();
+                db
+                    .GetService<ScimCreateSession>()
+                    .Approve(entry);
+            }
         }
 
         private string DeliveryKey(

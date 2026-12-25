@@ -5,7 +5,7 @@ date: 2026-12-24
 decision-makers: ["Dominic Kalkbrenner"]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
-scope: "Readings of RFC 7644 where its grammar, prose, examples and errata disagree on filters, PATCH, preconditions, Bulk results and externalId"
+scope: "Readings of RFC 7644 where its grammar, prose, examples and errata disagree on filters, PATCH, preconditions, Bulk results, externalId, attribute selection and ignored input"
 supersedes: []
 superseded-by: []
 amends: []
@@ -19,23 +19,31 @@ doka-profile-version: "1.0"
 ## Context and Problem Statement
 
 Several rules of RFC 7644 are stated differently in its ABNF, its prose, its
-tables and its examples, and some are the subject of errata that are reported
-or held but not verified:
+tables and its examples. Some are the subject of errata that are reported or
+held but not verified:
 
 - The filter grammar prints `not` with and without a space before the
-  parenthesis and leaves precedence and recursion inside value paths partly
+  parenthesis. It leaves precedence and recursion inside value paths partly
   implicit (errata 7319 and 7322 reported, 4670 and 4690 held).
-- PATCH `remove` without a path, `remove` of an optional attribute that has no
-  value, filters that select nothing, and `add` through a value filter are
-  described by prose, a table and a short example that do not agree in every
-  case (erratum 8097 and 7122 held).
+- PATCH has several cases that prose, a table and a short example describe
+  differently (erratum 8097 and 7122 held). They are `remove` without a path and
+  `remove` of an optional attribute that has no value. Filters that select
+  nothing and `add` through a value filter are the others.
 - Section 3.14 describes weak entity tags for writes, while RFC 9110 requires
   strong comparison for `If-Match`; Bulk `version` has no comparison rule.
-- Section 3.7.3 still requires `code` and `description` in a Bulk result,
-  while its examples and RFC 9967 use a string `status` and a separate SCIM
-  error `response`; verified erratum 7916 corrects part of the example.
+- Section 3.7.3 still requires `code` and `description` in a Bulk result. Its
+  examples and RFC 9967 use a string `status` and a separate SCIM error
+  `response`. Verified erratum 7916 corrects part of the example.
 - `externalId` is assigned by the client, and RFC 7643 section 3.1 leaves its
   uniqueness to the client.
+- Section 3.9 calls `attributes` and `excludedAttributes` mutually exclusive
+  but names no answer to a request that sends both.
+- A JSON string in a filter can escape half of a surrogate pair. The grammar
+  allows it, but no Unicode text contains it.
+- RFC 7643 section 3.1 says a client's `meta` SHALL be ignored, while section
+  2.1 makes names case-insensitive. A `meta` can repeat a name in two cases.
+- `/Schemas/{id}` takes a URN, and RFC 8141 calls URNs equivalent that differ
+  in the case of prefix and namespace.
 
 How does the provider read these rules?
 
@@ -57,8 +65,8 @@ How does the provider read these rules?
 ## Decision Outcome
 
 Chosen option: "Explicit Doka readings for each rule, documented as
-interpretations", because the literal text contradicts itself in these places,
-and an explicit reading gives clients one behavior they can rely on.
+interpretations", because the literal text contradicts itself in these places.
+An explicit reading gives clients one behavior they can rely on.
 
 The provisions of this decision are:
 
@@ -72,13 +80,12 @@ The provisions of this decision are:
   selects nothing, succeeds without change. A `replace` whose filter selects
   nothing returns HTTP 400 `noTarget`. Operations apply in order and
   atomically.
-- Filtered `add`: existing parent records that match the filter are selected and
-  missing valid children added; no parent is constructed from the filter, and
-  zero matching parents return HTTP 400 `noTarget`. A PATCH that a member
-  agreement of
-  [D-053](D-053-map-undefined-client-members-through-named-agreements.md) writes
-  follows that record instead. Selecting single values of primitive arrays works
-  for every client, as
+- Filtered `add`. Existing parent records that match the filter are selected and
+  missing valid children added. No parent is constructed from the filter. Zero
+  matching parents return HTTP 400 `noTarget`. A PATCH that a member agreement
+  of [D-053](D-053-map-undefined-client-members-through-named-agreements.md)
+  writes follows that record instead. Selecting single values of primitive
+  arrays works for every client, as
   [D-027](D-027-limit-client-conventions-to-named-profiles-and-agreements.md)
   decides.
 - Preconditions: `If-Match` compares strongly and `If-None-Match` weakly;
@@ -99,6 +106,22 @@ The provisions of this decision are:
   operation of the request has a result. RFC 4918 defines 424 for an action
   that depended on a failed action.
 - Synchronous and asynchronous Bulk apply both rules alike.
+- A resource request with both `attributes` and `excludedAttributes` returns
+  HTTP 400 `invalidValue`. Section 3.9 makes them mutually exclusive, and any
+  choice between them would release or hide data the client did not name.
+  Discovery ignores both, as
+  [D-021](D-021-answer-unsupported-methods-paths-and-capabilities-with-scim-errors.md)
+  decides.
+- A filter literal with an unpaired surrogate returns HTTP 400
+  `invalidFilter`. RFC 8259 section 8.2 calls the behavior of such text
+  unpredictable, and no stored value can contain it.
+- A value a client sends for a read-only attribute is ignored as a whole,
+  `meta` included. A name repeated in another case inside it is not judged. A
+  body that is not valid JSON, or repeats a name exactly, still returns HTTP
+  400.
+- `/Schemas/{id}` finds a schema under every URN that RFC 8141 section 3.1 calls
+  equivalent. The namespace-specific part is compared octet by octet, so
+  `core:2.0:user` stays HTTP 404. The answer carries the registered `id`.
 - `externalId`: the provider enforces no uniqueness; duplicates stay
   searchable as several results, isolated per tenant and source.
 
@@ -142,6 +165,12 @@ Checks already performed by the test suites:
   `noTarget`. `ScimPrimitivePatchSelectorHttpTests` applies a primitive
   selector without any agreement.
 
+- `ScimAttributeNotationTests` refuses both selections together, and
+  `ScimFilterParserTests` refuses an unpaired surrogate.
+- `ScimResourceInputValidatorTests` ignores a read-only value whose members
+  repeat in another case and refuses an exact repetition.
+- `SchemaDiscoveryTests.Schemas` finds a schema under an equivalent URN and
+  answers HTTP 404 to another case in the namespace-specific part.
 - `ScimBulkJourneyTests.ErrorThreshold` runs every operation with
   `failOnErrors` 0 and answers 424 to the operation after the threshold 1.
 - `ScimAsyncJourneyTests.BulkOriginalIndex` runs every part with
@@ -174,8 +203,8 @@ send and expect.
   source.
 - Bad, because client-specific deviations already belong to the named
   compatibility profiles of
-  [D-027](D-027-limit-client-conventions-to-named-profiles-and-agreements.md),
-  and applying them to every client would change the meaning of requests from
+  [D-027](D-027-limit-client-conventions-to-named-profiles-and-agreements.md).
+  Applying them to every client would change the meaning of requests from
   clients that follow the RFC.
 
 ## More Information
@@ -206,6 +235,9 @@ transformed PUT are recorded in
   that skipped operations receive 424. The confirmation names their tests.
 - 2026-12-24: The provision on filtered `add` names the PATCH of a member
   agreement in D-053. Behavior is unchanged.
+- 2026-12-24: The record names the readings on exclusive selections, unpaired
+  surrogates, read-only input and schema URNs. Repeated names inside a
+  read-only value and equivalent schema URNs were refused before.
 
 ### Implementation References
 
@@ -225,5 +257,8 @@ transformed PUT are recorded in
 - [RFC 7644, section 3.7, Bulk Operations](https://www.rfc-editor.org/rfc/rfc7644.html#section-3.7) (primary source; retrieved 2026-12-21). `failOnErrors` counts accepted errors, remaining operations fail.
 - [RFC 4918, section 11.4, 424 Failed Dependency](https://www.rfc-editor.org/rfc/rfc4918.html#section-11.4) (primary source; retrieved 2026-12-21). 424 for an action that depended on a failed action.
 - [RFC 7643, section 3.1, Common Attributes](https://www.rfc-editor.org/rfc/rfc7643.html#section-3.1) (primary source; retrieved 2026-10-24). `externalId` is issued by the provisioning client.
+- [RFC 7644, section 3.9, Additional Operation Response Parameters](https://www.rfc-editor.org/rfc/rfc7644.html#section-3.9) (primary source; retrieved 2026-12-24). `attributes` and `excludedAttributes` are mutually exclusive.
+- [RFC 8259, section 8.2, Unicode Characters](https://www.rfc-editor.org/rfc/rfc8259.html#section-8.2) (primary source; retrieved 2026-12-24). Unpaired surrogates lead to unpredictable behavior.
+- [RFC 8141, section 3.1, URN-equivalence Procedure](https://www.rfc-editor.org/rfc/rfc8141.html#section-3.1) (primary source; retrieved 2026-12-24). Case rules of prefix, namespace and escapes.
 - [RFC 9110, section 13.1.1, If-Match](https://www.rfc-editor.org/rfc/rfc9110.html#section-13.1.1) (primary source; retrieved 2026-12-15). Strong comparison for `If-Match`.
 - [RFC Errata for RFC 7644](https://www.rfc-editor.org/errata/rfc7644) (primary source; retrieved 2026-10-25). Errata 4670, 4690, 7122, 7319, 7322, 7916 and 8097 and their status.

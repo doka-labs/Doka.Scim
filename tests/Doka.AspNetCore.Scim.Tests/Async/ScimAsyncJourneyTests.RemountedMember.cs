@@ -119,7 +119,7 @@ public sealed partial class ScimAsyncJourneyTests
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         var write = await ArrangeRestoredSiteWriteAsync(patch, atCommit, cancellationToken);
-        var claims = await ScimSetCodec.VerifyAsync(
+        var claims = ScimSetCodec.Verify(
             await ResultAsync("AsyncResults/" + write.Txn, cancellationToken),
             Authority.Issuer,
             Authority.Audience,

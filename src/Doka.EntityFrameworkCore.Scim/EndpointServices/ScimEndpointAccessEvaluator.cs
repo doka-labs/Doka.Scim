@@ -13,10 +13,16 @@ public sealed partial class ScimEndpointAccessEvaluator
     private readonly IScimPtrDiagnostics? _ptrDiagnostics;
     private readonly IScimEndpointReverseDns? _reverseDns;
 
-    /// <summary>
-    ///     Per-access RFC 9944 checks for a consuming control or telemetry service. Only a current fenced service
-    ///     decision can admit an operation.
-    /// </summary>
+    /// <summary>Creates the evaluator for one consuming service.</summary>
+    /// <param name="policy">Selects the bindings of a connection and consumes the decision.</param>
+    /// <param name="credentials">Verifies tokens and external authentication.</param>
+    /// <param name="reverseDns">
+    ///     Answers the reverse lookup for a SAN dNSName. Without it such a certificate is never accepted.
+    /// </param>
+    /// <param name="clock">Checks validity periods; the system clock when omitted.</param>
+    /// <param name="ptrDiagnostics">
+    ///     Receives the outcome of each reverse lookup. Without it the outcome is not reported.
+    /// </param>
     public ScimEndpointAccessEvaluator(
         IScimEndpointAccessPolicy policy,
         IScimEndpointCredentials credentials,
@@ -68,7 +74,7 @@ public sealed partial class ScimEndpointAccessEvaluator
             return false;
         }
 
-        var ids = new HashSet<(string Source, string App)>();
+        HashSet<(string Source, string App)> ids = [];
         var permissions = new HashSet<string>(StringComparer.Ordinal);
         var until = peer.ValidUntil;
         foreach (var member in members)

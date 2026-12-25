@@ -18,7 +18,7 @@ public sealed class ScimAttributeFilter : ScimFilter
     /// <summary>Gets the target attribute path.</summary>
     public ScimFilterPath Path { get; }
 
-    /// <summary>Gets the operator.</summary>
+    /// <summary>Gets how the attribute value is compared with the literal.</summary>
     public ScimFilterOperator Operation { get; }
 
     /// <summary>Gets the exact JSON scalar. Its kind is Undefined for presence tests.</summary>

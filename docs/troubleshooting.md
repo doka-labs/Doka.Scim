@@ -59,9 +59,9 @@ option.
 `InvalidOperationException` that asks for `UseScim()`, or that names disagreeing
 prefixes or missing store services.
 
-**Cause.** The database provider is configured without the SCIM adapter, the
-prefix differs between two places, or an internal EF service provider of the
-host lacks the store services.
+**Cause.** The database provider is configured without the SCIM adapter, or the
+prefix differs between two places. A third cause is an internal EF service
+provider of the host that lacks the store services.
 
 **Fix.**
 
@@ -75,8 +75,9 @@ host lacks the store services.
 ## The compiled EF Core model does not match
 
 **Symptom.** An `InvalidOperationException` states that the SCIM model belongs
-to another prefix or database provider, misses a configured table, or was built
-for a different or unverified SQL Server target.
+to another prefix or database provider or misses a configured table. The message
+can also name a model that was built for a different or unverified SQL Server
+target.
 
 **Cause.** The compiled model was generated before the package, the prefix, the
 provider or the compatibility level changed.
@@ -107,13 +108,13 @@ is usual behind a proxy that ends TLS.
 
 ## The caller has no channel
 
-**Symptom.** Requests of one client answer HTTP 403, and the detail says that
-the caller is not mapped to exactly one channel or that its channel serves
-another kind of input. The log contains event 4040, 4041 or 4042.
+**Symptom.** Requests of one client answer HTTP 403. The detail says that the
+caller is not mapped to exactly one channel or that its channel serves another
+kind of input. The log contains event 4040, 4041 or 4042.
 
 **Cause.** The authenticated caller matches several channels (4040), no channel
-(4041) or a channel of another kind (4042), for example a REST channel on a SCIM
-endpoint.
+(4041) or a channel of another kind (4042). An example is a REST channel on a
+SCIM endpoint.
 
 **Fix.**
 
@@ -142,7 +143,7 @@ extension that the type requires.
 `The configured search operation is unavailable.` The log contains event 4012,
 4014 or 4015.
 
-**Cause.** The search grant of the host does not fit the service: no pagination
+**Cause.** The search grant of the host does not fit the service. No pagination
 method is common to both (4012), an option lies outside its range (4014), or the
 default pagination method is disabled (4015).
 
@@ -218,17 +219,21 @@ derivation runs and no other waits.
 ## Writes answer that protection is unavailable
 
 **Symptom.** Writes answer HTTP 503 with the detail
-`Journal protection is unavailable.` or
-`Conditional write evidence protection is unavailable.`
+`Journal protection is unavailable.`,
+`Conditional write evidence protection is unavailable.` or
+`The operational index key of stored values is missing and must be restored.`
 
 **Cause.** The host has no usable ASP.NET Core Data Protection, for example
-because it uses the store without `AddScimProvider()`.
+because it uses the store without `AddScimProvider()`. The last detail means
+that a row of `ScimIndexKeyEnvelopes` is gone while stored values depend on it.
 
 **Fix.**
 
 1. Register Data Protection and persist its keys where every replica reads them.
 2. If the keys were lost, continue with
    [Data Protection keys are lost](runbooks/deployment-and-recovery.md#data-protection-keys-are-lost).
+3. For a missing index key,
+   [restore its row](guides/protect-stored-data.md#keep-the-operational-index-keys).
 
 ## A cursor fails on another replica
 
@@ -305,12 +310,25 @@ does not accept.
    lists the contracts of each worker.
 3. Start the host again.
 
+## An error answer names no subject location
+
+**Symptom.** The log contains event 4021. An error answer to a request through
+`/Me` or a subject alias has no `location` of the bound resource.
+
+**Cause.** The check whether the caller may learn the location failed, for
+example because the database was not reachable. The answer keeps its own error.
+
+**Fix.**
+
+1. Read the exception of the log event and restore the service it names.
+2. Repeat the request.
+
 ## Access records are missing
 
 **Symptom.** The log contains event 1600, and the audit store has no record of a
-request.
+request, a push, a file operation or a local call.
 
-**Cause.** The access consumer of the host threw an exception. The request kept
+**Cause.** The access consumer of the host threw an exception. The access kept
 its own result.
 
 **Fix.**

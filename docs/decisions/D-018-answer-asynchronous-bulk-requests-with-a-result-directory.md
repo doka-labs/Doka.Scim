@@ -5,7 +5,7 @@ date: 2026-12-24
 decision-makers: ["Dominic Kalkbrenner"]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
-scope: "What the Location of an accepted asynchronous request points to and how a client reaches each completion of a Bulk request"
+scope: "What the Location of an accepted asynchronous request points to, how a client reaches each completion of a Bulk request, and which subject the completion of a failed creation names"
 supersedes: []
 superseded-by: []
 amends: []
@@ -19,17 +19,18 @@ doka-profile-version: "1.0"
 ## Context and Problem Statement
 
 RFC 9967 lets a client ask for asynchronous processing. The provider answers
-HTTP 202 with an empty body, `Set-Txn` and a `Location` that is either a URI
-where the completion event can be retrieved or the normal SCIM location. For a
-Bulk request RFC 9967 requires one completion event per operation, with the
-transaction `txn:index` for the zero-based index of the operation. A Bulk
+HTTP 202 with an empty body, `Set-Txn` and a `Location`. The location is either
+a URI where the completion event can be retrieved or the normal SCIM location.
+For a Bulk request RFC 9967 requires one completion event per operation, with
+the transaction `txn:index` for the zero-based index of the operation. A Bulk
 request with ten operations therefore has ten completion events, but the
-response has only one `Location`. Section 2.5.1.1 requires that `Location`
-to be a URI where the completion event can be retrieved, or the normal SCIM
-location. It does not say which event or how a client finds the others.
+response has only one `Location`. Section 2.5.1.1 requires that `Location` to be
+a URI where the completion event can be retrieved, or the normal SCIM location.
+It does not say which event or how a client finds the others.
 
 What does the `Location` of an accepted asynchronous request point to? How does
-a client reach the completion of each operation of a Bulk request?
+a client reach the completion of each operation of a Bulk request? Which subject
+does the completion of a failed creation name?
 
 ## Decision Drivers
 
@@ -68,20 +69,24 @@ The provisions of this decision are:
   each operation the caller may navigate to by its original index, and copies
   no completion content.
 - The directory is available right after acceptance. HTTP 200 on the directory
-  says that the navigation was delivered; each linked completion may still be
+  says that the navigation was delivered. Each linked completion may still be
   pending and answers HTTP 202 until its operation ran.
-- An operation the caller may not navigate to is left out of the directory and
-  answers HTTP 404 on its own address; another actor receives HTTP 404 for the
-  directory. Validators change with the visible set: a conditional GET or
-  HEAD with `If-None-Match` and the current validator returns HTTP 304 while
-  the visible set is unchanged; a HEAD without a condition returns HTTP 200
-  without a body. While an operation is pending its completion answers
-  HTTP 202, or HTTP 404 when `ScimAsyncOptions.ConcealPending` is set.
+- An operation the caller may not navigate to is left out of the directory. Its
+  own address is authorized separately and answers HTTP 404 when the caller may
+  not read the result. Another actor receives HTTP 404 for the
+  directory. Validators change with the visible set. A conditional GET or HEAD
+  with `If-None-Match` and the current validator returns HTTP 304 while the
+  visible set is unchanged. A HEAD without a condition returns HTTP 200 without
+  a body. While an operation is pending its completion answers HTTP 202, or HTTP
+  404 when `ScimAsyncOptions.ConcealPending` is set.
 - An asynchronously accepted single-resource request answers with a
   `Location` of `/AsyncResults/{txn}` by default. It carries the normal SCIM
   resource location, the other form RFC 9967 allows, when the request used
   the `/Me` alias or `ScimAsyncOptions.UseResourceLocation` is set. Clients
   follow the `Location` they receive (RFC 9967 section 2.5.1.1).
+- The completion of a failed creation names the reserved identifier in
+  `sub_id.uri`, for example `/Users/{id}`. It carries no `location` and no
+  `version`, because no resource exists. A GET of that path answers HTTP 404.
 
 ### Consequences
 
@@ -93,8 +98,8 @@ The provisions of this decision are:
   it never makes the other results unreachable.
 - Good, because `ScimCompletionDirectory.Read` lets a client or a host
   component validate the linkset and obtain the visible original indices.
-- Bad, because the directory is a Doka profile on top of RFC 9967; a general
-  SCIM client does not know it and has to be told how to read the linkset.
+- Bad, because the directory is a Doka profile on top of RFC 9967. A general
+  SCIM client does not know it. It has to be told how to read the linkset.
 - Bad, because the `Location` depends on operation 0. When that operation is
   hidden from the caller or expired, the `Location` answers like any hidden
   or expired completion, and the client uses the directory.
@@ -103,20 +108,23 @@ The provisions of this decision are:
 
 Checks already performed by the test suites:
 
-- `ScimAsyncJourneyTests.BulkDirectory` shows that the directory lists every
-  visible index, lists only the visible child under a new validator when one
-  child is hidden, returns an empty linkset when no child is visible, answers
-  HTTP 304 to a HEAD with unchanged visibility, answers HTTP 404 to another
-  actor and for a hidden child, lists every operation of a deferred Bulk
-  request, and that a child answers HTTP 202 before the worker runs and then
-    carries its original index, method, status and `bulkId`.
+- `ScimAsyncJourneyTests.BulkDirectory` shows how the directory behaves. It
+  lists every visible index. It lists only the visible child under a new
+  validator when one child is hidden. It returns an empty linkset when no child
+  is visible. It answers HTTP 304 to a HEAD with unchanged visibility. It
+  answers HTTP 404 to another actor and for a hidden child. It lists every
+  operation of a deferred Bulk request. A child answers HTTP 202 before the
+  worker runs. Afterwards it carries its original index, method, status and
+  `bulkId`.
 
 - `ScimAsyncJourneyTests.BulkLocation` shows the `Location` of an accepted
   asynchronous Bulk request naming the completion of operation 0. It also
   shows a `Link` header with `rel="linkset"` naming the directory. An accepted
   single request names its completion, or the resource when
   `UseResourceLocation` is set.
-
+- `ScimAsyncOperationSpecification.Reservations` lets an accepted creation fail
+  because its `userName` was taken. The completion has status 409 and no
+  `location`. Every adapter test project runs it.
 
 ## Pros and Cons of the Options
 
@@ -135,9 +143,9 @@ Checks already performed by the test suites:
   which is the most literal reading of RFC 9967 for a single operation.
 - Bad, because the whole request still needs a directory, so there are two
   entry roles instead of one.
-- Bad, because the directory address must stay reachable when the designated
-  operation is pending, expired, deleted or no longer visible to the caller,
-  which needs its own contract and qualification.
+- Bad, because the directory address needs its own contract and qualification.
+  It must stay reachable when the designated operation is pending, expired,
+  deleted or no longer visible to the caller.
 
 ## More Information
 
@@ -145,6 +153,12 @@ No source defines a retrieval URL per Bulk operation. RFC 9967 and every
 draft version from -00 to -16 only define the `txn:index` claim. The draft
 author states that the provider calculates the retrieval URL (GitHub issue 7).
 A form such as `<Location>:<index>` has no basis in these sources.
+
+RFC 9967 section 2.1 requires `sub_id.uri` in every SCIM event and describes it
+as the path of a resource. It does not say what the completion of a creation
+contains when no resource was created. Figure 15 shows a failed PUT, whose
+resource exists. The reserved identifier fulfills the MUST without naming
+another resource. This question is open in the RFC, and no erratum answers it.
 
 A completion token carries only `misc:asyncresp`. RFC 9967 neither requires
 nor forbids further events in it. All its completion examples carry only
@@ -166,6 +180,7 @@ Reading the directory without the HTTP provider is described in
 
 - A revision or erratum of RFC 9967 defines how a Bulk `Location` refers to
   several completion events.
+- A revision or erratum of RFC 9967 defines the subject of a failed creation.
 - A supported client cannot follow the `Link` header to the directory.
 
 ### Decision History
@@ -188,6 +203,10 @@ Reading the directory without the HTTP provider is described in
   decide this point.
 - 2026-12-24: Scope and question include the Location of a single request,
   which the provisions already decided. A test proves `UseResourceLocation`.
+- 2026-12-24: The record names the subject of a failed creation, which RFC 9967
+  leaves open. Behavior is unchanged.
+- 2026-12-24: The record separates the right to navigate to an operation from
+  the right to read its result, as the code does. Behavior is unchanged.
 
 ### Implementation References
 

@@ -13,4 +13,9 @@ internal sealed class ScimRetryingExecutionStrategyFactory : IExecutionStrategyF
     }
 
     public IExecutionStrategy Create() => new ScimRetryingExecutionStrategy(_dependencies);
+
+    /// <summary>Makes the contexts of an internal EF service provider run their units through the strategy.</summary>
+    internal static void Register(
+        IServiceCollection services
+    ) => services.AddScoped<IExecutionStrategyFactory, ScimRetryingExecutionStrategyFactory>();
 }

@@ -122,7 +122,7 @@ public sealed partial class ReferenceHostTests
         Assert.Equal((HttpStatusCode.Created, HttpStatusCode.Created), (test.StatusCode, group.StatusCode));
     }
 
-    /// <summary>Mounts the conformance types and grants bulk-writer their identifying and required fields.</summary>
+    /// <summary>Mounts the conformance types and grants their required fields to the clients that create them.</summary>
     private static Dictionary<string, string?> ConformanceSettings(
         string types = "true"
     ) => new()
@@ -134,5 +134,8 @@ public sealed partial class ReferenceHostTests
         ["Scim:Clients:10:Read:12"] = TestResourceSchema + ":identifier",
         ["Scim:Clients:10:Write:8"] = TestExtension + ":extRequired",
         ["Scim:Clients:10:Read:13"] = TestExtension + ":extRequired",
+
+        // WHY: A client that may create Groups needs a write grant for every required attribute, or the start fails.
+        ["Scim:Clients:11:Write:4"] = GroupExtension + ":costCenter",
     };
 }

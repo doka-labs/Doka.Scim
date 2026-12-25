@@ -9,7 +9,7 @@ public sealed partial class ScimOperationWindowTests
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var fixture = await Fixture.StartAsync(cancellationToken);
         fixture.JumpBeforeValidation(s_beyond);
-        var bulk = $$$"""{"schemas":["{{{BulkSchema}}}"],"Operations":["""
+        const string bulk = $$$"""{"schemas":["{{{BulkSchema}}}"],"Operations":["""
             + $$$"""{"method":"POST","path":"/Users","bulkId":"a","data":{"schemas":"""
             + $$$"""["{{{UserSchema}}}"],"userName":"changed"}}]}""";
 

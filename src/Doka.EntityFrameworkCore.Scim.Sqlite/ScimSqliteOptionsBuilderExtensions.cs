@@ -22,7 +22,8 @@ public static class ScimSqliteOptionsBuilderExtensions
             optionsBuilder.UseGraphs();
             ScimEngineRegistration.Register(
                 ((IRelationalDbContextOptionsBuilderInfrastructure)optionsBuilder).OptionsBuilder,
-                null);
+                null,
+                SqliteScimLibrary.Check);
 
             return optionsBuilder;
         }

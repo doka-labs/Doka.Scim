@@ -256,13 +256,13 @@ internal sealed partial class ScimEntraLab
         public Task StageAsync(
             Host context,
             ScimProvisioningScope scope,
-            ScimResourceTypeDefinition type,
-            ScimResourceSnapshot? before,
-            ScimResourceSnapshot? after,
+            ScimResourceChange change,
             CancellationToken cancellationToken
         )
         {
-            var resource = after ?? before ?? throw new InvalidOperationException("The write has no resource.");
+            var resource = change.After
+                ?? change.Before ?? throw new InvalidOperationException("The write has no resource.");
+
             context.Add(
                 new Effect
                 {

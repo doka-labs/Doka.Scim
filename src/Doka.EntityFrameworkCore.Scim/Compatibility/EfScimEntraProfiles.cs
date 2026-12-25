@@ -9,8 +9,11 @@ public sealed class EfScimEntraProfiles<TContext> : IScimEntraProfileVerifier
     private readonly IScimEntraProfileAuthority? _authority;
     private readonly EfScimStore<TContext> _store;
 
-    /// <summary>Checks and manages source-isolated Entra binding activation in the central writer
-    /// transaction.</summary>
+    /// <summary>Creates the binding administration on the store of the host.</summary>
+    /// <param name="store">The store whose transaction carries every change.</param>
+    /// <param name="authority">
+    ///     Decides who may manage a binding. Without it every management operation returns HTTP 403.
+    /// </param>
     public EfScimEntraProfiles(
         EfScimStore<TContext> store,
         IScimEntraProfileAuthority? authority = null
@@ -104,7 +107,7 @@ public sealed class EfScimEntraProfiles<TContext> : IScimEntraProfileVerifier
         return await _store
             .RunProfileMutationAsync(
                 scope,
-                async session =>
+                async (session, unitCancellationToken) =>
                 {
                     session.BeforeCommit += () => Authorize(scope, connectionId);
                     var db = _store.Context;
@@ -112,7 +115,7 @@ public sealed class EfScimEntraProfiles<TContext> : IScimEntraProfileVerifier
                     var state = await db
                         .Set<ScimEntraBindingState>()
                         .AsTracking()
-                        .SingleOrDefaultAsync(row => row.StorageKey == inventory, cancellationToken)
+                        .SingleOrDefaultAsync(row => row.StorageKey == inventory, unitCancellationToken)
                         .ConfigureAwait(false);
 
                     var revision = state?.Revision ?? 0;
@@ -137,7 +140,7 @@ public sealed class EfScimEntraProfiles<TContext> : IScimEntraProfileVerifier
                     if (enable)
                     {
                         var conflicts = await ScimEntraRules
-                            .CheckInventoryAsync(db, scope, grant, cancellationToken)
+                            .CheckInventoryAsync(db, scope, grant, unitCancellationToken)
                             .ConfigureAwait(false);
 
                         if (conflicts is not null)

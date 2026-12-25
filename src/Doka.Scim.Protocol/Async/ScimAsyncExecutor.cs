@@ -48,6 +48,9 @@ internal sealed partial class ScimAsyncExecutor
         CancellationToken cancellationToken
     )
     {
+        // WHY: The access audit observed the request that the provider accepted. The journal records what its later
+        // execution changed.
+        ScimAccessTrail.MarkObserved();
         await using var scan = _factory.CreateAsyncScope();
         var store = scan.ServiceProvider.GetRequiredService<IScimAsyncStore>();
         await store

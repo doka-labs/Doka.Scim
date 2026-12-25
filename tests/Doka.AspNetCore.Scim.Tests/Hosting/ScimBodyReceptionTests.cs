@@ -4,7 +4,7 @@ using Microsoft.AspNetCore.Server.Kestrel.Core;
 
 namespace Doka.AspNetCore.Scim.Tests.Hosting;
 
-public sealed class ScimBodyReceptionTests
+public sealed partial class ScimBodyReceptionTests
 {
     private const string Marker = "reception-marker";
     private const string NotReceived = "The request body was not received within the configured time.";
@@ -100,6 +100,22 @@ public sealed class ScimBodyReceptionTests
         Assert.Equal(6, clock.Readings);
     }
 
+    [Fact]
+    public async Task PostUsers_BodyCompleteAfter299SecondsOfTheDefaultWindow_CreatesTheUser()
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var clock = new ScimReceptionClock();
+        await using var host = await StartAsync(cancellationToken, clock: clock);
+        clock.Arm(2, 299);
+
+        // Act
+        using var response = await host.SendAsync(HttpMethod.Post, "/Users", cancellationToken, Body("POST /Users"));
+
+        // Assert
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+    }
+
     [Theory]
     [MemberData(nameof(Entries))]
     public async Task Send_BodyTrickledBeyondTheWindow_Returns408WithoutEffect(
@@ -185,12 +201,21 @@ public sealed class ScimBodyReceptionTests
         CancellationToken cancellationToken,
         TimeSpan? window = null,
         ScimReceptionClock? clock = null,
-        IInterceptor? interceptor = null
+        IInterceptor? interceptor = null,
+        HttpProtocols protocols = HttpProtocols.Http1
     ) => ScimProviderTestHost.StartAsync(
         new ScimProviderTestPolicy
         {
             KestrelLimits = limits => limits.MinRequestBodyDataRate = null,
-            Protocols = HttpProtocols.Http1,
+            Protocols = protocols,
+            DeliveryProfile = new ScimDeliveryProfile(
+                ScimProviderTestPolicy.TenantId,
+                ScimProviderTestPolicy.SourceId,
+                "downstream",
+                "identity",
+                1,
+                ScimIdentityResourceTypes.User,
+                [new ScimFilterPath(null, "userName", null)]),
             Interceptors = interceptor is null
                 ? []
                 : [interceptor],
@@ -341,6 +366,10 @@ public sealed class ScimBodyReceptionTests
             groups
                 .GetProperty("totalResults")
                 .GetInt32());
+
+        // WHY: Each of these cases stores one user before the refused request, which journals and stages it once.
+        Assert.Equal(1, await host.CountAsync<ScimJournalEntry>(cancellationToken));
+        Assert.Equal(1, await host.CountAsync<ScimDeliveryMessage>(cancellationToken));
     }
 
     private sealed class SlowCommands : DbCommandInterceptor

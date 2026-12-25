@@ -80,8 +80,7 @@ public sealed partial class ScimSetFeedService
                             "The SET processing authorization changed.");
                     }
 
-                    var claims = await VerifyAsync(current, Open(current, true, item))
-                        .ConfigureAwait(false);
+                    var claims = Verify(current, Open(current, true, item), callbackCancellationToken);
 
                     if (claims
                             .GetProperty(JwtRegisteredClaimNames.Jti)

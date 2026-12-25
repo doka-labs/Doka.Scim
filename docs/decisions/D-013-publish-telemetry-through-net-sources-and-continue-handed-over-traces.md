@@ -19,10 +19,10 @@ doka-profile-version: "1.0"
 ## Context and Problem Statement
 
 The provider measured only the duration of relational searches. Conflicts and
-repeats of store units were invisible, and work that a request hands over to a
-background worker, such as deliveries to targets, security event pushes and
-accepted asynchronous operations, ran without the trace of that request, so a
-host could not follow an operation end to end.
+repeats of store units were invisible. Work that a request hands over to a
+background worker ran without the trace of that request. Examples are deliveries
+to targets, security event pushes and accepted asynchronous operations. A host
+could therefore not follow an operation end to end.
 
 How does the provider publish traces and metrics, and how does handed-over work
 keep the trace of its request?
@@ -43,8 +43,8 @@ keep the trace of its request?
 ## Decision Outcome
 
 Chosen option: ".NET activity sources and meters with a stored W3C trace
-context", because hosts subscribe with the means they already use and the
-library keeps its dependency set.
+context", because hosts subscribe with the means they already use. The library
+also keeps its dependency set.
 
 ### Consequences
 
@@ -58,10 +58,10 @@ library keeps its dependency set.
 
 ### Confirmation
 
-- Performed 2026-12-15: counters for a conflict and a repeat and the failed and
-  repeated unit activities in the caller's trace; delivery, push and
-  asynchronous execution in the trace of the request that handed them over.
-  With telemetry disabled each of the five tests fails.
+- Performed 2026-12-15: counters for a conflict and a repeat. The test also
+  covered the failed and repeated unit activities in the caller's trace.
+  Delivery, push and asynchronous execution appear in the trace of the request
+  that handed them over. With telemetry disabled each of the five tests fails.
 - Performed 2026-12-23: CI run 51197360004 of commit 59fd6609884f on Linux x64
   covered SQLite and all configured MariaDB, MySQL and PostgreSQL versions. It
   also covered SQL Server 2019, 2022 and 2025 in ten pairs of database and EF
@@ -89,19 +89,23 @@ library keeps its dependency set.
 
 ## More Information
 
-Sources and meter:
+Sources and meters:
 
 - Activity source and meter `Doka.EntityFrameworkCore.Scim`: activities
   `scim.store.unit` (tag `scim.resource_type`, error status on failure) and
-  `scim.store.search` (tag `scim.search.scope`); counters
+  `scim.store.search` (tag `scim.search.scope`). Counters:
   `doka.scim.store.conflicts` (tag `scim.conflict.kind`, `serialization` or
   `stale_token`) and `doka.scim.store.repeats` (tag `scim.unit`, `mutation` or
-  `observation`); histogram `doka.scim.search.duration`.
+  `observation`). Histogram: `doka.scim.search.duration`.
 - Activity source `Doka.AspNetCore.Scim`.
+- Meter `Doka.Scim.Protocol`: histograms `doka.scim.admission.wait.duration`
+  (tags `scim.admission.use` and `scim.admission.outcome`) and
+  `doka.scim.admission.active.duration` (tag `scim.admission.use`); counter
+  `doka.scim.admission.unreturned` (tag `scim.admission.use`).
 
 Handed-over work stores the W3C trace context of the current activity in a
 `TraceParent` column of delivery messages, security event deliveries and
-asynchronous operations, and exposes it as `ScimPushAttempt.TraceParent` and
+asynchronous operations. It is exposed as `ScimPushAttempt.TraceParent` and
 `ScimAsyncIntent.TraceParent`. The workers start `scim.delivery.deliver`,
 `scim.set.push` and `scim.async.execute` as children of that context.
 
@@ -122,10 +126,14 @@ asynchronous operations, and exposes it as `ScimPushAttempt.TraceParent` and
   decision; no check is pending.
 - 2026-12-23: Status changed from accepted to implemented.
 - 2026-12-24: A commit id outside the published history is removed.
+- 2026-12-24: The meter `Doka.Scim.Protocol` publishes waits, held permits and
+  unreturned permits of the admission budget. `ScimAdmissionTelemetryTests`
+  confirms its three instruments and their tags.
 
 ### Implementation References
 
 - [Store telemetry](../../src/Doka.EntityFrameworkCore.Scim/Telemetry/ScimTelemetry.cs)
+- [Admission telemetry](../../src/Doka.Scim.Protocol/Admission/ScimAdmissionTelemetry.cs)
 - [Host telemetry](../../src/Doka.AspNetCore.Scim/Telemetry/ScimHostTelemetry.cs)
 - [Metrics and traces of the store](../reference/telemetry.md)
 

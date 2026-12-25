@@ -211,14 +211,14 @@ public sealed partial class EfScimStore<TContext>
     /// <summary>Runs a stage on stored resources after the check of the text order.</summary>
     private async Task<TResult> StageInTextOrderAsync<TResult>(
         ScimCreateSession session,
-        Func<ScimCreateSession, Task<TResult>> stage,
+        Func<ScimCreateSession, CancellationToken, Task<TResult>> stage,
         CancellationToken cancellationToken
     )
     {
         await RequireTextOrderAsync(session, cancellationToken)
             .ConfigureAwait(false);
 
-        return await stage(session)
+        return await stage(session, cancellationToken)
             .ConfigureAwait(false);
     }
 

@@ -1,4 +1,5 @@
 #nullable enable
+abstract Doka.EntityFrameworkCore.Scim.ScimManufacturerTargetMapping<TContext>.StageEffectAsync(TContext! context, Doka.EntityFrameworkCore.Scim.ScimManufacturerTargetProof! proof, Doka.EntityFrameworkCore.Scim.ScimResourceChange! change, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
 Doka.EntityFrameworkCore.Scim.EfScimAdmissionCoordinator<TContext>
 Doka.EntityFrameworkCore.Scim.EfScimAdmissionCoordinator<TContext>.ConfigureAsync(Doka.Scim.Protocol.Admission.ScimAdmissionOptions! options, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
 Doka.EntityFrameworkCore.Scim.EfScimAdmissionCoordinator<TContext>.EfScimAdmissionCoordinator(Microsoft.Extensions.DependencyInjection.IServiceScopeFactory! scopes, System.TimeProvider! clock) -> void
@@ -8,13 +9,13 @@ Doka.EntityFrameworkCore.Scim.EfScimAdmissionCoordinator<TContext>.RecoverAsync(
 Doka.EntityFrameworkCore.Scim.EfScimAdmissionCoordinator<TContext>.EnterAsync(Doka.Scim.Protocol.Admission.ScimAdmissionUse use, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<Doka.Scim.Protocol.Admission.IScimAdmissionLease!>
 Doka.EntityFrameworkCore.Scim.EfScimAdmissionCoordinator<TContext>.TryEnterAsync(Doka.Scim.Protocol.Admission.ScimAdmissionUse use, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<Doka.Scim.Protocol.Admission.IScimAdmissionLease?>
 Doka.EntityFrameworkCore.Scim.EfScimDeliveryDispatcher<TContext>
+Doka.EntityFrameworkCore.Scim.EfScimDeliveryDispatcher<TContext>.InspectStreamAsync(Doka.Scim.Protocol.Provisioning.ScimProvisioningScope! administrator, string! resourceId, string? contributionBaseSource, Doka.Scim.Protocol.Delivery.IScimTargetAdministration! authority, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Doka.Scim.Protocol.Delivery.ScimTargetStreamStatus?>!
 Doka.EntityFrameworkCore.Scim.EfScimDeliveryDispatcher<TContext>.ReadBacklogAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Doka.Scim.Protocol.Delivery.ScimDeliveryBacklog!>!
 Doka.EntityFrameworkCore.Scim.EfScimDeliveryDispatcher<TContext>.AcknowledgeNoticeAsync(Doka.Scim.Protocol.Provisioning.ScimProvisioningScope! administrator, string! noticeId, Doka.Scim.Protocol.Delivery.IScimTargetAdministration! authority, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<bool>!
 Doka.EntityFrameworkCore.Scim.EfScimDeliveryDispatcher<TContext>.ApproveClearanceAsync(Doka.Scim.Protocol.Provisioning.ScimProvisioningScope! administrator, string! incidentId, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<bool>!
 Doka.EntityFrameworkCore.Scim.EfScimDeliveryDispatcher<TContext>.DispatchAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Doka.Scim.Protocol.Delivery.ScimDeliveryProgress>!
 Doka.EntityFrameworkCore.Scim.EfScimDeliveryDispatcher<TContext>.EfScimDeliveryDispatcher(Doka.EntityFrameworkCore.Scim.EfScimStore<TContext!>! writer, Doka.EntityFrameworkCore.Scim.ScimDeliveryProfile! profile, Doka.Scim.Protocol.Delivery.IScimTargetReceiver! receiver, System.TimeProvider! clock, Doka.EntityFrameworkCore.Scim.ScimDeliveryOptions! options, Doka.Scim.Protocol.Delivery.IScimTargetRecovery? recovery = null, Doka.Scim.Protocol.Delivery.IScimIncidentSink? notices = null) -> void
 Doka.EntityFrameworkCore.Scim.EfScimDeliveryDispatcher<TContext>.InspectAsync(Doka.Scim.Protocol.Provisioning.ScimProvisioningScope! administrator, string! messageId, Doka.Scim.Protocol.Delivery.IScimTargetAdministration! authority, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Doka.Scim.Protocol.Delivery.ScimTargetDeliveryStatus?>!
-Doka.EntityFrameworkCore.Scim.EfScimDeliveryDispatcher<TContext>.ReadNoticesAsync(Doka.Scim.Protocol.Provisioning.ScimProvisioningScope! administrator, string! incidentId, Doka.Scim.Protocol.Delivery.IScimTargetAdministration! authority, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Doka.Scim.Protocol.Delivery.ScimIncidentNotice!>!>!
 Doka.EntityFrameworkCore.Scim.EfScimDeliveryDispatcher<TContext>.ReconcileAppliedAsync(Doka.Scim.Protocol.Provisioning.ScimProvisioningScope! administrator, string! messageId, Doka.Scim.Protocol.Delivery.IScimTargetAdministration! authority, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<bool>!
 Doka.EntityFrameworkCore.Scim.EfScimDeliveryDispatcher<TContext>.RequestRecoveryAsync(Doka.Scim.Protocol.Provisioning.ScimProvisioningScope! administrator, string! messageId, Doka.Scim.Protocol.Delivery.ScimRepairMethod method, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<bool>!
 Doka.EntityFrameworkCore.Scim.EfScimEndpointCredentials<TContext>
@@ -41,7 +42,7 @@ Doka.EntityFrameworkCore.Scim.EfScimIdentitySearch<TContext>
 Doka.EntityFrameworkCore.Scim.EfScimIdentitySearch<TContext>.EfScimIdentitySearch(TContext! context, Doka.Scim.IScimUserNamePreparation! names) -> void
 Doka.EntityFrameworkCore.Scim.EfScimIdentitySearch<TContext>.EfScimIdentitySearch(TContext! context, Doka.Scim.IScimUserNamePreparation! names, Doka.EntityFrameworkCore.Scim.ScimDeviceCredentialStore? devices) -> void
 Doka.EntityFrameworkCore.Scim.EfScimIdentitySearch<TContext>.EfScimIdentitySearch(TContext! context, Doka.Scim.IScimUserNamePreparation! names, Doka.EntityFrameworkCore.Scim.ScimDeviceCredentialStore? devices, Doka.Scim.Protocol.Search.IScimPasswordCandidateAdmission? candidateAdmission) -> void
-Doka.EntityFrameworkCore.Scim.EfScimIdentitySearch<TContext>.MissingPasswordSearchPrerequisites.get -> System.Collections.Immutable.ImmutableArray<Doka.EntityFrameworkCore.Scim.ScimPasswordSearchPrerequisite>
+Doka.EntityFrameworkCore.Scim.EfScimIdentitySearch<TContext>.FindMissingPasswordSearchPrerequisites() -> System.Collections.Immutable.ImmutableArray<Doka.EntityFrameworkCore.Scim.ScimPasswordSearchPrerequisite>
 Doka.EntityFrameworkCore.Scim.EfScimIdentitySearch<TContext>.SearchAsync(Doka.Scim.Protocol.Provisioning.ScimIdentitySearchRequest! request, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Doka.Scim.Protocol.Provisioning.ScimIdentityPage!>!
 Doka.EntityFrameworkCore.Scim.EfScimIdentitySearch<TContext>.SearchAsync(System.Collections.Generic.IReadOnlyList<Doka.Scim.Protocol.Provisioning.ScimIdentitySearchRequest!>! requests, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Doka.Scim.Protocol.Provisioning.ScimIdentityPage!>!
 Doka.EntityFrameworkCore.Scim.EfScimManagementRecovery<TContext>
@@ -76,7 +77,7 @@ Doka.EntityFrameworkCore.Scim.IScimAccountDeliveryProof.ObserveFenceAsync(string
 Doka.EntityFrameworkCore.Scim.IScimAccountHost<TContext>
 Doka.EntityFrameworkCore.Scim.IScimAccountHost<TContext>.ApplyAsync(TContext! db, Doka.Scim.Protocol.Provisioning.ScimProvisioningScope! scope, Doka.Scim.Protocol.Accounts.ScimAccountProjection! projection, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
 Doka.EntityFrameworkCore.Scim.IScimAccountOwnershipHost<TContext>
-Doka.EntityFrameworkCore.Scim.IScimAccountOwnershipHost<TContext>.TransferRightsOnDetachAsync(TContext! db, Doka.Scim.Protocol.Provisioning.ScimProvisioningScope! scope, Doka.Scim.Protocol.Accounts.ScimAccountProjection! projection, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+Doka.EntityFrameworkCore.Scim.IScimAccountOwnershipHost<TContext>.TransferRightsAsync(TContext! db, Doka.Scim.Protocol.Provisioning.ScimProvisioningScope! scope, Doka.Scim.Protocol.Accounts.ScimAccountProjection! projection, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
 Doka.EntityFrameworkCore.Scim.IScimAccountOwnershipHost<TContext>.TryStageOwnedDeletionAsync(TContext! db, Doka.Scim.Protocol.Provisioning.ScimProvisioningScope! scope, Doka.Scim.Protocol.Accounts.ScimAccountProjection! projection, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<bool>!
 Doka.EntityFrameworkCore.Scim.IScimCreateMapping<TContext>
 Doka.EntityFrameworkCore.Scim.IScimCreateMapping<TContext>.StageAsync(TContext! context, Doka.Scim.Protocol.Provisioning.ScimProvisioningScope! scope, Doka.Scim.Protocol.Provisioning.ScimStoredResource! resource, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
@@ -177,13 +178,15 @@ Doka.EntityFrameworkCore.Scim.IScimReadOnlyAttributeGenerator<TContext>
 Doka.EntityFrameworkCore.Scim.IScimReadOnlyAttributeGenerator<TContext>.GenerateAsync(TContext! context, Doka.Scim.Protocol.Provisioning.ScimProvisioningScope! scope, Doka.Scim.ScimResourceTypeDefinition! type, string! resourceId, System.Text.Json.JsonElement submitted, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyDictionary<string!, System.Text.Json.JsonElement>!>!
 Doka.EntityFrameworkCore.Scim.IScimReadOnlyAttributeGenerator<TContext>.GeneratePrivateChildrenAsync(TContext! context, Doka.Scim.Protocol.Provisioning.ScimProvisioningScope! scope, Doka.Scim.ScimResourceTypeDefinition! type, string! resourceId, System.Text.Json.JsonElement submitted, System.Collections.Generic.IReadOnlyList<string!>! targets, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyDictionary<string!, System.Text.Json.JsonElement>!>!
 Doka.EntityFrameworkCore.Scim.IScimResourceMapping<TContext>
-Doka.EntityFrameworkCore.Scim.IScimResourceMapping<TContext>.StageAsync(TContext! context, Doka.Scim.Protocol.Provisioning.ScimProvisioningScope! scope, Doka.Scim.ScimResourceTypeDefinition! type, Doka.Scim.Protocol.Provisioning.ScimResourceSnapshot? before, Doka.Scim.Protocol.Provisioning.ScimResourceSnapshot? after, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+Doka.EntityFrameworkCore.Scim.IScimResourceMapping<TContext>.StageAsync(TContext! context, Doka.Scim.Protocol.Provisioning.ScimProvisioningScope! scope, Doka.EntityFrameworkCore.Scim.ScimResourceChange! change, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
 Doka.EntityFrameworkCore.Scim.IScimResumeProjectionSource<TStore>
 Doka.EntityFrameworkCore.Scim.IScimResumeProjectionSource<TStore>.CanManageAsync(Doka.Scim.Protocol.Provisioning.ScimProvisioningScope! scope, Doka.EntityFrameworkCore.Scim.ScimResumeTarget! target, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<bool>!
 Doka.EntityFrameworkCore.Scim.IScimResumeProjectionSource<TStore>.InspectAsync(TStore! db, Doka.Scim.Protocol.Provisioning.ScimProvisioningScope! scope, Doka.EntityFrameworkCore.Scim.ScimResumeTarget! target, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Doka.EntityFrameworkCore.Scim.ScimResumeAnalysis!>!
 Doka.EntityFrameworkCore.Scim.IScimResumeProjectionSource<TStore>.StageAsync(TStore! db, Doka.Scim.Protocol.Provisioning.ScimProvisioningScope! scope, Doka.EntityFrameworkCore.Scim.ScimResumeTarget! target, Doka.EntityFrameworkCore.Scim.ScimResumeAnalysis! current, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Doka.EntityFrameworkCore.Scim.ScimResumeProjection!>!
 Doka.EntityFrameworkCore.Scim.ScimAccountAdministration<TContext>
 Doka.EntityFrameworkCore.Scim.ScimAccountAdministration<TContext>.DetachAsync(Doka.Scim.Protocol.Provisioning.ScimProvisioningScope! scope, string! target, string! userId, long expectedLinkRevision, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<long>!
+Doka.EntityFrameworkCore.Scim.ScimAccountAdministration<TContext>.EraseAccountAsync(Doka.Scim.Protocol.Provisioning.ScimProvisioningScope! scope, string! target, Doka.Scim.Protocol.Accounts.ScimAccountIdentity! identity, long expectedTargetRevision, int maximumRows, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Doka.Scim.Protocol.Accounts.ScimAccountErasure!>!
+Doka.EntityFrameworkCore.Scim.ScimAccountAdministration<TContext>.EraseLinkAsync(Doka.Scim.Protocol.Provisioning.ScimProvisioningScope! scope, string! target, string! userId, long expectedLinkRevision, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
 Doka.EntityFrameworkCore.Scim.ScimAccountAdministration<TContext>.InspectAsync(Doka.Scim.Protocol.Provisioning.ScimProvisioningScope! scope, string! target, string! userId, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Doka.Scim.Protocol.Accounts.ScimAccountLinkState?>!
 Doka.EntityFrameworkCore.Scim.ScimAccountAdministration<TContext>.InspectProfileAsync(Doka.Scim.Protocol.Provisioning.ScimProvisioningScope! scope, string! target, Doka.Scim.Protocol.Accounts.ScimAccountIdentity! identity, string! destination, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Doka.Scim.Protocol.Mapping.ScimProfileFieldEffect?>!
 Doka.EntityFrameworkCore.Scim.ScimAccountAdministration<TContext>.LinkAsync(Doka.Scim.Protocol.Provisioning.ScimProvisioningScope! scope, string! target, string! userId, Doka.Scim.Protocol.Accounts.ScimAccountIdentity! identity, long expectedLinkRevision, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<long>!
@@ -200,7 +203,7 @@ Doka.EntityFrameworkCore.Scim.ScimAccountLink
 Doka.EntityFrameworkCore.Scim.ScimAccountMapping<TContext>
 Doka.EntityFrameworkCore.Scim.ScimAccountMapping<TContext>.ScimAccountMapping(Doka.Scim.Protocol.Accounts.ScimAccountPolicy! policy, Doka.EntityFrameworkCore.Scim.IScimAccountHost<TContext!>! host, System.TimeProvider! clock) -> void
 Doka.EntityFrameworkCore.Scim.ScimAccountMapping<TContext>.StageAsync(TContext! context, Doka.Scim.Protocol.Provisioning.ScimProvisioningScope! scope, Doka.EntityFrameworkCore.Scim.ScimMembershipChangeSet! changes, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
-Doka.EntityFrameworkCore.Scim.ScimAccountMapping<TContext>.StageAsync(TContext! context, Doka.Scim.Protocol.Provisioning.ScimProvisioningScope! scope, Doka.Scim.ScimResourceTypeDefinition! type, Doka.Scim.Protocol.Provisioning.ScimResourceSnapshot? before, Doka.Scim.Protocol.Provisioning.ScimResourceSnapshot? after, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+Doka.EntityFrameworkCore.Scim.ScimAccountMapping<TContext>.StageAsync(TContext! context, Doka.Scim.Protocol.Provisioning.ScimProvisioningScope! scope, Doka.EntityFrameworkCore.Scim.ScimResourceChange! change, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
 Doka.EntityFrameworkCore.Scim.ScimAccountRecord
 Doka.EntityFrameworkCore.Scim.ScimAccountRecoveryTargets
 Doka.EntityFrameworkCore.Scim.ScimAccountRight
@@ -254,7 +257,7 @@ Doka.EntityFrameworkCore.Scim.ScimCursorReference
 Doka.EntityFrameworkCore.Scim.ScimDeliveryDependency
 Doka.EntityFrameworkCore.Scim.ScimDeliveryMapping<TContext>
 Doka.EntityFrameworkCore.Scim.ScimDeliveryMapping<TContext>.ScimDeliveryMapping(Doka.EntityFrameworkCore.Scim.ScimDeliveryProfile! profile, System.Collections.Generic.IEnumerable<Doka.EntityFrameworkCore.Scim.ScimDeliveryProfile!>? otherProfiles = null) -> void
-Doka.EntityFrameworkCore.Scim.ScimDeliveryMapping<TContext>.StageAsync(TContext! context, Doka.Scim.Protocol.Provisioning.ScimProvisioningScope! scope, Doka.Scim.ScimResourceTypeDefinition! type, Doka.Scim.Protocol.Provisioning.ScimResourceSnapshot? before, Doka.Scim.Protocol.Provisioning.ScimResourceSnapshot? after, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+Doka.EntityFrameworkCore.Scim.ScimDeliveryMapping<TContext>.StageAsync(TContext! context, Doka.Scim.Protocol.Provisioning.ScimProvisioningScope! scope, Doka.EntityFrameworkCore.Scim.ScimResourceChange! change, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
 Doka.EntityFrameworkCore.Scim.ScimDeliveryMessage
 Doka.EntityFrameworkCore.Scim.ScimDeliveryOptions
 Doka.EntityFrameworkCore.Scim.ScimDeliveryOptions.<Clone>$() -> Doka.EntityFrameworkCore.Scim.ScimDeliveryOptions!
@@ -615,25 +618,61 @@ Doka.EntityFrameworkCore.Scim.ScimFdoOwnerRegistration
 Doka.EntityFrameworkCore.Scim.ScimFdoOwnerRoute
 Doka.EntityFrameworkCore.Scim.ScimFdoOwnerRoute.CompletedRetention.get -> System.TimeSpan
 Doka.EntityFrameworkCore.Scim.ScimFdoOwnerRoute.Profile.get -> Doka.EntityFrameworkCore.Scim.ScimDeliveryProfile!
+Doka.EntityFrameworkCore.Scim.ScimJournalMappingLink.StatusOrigin.get -> Doka.Scim.Protocol.Accounts.ScimAccountStatusOrigin?
+Doka.EntityFrameworkCore.Scim.ScimJournalMappingLink.StatusOrigin.init -> void
+Doka.EntityFrameworkCore.Scim.ScimManufacturerTargetMapping<TContext>.StageAsync(TContext! context, Doka.Scim.Protocol.Provisioning.ScimProvisioningScope! scope, Doka.EntityFrameworkCore.Scim.ScimResourceChange! change, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+Doka.EntityFrameworkCore.Scim.ScimResourceChange
+Doka.EntityFrameworkCore.Scim.ScimResourceChange.<Clone>$() -> Doka.EntityFrameworkCore.Scim.ScimResourceChange!
+Doka.EntityFrameworkCore.Scim.ScimResourceChange.After.get -> Doka.Scim.Protocol.Provisioning.ScimResourceSnapshot?
+Doka.EntityFrameworkCore.Scim.ScimResourceChange.After.init -> void
+Doka.EntityFrameworkCore.Scim.ScimResourceChange.Before.get -> Doka.Scim.Protocol.Provisioning.ScimResourceSnapshot?
+Doka.EntityFrameworkCore.Scim.ScimResourceChange.Before.init -> void
+Doka.EntityFrameworkCore.Scim.ScimResourceChange.Changed.get -> System.DateTimeOffset
+Doka.EntityFrameworkCore.Scim.ScimResourceChange.Changed.init -> void
+Doka.EntityFrameworkCore.Scim.ScimResourceChange.ChangedAttributes.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Doka.EntityFrameworkCore.Scim.ScimResourceChange.ChangedAttributes.init -> void
+Doka.EntityFrameworkCore.Scim.ScimResourceChange.Deconstruct(out Doka.Scim.ScimResourceTypeDefinition! Type, out string! ResourceId, out string! Operation, out string! OperationId, out long? PreviousRevision, out long Revision, out System.DateTimeOffset Changed, out System.Collections.Generic.IReadOnlyList<string!>! ChangedAttributes, out Doka.Scim.Protocol.Provisioning.ScimResourceSnapshot? Before, out Doka.Scim.Protocol.Provisioning.ScimResourceSnapshot? After) -> void
+Doka.EntityFrameworkCore.Scim.ScimResourceChange.Equals(Doka.EntityFrameworkCore.Scim.ScimResourceChange? other) -> bool
+Doka.EntityFrameworkCore.Scim.ScimResourceChange.Operation.get -> string!
+Doka.EntityFrameworkCore.Scim.ScimResourceChange.Operation.init -> void
+Doka.EntityFrameworkCore.Scim.ScimResourceChange.OperationId.get -> string!
+Doka.EntityFrameworkCore.Scim.ScimResourceChange.OperationId.init -> void
+Doka.EntityFrameworkCore.Scim.ScimResourceChange.PreviousRevision.get -> long?
+Doka.EntityFrameworkCore.Scim.ScimResourceChange.PreviousRevision.init -> void
+Doka.EntityFrameworkCore.Scim.ScimResourceChange.ResourceId.get -> string!
+Doka.EntityFrameworkCore.Scim.ScimResourceChange.ResourceId.init -> void
+Doka.EntityFrameworkCore.Scim.ScimResourceChange.Revision.get -> long
+Doka.EntityFrameworkCore.Scim.ScimResourceChange.Revision.init -> void
+Doka.EntityFrameworkCore.Scim.ScimResourceChange.ScimResourceChange(Doka.Scim.ScimResourceTypeDefinition! Type, string! ResourceId, string! Operation, string! OperationId, long? PreviousRevision, long Revision, System.DateTimeOffset Changed, System.Collections.Generic.IReadOnlyList<string!>! ChangedAttributes, Doka.Scim.Protocol.Provisioning.ScimResourceSnapshot? Before, Doka.Scim.Protocol.Provisioning.ScimResourceSnapshot? After) -> void
+Doka.EntityFrameworkCore.Scim.ScimResourceChange.Type.get -> Doka.Scim.ScimResourceTypeDefinition!
+Doka.EntityFrameworkCore.Scim.ScimResourceChange.Type.init -> void
+override Doka.EntityFrameworkCore.Scim.ScimResourceChange.Equals(object? obj) -> bool
+override Doka.EntityFrameworkCore.Scim.ScimResourceChange.GetHashCode() -> int
+override Doka.EntityFrameworkCore.Scim.ScimResourceChange.ToString() -> string!
 static Doka.EntityFrameworkCore.Scim.ScimDeviceDeleteTarget.ForCollection(Doka.Scim.ScimResourceTypeDefinition! type, string! tenant, string! source, string! service, string! target, string! mapping, long generation) -> Doka.EntityFrameworkCore.Scim.ScimDeviceDeleteTarget!
 static Doka.EntityFrameworkCore.Scim.ScimFdoOwnerRoute.ForCollection(Doka.Scim.ScimResourceTypeDefinition! type, string! tenant, string! source, string! owner, string! mapping, long generation, System.TimeSpan? transferLifetime = null, System.TimeSpan? completedRetention = null) -> Doka.EntityFrameworkCore.Scim.ScimFdoOwnerRoute!
 Doka.EntityFrameworkCore.Scim.ScimFdoOwnerRoute.ScimFdoOwnerRoute(string! tenant, string! source, string! owner, string! mapping, long generation, System.TimeSpan? transferLifetime = null, System.TimeSpan? completedRetention = null) -> void
 Doka.EntityFrameworkCore.Scim.ScimFdoOwnerRoute.TransferLifetime.get -> System.TimeSpan
 Doka.EntityFrameworkCore.Scim.ScimFdoTransferRecord
+Doka.EntityFrameworkCore.Scim.ScimFdoTransferRecord.AcceptedTicks.get -> long
 Doka.EntityFrameworkCore.Scim.ScimFdoTransferRecord.Actor.get -> string!
 Doka.EntityFrameworkCore.Scim.ScimFdoTransferRecord.ConfirmedTicks.get -> long?
+Doka.EntityFrameworkCore.Scim.ScimFdoTransferRecord.EndedTicks.get -> long?
 Doka.EntityFrameworkCore.Scim.ScimFdoTransferRecord.Envelope.get -> byte[]?
+Doka.EntityFrameworkCore.Scim.ScimFdoTransferRecord.ErasureReason.get -> string?
 Doka.EntityFrameworkCore.Scim.ScimFdoTransferRecord.EvidenceId.get -> string?
 Doka.EntityFrameworkCore.Scim.ScimFdoTransferRecord.ExpiresTicks.get -> long
 Doka.EntityFrameworkCore.Scim.ScimFdoTransferRecord.Generation.get -> long
 Doka.EntityFrameworkCore.Scim.ScimFdoTransferRecord.Mapping.get -> string!
 Doka.EntityFrameworkCore.Scim.ScimFdoTransferRecord.OperationId.get -> string!
+Doka.EntityFrameworkCore.Scim.ScimFdoTransferRecord.PolicyRevision.get -> string!
 Doka.EntityFrameworkCore.Scim.ScimFdoTransferRecord.Owner.get -> string!
 Doka.EntityFrameworkCore.Scim.ScimFdoTransferRecord.ResourceId.get -> string!
 Doka.EntityFrameworkCore.Scim.ScimFdoTransferRecord.Revision.get -> long
 Doka.EntityFrameworkCore.Scim.ScimFdoTransferRecord.ScimFdoTransferRecord() -> void
 Doka.EntityFrameworkCore.Scim.ScimFdoTransferRecord.Source.get -> string!
 Doka.EntityFrameworkCore.Scim.ScimFdoTransferRecord.Tenant.get -> string!
+Doka.EntityFrameworkCore.Scim.ScimFdoTransferRecord.Withdrawn.get -> bool
 Doka.EntityFrameworkCore.Scim.ScimFencedTargetModel
 Doka.EntityFrameworkCore.Scim.ScimGroup
 Doka.EntityFrameworkCore.Scim.ScimGroup.ScimGroup() -> void
@@ -676,6 +715,10 @@ Doka.EntityFrameworkCore.Scim.ScimJournalEntry.ResourceType.get -> string!
 Doka.EntityFrameworkCore.Scim.ScimJournalEntry.ResourceType.init -> void
 Doka.EntityFrameworkCore.Scim.ScimJournalEntry.Revision.get -> long
 Doka.EntityFrameworkCore.Scim.ScimJournalEntry.Revision.init -> void
+Doka.EntityFrameworkCore.Scim.ScimJournalEntry.RunPosition.init -> void
+Doka.EntityFrameworkCore.Scim.ScimJournalEntry.RunPosition.get -> long?
+Doka.EntityFrameworkCore.Scim.ScimJournalEntry.RunId.init -> void
+Doka.EntityFrameworkCore.Scim.ScimJournalEntry.RunId.get -> string?
 Doka.EntityFrameworkCore.Scim.ScimJournalEntry.SchemaId.get -> string!
 Doka.EntityFrameworkCore.Scim.ScimJournalEntry.SchemaId.init -> void
 Doka.EntityFrameworkCore.Scim.ScimJournalEntry.ScimJournalEntry() -> void
@@ -759,6 +802,10 @@ Doka.EntityFrameworkCore.Scim.ScimJournalRevision.ResourceType.get -> string!
 Doka.EntityFrameworkCore.Scim.ScimJournalRevision.ResourceType.init -> void
 Doka.EntityFrameworkCore.Scim.ScimJournalRevision.Revision.get -> long
 Doka.EntityFrameworkCore.Scim.ScimJournalRevision.Revision.init -> void
+Doka.EntityFrameworkCore.Scim.ScimJournalRevision.RunPosition.init -> void
+Doka.EntityFrameworkCore.Scim.ScimJournalRevision.RunPosition.get -> long?
+Doka.EntityFrameworkCore.Scim.ScimJournalRevision.RunId.init -> void
+Doka.EntityFrameworkCore.Scim.ScimJournalRevision.RunId.get -> string?
 Doka.EntityFrameworkCore.Scim.ScimJournalRevision.SchemaId.get -> string!
 Doka.EntityFrameworkCore.Scim.ScimJournalRevision.SchemaId.init -> void
 Doka.EntityFrameworkCore.Scim.ScimJournalRevision.ScimJournalRevision(string! ResourceId, string! ResourceType, string! SourceId, string! ActorId, string! Operation, string! OperationId, long? PreviousRevision, long Revision, System.DateTimeOffset Changed, int FormatVersion, string! SchemaId, System.Collections.Generic.IReadOnlyList<string!>! ChangedPaths, System.Collections.Generic.IReadOnlyDictionary<string!, Doka.EntityFrameworkCore.Scim.ScimJournalValues!>! Values, System.Collections.Generic.IReadOnlyList<Doka.EntityFrameworkCore.Scim.ScimJournalMappingLink!>! Mappings) -> void
@@ -843,8 +890,9 @@ Doka.EntityFrameworkCore.Scim.ScimOutstandingPermit.Owner.get -> System.Guid
 Doka.EntityFrameworkCore.Scim.ScimOutstandingPermit.Owner.init -> void
 Doka.EntityFrameworkCore.Scim.ScimOutstandingPermit.ScimOutstandingPermit(System.Guid Id, System.Guid Owner, System.DateTimeOffset AcquiredAt) -> void
 Doka.EntityFrameworkCore.Scim.ScimPasswordPepperKey
-Doka.EntityFrameworkCore.Scim.ScimPasswordPepperKey.ContextId.get -> string!
+Doka.EntityFrameworkCore.Scim.ScimPasswordPepperKey.ContextId.get -> string?
 Doka.EntityFrameworkCore.Scim.ScimPasswordPepperKey.ScimPasswordPepperKey(string! contextId, string! versionedKeyReference) -> void
+Doka.EntityFrameworkCore.Scim.ScimPasswordPepperKey.ScimPasswordPepperKey(string! versionedKeyReference) -> void
 Doka.EntityFrameworkCore.Scim.ScimPasswordPepperKey.VersionedKeyReference.get -> string!
 Doka.EntityFrameworkCore.Scim.ScimPasswordProfile
 Doka.EntityFrameworkCore.Scim.ScimPasswordProfile.HistoricalProfiles.get -> System.Collections.Immutable.ImmutableArray<Doka.EntityFrameworkCore.Scim.ScimPasswordProfile!>
@@ -934,12 +982,14 @@ Doka.EntityFrameworkCore.Scim.ScimResourceRecord.BaseSchemaId.init -> void
 Doka.EntityFrameworkCore.Scim.ScimResourceRecord.CreatedUtcTicks.get -> long
 Doka.EntityFrameworkCore.Scim.ScimResourceRecord.CreatedUtcTicks.init -> void
 Doka.EntityFrameworkCore.Scim.ScimResourceRecord.DisplayBucket.get -> long
+Doka.EntityFrameworkCore.Scim.ScimResourceRecord.DisplayKey.get -> string?
 Doka.EntityFrameworkCore.Scim.ScimResourceRecord.DisplayMatch.get -> string?
 Doka.EntityFrameworkCore.Scim.ScimResourceRecord.DisplayName.get -> string?
 Doka.EntityFrameworkCore.Scim.ScimResourceRecord.DisplayName.init -> void
 Doka.EntityFrameworkCore.Scim.ScimResourceRecord.DisplaySort.get -> string?
 Doka.EntityFrameworkCore.Scim.ScimResourceRecord.EndpointKey.get -> string!
 Doka.EntityFrameworkCore.Scim.ScimResourceRecord.ExternalBucket.get -> long
+Doka.EntityFrameworkCore.Scim.ScimResourceRecord.ExternalKey.get -> string?
 Doka.EntityFrameworkCore.Scim.ScimResourceRecord.ExternalId.get -> string?
 Doka.EntityFrameworkCore.Scim.ScimResourceRecord.ExternalId.init -> void
 Doka.EntityFrameworkCore.Scim.ScimResourceRecord.ExternalMatch.get -> string?
@@ -1363,6 +1413,8 @@ static Doka.EntityFrameworkCore.Scim.ScimProfileMappingExtensions.AddScimProfile
 static Doka.EntityFrameworkCore.Scim.ScimProfileMappingExtensions.AddScimSharedProfileMapping<TStore, TApplication, TTarget>(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, Doka.Scim.Protocol.Mapping.ScimProfileProjection<TTarget!>! projection, System.Action<System.IServiceProvider!, System.Data.Common.DbConnection!, Microsoft.EntityFrameworkCore.DbContextOptionsBuilder<TApplication!>!>! configureTarget, System.Func<TApplication!, Doka.Scim.Protocol.Provisioning.ScimProvisioningScope!, string!, System.Threading.CancellationToken, System.Threading.Tasks.Task<Doka.EntityFrameworkCore.Scim.ScimProfileTarget<TTarget!>?>!>! resolve) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
 static Doka.EntityFrameworkCore.Scim.ScimPtrEvidence.operator !=(Doka.EntityFrameworkCore.Scim.ScimPtrEvidence? left, Doka.EntityFrameworkCore.Scim.ScimPtrEvidence? right) -> bool
 static Doka.EntityFrameworkCore.Scim.ScimPtrEvidence.operator ==(Doka.EntityFrameworkCore.Scim.ScimPtrEvidence? left, Doka.EntityFrameworkCore.Scim.ScimPtrEvidence? right) -> bool
+static Doka.EntityFrameworkCore.Scim.ScimResourceChange.operator !=(Doka.EntityFrameworkCore.Scim.ScimResourceChange? left, Doka.EntityFrameworkCore.Scim.ScimResourceChange? right) -> bool
+static Doka.EntityFrameworkCore.Scim.ScimResourceChange.operator ==(Doka.EntityFrameworkCore.Scim.ScimResourceChange? left, Doka.EntityFrameworkCore.Scim.ScimResourceChange? right) -> bool
 static Doka.EntityFrameworkCore.Scim.ScimResumeAnalysis.operator !=(Doka.EntityFrameworkCore.Scim.ScimResumeAnalysis? left, Doka.EntityFrameworkCore.Scim.ScimResumeAnalysis? right) -> bool
 static Doka.EntityFrameworkCore.Scim.ScimResumeAnalysis.operator ==(Doka.EntityFrameworkCore.Scim.ScimResumeAnalysis? left, Doka.EntityFrameworkCore.Scim.ScimResumeAnalysis? right) -> bool
 static Doka.EntityFrameworkCore.Scim.ScimResumeChange.operator !=(Doka.EntityFrameworkCore.Scim.ScimResumeChange? left, Doka.EntityFrameworkCore.Scim.ScimResumeChange? right) -> bool
@@ -1429,7 +1481,6 @@ Doka.EntityFrameworkCore.Scim.ScimManufacturerTargetIntent.Tenant.get -> string!
 Doka.EntityFrameworkCore.Scim.ScimManufacturerTargetIntent.Tenant.init -> void
 Doka.EntityFrameworkCore.Scim.ScimManufacturerTargetMapping<TContext>
 Doka.EntityFrameworkCore.Scim.ScimManufacturerTargetMapping<TContext>.ScimManufacturerTargetMapping(string! tenant, string! source, string! service, string! target, string! mapping, long generation) -> void
-Doka.EntityFrameworkCore.Scim.ScimManufacturerTargetMapping<TContext>.StageAsync(TContext! context, Doka.Scim.Protocol.Provisioning.ScimProvisioningScope! scope, Doka.Scim.ScimResourceTypeDefinition! type, Doka.Scim.Protocol.Provisioning.ScimResourceSnapshot? before, Doka.Scim.Protocol.Provisioning.ScimResourceSnapshot? after, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
 Doka.EntityFrameworkCore.Scim.ScimManufacturerTargetProof
 Doka.EntityFrameworkCore.Scim.ScimManufacturerTargetProof.<Clone>$() -> Doka.EntityFrameworkCore.Scim.ScimManufacturerTargetProof!
 Doka.EntityFrameworkCore.Scim.ScimManufacturerTargetProof.AuthorizationEvidence.get -> System.Guid
@@ -1445,7 +1496,6 @@ Doka.EntityFrameworkCore.Scim.ScimManufacturerTargetProof.Intent.init -> void
 Doka.EntityFrameworkCore.Scim.ScimManufacturerTargetProof.ScimManufacturerTargetProof(Doka.EntityFrameworkCore.Scim.ScimManufacturerTargetIntent! Intent, System.Guid Binding, long BindingRevision, System.Guid AuthorizationEvidence) -> void
 abstract Doka.EntityFrameworkCore.Scim.ScimManufacturerTargetMapping<TContext>.RequiresEffect(Doka.Scim.Protocol.Provisioning.ScimResourceSnapshot? before, Doka.Scim.Protocol.Provisioning.ScimResourceSnapshot? after) -> bool
 abstract Doka.EntityFrameworkCore.Scim.ScimManufacturerTargetMapping<TContext>.ResolveAsync(TContext! context, Doka.Scim.Protocol.Provisioning.ScimProvisioningScope! scope, Doka.EntityFrameworkCore.Scim.ScimManufacturerTargetIntent! intent, Doka.Scim.Protocol.Provisioning.ScimResourceSnapshot? before, Doka.Scim.Protocol.Provisioning.ScimResourceSnapshot? after, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Doka.EntityFrameworkCore.Scim.ScimManufacturerTargetProof!>!>!
-abstract Doka.EntityFrameworkCore.Scim.ScimManufacturerTargetMapping<TContext>.StageEffectAsync(TContext! context, Doka.EntityFrameworkCore.Scim.ScimManufacturerTargetProof! proof, Doka.Scim.Protocol.Provisioning.ScimResourceSnapshot? before, Doka.Scim.Protocol.Provisioning.ScimResourceSnapshot? after, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
 override Doka.EntityFrameworkCore.Scim.ScimManufacturerTargetIntent.Equals(object? obj) -> bool
 override Doka.EntityFrameworkCore.Scim.ScimManufacturerTargetIntent.GetHashCode() -> int
 override Doka.EntityFrameworkCore.Scim.ScimManufacturerTargetIntent.ToString() -> string!
@@ -1526,12 +1576,12 @@ Doka.EntityFrameworkCore.Scim.IScimDeviceGrantAuthority.CanChangeGrant(Doka.Scim
 Doka.EntityFrameworkCore.Scim.ScimCsvSource
 Doka.EntityFrameworkCore.Scim.ScimCsvSourceRows
 Doka.EntityFrameworkCore.Scim.ScimCsvSourceRows.<Clone>$() -> Doka.EntityFrameworkCore.Scim.ScimCsvSourceRows!
-Doka.EntityFrameworkCore.Scim.ScimCsvSourceRows.Deconstruct(out System.Collections.Immutable.ImmutableArray<Doka.Scim.Protocol.Importing.ScimSourceRow!> Rows, out int Unread) -> void
+Doka.EntityFrameworkCore.Scim.ScimCsvSourceRows.Deconstruct(out System.Collections.Immutable.ImmutableArray<Doka.Scim.Protocol.Importing.ScimSourceRow!> Rows, out System.Collections.Immutable.ImmutableArray<Doka.Scim.Protocol.Importing.ScimUnreadRecord!> Unread) -> void
 Doka.EntityFrameworkCore.Scim.ScimCsvSourceRows.Equals(Doka.EntityFrameworkCore.Scim.ScimCsvSourceRows? other) -> bool
 Doka.EntityFrameworkCore.Scim.ScimCsvSourceRows.Rows.get -> System.Collections.Immutable.ImmutableArray<Doka.Scim.Protocol.Importing.ScimSourceRow!>
 Doka.EntityFrameworkCore.Scim.ScimCsvSourceRows.Rows.init -> void
-Doka.EntityFrameworkCore.Scim.ScimCsvSourceRows.ScimCsvSourceRows(System.Collections.Immutable.ImmutableArray<Doka.Scim.Protocol.Importing.ScimSourceRow!> Rows, int Unread) -> void
-Doka.EntityFrameworkCore.Scim.ScimCsvSourceRows.Unread.get -> int
+Doka.EntityFrameworkCore.Scim.ScimCsvSourceRows.ScimCsvSourceRows(System.Collections.Immutable.ImmutableArray<Doka.Scim.Protocol.Importing.ScimSourceRow!> Rows, System.Collections.Immutable.ImmutableArray<Doka.Scim.Protocol.Importing.ScimUnreadRecord!> Unread) -> void
+Doka.EntityFrameworkCore.Scim.ScimCsvSourceRows.Unread.get -> System.Collections.Immutable.ImmutableArray<Doka.Scim.Protocol.Importing.ScimUnreadRecord!>
 Doka.EntityFrameworkCore.Scim.ScimCsvSourceRows.Unread.init -> void
 override Doka.EntityFrameworkCore.Scim.ScimCsvSourceRows.Equals(object? obj) -> bool
 override Doka.EntityFrameworkCore.Scim.ScimCsvSourceRows.GetHashCode() -> int
@@ -1572,3 +1622,7 @@ Doka.EntityFrameworkCore.Scim.EfScimStore<TContext>.RebuildTextOrderAsync(Doka.S
 Doka.EntityFrameworkCore.Scim.ScimTextOrderRecord
 static Doka.EntityFrameworkCore.Scim.ScimStoreExtensions.UseScimTextOrder(this Microsoft.EntityFrameworkCore.DbContextOptionsBuilder! builder, Doka.Scim.ScimTextOrder order) -> Microsoft.EntityFrameworkCore.DbContextOptionsBuilder!
 static Doka.EntityFrameworkCore.Scim.ScimStoreExtensions.UseScimTextOrder<TContext>(this Microsoft.EntityFrameworkCore.DbContextOptionsBuilder<TContext!>! builder, Doka.Scim.ScimTextOrder order) -> Microsoft.EntityFrameworkCore.DbContextOptionsBuilder<TContext!>!
+Doka.EntityFrameworkCore.Scim.EfScimDeliveryDispatcher<TContext>.ReadCleanupBacklogAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Doka.Scim.Protocol.Delivery.ScimDeliveryCleanupBacklog!>!
+Doka.EntityFrameworkCore.Scim.EfScimDeliveryDispatcher<TContext>.ReadNoticesAsync(Doka.Scim.Protocol.Provisioning.ScimProvisioningScope! administrator, string! incidentId, Doka.Scim.Protocol.Delivery.IScimTargetAdministration! authority, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Doka.Scim.Protocol.Delivery.ScimNoticeDelivery!>!>!
+Doka.EntityFrameworkCore.Scim.EfScimDeliveryDispatcher<TContext>.Subject.get -> Doka.Scim.Protocol.Delivery.ScimDeliverySubject!
+Doka.EntityFrameworkCore.Scim.ScimDeliveryTransitionRecord

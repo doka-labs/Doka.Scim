@@ -52,7 +52,8 @@ foreach (var project in projects.Order(StringComparer.Ordinal))
     {
         var path = item
             .GetProperty("FullPath")
-            .GetString()!;
+            .GetString()
+            ?? throw new InvalidDataException("A compile item has no FullPath.");
 
         var parent = item.TryGetProperty("DependentUpon", out var value)
             ? value.GetString()
@@ -222,7 +223,10 @@ foreach (var project in projects.Order(StringComparer.Ordinal))
             continue;
         }
 
-        var parentPath = Path.GetFullPath(file.Parent, Path.GetDirectoryName(path)!);
+        var directory = Path.GetDirectoryName(path)
+            ?? throw new InvalidDataException("A compile item lies outside a directory.");
+
+        var parentPath = Path.GetFullPath(file.Parent, directory);
         if (!sources.TryGetValue(parentPath, out var owner)
             || !owner.Partial
             || file.Symbol != owner.Symbol

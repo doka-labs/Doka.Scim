@@ -27,7 +27,7 @@ public sealed partial class ScimRestEndpointTests
         var answer = await host.SendAsync(HttpMethod.Patch, "/users/P-1", cancellationToken, body);
 
         // Assert
-        Assert.Equal(HttpStatusCode.BadRequest, answer.Status);
+        Assert.Equal(HttpStatusCode.UnprocessableContent, answer.Status);
         Assert.Equal(unmapped.Text, answer.Text);
         Show(policy);
         var after = await host.SendAsync(HttpMethod.Get, "/users/P-1", cancellationToken);
@@ -116,14 +116,51 @@ public sealed partial class ScimRestEndpointTests
         Assert.Equal("Changed", Text(answer.Body, "display"));
     }
 
+    [Fact]
+    public async Task Patch_NoMembersWhileTheChannelCannotSeeThem_KeepsTheStoredMembers()
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var policy = new ScimProviderTestPolicy();
+        await using var host = await StartWithPersonAsync(policy, false, cancellationToken);
+        await host.CreateScimUserAsync("bob", cancellationToken, ""","externalId":"P-2" """);
+        await host.SendAsync(
+            HttpMethod.Put,
+            "/groups/G-1",
+            cancellationToken,
+            """{"title":"Team","members":["P-2"]}""");
+
+        policy.CanReadField = (_, field) => !IsMembers(field);
+        policy.CanWriteField = policy.CanReadField;
+
+        // Act
+        var answer = await host.SendAsync(
+            HttpMethod.Patch,
+            "/groups/G-1",
+            cancellationToken,
+            """{"title":"Changed","members":null}""");
+
+        // Assert
+        Assert.True(answer.Status == HttpStatusCode.OK, answer.Text);
+        Show(policy);
+        var group = await host.SendAsync(HttpMethod.Get, "/groups/G-1", cancellationToken);
+        Assert.Equal("Changed", Text(group.Body, "title"));
+        Assert.Equal(
+            "P-2",
+            Assert
+                .Single(
+                    group
+                        .Body
+                        .GetProperty("members")
+                        .EnumerateArray())
+                .GetString());
+    }
+
     [Theory]
-    [InlineData("""{"title":"Changed","members":["P-1"]}""", HttpStatusCode.BadRequest, "Team")]
-    [InlineData("""{"title":"Changed","members":["P-9"]}""", HttpStatusCode.BadRequest, "Team")]
-    [InlineData("""{"title":"Changed","members":null}""", HttpStatusCode.OK, "Changed")]
+    [InlineData("""{"title":"Changed","members":["P-1"]}""")]
+    [InlineData("""{"title":"Changed","members":["P-9"]}""")]
     public async Task Patch_MembersTheChannelCannotSee_AreNeverChanged(
-        string body,
-        HttpStatusCode expected,
-        string title
+        string body
     )
     {
         // Arrange
@@ -144,15 +181,11 @@ public sealed partial class ScimRestEndpointTests
         var answer = await host.SendAsync(HttpMethod.Patch, "/groups/G-1", cancellationToken, body);
 
         // Assert
-        Assert.True(answer.Status == expected, answer.Text);
-        if (expected == HttpStatusCode.BadRequest)
-        {
-            Assert.Equal("The body carries a value the record has no field for.", Text(answer.Body, "detail"));
-        }
-
+        Assert.True(answer.Status == HttpStatusCode.UnprocessableContent, answer.Text);
+        Assert.Equal("The body carries a value the record has no field for.", Text(answer.Body, "detail"));
         Show(policy);
         var group = await host.SendAsync(HttpMethod.Get, "/groups/G-1", cancellationToken);
-        Assert.Equal(title, Text(group.Body, "title"));
+        Assert.Equal("Team", Text(group.Body, "title"));
         Assert.Equal(
             "P-2",
             Assert
@@ -192,14 +225,8 @@ public sealed partial class ScimRestEndpointTests
             record => Assert.DoesNotContain("members", record.Text, StringComparison.Ordinal));
     }
 
-    [Theory]
-    [InlineData("work", HttpStatusCode.OK, "b@example.test")]
-    [InlineData("other", HttpStatusCode.BadRequest, "a@example.test")]
-    public async Task Patch_ListElementOfAType_IsRefusedWhenTheChannelCannotSeeTheType(
-        string type,
-        HttpStatusCode expected,
-        string work
-    )
+    [Fact]
+    public async Task Patch_ListElementOfATypeTheChannelSees_ChangesTheElement()
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
@@ -233,10 +260,10 @@ public sealed partial class ScimRestEndpointTests
             HttpMethod.Patch,
             "/users/P-1",
             cancellationToken,
-            $$"""{"mails":[{"value":"b@example.test","type":"{{type}}"}]}""");
+            """{"mails":[{"value":"b@example.test","type":"work"}]}""");
 
         // Assert
-        Assert.True(answer.Status == expected, answer.Text);
+        Assert.True(answer.Status == HttpStatusCode.OK, answer.Text);
         var user = await host.SendAsync(HttpMethod.Get, "/users/P-1", cancellationToken);
         var mail = Assert.Single(
             user
@@ -244,7 +271,56 @@ public sealed partial class ScimRestEndpointTests
                 .GetProperty("mails")
                 .EnumerateArray());
 
-        Assert.Equal(work, Text(mail, "value"));
+        Assert.Equal("b@example.test", Text(mail, "value"));
+    }
+
+    [Fact]
+    public async Task Patch_ListElementOfAType_IsRefusedWhenTheChannelCannotSeeTheType()
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var policy = new ScimProviderTestPolicy
+        {
+            ExtraChannels = catalog =>
+            [
+                new ScimChannel(
+                    ScimRestTestHost.RestChannel,
+                    ScimChannelKind.Rest,
+                    ScimTestChannels.All,
+                    [],
+                    catalog
+                        .ResourceTypes
+                        .Select(WorkMailsOnly)
+                        .ToList())
+                {
+                    TenantId = ScimProviderTestPolicy.TenantId,
+                },
+            ],
+        };
+
+        await using var host = await ScimRestTestHost.StartAsync(cancellationToken, policy, channel: FormatChannel);
+        await host.CreateScimUserAsync(
+            "alice",
+            cancellationToken,
+            ""","externalId":"P-1","emails":[{"value":"a@example.test","type":"work"}]""");
+
+        // Act
+        var answer = await host.SendAsync(
+            HttpMethod.Patch,
+            "/users/P-1",
+            cancellationToken,
+            """{"mails":[{"value":"b@example.test","type":"other"}]}""");
+
+        // Assert
+        Assert.True(answer.Status == HttpStatusCode.UnprocessableContent, answer.Text);
+        var user = await host.SendAsync(HttpMethod.Get, "/users/P-1", cancellationToken);
+        var mail = Assert.Single(
+            user
+                .Body
+                .GetProperty("mails")
+                .EnumerateArray());
+
+        Assert.Equal("a@example.test", Text(mail, "value"));
     }
 
     private static bool IsMembers(

@@ -10,8 +10,7 @@ public sealed partial class ScimSetFeedService
         CancellationToken cancellationToken
     )
     {
-        var claims = await VerifyAsync(grant, token)
-            .ConfigureAwait(false);
+        var claims = Verify(grant, token, cancellationToken);
 
         if (!incoming)
         {
@@ -29,15 +28,41 @@ public sealed partial class ScimSetFeedService
             .ConfigureAwait(false);
     }
 
-    private Task<JsonElement> VerifyAsync(
+    /// <summary>
+    ///     Verifies an event the publisher just signed as its recipient would, encrypts it for the feed and stores
+    ///     it.
+    /// </summary>
+    private async Task<string> SealAsync(
         ScimSetFeedGrant grant,
-        string token
+        string signed,
+        ScimApplicationEffect? effect,
+        CancellationToken cancellationToken
     )
     {
+        cancellationToken.ThrowIfCancellationRequested();
+        var claims = ScimPublicationSeal.VerifySigned(grant, signed, _options.MaximumBytes);
+
+        return await StoreVerifiedAsync(
+                grant,
+                grant.Encryption?.Encrypt(signed) ?? signed,
+                false,
+                claims,
+                null,
+                effect,
+                cancellationToken)
+            .ConfigureAwait(false);
+    }
+
+    private JsonElement Verify(
+        ScimSetFeedGrant grant,
+        string token,
+        CancellationToken cancellationToken
+    )
+    {
+        cancellationToken.ThrowIfCancellationRequested();
         var feed = grant.Feed;
 
-        return grant.Encryption is null
-            ? ScimSetCodec.VerifyAsync(
+        return grant.Encryption?.Verify(
                 token,
                 feed.Issuer,
                 feed.Audience,
@@ -45,14 +70,7 @@ public sealed partial class ScimSetFeedService
                 grant.SigningAlgorithm,
                 _options.MaximumBytes,
                 grant.EventPolicy)
-            : grant.Encryption.VerifyAsync(
-                token,
-                feed.Issuer,
-                feed.Audience,
-                grant.VerificationKey,
-                grant.SigningAlgorithm,
-                _options.MaximumBytes,
-                grant.EventPolicy);
+            ?? ScimPublicationSeal.VerifySigned(grant, token, _options.MaximumBytes);
     }
 
     private async Task<string> StoreVerifiedAsync(

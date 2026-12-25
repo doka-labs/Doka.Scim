@@ -1,4 +1,5 @@
 using Doka.AspNetCore.Scim.Credentials;
+using Doka.AspNetCore.Scim.Tests.Hosting;
 using Doka.Scim.Protocol.Credentials;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Data.Sqlite;
@@ -133,6 +134,47 @@ public sealed partial class ScimDeviceCredentialTests
         Assert.False(messages);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task CreateAsync_HostVoucherProcessorAcceptsTheVoucher_StoresTheDeviceWithTheHostEffect(
+        bool overrideFirst
+    )
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var processor = new AcceptingProcessor();
+        await using var host = await ProcessorHost.StartAsync(processor, overrideFirst, cancellationToken);
+
+        // Act
+        var created = await host.Writer.CreateAsync(
+            s_scope,
+            s_type,
+            Body(Fdo, new { fdoVoucher = FirstVoucher }),
+            cancellationToken);
+
+        // Assert
+        host.Db.ChangeTracker.Clear();
+        var id = ScimSqliteInventory.IdOf(created);
+        Assert.Equal([FirstVoucher], processor.Vouchers);
+        Assert.Equal(
+            id,
+            (await host
+                .Db
+                .Set<VoucherImport>()
+                .AsNoTracking()
+                .SingleAsync(cancellationToken)).DeviceId);
+
+        var stored = await host.Writer.GetAsync(s_scope, s_type, id, cancellationToken);
+        Assert.NotNull(stored);
+        Assert.DoesNotContain("fdoVoucher", stored.Resource.GetRawText(), StringComparison.OrdinalIgnoreCase);
+        Assert.False(
+            await host
+                .Db
+                .Set<ScimFdoTransferRecord>()
+                .AnyAsync(cancellationToken));
+    }
+
     private static Task<ScimFdoTransferRecord> SingleTransferAsync(
         DbContext db,
         CancellationToken cancellationToken
@@ -157,7 +199,7 @@ public sealed partial class ScimDeviceCredentialTests
             _second = second;
             var services = new ServiceCollection();
             services.AddLogging();
-            services.AddSingleton<IDataProtectionProvider>(new EphemeralDataProtectionProvider());
+            services.AddSingleton<IDataProtectionProvider>(new ScimReplaceableKeyRing());
             services.AddSingleton<IScimDeviceCredentialProtection, ScimDeviceCredentialProtection>();
             services.AddSingleton<IScimFdoTransferProtection, ScimFdoTransferProtection>();
             services.AddDbContext<PrimaryStore>(o => o.UseSqlite(first, sqlite => sqlite.UseScim()));

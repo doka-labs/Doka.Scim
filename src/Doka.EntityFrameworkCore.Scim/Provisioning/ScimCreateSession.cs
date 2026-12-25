@@ -34,6 +34,9 @@ internal sealed partial class ScimCreateSession : IResettableService
     /// <summary>Names the PUT omission rules that supplied a value to the staged replacement.</summary>
     internal List<string> AppliedPutRules { get; } = [];
 
+    /// <summary>Holds the log entries that report staged facts once the unit is committed.</summary>
+    internal List<Action> CommitNotices { get; } = [];
+
     /// <summary>Names the restricting foreign keys around the rows an ownership host staged for deletion.</summary>
     internal List<ScimOwnedDeletionRestriction> OwnedDeletionRestrictions { get; } = [];
 
@@ -312,6 +315,7 @@ internal sealed partial class ScimCreateSession : IResettableService
     internal void Finish()
     {
         BeforeCommit = null;
+        CommitNotices.Clear();
         _asyncCommitChecks.Clear();
         OperationId = string.Empty;
         _deviceDecisions.Clear();

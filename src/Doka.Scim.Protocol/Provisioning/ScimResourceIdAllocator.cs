@@ -42,6 +42,9 @@ public sealed class ScimResourceIdAllocator
         });
     }
 
+    // WHY: On every supported platform the 122 random bits come from the operating system's secure source, so one
+    // identifier does not help to guess another.
+    // https://learn.microsoft.com/dotnet/api/system.guid.newguid#remarks
     internal static string CreateUuidV4() => Guid
         .NewGuid()
         .ToString("D");

@@ -10,8 +10,6 @@ internal static partial class ScimRestOperation
     /// </remarks>
     private static async Task<ScimRestOutcome> CreateAsync(
         ScimRestRequest request,
-        ReadOnlyMemory<byte> body,
-        Action committed,
         CancellationToken cancellationToken
     )
     {
@@ -26,9 +24,13 @@ internal static partial class ScimRestOperation
         await CheckConditionsAsync(request, null, false, cancellationToken)
             .ConfigureAwait(false);
 
+        var body = await request
+            .BodyAsync(cancellationToken)
+            .ConfigureAwait(false);
+
         try
         {
-            return await CreateRecordAsync(request, body, cancellationToken, committed)
+            return await CreateRecordAsync(request, body, cancellationToken)
                 .ConfigureAwait(false);
         }
         catch (ScimProtocolException error) when (IsUniqueness(error))
@@ -83,17 +85,35 @@ internal static partial class ScimRestOperation
         }
     }
 
-    /// <summary>Creates the record and reports the committed creation before it renders the answer.</summary>
+    /// <summary>Creates the record of a body.</summary>
     private static async Task<ScimRestOutcome> CreateRecordAsync(
         ScimRestRequest request,
         ReadOnlyMemory<byte> body,
-        CancellationToken cancellationToken,
-        Action? committed = null
+        CancellationToken cancellationToken
+    )
+    {
+        using var record = ReadRecord(body, false);
+        try
+        {
+            return await CreateRecordAsync(
+                    request,
+                    ScimJsonInput.ValidateImportObject(record.RootElement),
+                    cancellationToken)
+                .ConfigureAwait(false);
+        }
+        catch (ScimProtocolException error) when (IsInvalidRow(error))
+        {
+            throw ScimRestProblemException.InvalidRow(error.Message, error.ScimType);
+        }
+    }
+
+    private static async Task<ScimRestOutcome> CreateRecordAsync(
+        ScimRestRequest request,
+        JsonElement root,
+        CancellationToken cancellationToken
     )
     {
         var resource = request.Resource;
-        using var record = ReadRecord(body, false);
-        var root = record.RootElement;
         CheckKey(request, root, true);
         resource.Shape.Require(root);
         var created = resource.Map.CreateResource(root, true);
@@ -116,8 +136,6 @@ internal static partial class ScimRestOperation
                 creationClaim: JsonSerializer.Serialize(
                     new[] { resource.Type.Endpoint, resource.Key.Path, request.Key }))
             .ConfigureAwait(false);
-
-        committed?.Invoke();
 
         return await AnswerAsync(request, ScimHttpStatusCodes.Created, outcome, cancellationToken)
             .ConfigureAwait(false);

@@ -2,10 +2,12 @@ namespace Doka.EntityFrameworkCore.Scim;
 
 internal static class ScimTypedSort
 {
-    internal static string Resolve(
+    /// <summary>
+    ///     Resolves the key and the parent of a stored sort field. The result is null when the request may not read it.
+    /// </summary>
+    internal static (string Key, ScimOccurrenceField Parent)? Resolve(
         ScimIdentitySearchRequest request,
-        ScimFilterPath path,
-        out ScimOccurrenceField parentField
+        ScimFilterPath path
     )
     {
         var type = request.ResourceType;
@@ -35,15 +37,11 @@ internal static class ScimTypedSort
                     || !request.CanReadField(schema, parent.Name + "." + primary.Name)))
             || leaf.RequiresProtectedStorage)
         {
-            throw new ScimProtocolException(
-                ScimHttpStatusCodes.Forbidden,
-                null,
-                "The sort is outside the authorized field scope.");
+            return null;
         }
 
-        parentField = new ScimOccurrenceField(schema, parent.Name, parent);
-
-        return ScimIdentityReservation.KeyFor(type.Name, schema, canonical);
+        return (ScimIdentityReservation.KeyFor(type.Name, schema, canonical),
+            new ScimOccurrenceField(schema, parent.Name, parent));
     }
 
     internal static IQueryable<ScimSearchRow> WithConstants(
@@ -206,7 +204,7 @@ internal static class ScimTypedSort
             .Select(row => row.ParentNumber)
             .ToHashSet();
 
-        var chosen = new Dictionary<(int? Parent, string Field), int>();
+        Dictionary<(int? Parent, string Field), int> chosen = [];
 
         // WHY: The list is indexable, so it is walked by index as preferred for collections that are not
         // arrays or spans.

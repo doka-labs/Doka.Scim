@@ -605,4 +605,29 @@ public sealed partial class SchemaDiscoveryTests
             ? path is not ("hidden" or "details.hidden")
             : schema == ScimDiscoverySchemas.Schema && path != withheld,
         registry: new ScimSchemaRegistry([s_described]));
+
+    [Fact]
+    public async Task GetSchema_AttributesDeclaredWithoutADescription_PublishNoDescriptionMember()
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+
+        // Act
+        using var response = await GetAsync("Schemas/" + ExampleId, "metadata-none", cancellationToken);
+        using var body = await BodyAsync(response, cancellationToken);
+
+        // Assert
+        var attributes = body.RootElement.GetProperty("attributes");
+        var enabled = AssertSingleNamed(
+            AssertSingleNamed(attributes, "details")
+                .GetProperty("subAttributes"),
+            "enabled");
+
+        Assert.False(
+            AssertSingleNamed(attributes, "flag")
+                .TryGetProperty("description", out _));
+
+        Assert.False(enabled.TryGetProperty("description", out _));
+        Assert.Equal("Current state.", Text(AssertSingleNamed(attributes, "state"), "description"));
+    }
 }

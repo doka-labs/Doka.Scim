@@ -1,5 +1,4 @@
 using System.Threading.Channels;
-using Doka.AspNetCore.Scim.Hosting;
 using Doka.AspNetCore.Scim.Tests.Hosting;
 
 namespace Doka.AspNetCore.Scim.Tests.Rest;

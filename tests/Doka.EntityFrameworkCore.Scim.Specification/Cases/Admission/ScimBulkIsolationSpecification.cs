@@ -340,7 +340,8 @@ public abstract partial class ScimBulkIsolationSpecification<TServer> : ScimData
         var failure = row.GetProperty("response");
         Assert.False(failure.TryGetProperty("scimType", out _));
         Assert.Equal(
-            "The bulk resource operation could not be confirmed.",
+            "The bulk resource operation could not be confirmed. Its outcome may be unknown: read the resource before "
+            + "repeating the operation.",
             failure
                 .GetProperty("detail")
                 .GetString());

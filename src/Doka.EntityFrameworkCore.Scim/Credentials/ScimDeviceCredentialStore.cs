@@ -17,8 +17,30 @@ public sealed partial class ScimDeviceCredentialStore
     private readonly IScimDeviceCredentialProtection? _protection;
     private readonly IScimFdoVoucherProcessor? _vouchers;
 
-    /// <summary>Validates device credentials against the complete effective source document, then stores their sealed
-    /// values.</summary>
+    /// <summary>Creates the store from the services that the host configured.</summary>
+    /// <param name="protection">Seals the credentials. Without it a write that carries a credential fails.</param>
+    /// <param name="vouchers">
+    ///     Processes FDO vouchers. Without it a write that carries a voucher returns HTTP 503.
+    /// </param>
+    /// <param name="disclosure">
+    ///     Decides per actor which credentials a response may contain. Without it no credential can be queried.
+    /// </param>
+    /// <param name="endpoints">
+    ///     Chooses how an EndpointApp authenticates. Without it the accepted certificate information decides.
+    /// </param>
+    /// <param name="enterpriseEndpoints">
+    ///     Assigns the service URLs of a Device. Without it a Device that needs one returns HTTP 503.
+    /// </param>
+    /// <param name="deletion">
+    ///     Decides about Device references of a deleted EndpointApp. Without it the references stay.
+    /// </param>
+    /// <param name="customDisclosure">
+    ///     Decides which sensitive custom fields a response may contain. Without it none is released.
+    /// </param>
+    /// <param name="indexKeys">Protects the key of the lookup digests.</param>
+    /// <param name="irkCodec">
+    ///     Reads vendor spellings of an IRK. Without it only the standard spelling counts for uniqueness.
+    /// </param>
     public ScimDeviceCredentialStore(
         IScimDeviceCredentialProtection? protection = null,
         IScimFdoVoucherProcessor? vouchers = null,
@@ -106,7 +128,15 @@ public sealed partial class ScimDeviceCredentialStore
         // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < existing.Count; index++)
         {
-            session.Approve(db.Remove(existing[index]));
+            var row = existing[index];
+            if (IsVoucher(row.SchemaId, row.Attribute))
+            {
+                await ScimFdoOwnerRegistration
+                    .WithdrawVoucherAsync(db, session, row.AssignmentId, cancellationToken)
+                    .ConfigureAwait(false);
+            }
+
+            session.Approve(db.Remove(row));
         }
     }
 
@@ -196,15 +226,15 @@ public sealed partial class ScimDeviceCredentialStore
         }
     }
 
+    private static bool IsVoucher(
+        string schema,
+        string name
+    ) => name == ScimAttributeNames.FdoVoucher && schema == ScimSchemaUris.FidoDeviceOnboard;
+
     private static string Pointer(
         string schema,
         string name
-    ) => "/"
-        + schema
-            .Replace("~", "~0", StringComparison.Ordinal)
-            .Replace("/", "~1", StringComparison.Ordinal)
-        + "/"
-        + name;
+    ) => "/" + ScimJsonPointer.Escape(schema) + "/" + name;
 
     private static ScimProtocolException InvalidValue() => new(
         ScimHttpStatusCodes.BadRequest,

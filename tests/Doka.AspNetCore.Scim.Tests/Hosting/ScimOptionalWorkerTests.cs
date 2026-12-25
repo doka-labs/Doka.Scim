@@ -274,6 +274,8 @@ public sealed class ScimOptionalWorkerTests
         private readonly ConcurrentQueue<Type> _resolved = new();
         private readonly ConcurrentDictionary<Type, TaskCompletionSource> _signals = new();
 
+        // WHY: The fluent chain stays an explicit materialization instead of a spread.
+        // ReSharper disable once UseCollectionExpression
         internal Type[] Resolved => _resolved.ToArray();
 
         internal object Record(

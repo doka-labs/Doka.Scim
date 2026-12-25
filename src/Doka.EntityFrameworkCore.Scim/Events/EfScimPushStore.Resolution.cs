@@ -40,6 +40,7 @@ internal sealed partial class EfScimPushStore<TContext>
         DateTimeOffset? retryAfter,
         DateTimeOffset? observedAt,
         bool invalidRetryAfter,
+        ScimPushFailure? failure,
         ScimPushStopProof? proof,
         CancellationToken cancellationToken
     )
@@ -49,11 +50,11 @@ internal sealed partial class EfScimPushStore<TContext>
 
         return _owner.RunMutationAsync(
             feed.Scope,
-            async session =>
+            async (session, unitCancellationToken) =>
             {
                 var row = await EfScimSetStore<TContext>
                     .LockedDeliveries(_db, r => r.Key == key)
-                    .SingleOrDefaultAsync(cancellationToken)
+                    .SingleOrDefaultAsync(unitCancellationToken)
                     .ConfigureAwait(false);
 
                 if (row is null
@@ -73,7 +74,7 @@ internal sealed partial class EfScimPushStore<TContext>
                             result,
                             proof,
                             observedAt,
-                            cancellationToken)
+                            unitCancellationToken)
                         .ConfigureAwait(false);
                 }
 
@@ -90,7 +91,7 @@ internal sealed partial class EfScimPushStore<TContext>
                         && !current.PreviousReceiverGroups.Contains(policy.ReceiverCapacityId, StringComparer.Ordinal))
                     || (proof is not null
                         && (row.Deadline > now.UtcTicks
-                            || !await proof(feed, eventId, lease, cancellationToken)
+                            || !await proof(feed, eventId, lease, unitCancellationToken)
                                 .ConfigureAwait(false))))
                 {
                     return false;
@@ -99,7 +100,7 @@ internal sealed partial class EfScimPushStore<TContext>
                 if (result == ScimPushResult.Unknown
                     && Guid.TryParseExact(lease, "N", out var physicalAttempt))
                 {
-                    await RecordEvidenceAsync(session, row, custody, physicalAttempt, cancellationToken)
+                    await RecordEvidenceAsync(session, row, custody, physicalAttempt, unitCancellationToken)
                         .ConfigureAwait(false);
                 }
 
@@ -118,6 +119,7 @@ internal sealed partial class EfScimPushStore<TContext>
                     retryAfter,
                     observedAt ?? now,
                     invalidRetryAfter,
+                    failure,
                     now);
 
                 Approve(session, row);
@@ -179,10 +181,12 @@ internal sealed partial class EfScimPushStore<TContext>
         DateTimeOffset? retryAfter,
         DateTimeOffset observed,
         bool invalidRetryAfter,
+        ScimPushFailure? failure,
         DateTimeOffset now
     )
     {
         row.Outcome = (int)result;
+        row.Failure = (int?)failure;
         if (result == ScimPushResult.Confirmed)
         {
             row.Acknowledged ??= now.UtcTicks;

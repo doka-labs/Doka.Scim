@@ -1,69 +1,44 @@
 namespace Doka.Scim.Protocol.Rest;
 
 /// <summary>
-///     Enforces the Idempotency-Key of a REST POST (draft-ietf-httpapi-idempotency-key-header-09): a missing key is
-///     400, a key reused for a different request is 422, a retry while the first request runs is 409, and a retry
-///     after it answered receives the same answer.
+///     Enforces the Idempotency-Key of a REST write (draft-ietf-httpapi-idempotency-key-header-09): a missing key of
+///     a POST is 400, a key reused for a different request is 422, a retry while the first request runs is 409, and a
+///     retry after it answered receives the recorded status with the current representation.
 /// </summary>
-internal static class ScimRestIdempotency
+internal static partial class ScimRestIdempotency
 {
     private const int MaximumKeyLength = 255;
 
-    // WHY: A stored answer starts with the status, the problem flag, the modification time in Unix milliseconds
-    // (or the smallest long for none) and the length of the entity tag.
-    private const int Header = sizeof(int) + 1 + sizeof(long) + sizeof(int);
-    private const int ModifiedAt = sizeof(int) + 1;
-    private const string Purpose = "Doka.Scim.Rest.Idempotency.v1";
-
-    /// <summary>Runs a POST at most once per idempotency key and replays its answer to retries.</summary>
+    /// <summary>Runs a write at most once per idempotency key and answers its retries from the receipt.</summary>
     internal static async Task<ScimRestOutcome> RunAsync(
         ScimRestRequest request,
-        Func<ScimRestRequest, ReadOnlyMemory<byte>, Action, CancellationToken, Task<ScimRestOutcome>> create,
+        Func<ScimRestRequest, CancellationToken, Task<ScimRestOutcome>> write,
         CancellationToken cancellationToken
     )
     {
         var key = Parse(request.IdempotencyKey);
-        var context = request.Context(ScimHttpMethods.Post);
-        var services = context.Services;
 
         // WHY: The key belongs to the caller's tenant, source and client, and a caller that lost the grant receives
-        // no stored answer.
-        var access = await ScimResourceOperation
-            .AuthorizeAsync(
-                services,
-                context.Caller,
-                context.ChannelId,
-                ScimChannelKind.Rest,
-                request.Resource.Type,
-                ScimHttpMethods.Post,
-                null,
-                cancellationToken)
+        // no recorded answer.
+        var scope = await ScimRestOperation
+            .ScopeAsync(request, cancellationToken)
             .ConfigureAwait(false);
 
-        var store = services.GetService<IScimIdempotencyStore>();
-        var protector = services
-            .GetService<IDataProtectionProvider>()
-            ?.CreateProtector(Purpose);
+        var services = request.Context(request.Method)
+            .Services;
 
-        if (store is null
-            || protector is null)
-        {
-            throw new ScimProtocolException(
+        var store = services.GetService<IScimIdempotencyStore>()
+            ?? throw new ScimProtocolException(
                 ScimHttpStatusCodes.ServiceUnavailable,
                 null,
                 "Idempotent requests are unavailable.");
-        }
 
-        request.CheckContent();
-        var body = await request
-            .ReadBodyAsync(cancellationToken)
-            .ConfigureAwait(false);
-
-        var scope = access.Scope;
         var storageKey = Convert.ToHexStringLower(
             Hash([scope.TenantId, scope.SourceId, scope.ActorId, request.Channel.Prefix, key], default));
 
-        var fingerprint = Hash([request.Resource.Type.Endpoint, request.Key], body.Span);
+        var fingerprint = await FingerprintAsync(request, key, cancellationToken)
+            .ConfigureAwait(false);
+
         var clock = services.GetService<TimeProvider>() ?? TimeProvider.System;
         var held = await store
             .ReserveAsync(
@@ -75,47 +50,31 @@ internal static class ScimRestIdempotency
 
         if (held is not null)
         {
-            return Replay(held, fingerprint, protector);
+            return await ReplayAsync(request, held, fingerprint, cancellationToken)
+                .ConfigureAwait(false);
         }
 
-        var committed = false;
         ScimRestOutcome outcome;
         try
         {
-            outcome = await create(request, body, () => committed = true, cancellationToken)
+            outcome = await write(request, cancellationToken)
                 .ConfigureAwait(false);
         }
-        catch (ScimProtocolException error) when (!request.ResponseStarted())
+        catch (ScimProtocolException error) when (error.Status != ScimHttpStatusCodes.InternalServerError
+            && !request.ResponseStarted())
         {
-            outcome = ScimRestProblem.From(error);
+            outcome = ScimRestProblem.From(error, request.Channel);
         }
         catch
         {
-            await (committed
-                ? store.CompleteAsync(storageKey, protector.Protect(Serialize(Created())), CancellationToken.None)
-                : store.ReleaseAsync(storageKey, CancellationToken.None)).ConfigureAwait(false);
+            await SettleAsync(services, store, storageKey, Receipt(request, null))
+                .ConfigureAwait(false);
 
             throw;
         }
 
-        if (committed || IsFinal(outcome.Status))
-        {
-            // WHY: A committed creation keeps its key even when rendering its answer failed, so that a retry learns
-            // of the creation instead of running it again into a conflict with its own record.
-            var stored = committed && outcome.Status != ScimHttpStatusCodes.Created
-                ? Created()
-                : outcome;
-
-            await store
-                .CompleteAsync(storageKey, protector.Protect(Serialize(stored)), cancellationToken)
-                .ConfigureAwait(false);
-        }
-        else
-        {
-            await store
-                .ReleaseAsync(storageKey, cancellationToken)
-                .ConfigureAwait(false);
-        }
+        await SettleAsync(services, store, storageKey, Receipt(request, outcome))
+            .ConfigureAwait(false);
 
         return outcome;
     }
@@ -131,115 +90,141 @@ internal static class ScimRestIdempotency
         if (values is null
             || values.Count == 0)
         {
-            throw ScimRestIdempotencyProblem.Missing();
+            throw ScimRestProblemException.IdempotencyKeyMissing();
         }
 
         var key = ScimStructuredItem.Parse(values, out var text) switch
         {
             ScimStructuredItem.Kind.String => text,
-            ScimStructuredItem.Kind.Other => throw ScimRestIdempotencyProblem.Malformed(
+            ScimStructuredItem.Kind.Other => throw ScimRestProblemException.IdempotencyKeyMalformed(
                 "The Idempotency-Key field must carry a structured field String, not another item type."),
-            _ => throw ScimRestIdempotencyProblem.Malformed(
+            ScimStructuredItem.Kind.Invalid => throw ScimRestProblemException.IdempotencyKeyMalformed(
                 "The Idempotency-Key field is no valid structured field item."),
+            var unknown => throw new InvalidOperationException($"The item kind {unknown} is unknown."),
         };
 
         return key.Length switch
         {
-            0 => throw ScimRestIdempotencyProblem.Unacceptable(
+            0 => throw ScimRestProblemException.IdempotencyKeyUnacceptable(
                 "The Idempotency-Key is empty; a key must identify the request it belongs to."),
-            > MaximumKeyLength => throw ScimRestIdempotencyProblem.Unacceptable(
+            > MaximumKeyLength => throw ScimRestProblemException.IdempotencyKeyUnacceptable(
                 "The Idempotency-Key is longer than 255 characters."),
             _ => key,
         };
     }
 
-    private static ScimRestOutcome Replay(
+    /// <summary>Answers a retry from the entry that holds its key.</summary>
+    private static Task<ScimRestOutcome> ReplayAsync(
+        ScimRestRequest request,
         ScimIdempotencyEntry held,
         byte[] fingerprint,
-        IDataProtector protector
+        CancellationToken cancellationToken
     )
     {
         if (!CryptographicOperations.FixedTimeEquals(held.Fingerprint.Span, fingerprint))
         {
-            throw ScimRestIdempotencyProblem.Reused();
+            throw ScimRestProblemException.IdempotencyKeyReused();
         }
 
-        if (held.Answer is not { } answer)
+        if (held.Receipt is not { } receipt)
         {
-            throw ScimRestIdempotencyProblem.Outstanding();
+            throw ScimRestProblemException.IdempotencyKeyOutstanding();
         }
 
-        byte[] stored;
-        try
-        {
-            stored = protector.Unprotect(answer.ToArray());
-        }
-        catch (CryptographicException)
-        {
-            throw new ScimProtocolException(
-                ScimHttpStatusCodes.ServiceUnavailable,
-                null,
-                "The stored answer is unavailable.");
-        }
-
-        var tagLength = BinaryPrimitives.ReadInt32BigEndian(stored.AsSpan(Header - sizeof(int)));
-        var bodyStart = Header + tagLength;
-        var modified = BinaryPrimitives.ReadInt64BigEndian(stored.AsSpan(ModifiedAt));
-
-        return new ScimRestOutcome
-        {
-            Status = BinaryPrimitives.ReadInt32BigEndian(stored),
-            IsProblem = stored[sizeof(int)] != 0,
-            LastModified = modified == long.MinValue
-                ? null
-                : DateTimeOffset.FromUnixTimeMilliseconds(modified),
-            EntityTag = tagLength == 0
-                ? null
-                : Encoding.UTF8.GetString(stored, Header, tagLength),
-            Body = stored.Length > bodyStart
-                ? stored[bodyStart..]
-                : null,
-        };
+        return receipt.Status >= ScimHttpStatusCodes.BadRequest
+            ? Task.FromResult(ScimRestProblem.Replay(receipt.Status, receipt.ProblemCode, request.Channel))
+            : ScimRestOperation.ReplayAsync(request, receipt, cancellationToken);
     }
 
-    // WHY: A retry of a timeout, a conflict, a rate limit or a server failure may succeed, so these answers release
-    // the key instead of becoming the answer every retry receives. A failed precondition did not perform the
-    // method, so there is no result to replay (RFC 9110 section 13.1.1).
-    private static bool IsFinal(
-        int status
-    ) => status < ScimHttpStatusCodes.InternalServerError
-        && status is not (ScimHttpStatusCodes.RequestTimeout
-            or ScimHttpStatusCodes.Conflict
-            or ScimHttpStatusCodes.PreconditionFailed
-            or ScimHttpStatusCodes.TooManyRequests);
-
-    /// <summary>The answer to a committed creation whose record could not be rendered.</summary>
-    private static ScimRestOutcome Created() => new() { Status = ScimHttpStatusCodes.Created };
-
-    /// <summary>
-    ///     Writes the status, the problem flag, the modification time, the entity tag and the body of an answer.
-    /// </summary>
-    private static byte[] Serialize(
-        ScimRestOutcome outcome
+    /// <summary>Stores the receipt of the request, or releases its key when there is none.</summary>
+    /// <remarks>
+    ///     WHY: The request may be aborted by now. Its key must be settled all the same: a key without a receipt would
+    ///     answer every retry of a finished request with 409 until it expires.
+    /// </remarks>
+    private static async Task SettleAsync(
+        IServiceProvider services,
+        IScimIdempotencyStore store,
+        string storageKey,
+        ScimIdempotencyReceipt? receipt
     )
     {
-        var body = outcome.Body ?? [];
-        var tag = Encoding.UTF8.GetBytes(outcome.EntityTag ?? string.Empty);
-        var stored = new byte[Header + tag.Length + body.Length];
-        BinaryPrimitives.WriteInt32BigEndian(stored, outcome.Status);
-        stored[sizeof(int)] = outcome.IsProblem
-            ? (byte)1
-            : (byte)0;
+        try
+        {
+            await (receipt is null
+                ? store.ReleaseAsync(storageKey, CancellationToken.None)
+                : store.CompleteAsync(storageKey, receipt, CancellationToken.None)).ConfigureAwait(false);
+        }
+        catch (Exception error)
+        {
+            // WHY: The request is finished and its answer is known. A store that fails now must not turn a committed
+            // write into a failure, nor hide the failure that ended the request.
+            SettlementFailed(
+                services
+                    .GetRequiredService<ILoggerFactory>()
+                    .CreateLogger(typeof(ScimRestIdempotency)),
+                error);
+        }
+    }
 
-        BinaryPrimitives.WriteInt64BigEndian(
-            stored.AsSpan(ModifiedAt),
-            outcome.LastModified?.ToUnixTimeMilliseconds() ?? long.MinValue);
+    [LoggerMessage(
+        4032,
+        LogLevel.Warning,
+        "The receipt of a finished REST request could not be stored. Its idempotency key stays held until it expires.")]
+    private static partial void SettlementFailed(
+        ILogger logger,
+        Exception error
+    );
 
-        BinaryPrimitives.WriteInt32BigEndian(stored.AsSpan(Header - sizeof(int)), tag.Length);
-        tag.CopyTo(stored, Header);
-        body.CopyTo(stored, Header + tag.Length);
+    /// <summary>Gets the receipt of a finished request, or null when a retry must run the request again.</summary>
+    /// <remarks>
+    ///     WHY: A write that took effect keeps its key even when its answer failed, so that a retry learns of the
+    ///     write instead of repeating it.
+    /// </remarks>
+    private static ScimIdempotencyReceipt? Receipt(
+        ScimRestRequest request,
+        ScimRestOutcome? outcome
+    )
+    {
+        if (request.CommittedWrite() is { } write)
+        {
+            return new ScimIdempotencyReceipt(write.Status, write.ResourceId, null);
+        }
 
-        return stored;
+        return outcome is not null && IsFinal(outcome)
+            ? new ScimIdempotencyReceipt(outcome.Status, outcome.ResourceId, outcome.ProblemCode)
+            : null;
+    }
+
+    // WHY: Only an answer that follows from the request alone is final. A conflict, a missing record or member, a
+    // refused grant, a rate limit and a server failure can end, and a failed precondition did not perform the method
+    // (RFC 9110 section 13.1.1), so their retry runs the request again.
+    private static bool IsFinal(
+        ScimRestOutcome outcome
+    ) => outcome.Status < ScimHttpStatusCodes.BadRequest
+        || (outcome.Status is ScimHttpStatusCodes.BadRequest or ScimHttpStatusCodes.UnprocessableContent
+            && outcome.ProblemCode != ScimRestProblemCodes.MissingMember);
+
+    /// <summary>Hashes the method, the target and the body of the request.</summary>
+    /// <remarks>
+    ///     WHY: The hash also covers the key, which the store never sees in clear, so that nobody can confirm a guessed
+    ///     record against the stored fingerprint.
+    /// </remarks>
+    private static async Task<byte[]> FingerprintAsync(
+        ScimRestRequest request,
+        string key,
+        CancellationToken cancellationToken
+    )
+    {
+        var body = ReadOnlyMemory<byte>.Empty;
+        if (request.Method != ScimHttpMethods.Delete)
+        {
+            request.CheckContent();
+            body = await request
+                .BodyAsync(cancellationToken)
+                .ConfigureAwait(false);
+        }
+
+        return Hash([request.Method, request.Resource.Type.Endpoint, request.Key, key], body.Span);
     }
 
     /// <summary>Hashes the parts with their lengths, so that no two different part lists share an input.</summary>

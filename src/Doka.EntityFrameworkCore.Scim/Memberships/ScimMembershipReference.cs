@@ -37,7 +37,11 @@ internal static class ScimMembershipReference
         foreach (var member in members.EnumerateArray())
         {
             var identity = ScimMembershipTarget.ReadIdentity(scope, member, true);
-            var key = ScimIdentityReservation.KeyFor(scope.TenantId, scope.SourceId, identity.Id ?? throw Invalid());
+            var key = ScimIdentityReservation.KeyFor(
+                scope.TenantId,
+                scope.SourceId,
+                identity.Id ?? throw ScimMembershipTarget.Invalid());
+
             if (!result.TryAdd(
                 key,
                 new ScimGroupMemberRecord(
@@ -52,7 +56,7 @@ internal static class ScimMembershipReference
                     Reference = identity.Reference,
                 }))
             {
-                throw Invalid();
+                throw ScimMembershipTarget.Invalid();
             }
         }
 
@@ -95,7 +99,7 @@ internal static class ScimMembershipReference
             || (reference.Type is not null && reference.Type != target.ResourceType)
             || scope.MembershipTypes.All(type => !Matches(type, target)))
         {
-            throw Invalid();
+            throw ScimMembershipTarget.Invalid();
         }
     }
 
@@ -111,7 +115,7 @@ internal static class ScimMembershipReference
     )
     {
         var declarations = scope.MembershipTypes;
-        return declarations.FirstOrDefault(type => Matches(type, row)) ?? throw Invalid();
+        return declarations.FirstOrDefault(type => Matches(type, row)) ?? throw ScimMembershipTarget.Invalid();
     }
 
     private static bool Matches(
@@ -120,11 +124,6 @@ internal static class ScimMembershipReference
     ) => type.Name == row.ResourceType
         && type.BaseSchema.Id == row.BaseSchemaId
         && type.Endpoint == row.ResourceEndpoint;
-
-    internal static ScimProtocolException Invalid() => new(
-        ScimHttpStatusCodes.BadRequest,
-        ScimErrorKeywords.InvalidValue,
-        "The membership must identify one valid resource in the authorized inventory.");
 
     private static string? Text(
         JsonElement member,
@@ -144,8 +143,8 @@ internal static class ScimMembershipReference
                         or JsonValueKind.Array
                         or JsonValueKind.Number
                         or JsonValueKind.True
-                        or JsonValueKind.False => throw Invalid(),
-                    _ => throw Invalid(),
+                        or JsonValueKind.False => throw ScimMembershipTarget.Invalid(),
+                    _ => throw ScimMembershipTarget.Invalid(),
                 };
             }
         }

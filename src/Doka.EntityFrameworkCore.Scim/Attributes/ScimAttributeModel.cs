@@ -31,7 +31,7 @@ internal static class ScimAttributeModel
 
         manager.HasMaxLength(64);
         manager.IsUnicode(false);
-        entity.HasIndex([nameof(ScimAttributeRecord.FieldKey), nameof(ScimAttributeRecord.ManagerTargetKey)]);
+        entity.HasIndex([nameof(ScimAttributeRecord.ManagerTargetKey), nameof(ScimAttributeRecord.FieldKey)]);
 
         entity
             .RequiredProperty(typeof(ScimAttributeRecord).GetStorageProperty(nameof(ScimAttributeRecord.NodeNumber)))
@@ -88,8 +88,8 @@ internal static class ScimAttributeModel
                 .GetIndexes()
                 .Any(index => index.Properties is
                 [
-                    { Name: nameof(ScimAttributeRecord.FieldKey) },
                     { Name: nameof(ScimAttributeRecord.ManagerTargetKey) },
+                    { Name: nameof(ScimAttributeRecord.FieldKey) },
                 ])
             || entity
                 .GetForeignKeys()

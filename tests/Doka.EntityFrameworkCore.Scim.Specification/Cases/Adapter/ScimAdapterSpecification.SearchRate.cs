@@ -74,6 +74,53 @@ public abstract partial class ScimAdapterSpecification<TServer>
                 cancellationToken));
     }
 
+    [Theory]
+    [DatabaseLines]
+    public async Task ExchangeAsync_ResourceWriteOfTheSameRequestRolledBack_KeepsTheCharge(
+        int databaseLevel,
+        int efLevel
+    )
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await Server.CreateAsync(databaseLevel, efLevel, cancellationToken);
+        await using var host = await ScimAdapterHost.StartAsync(database, cancellationToken);
+        await using var scope = host.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<ScimAdapterContext>();
+        var ledger = scope.ServiceProvider.GetRequiredService<IScimSearchRateStorage>();
+        var disagreements = new ConcurrentBag<string?>();
+        await ledger.ExchangeAsync(
+            [ScimAdapterValues.SharedBudget, ScimAdapterValues.ClientBudget],
+            records => Charge(records, disagreements),
+            cancellationToken);
+
+        var store = scope.ServiceProvider.GetRequiredService<IScimResourceStore>();
+        await store.CreateUserAsync(ScimAdapterValues.Grant, new ScimUserCreate("taken"), cancellationToken);
+        db.ChangeTracker.Clear();
+
+        // Act
+        var error = await Record.ExceptionAsync(() => store.CreateUserAsync(
+            ScimAdapterValues.Grant,
+            new ScimUserCreate("taken"),
+            cancellationToken));
+
+        // Assert
+        Assert.IsType<ScimProtocolException>(error);
+        Assert.True(
+            await ledger.ExchangeAsync(
+                [ScimAdapterValues.SharedBudget, ScimAdapterValues.ClientBudget],
+                records => records[ScimAdapterValues.SharedBudget] == "1"
+                    && records[ScimAdapterValues.ClientBudget] == "1",
+                cancellationToken));
+
+        db.ChangeTracker.Clear();
+        Assert.Equal(
+            1,
+            await db
+                .Set<ScimResourceRecord>()
+                .CountAsync(cancellationToken));
+    }
+
     /// <summary>Charges both budgets once while both have a charge left; records budgets that disagree.</summary>
     private static bool Charge(
         IDictionary<string, string?> records,

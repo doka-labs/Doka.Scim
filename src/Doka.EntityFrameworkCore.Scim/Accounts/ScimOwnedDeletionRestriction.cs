@@ -33,7 +33,7 @@ internal sealed class ScimOwnedDeletionRestriction
     internal static ScimProtocolException Rejected() => new(
         ScimHttpStatusCodes.Conflict,
         null,
-        "The host could not establish exclusive ownership and safe account deletion.");
+        "The host could not establish exclusive ownership and a safe deletion.");
 
     internal static HashSet<object> Deleted(
         DbContext db

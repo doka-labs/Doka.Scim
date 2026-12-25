@@ -150,7 +150,7 @@ public sealed partial class ScimAccountAdministration<TContext>
 
         return _store.RunObservationAsync<ScimProfileFieldEffect?>(
             scope,
-            async session =>
+            async (session, unitCancellationToken) =>
             {
                 session.BeginHostMapping();
                 await mapping
@@ -162,7 +162,7 @@ public sealed partial class ScimAccountAdministration<TContext>
                         "inspect-profile:" + destination,
                         null,
                         identity,
-                        cancellationToken)
+                        unitCancellationToken)
                     .ConfigureAwait(false);
 
                 var key = ScimIdentityReservation.KeyFor(mapping.AccountId(identity), "profile-field", destination);
@@ -170,7 +170,7 @@ public sealed partial class ScimAccountAdministration<TContext>
                     .Context
                     .Set<ScimManagedProfileField>()
                     .AsNoTracking()
-                    .SingleOrDefaultAsync(row => row.Id == key, cancellationToken)
+                    .SingleOrDefaultAsync(row => row.Id == key, unitCancellationToken)
                     .ConfigureAwait(false);
 
                 if (state is null)

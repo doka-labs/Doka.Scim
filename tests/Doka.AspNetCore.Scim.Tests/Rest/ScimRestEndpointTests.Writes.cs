@@ -142,7 +142,7 @@ public sealed partial class ScimRestEndpointTests
     }
 
     [Fact]
-    public async Task Put_KeyFieldNamingAnotherKey_Returns400AndKeepsTheUser()
+    public async Task Put_KeyFieldNamingAnotherKey_Returns422AndKeepsTheUser()
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
@@ -157,7 +157,7 @@ public sealed partial class ScimRestEndpointTests
             """{"personnelNumber":"P-2","login":"mallory"}""");
 
         // Assert
-        Assert.Equal(HttpStatusCode.BadRequest, answer.Status);
+        Assert.Equal(HttpStatusCode.UnprocessableContent, answer.Status);
         Assert.Equal(
             "invalidValue",
             answer
@@ -165,6 +165,8 @@ public sealed partial class ScimRestEndpointTests
                 .GetProperty("scimType")
                 .GetString());
 
+        Assert.Equal("The key field must name the addressed key.", Text(answer.Body, "detail"));
+        Assert.Equal(GuideType + "invalid-row", Text(answer.Body, "type"));
         var user = await host.ReadScimAsync("/Users/" + id, cancellationToken);
         Assert.Equal(
             "alice",
@@ -249,7 +251,7 @@ public sealed partial class ScimRestEndpointTests
     [Theory]
     [InlineData("\"text\"")]
     [InlineData("[\"text\"]")]
-    public async Task Patch_ValueThatIsNoObjectForANestedObject_Returns400AndKeepsEveryFieldBelowIt(
+    public async Task Patch_ValueThatIsNoObjectForANestedObject_Returns422AndKeepsEveryFieldBelowIt(
         string value
     )
     {
@@ -266,7 +268,7 @@ public sealed partial class ScimRestEndpointTests
             $$"""{"display":"Changed","name":{{value}}}""");
 
         // Assert
-        Assert.Equal(HttpStatusCode.BadRequest, answer.Status);
+        Assert.Equal(HttpStatusCode.UnprocessableContent, answer.Status);
         var user = await host.ReadScimAsync("/Users/" + id, cancellationToken);
         Assert.Equal(
             "Alice",
@@ -376,7 +378,7 @@ public sealed partial class ScimRestEndpointTests
                 .GetString());
 
         Assert.Equal(
-            "invalidValue",
+            "invalidSyntax",
             answer
                 .Body
                 .GetProperty("scimType")

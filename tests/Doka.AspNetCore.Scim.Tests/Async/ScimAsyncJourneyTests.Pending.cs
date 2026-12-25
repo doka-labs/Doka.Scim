@@ -252,7 +252,7 @@ public sealed partial class ScimAsyncJourneyTests
     }
 
     [Fact]
-    public async Task HeadBulkDirectory_ChildRevokedDuringSelection_ReturnsNoBody()
+    public async Task HeadBulkDirectory_ChildRevokedDuringSelection_Returns200WithAnotherValidator()
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
@@ -266,7 +266,32 @@ public sealed partial class ScimAsyncJourneyTests
             cancellationToken);
 
         // Assert
-        Assert.Empty(await response.Content.ReadAsStringAsync(cancellationToken));
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("application/linkset+json", response.Content.Headers.ContentType?.MediaType);
+        Assert.NotNull(response.Headers.ETag);
+        Assert.NotEqual(directory.Tag, response.Headers.ETag.ToString());
+    }
+
+    [Fact]
+    public async Task HeadBulkDirectory_RawConnection_SendsNoByteAfterTheHeaders()
+    {
+        // Arrange
+        // WHY: HttpClient never shows a body after HEAD, so only the connection itself proves that none was sent.
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var directory = await AcceptRevocableDirectoryAsync(false, cancellationToken);
+
+        // Act
+        var (status, body) = await ScimRawExchange.SendAsync(
+            Assert.IsType<Uri>(Client.BaseAddress, exactMatch: false),
+            "HEAD",
+            "/scim/" + directory.Path,
+            null,
+            cancellationToken,
+            "X-Actor: original\r\n");
+
+        // Assert
+        Assert.Equal(HttpStatusCode.OK, status);
+        Assert.Equal(JsonValueKind.Undefined, body.ValueKind);
     }
 
     [Theory]

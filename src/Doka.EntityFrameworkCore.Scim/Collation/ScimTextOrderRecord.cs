@@ -87,20 +87,9 @@ public sealed class ScimTextOrderRecord : IScimStorageMetadata
             return;
         }
 
-        var entity = db.Model.RequiredEntityType(typeof(ScimTextOrderRecord));
-        var table = StoreObjectIdentifier.Table(entity.RequiredTableName(), entity.GetSchema());
-        var sql = db.GetService<ISqlGenerationHelper>();
-
-        string Column(
-            string property
-        ) => sql.DelimitIdentifier(
-            entity
-                .GetProperty(property)
-                .RequiredColumnName(table));
-
-        var target = sql.DelimitIdentifier(table.Name, table.Schema);
-        var columns = $"{Column(nameof(Key))}, {Column(nameof(TextOrder))}";
-        var command = $"INSERT INTO {target} ({columns}) VALUES ({{0}}, {{1}})";
+        var table = ScimSqlTable.Of<ScimTextOrderRecord>(db);
+        var columns = $"{table.Column(nameof(Key))}, {table.Column(nameof(TextOrder))}";
+        var command = $"INSERT INTO {table.Name} ({columns}) VALUES ({{0}}, {{1}})";
         await db
             .Database
             .ExecuteSqlRawAsync(command, [SingleKey, (int)order], cancellationToken)

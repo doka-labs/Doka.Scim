@@ -17,13 +17,13 @@ internal sealed class ScimJournalProtection
     internal const string Values = "values";
     private const string Purpose = "Doka.Scim.Journal.Device.v1";
 
-    private readonly IDataProtector? _root;
+    private readonly IDataProtectionProvider? _provider;
 
     internal ScimJournalProtection(
         IDataProtectionProvider? provider
     )
     {
-        _root = provider?.CreateProtector(Purpose);
+        _provider = provider;
     }
 
     private static bool Applies(
@@ -72,11 +72,12 @@ internal sealed class ScimJournalProtection
         string resourceId,
         long revision,
         string part
-    ) => (_root
+    ) => (_provider
         ?? throw new ScimProtocolException(
             ScimHttpStatusCodes.ServiceUnavailable,
             null,
-            "Journal protection is unavailable.")).CreateProtector(
+            "Journal protection is unavailable.")).CreateRetainedProtector(
+        Purpose,
         tenantId,
         sourceId,
         resourceId,

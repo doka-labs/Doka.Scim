@@ -143,7 +143,7 @@ public sealed class ScimPutPolicy
             : result;
 
         var section = extension
-            ? Get(current, rule.Schema)
+            ? current.MemberOrDefault(rule.Schema)
             : current;
 
         var container = target;
@@ -157,7 +157,7 @@ public sealed class ScimPutPolicy
             }
 
             container = parent?.AsObject() ?? [];
-            section = Get(section, rule.Parent);
+            section = section.MemberOrDefault(rule.Parent);
             field = child;
         }
 
@@ -166,7 +166,7 @@ public sealed class ScimPutPolicy
             return;
         }
 
-        var source = rule.Default ?? Get(section, field);
+        var source = rule.Default ?? section.MemberOrDefault(field);
         if (source.ValueKind is JsonValueKind.Null or JsonValueKind.Undefined)
         {
             return;
@@ -205,11 +205,7 @@ public sealed class ScimPutPolicy
     )
     {
         var prefix = extension
-            ? "/"
-            + rule
-                .Schema
-                .Replace("~", "~0", StringComparison.Ordinal)
-                .Replace("/", "~1", StringComparison.Ordinal)
+            ? "/" + ScimJsonPointer.Escape(rule.Schema)
             : "";
 
         return prefix
@@ -251,13 +247,6 @@ public sealed class ScimPutPolicy
             schemas.Add(rule.Schema);
         }
     }
-
-    private static JsonElement Get(
-        JsonElement obj,
-        string name
-    ) => obj.ValueKind == JsonValueKind.Object && obj.TryGetProperty(name, out var value)
-        ? value
-        : default;
 
     private sealed record Rule(
         string Schema,

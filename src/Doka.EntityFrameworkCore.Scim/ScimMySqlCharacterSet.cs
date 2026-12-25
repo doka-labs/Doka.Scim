@@ -20,8 +20,12 @@ internal static class ScimMySqlCharacterSet
             if (entity.ClrType.Assembly == typeof(ScimModelBinding).Assembly
                 && entity.GetTableName() is not null)
             {
-                ((IMutableEntityType)entity).SetAnnotation(Annotation, Name);
+                Apply((IMutableEntityType)entity);
             }
         }
     }
+
+    internal static void Apply(
+        IMutableEntityType entity
+    ) => entity.SetAnnotation(Annotation, Name);
 }

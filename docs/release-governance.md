@@ -27,14 +27,13 @@ A release starts only when:
 
 ## Separation of stages
 
-Qualification, candidate, tag, approval and publication are separate stages
-with separate identities: the release workflow qualifies and builds the
-candidate without any right to publish and checks it before the tag; a
-maintainer checks the release line before the run and signs, verifies and
-pushes the tag on their own machine; a reviewer of the `nuget` environment
-approves the publication; only the publish job obtains a short-lived nuget.org
-credential. No single stage can publish a package that the others did not
-check.
+Qualification, candidate, tag, approval and publication are separate stages with
+separate identities. The release workflow qualifies and builds the candidate
+without any right to publish. It checks it before the tag. A maintainer checks
+the release line before the run, and signs, verifies and pushes the tag on their
+own machine. A reviewer of the `nuget` environment approves the publication.
+Only the publish job obtains a short-lived nuget.org credential. No single stage
+can publish a package that the others did not check.
 
 ## Required evidence
 
@@ -43,7 +42,7 @@ Every release has:
 - the TRX results of every test project and database target of the run;
 - the coverage evidence of the run, measured against
   `.github/coverage-policy.json`;
-- the reports of the external SCIM testers for both profiles of the reference
+- the reports of the external SCIM testers for every profile of the reference
   host;
 - the release qualification and release line snapshot attestations of the
   qualified commit;
@@ -59,12 +58,12 @@ Every release has:
 ## Failure policy
 
 A release stops at the first failed check and publishes nothing after it. A
-candidate that failed before the tag is deleted with its draft release and
-built again under the same version. Once the tag is pushed, the version is
-taken: a defect found after that is fixed in a new version, and a faulty
-version on nuget.org is deprecated or unlisted, never replaced. The
-[publication runbook](operations/release-publication.md#failure-and-recovery)
-describes each case.
+candidate that failed before the tag is deleted with its draft release and built
+again under the same version. Once the tag is pushed, the version is taken. A
+defect found after that is fixed in a new version. A faulty version on nuget.org
+is deprecated or unlisted, never replaced. The [publication
+runbook](operations/release-publication.md#failure-and-recovery) describes each
+case.
 
 ## Release-line ownership
 
@@ -75,10 +74,9 @@ Only `main` is a line today.
 
 ## Security fixes
 
-A security fix is prepared privately as the
-[security policy](../SECURITY.md) describes, released as a patch version of
-every line that receives fixes, and named with its advisory under `Security`
-in the changelog.
+A security fix is prepared privately as the [security policy](../SECURITY.md)
+describes and released as a patch version of every line that receives fixes. It
+is named with its advisory under `Security` in the changelog.
 
 ## Post-release review
 

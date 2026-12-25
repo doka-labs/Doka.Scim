@@ -349,6 +349,12 @@ public abstract partial class EfScimStoreSpecification<TServer>
             _ = await Record.ExceptionAsync(() => CreateStore(FirstContext)
                 .CreateGroupAsync(EfScimStoreValues.Scope, new ScimGroupCreate("quarantined"), TestCancellationToken));
 
+            return await LeaseAgainAsync();
+        }
+
+        /// <summary>Returns the context to the pool and leases it again.</summary>
+        internal async Task<HostContext> LeaseAgainAsync()
+        {
             await _first.DisposeAsync();
             var second = _container.CreateAsyncScope();
             _second = second;

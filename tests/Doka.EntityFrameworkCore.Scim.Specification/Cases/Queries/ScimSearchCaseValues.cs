@@ -112,6 +112,7 @@ internal static class ScimSearchCaseValues
                 new ScimAttributeDefinition("weight", ScimAttributeType.FractionalNumber),
                 new ScimAttributeDefinition("stamp", ScimAttributeType.DateTime),
                 new ScimAttributeDefinition("payload", ScimAttributeType.Binary),
+                new ScimAttributeDefinition("parts", ScimAttributeType.Binary, multiValued: true),
                 new ScimAttributeDefinition("target", ScimAttributeType.Reference, referenceTypes: ["uri"]),
                 new ScimAttributeDefinition("guide", ScimAttributeType.Reference, referenceTypes: ["external"]),
                 new ScimAttributeDefinition("identifier", ScimAttributeType.Reference, referenceTypes: ["uri"]),
@@ -151,13 +152,13 @@ internal static class ScimSearchCaseValues
             """
             {"schemas":["urn:example:2.0:Entry"],"weight":1.20e-100,"stamp":"2000-01-01T10:00:00Z",
             "target":"../Devices/AbC","identifier":"urn:example:devices:AbC",
-            "guide":"guides/start?lang=en#topic","payload":"ABEi","flag":false,
+            "guide":"guides/start?lang=en#topic","payload":"ABEi","flag":false,"parts":["AQ==","Ag=="],
             "links":[{"$ref":"https://scim.example/v9/Agreements%3aSigned/A"}],
             "lines":[{"label":"Stra\u00dfe","amount":7},{"label":"Other","amount":42}]}
             """,
             """
             {"schemas":["urn:example:2.0:Entry"],"weight":1.20001e-100,"stamp":"2000-01-01T10:00:00",
-            "target":"https://other.example/Devices/AbC","payload":"ARIi",
+            "target":"https://other.example/Devices/AbC","payload":"ARIi","parts":["AAEC",""],
             "lines":[{"label":"STRASSE","amount":42}]}
             """,
         ];
@@ -198,6 +199,27 @@ internal static class ScimSearchCaseValues
                 .OrderByDescending(entry => entry.Value is null)
                 .ThenByDescending(entry => entry.Value, StringComparer.Ordinal),
         };
+    }
+
+    internal static class BadgeLab
+    {
+        internal const string Urn = "urn:example:2.0:Badge";
+        internal const string ExtensionUrn = "urn:example:2.0:BadgeExtension";
+
+        internal static readonly ScimProvisioningScope Scope = new("tenant", "badges", "client");
+
+        internal static readonly ScimResourceTypeDefinition Type = new(
+            "Badge",
+            "/Badges",
+            new ScimSchemaDefinition(Urn, "Badge", [new ScimAttributeDefinition("label", ScimAttributeType.Text)]),
+            [
+                new ScimSchemaExtension(
+                    new ScimSchemaDefinition(
+                        ExtensionUrn,
+                        "Badge extension",
+                        [new ScimAttributeDefinition("label", ScimAttributeType.Text)]),
+                    false),
+            ]);
     }
 
     internal static class EndpointLab

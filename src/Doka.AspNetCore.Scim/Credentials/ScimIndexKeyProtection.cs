@@ -46,12 +46,8 @@ internal sealed class ScimIndexKeyProtection : IScimIndexKeyProtection
         ArgumentException.ThrowIfNullOrWhiteSpace(binding.ConstructionVersion);
         ArgumentException.ThrowIfNullOrWhiteSpace(binding.KeyPurpose);
         ArgumentException.ThrowIfNullOrWhiteSpace(binding.KeyId);
-        if (_provider is EphemeralDataProtectionProvider)
-        {
-            throw new InvalidOperationException("Operational index keys require a retained host protection provider.");
-        }
 
-        return _provider.CreateProtector(
+        return _provider.CreateRetainedProtector(
             "Doka.Scim.OperationalIndexKey.v1",
             binding.Installation,
             binding.Tenant,

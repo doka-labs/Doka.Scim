@@ -103,6 +103,6 @@ internal static partial class ScimPrimitiveValue
         @"\A-?(?<year>[0-9]{4}|[1-9][0-9]{4,})-(?<month>0[1-9]|1[0-2])-(?<day>[0-3][0-9])"
         + @"T(?:(?:[01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9](?:\.[0-9]+)?|24:00:00(?:\.0+)?)"
         + @"(?:Z|[+-](?:(?:0[0-9]|1[0-3]):[0-5][0-9]|14:00))?\z",
-        RegexOptions.CultureInvariant)]
+        RegexOptions.CultureInvariant | RegexOptions.NonBacktracking)]
     private static partial Regex DateTimePattern();
 }

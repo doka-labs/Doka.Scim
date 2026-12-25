@@ -4,6 +4,11 @@ internal sealed partial class ScimChannelRegistry
 {
     private readonly Dictionary<(string TenantId, string FeedId), ScimChannelEntry> _feeds = new();
 
+    /// <summary>Returns the channel a feed is bound to, or null for a feed without a channel of its tenant.</summary>
+    internal ScimChannelEntry? FindFeed(
+        ScimSetFeed feed
+    ) => _feeds.GetValueOrDefault((feed.Scope.TenantId, feed.FeedId));
+
     /// <summary>
     ///     Narrows a publication target to the view of the channel its feed serves, or returns null when the change
     ///     does not exist for that channel.
@@ -23,7 +28,7 @@ internal sealed partial class ScimChannelRegistry
     )
     {
         var feed = target.Grant.Feed;
-        if (!_feeds.TryGetValue((feed.Scope.TenantId, feed.FeedId), out var entry))
+        if (FindFeed(feed) is not { } entry)
         {
             throw new InvalidOperationException("The SET feed is not bound to a configured channel of its tenant.");
         }

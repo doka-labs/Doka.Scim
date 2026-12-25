@@ -14,6 +14,18 @@ public sealed class ScimRequiredExtensionHttpTests
          "urn:example:badge:owner":{"owner":"ada"}}
         """;
 
+    // WHY: An optional extension without values may be withdrawn, so only the required flag refuses this request.
+    private const string WithdrawAfterEmptying = """
+        {"schemas":["urn:ietf:params:scim:api:messages:2.0:PatchOp"],
+         "Operations":[{"op":"remove","path":"urn:example:badge:owner:owner"},
+                       {"op":"replace","path":"schemas","value":["urn:example:badge"]}]}
+        """;
+
+    private const string WithdrawBySchemas = """
+        {"schemas":["urn:ietf:params:scim:api:messages:2.0:PatchOp"],
+         "Operations":[{"op":"replace","path":"schemas","value":["urn:example:badge"]}]}
+        """;
+
     private static readonly ScimResourceTypeDefinition s_badge = new(
         "Badge",
         "/Badges",
@@ -132,7 +144,7 @@ public sealed class ScimRequiredExtensionHttpTests
         var policy = Policy(new ScimTestLog());
         await using var host = await ScimProviderTestHost.StartAsync(policy, cancellationToken);
         policy.CanReadSchema = schema => schema != Owner;
-        var body = $$"""
+        const string body = $$"""
             {"schemas":["{{BulkSchema}}"],
              "Operations":[{"method":"POST","path":"/Badges","bulkId":"b","data":{{StoredBadge}}}]}
             """;
@@ -175,6 +187,62 @@ public sealed class ScimRequiredExtensionHttpTests
                 .GetString());
 
         Assert.Equal(0, await host.CountAsync<ScimJournalEntry>(cancellationToken));
+    }
+
+    [Theory]
+    [InlineData("PUT", """{"schemas":["urn:example:badge"],"label":"bare"}""")]
+    [InlineData("PATCH", WithdrawAfterEmptying)]
+    [InlineData("PATCH", WithdrawBySchemas)]
+    public async Task WriteBadge_WithdrawingTheRequiredExtension_Returns400InvalidValueWithoutEffect(
+        string method,
+        string body
+    )
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var host = await ScimProviderTestHost.StartAsync(Policy(new ScimTestLog()), cancellationToken);
+        var path = "/Badges/" + await CreateAsync(host, cancellationToken);
+        var before = await host.ReadAsync(HttpMethod.Get, path, HttpStatusCode.OK, cancellationToken);
+
+        // Act
+        var (status, error) = await host.AnswerAsync(new HttpMethod(method), path, cancellationToken, body);
+
+        // Assert
+        Assert.Equal(HttpStatusCode.BadRequest, status);
+        Assert.Equal(
+            "invalidValue",
+            error
+                .GetProperty("scimType")
+                .GetString());
+
+        var after = await host.ReadAsync(HttpMethod.Get, path, HttpStatusCode.OK, cancellationToken);
+        Assert.Equal(before.GetRawText(), after.GetRawText());
+    }
+
+    [Fact]
+    public async Task PatchBadge_AnotherAttributeWithoutNamingTheRequiredExtension_KeepsTheExtension()
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var host = await ScimProviderTestHost.StartAsync(Policy(new ScimTestLog()), cancellationToken);
+        var path = "/Badges/" + await CreateAsync(host, cancellationToken);
+
+        // Act
+        var badge = await host.ReadAsync(HttpMethod.Patch, path, HttpStatusCode.OK, cancellationToken, Body("PATCH"));
+
+        // Assert
+        Assert.Equal(
+            "renamed",
+            badge
+                .GetProperty("label")
+                .GetString());
+
+        Assert.Equal(
+            "ada",
+            badge
+                .GetProperty(Owner)
+                .GetProperty("owner")
+                .GetString());
     }
 
     private static ScimProviderTestPolicy Policy(

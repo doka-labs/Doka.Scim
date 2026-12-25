@@ -78,6 +78,9 @@ public abstract partial class ScimAccountProjectionSpecification<TServer>
 
         // Assert
         Assert.Equal(supplied, await DesiredAsync(admin, user));
+        var stored = await store.GetAsync(Hr, ScimIdentityResourceTypes.User, user, TestCancellationToken);
+        Assert.NotNull(stored);
+        Assert.False(stored.Resource.TryGetProperty(ScimAttributeNames.Active, out _));
     }
 
     /// <summary>Maps the leading source with the policy defaults and no rights.</summary>

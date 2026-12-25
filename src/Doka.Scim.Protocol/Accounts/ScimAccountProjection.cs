@@ -28,6 +28,20 @@ public sealed record ScimAccountProjection(
     /// <summary>The source resource whose successful SCIM deletion triggers this projection, when applicable.</summary>
     public ScimAccountDeletionOrigin? DeletionOrigin { get; init; }
 
+    /// <summary>
+    ///     The target revision that <see cref="AddProviderRights" /> and <see cref="RemoveProviderRights" /> build on.
+    ///     Null for the first projection of the account.
+    /// </summary>
+    public long? PreviousRevision { get; init; }
+
+    /// <summary>The rule that produced <see cref="DesiredActive" />.</summary>
+    public ScimAccountStatusOrigin DesiredOrigin { get; init; }
+
+    /// <summary>
+    ///     The part of <see cref="RemoveProviderRights" /> that the policy hands to the ownership adapter of the host.
+    /// </summary>
+    public IReadOnlyList<string> TransferProviderRights { get; init; } = [];
+
     /// <inheritdoc />
     public override string ToString() => nameof(ScimAccountProjection);
 }

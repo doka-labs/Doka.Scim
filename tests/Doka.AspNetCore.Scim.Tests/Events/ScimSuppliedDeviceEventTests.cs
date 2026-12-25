@@ -173,6 +173,34 @@ public sealed class ScimSuppliedDeviceEventTests
         Assert.Null(publisher.Full);
     }
 
+    [Fact]
+    public async Task Post_EndpointAppWithACertificate_PublishesTheCertificateAsOneObject()
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var publisher = new RecordingPublisher();
+        await using var host = await StartAsync(publisher, cancellationToken);
+
+        // Act
+        await CreateAsync(
+            host,
+            "/EndpointApps",
+            """
+            {"schemas":["urn:ietf:params:scim:schemas:core:2.0:EndpointApp"],
+            "applicationType":"deviceControl","applicationName":"App",
+            "certificateInfo":{"subjectName":"host.example"}}
+            """,
+            cancellationToken);
+
+        // Assert
+        Assert.Equal("POST", publisher.Method);
+        var certificate = Assert.IsType<JsonObject>(
+            Assert
+                .IsType<JsonObject>(publisher.Full)["certificateInfo"]);
+
+        Assert.Equal("host.example", (string?)certificate["subjectName"]);
+    }
+
     private static Task<ScimProviderTestHost> StartAsync(
         RecordingPublisher publisher,
         CancellationToken cancellationToken
@@ -261,7 +289,9 @@ public sealed class ScimSuppliedDeviceEventTests
             string resourceId,
             string applicationType,
             JsonElement certificateInfo
-        ) => ScimEndpointAuthentication.Prearranged;
+        ) => certificateInfo.ValueKind == JsonValueKind.Object
+            ? ScimEndpointAuthentication.Certificate
+            : ScimEndpointAuthentication.Prearranged;
 
         public Task<ScimEnterpriseEndpoints?> ResolveAsync(
             DbContext context,
@@ -276,7 +306,7 @@ public sealed class ScimSuppliedDeviceEventTests
     /// <summary>Stands in for a host key ring, which the search key of Bluetooth devices requires.</summary>
     private sealed class RetainedKeys : IDataProtectionProvider
     {
-        private readonly EphemeralDataProtectionProvider _keys = new();
+        private readonly ScimReplaceableKeyRing _keys = new();
 
         public IDataProtector CreateProtector(
             string purpose

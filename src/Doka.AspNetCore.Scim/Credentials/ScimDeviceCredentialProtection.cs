@@ -7,7 +7,10 @@ public sealed class ScimDeviceCredentialProtection : IScimDeviceCredentialProtec
 {
     private readonly IDataProtectionProvider _provider;
 
-    /// <summary>Uses the host key ring to protect authoritative device credentials at rest.</summary>
+    /// <summary>Creates the protection on the key ring of the host.</summary>
+    /// <param name="provider">
+    ///     The key ring that seals the credentials. A credential whose key is lost cannot be read again.
+    /// </param>
     public ScimDeviceCredentialProtection(
         IDataProtectionProvider provider
     )
@@ -47,7 +50,7 @@ public sealed class ScimDeviceCredentialProtection : IScimDeviceCredentialProtec
     {
         ArgumentNullException.ThrowIfNull(binding);
 
-        return _provider.CreateProtector(
+        return _provider.CreateRetainedProtector(
             "Doka.Scim.DeviceCredential.AtRest.v1",
             binding.TenantId,
             binding.SourceId,

@@ -87,8 +87,6 @@ internal sealed class ScimModelVerification : IInterceptor
             ScimIdOrderPrefix.Validate(actual);
         }
 
-        ScimAccessPathIndexes.Validate(actual, providerName);
-
         return new VerifiedBinding(binding, providerName);
     }
 

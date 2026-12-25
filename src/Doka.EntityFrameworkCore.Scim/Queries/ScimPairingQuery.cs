@@ -2,44 +2,31 @@ namespace Doka.EntityFrameworkCore.Scim;
 
 internal static class ScimPairingQuery
 {
-    internal static void RequireFieldAccess(
+    /// <summary>Reports whether the request may read a pairing attribute.</summary>
+    internal static bool CanReadField(
         ScimIdentitySearchRequest request,
         string ble,
         string schema,
         string field
-    )
-    {
-        if (request.CanReadSchema?.Invoke(ble) != true
-            || !request.CanReadSchema(schema)
-            || !request.CanReadField(schema, field)
-            || !request.Scope.CanReadField(schema, field))
-        {
-            throw new ScimProtocolException(
-                ScimHttpStatusCodes.Forbidden,
-                null,
-                "The search is outside the authorized field scope.");
-        }
-    }
+    ) => request.CanReadSchema?.Invoke(ble) == true
+        && request.CanReadSchema(schema)
+        && request.CanReadField(schema, field)
+        && request.Scope.CanReadField(schema, field);
 
-    internal static void Authorize(
+    /// <summary>Reports whether the request may also search the stored credentials of a pairing attribute.</summary>
+    internal static bool CanQuery(
         ScimIdentitySearchRequest request,
         ScimDeviceCredentialStore? devices,
         string ble,
         string schema,
         string field
-    )
-    {
-        RequireFieldAccess(request, ble, schema, field);
-        if (devices?.CanQuery(request, schema, field) != true)
-        {
-            throw new ScimProtocolException(
-                ScimHttpStatusCodes.Forbidden,
-                null,
-                "The search is outside the authorized credential scope.");
-        }
-    }
+    ) => CanReadField(request, ble, schema, field) && devices?.CanQuery(request, schema, field) == true;
 
-    internal static Expression Bind(
+    /// <summary>
+    ///     Builds the predicate of a pairing comparison. The result is null when the request may not search the
+    ///     attribute.
+    /// </summary>
+    internal static Expression? Bind(
         ScimIdentitySearchRequest request,
         DbContext db,
         ScimDeviceCredentialStore? devices,
@@ -52,7 +39,11 @@ internal static class ScimPairingQuery
         string collation
     )
     {
-        Authorize(request, devices, ble.Id, pairing.Id, field.Name);
+        if (!CanQuery(request, devices, ble.Id, pairing.Id, field.Name))
+        {
+            return null;
+        }
+
         _ = validator.Bind(atom, request.ResourceType);
         string schema = pairing.Id, name = field.Name;
         Expression<Func<ScimSearchRow, bool>> assigned = resource => db

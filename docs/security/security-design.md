@@ -3,8 +3,8 @@
 ## Security objectives
 
 1. Only an authenticated caller over a protected connection can read or change
-   identities, and only within the tenant, source, channel and fields that the
-   host grants it.
+   identities. It can do so only within the tenant, source, channel and fields
+   that the host grants it.
 2. Neither results nor errors of a search disclose values the caller cannot
    read, and no stored password can be recovered or confirmed through the
    provider.
@@ -59,9 +59,9 @@ flowchart LR
 - **B1 provisioning requests:** paths, headers, filters, cursors and JSON bodies
   of SCIM and REST clients; untrusted, also when the client is authenticated.
 - **B2 caller identity and transport:** the principal of the host's
-  authentication handler and either the TLS handshake of the connection or the
-  confirmation of a registered proxy authority; trusted, because the host
-  produces them.
+  authentication handler. The TLS handshake of the connection or the
+  confirmation of a registered proxy authority belongs here too. All of it is
+  trusted, because the host produces it.
 - **B3 host configuration:** channels, grants, access resolvers, options and
   registered services; trusted, but checked for contradictions at startup.
 - **B4 security events:** tokens received by push or poll, which are untrusted
@@ -69,8 +69,8 @@ flowchart LR
 - **B5 import files:** the bytes and rows of a file; untrusted, while the
   mapping of its columns belongs to the host configuration.
 - **B6 storage and keys:** rows of the application database, which other code of
-  the application can also write, and payloads sealed with the key ring of the
-  host.
+  the application can also write. Payloads sealed with the key ring of the
+  host belong here too.
 - **B7 logs, audit and telemetry:** observations, log entries, activities and
   metrics that leave the provider.
 - **B8 package supply:** the packages and dependencies that the application
@@ -102,7 +102,7 @@ the header by which a proxy reports TLS.
 
 **Controls.** Every SCIM route accepts only a TLS 1.2 or 1.3 handshake of its
 own connection or the confirmation of a registered
-`IScimProxyTransportAuthority`; forwarded headers alone do not count, and no
+`IScimProxyTransportAuthority`. Forwarded headers alone do not count, and no
 route can switch the check off ([transport
 limits](../reference/request-limits.md),
 [ScimTransportSecurity.cs](../../src/Doka.AspNetCore.Scim/Hosting/ScimTransportSecurity.cs)).
@@ -130,7 +130,7 @@ configuration.
 reads personal data its task does not need.
 
 **Controls.** Every operation is checked against the field and operation grants
-of the channel and of the host's access resolver; the host cannot widen a
+of the channel and of the host's access resolver. The host cannot widen a
 channel ([per-request
 access](../reference/configuration.md#per-request-access-settings)). The same
 grants shape responses, PATCH selectors, references and discovery ([PATCH
@@ -162,8 +162,8 @@ SQL text and changes the statement.
 
 **Controls.** Filters are parsed into typed conditions and translated by EF
 Core, which sends their values as parameters. The few statements the store
-writes itself take table and column names from the EF Core model, quote them
-with the database provider and pass every value as a parameter
+writes itself take table and column names from the EF Core model. They quote
+them with the database provider and pass every value as a parameter
 ([EfScimSearchRateStorage.cs](../../src/Doka.EntityFrameworkCore.Scim/SearchRate/EfScimSearchRateStorage.cs)).
 
 **Residual risk.** Raw SQL that the application adds to its own model or queries
@@ -192,8 +192,8 @@ grants cover it.
 client to continue a search with other rights.
 
 **Controls.** A cursor is sealed with Data Protection and bound to tenant,
-source, caller and search; it expires after 15 minutes by default, and the
-current grants are checked again on every page ([search
+source, caller and search. It expires after 15 minutes by default. The current
+grants are checked again on every page ([search
 authorization](../reference/search.md#authorized-inventory)).
 
 **Residual risk.** A client can repeat its own valid cursor until it expires.
@@ -233,10 +233,10 @@ it.
 connections, the password derivation or the database.
 
 **Controls.** Limits apply by default to the request target, body size and
-reception time, JSON depth, PATCH and Bulk operations, filters, page sizes,
-parallel work and search rate ([configuration](../reference/configuration.md)).
-Only one password derivation runs at a time per host process, and slow bodies
-are cut off by Kestrel
+reception time, JSON depth, and PATCH and Bulk operations. They also apply to
+filters, page sizes, parallel work and search rate
+([configuration](../reference/configuration.md)). Only one password derivation
+runs at a time per host process, and slow bodies are cut off by Kestrel
 ([D-006](../decisions/D-006-rely-on-kestrel-for-slow-request-bodies.md)).
 
 **Residual risk.** Many clients together can still fill the admission capacity;
@@ -266,7 +266,7 @@ name is mistaken for another account.
 
 **Controls.** User names are compared and kept unique by the PRECIS profile
 UsernameCaseMapped, and other case-insensitive strings by Unicode canonical
-caseless matching, with keys the provider computes itself on every database
+caseless matching. The provider computes the keys itself on every database
 ([D-031](../decisions/D-031-compare-strings-by-unicode-rules-and-user-names-by-precis.md)).
 Text with unpaired surrogates is rejected.
 
@@ -279,9 +279,10 @@ different names and are not reported.
 file removes most accounts.
 
 **Controls.** A file runs as a configured channel with that channel's grants. A
-JSON file with invalid UTF-8 or duplicate properties is rejected, and a complete
-run that would remove or clear more than 20 percent of a kind with at least 100
-resources writes nothing ([Limit removals with safeguards](../guides/file-channel.md#limit-removals-with-safeguards)).
+JSON file with invalid UTF-8 or duplicate properties is rejected. A complete run
+that would remove or clear too much writes nothing ([Limit removals with
+safeguards](../guides/file-channel.md#limit-removals-with-safeguards)). The
+limit is more than 20 percent of a kind with at least 100 resources.
 
 **Residual risk.** Below these numbers a faulty complete file does remove
 resources, and the size of a file is not limited.
@@ -290,9 +291,9 @@ resources, and the size of a file is not limited.
 
 **Threat.** A package on nuget.org differs from the reviewed source.
 
-**Controls.** Releases come only from an SSH-signed tag on a qualified commit,
-with build provenance and SBOM attestations, Trusted Publishing and an immutable
-GitHub release ([release process](../release-process.md), [release
+**Controls.** Releases come only from an SSH-signed tag on a qualified commit.
+They have build provenance and SBOM attestations, Trusted Publishing and an
+immutable GitHub release ([release process](../release-process.md), [release
 verification](release-verification.md)).
 
 **Residual risk.** A compromised signing key or GitHub account of the
@@ -339,7 +340,7 @@ the response.
 ### Requests are secured and authenticated first
 
 **Claim.** The provider processes a request only over TLS 1.2 or 1.3 or a path
-that the host confirms, and only for an authenticated caller, except for the
+that the host confirms. It serves only an authenticated caller, except for the
 public discovery documents.
 
 **Argument.** One guard wraps every SCIM and REST endpoint and checks transport
@@ -370,7 +371,7 @@ and a registered proxy authority confirms only paths it can prove.
 configuration for the caller, never from a value in the request.
 
 **Argument.** The channel registry matches the authenticated principal and
-accepts only a single match; the store receives tenant and source from that
+accepts only a single match. The store receives tenant and source from that
 channel and applies them to every read and write.
 
 **Evidence.**
@@ -390,7 +391,7 @@ channel and applies them to every read and write.
 that both its channel and the host grant.
 
 **Argument.** The grants of the channel and of the host's resolver are combined
-so that each can only restrict the other; writes, projections, filters and
+so that each can only restrict the other. Writes, projections, filters and
 sorting use the combined grant.
 
 **Evidence.**
@@ -457,8 +458,8 @@ processor or store, if it registers one, keeps the same contract.
 **Claim.** A changed pagination cursor or key envelope is rejected, and a cursor
 works only for the caller and search it was issued for.
 
-**Argument.** Data Protection authenticates each payload under its own purpose;
-the cursor also contains the scope, caller and search it belongs to, which are
+**Argument.** Data Protection authenticates each payload under its own purpose.
+The cursor also contains the scope, caller and search it belongs to, which are
 compared on use.
 
 **Evidence.**
@@ -512,9 +513,10 @@ in
 [ScimSetDeliveryTests.Transport.cs](../../tests/Doka.AspNetCore.Scim.Tests/Events/ScimSetDeliveryTests.Transport.cs);
 `Collect_UserInfoInTheConfiguredPeer_ThrowsTrustedPeerRequired` in
 [ScimSetDeliveryTests.Transport.cs](../../tests/Doka.AspNetCore.Scim.Tests/Events/ScimSetDeliveryTests.Transport.cs).
-The redirect setting is visible in
-[ScimProviderExtensions.cs](../../src/Doka.AspNetCore.Scim/ScimProviderExtensions.cs);
-no test sends a redirect.
+`Deliver_PeerRedirectsToAnotherAddress_FailsWithoutCallingThatAddress` in the
+same file runs the HTTP client that
+[ScimProviderExtensions.cs](../../src/Doka.AspNetCore.Scim/ScimProviderExtensions.cs)
+configures.
 
 **Assumptions.** The host does not replace the HTTP client of the transmission
 with one that follows redirects.
@@ -552,7 +554,7 @@ outcome, status, tenant, source, actor and effect; it has no member for
 submitted data.
 
 **Evidence.**
-[ScimAccessObservation.cs](../../src/Doka.AspNetCore.Scim/Hosting/ScimAccessObservation.cs);
+[ScimAccessObservation.cs](../../src/Doka.Scim.Protocol/Auditing/ScimAccessObservation.cs);
 `Get_FilteredCollection_AuditsTheSearchWithoutFilterValues` in
 [ScimIdentityJourneyTests.Audit.cs](../../tests/Doka.AspNetCore.Scim.Tests/Provisioning/ScimIdentityJourneyTests.Audit.cs);
 `Post_Asset_AuditsACommittedEffectWithoutTheSubmittedValues` in
@@ -575,8 +577,8 @@ are not secret themselves.
 - Give every client its own channel with only the fields and operations it
   needs, because the provider enforces the grant but cannot judge it.
 - Store the Data Protection key ring durably, share it between all instances and
-  protect it separately from the database, because a lost ring makes sealed
-  values unreadable and a stolen one opens them.
+  protect it separately from the database. A lost ring makes sealed values
+  unreadable and a stolen one opens them.
 - Register a password pepper from a key service when database backups leave your
   control, because it makes offline guessing impossible without the key.
 - Check the address before you use one that a customer entered as event

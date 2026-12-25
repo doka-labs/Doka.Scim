@@ -121,12 +121,27 @@ public sealed partial class ScimSearchRateTests
 
     private sealed class Clock : TimeProvider
     {
+        private long _elapsed;
         private long _ticks = DateTimeOffset.UnixEpoch.UtcTicks;
+
+        public override long TimestampFrequency => TimeSpan.TicksPerSecond;
+
         public override DateTimeOffset GetUtcNow() => new(Interlocked.Read(ref _ticks), TimeSpan.Zero);
+
+        public override long GetTimestamp() => Interlocked.Read(ref _elapsed);
+
+        /// <summary>Sets the wall clock without any time passing.</summary>
+        internal void SetWallClock(
+            TimeSpan by
+        ) => Interlocked.Add(ref _ticks, by.Ticks);
 
         internal void Advance(
             TimeSpan by
-        ) => Interlocked.Add(ref _ticks, by.Ticks);
+        )
+        {
+            Interlocked.Add(ref _elapsed, by.Ticks);
+            Interlocked.Add(ref _ticks, by.Ticks);
+        }
     }
 
     private sealed class Access : IScimProvisioningAccessResolver

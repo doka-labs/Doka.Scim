@@ -327,4 +327,41 @@ public sealed partial class ScimFilterEvaluatorTests
             new Uri("https://example.test/scim/v2/"),
             [users, ScimIdentityResourceTypes.Group]);
     }
+
+    [Theory]
+    [InlineData("https://example.test/a%2fb", "https://example.test/a%2Fb")]
+    [InlineData("https://example.test:443/%7Ea", "https://example.test/~a")]
+    [InlineData("urn:EXAMPLE:a%2cb", "urn:example:a%2Cb")]
+    public void GetKey_EquivalentSpellings_ReturnsTheSameKey(
+        string left,
+        string right
+    )
+    {
+        // Arrange
+        var references = new ScimReferenceComparison(null, null);
+        var profile = ProfileUrl();
+
+        // Act
+        var key = references.GetKey(left, profile);
+
+        // Assert
+        Assert.Equal(references.GetKey(right, profile), key);
+    }
+
+    [Fact]
+    public void GetKey_UrnWithAnEscapedUnreservedCharacter_DiffersFromTheDecodedUrn()
+    {
+        // Arrange
+        var references = new ScimReferenceComparison(null, null);
+        var profile = ProfileUrl();
+
+        // Act
+        var key = references.GetKey("urn:example:%7Ea", profile);
+
+        // Assert
+        Assert.NotEqual(references.GetKey("urn:example:~a", profile), key);
+    }
+
+    private static ScimAttributeDefinition ProfileUrl()
+        => ScimIdentityResourceTypes.User.BaseSchema.Attributes.Single(a => a.Name == "profileUrl");
 }

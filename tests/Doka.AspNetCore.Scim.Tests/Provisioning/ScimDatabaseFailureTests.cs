@@ -18,7 +18,7 @@ public sealed class ScimDatabaseFailureTests
             new ScimProviderTestPolicy { Interceptors = [failure] },
             cancellationToken);
 
-        var body = $$"""{"schemas":["{{UserSchema}}"],"userName":"failed"}""";
+        const string body = $$"""{"schemas":["{{UserSchema}}"],"userName":"failed"}""";
         failure.Arm((command, _) => command.CommandText.StartsWith(ResourceInsert, StringComparison.Ordinal));
 
         // Act
@@ -36,7 +36,10 @@ public sealed class ScimDatabaseFailureTests
         Assert.Equal(HttpStatusCode.OK, foundStatus);
         Assert.True(failure.Fired);
         Assert.Equal(HttpStatusCode.InternalServerError, response.StatusCode);
-        AssertError(text, "The resource operation could not be confirmed.");
+        ScimTestExchange.AssertFailureDetail(
+            "The resource operation could not be confirmed.",
+            AssertUnnamedFailure(text));
+
         Assert.False(response.Headers.Contains("Location"));
         Assert.Equal(
             1,
@@ -64,7 +67,7 @@ public sealed class ScimDatabaseFailureTests
             new ScimProviderTestPolicy { Interceptors = [failure] },
             cancellationToken);
 
-        var body = $$$"""
+        const string body = $$$"""
             {"schemas":["urn:ietf:params:scim:api:messages:2.0:BulkRequest"],"Operations":[{"method":"POST",
             "path":"/Users","bulkId":"failed","data":{"schemas":["{{{UserSchema}}}"],"userName":"failed"}},
             {"method":"POST","path":"/Users","bulkId":"applied","data":{"schemas":["{{{UserSchema}}}"],
@@ -108,11 +111,13 @@ public sealed class ScimDatabaseFailureTests
                 .GetProperty("status")
                 .GetString()));
 
-        AssertError(
-            operations[0]
-                .GetProperty("response")
-                .GetRawText(),
-            "The bulk resource operation could not be confirmed.");
+        Assert.Equal(
+            "The bulk resource operation could not be confirmed. Its outcome may be unknown: read the resource before "
+            + "repeating the operation.",
+            AssertUnnamedFailure(
+                operations[0]
+                    .GetProperty("response")
+                    .GetRawText()));
 
         Assert.False(
             operations[0]
@@ -151,12 +156,12 @@ public sealed class ScimDatabaseFailureTests
         // Assert
         Assert.True(failure.Fired);
         Assert.Equal(HttpStatusCode.InternalServerError, response.StatusCode);
-        AssertError(text, "The search could not be completed.");
+        ScimTestExchange.AssertFailureDetail("The search could not be completed.", AssertUnnamedFailure(text));
     }
 
-    private static void AssertError(
-        string text,
-        string detail
+    /// <summary>Checks a 500 error without a SCIM type or database text and returns its detail.</summary>
+    private static string? AssertUnnamedFailure(
+        string text
     )
     {
         using var error = JsonDocument.Parse(text);
@@ -174,15 +179,13 @@ public sealed class ScimDatabaseFailureTests
                 .GetProperty("status")
                 .GetString());
 
-        Assert.Equal(
-            detail,
-            error
-                .RootElement
-                .GetProperty("detail")
-                .GetString());
-
         Assert.False(error.RootElement.TryGetProperty("scimType", out _));
         Assert.DoesNotContain("Injected", text, StringComparison.Ordinal);
         Assert.DoesNotContain("INSERT", text, StringComparison.Ordinal);
+
+        return error
+            .RootElement
+            .GetProperty("detail")
+            .GetString();
     }
 }

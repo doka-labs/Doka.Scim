@@ -54,8 +54,8 @@ The provisions of this decision are:
   - The RFC contradicts itself, and the record names both passages and the
     chosen side.
   - Two binding RFCs contradict each other. The SCIM-specific rule is the
-    default, the host may choose the other rule by an explicit option, and
-    the record names both passages, the default and the option.
+    default, and the host may choose the other rule by an explicit option. The
+    record names both passages, the default and the option.
   - The RFC leaves an explicit choice, such as MAY or behavior it calls
     implementation-specific or out of scope.
   - The statement addresses another role, such as a client, IANA or a
@@ -73,9 +73,9 @@ The provisions of this decision are:
 - Good, because no required behavior can stay unbuilt behind a record.
 - Good, because each remaining record about an RFC statement names its case
   and its tests.
-- Good, because a contradiction between SCIM and a general RFC it builds on
-  gets the SCIM answer by default without taking the other answer from a
-  host that needs it.
+- Good, because a contradiction between SCIM and a general RFC it builds on gets
+  the SCIM answer by default. A host that needs the other answer can still
+  choose it.
 - Bad, because records that waived duties are replaced by implementation
   work.
 
@@ -83,7 +83,7 @@ The provisions of this decision are:
 
 Checks performed by the test suites:
 
-- `ConformanceCatalogTests.ApplicableStatements_AreProven` shows that every
+- `ConformanceCatalogTests.Reviews_ApplicableStatements_AreProven` shows that every
   applicable MUST, SHALL and SHOULD in the catalog has a proving test, as
   [D-059](D-059-count-a-statement-as-covered-only-when-a-test-proves-it.md)
   defines.
@@ -142,7 +142,7 @@ an explicit choice for anonymous requests.
   pending.
 - 2026-12-21: Status changed from accepted to implemented.
 - 2026-12-22: Dominic Kalkbrenner added the case of two binding RFCs that
-  contradict each other: the SCIM-specific rule is the default and the other
+  contradict each other. The SCIM-specific rule is the default and the other
   rule an explicit host option. D-037 applies it to validators after a
   transformed PUT.
 - 2026-12-24: The confirmation names D-023 and D-027 as the records of the

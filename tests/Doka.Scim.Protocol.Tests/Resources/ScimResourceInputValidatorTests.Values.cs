@@ -56,7 +56,7 @@ public sealed partial class ScimResourceInputValidatorTests
     [InlineData("""{"schemas":["urn:example:Entry"],"name":"a","NAME":"a"}""")]
     [InlineData("""{"schemas":["urn:example:Entry"],"name":"a","\u006eame":"a"}""")]
     [InlineData("""{"schemas":["urn:example:Entry"],"name":"a","other":{"x":1,"\u0078":1}}""")]
-    [InlineData("""{"schemas":["urn:example:Entry"],"name":"a","meta":{"version":"1","Version":"2"}}""")]
+    [InlineData("""{"schemas":["urn:example:Entry"],"name":"a","meta":{"version":"1","\u0076ersion":"2"}}""")]
     [InlineData("""{"schemas":["urn:example:Entry"],"name":"a","addresses":[{"line":"A","Line":"B"}]}""")]
     [InlineData("""{"schemas":["urn:example:Entry"],"name":"a","unknown":1,"Unknown":1}""")]
     public void Parse_RepeatedMemberName_ThrowsBadRequestWithoutAScimType(

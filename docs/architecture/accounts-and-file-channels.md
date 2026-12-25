@@ -1,17 +1,17 @@
 # Accounts, imports and file channels
 
-SCIM resources describe what a provisioning source knows. An application
-usually has its own accounts, and some sources cannot speak SCIM at all. This
-page explains how the provider connects source Users to local accounts, and how
-a file channel runs customer CSV and JSON files as SCIM operations. The
+SCIM resources describe what a provisioning source knows. An application usually
+has its own accounts, and some sources cannot speak SCIM at all. This page
+explains how the provider connects source Users to local accounts. It also shows
+how a file channel runs customer CSV and JSON files as SCIM operations. The
 decisions behind it are
 [D-019](../decisions/D-019-keep-account-status-rights-and-overrides-under-explicit-defaults.md)
 (account status and rights) and
 [D-054](../decisions/D-054-route-every-input-channel-through-scim-as-a-configured-client.md)
-(channels). The guides
-[Link users of separate tenants to an application account](../guides/account-links.md),
-[Import customer JSON and a later CSV with extra fields](../guides/customer-imports.md) and
-[Feed users and groups from CSV or JSON files](../guides/file-channel.md) show the setup.
+(channels). These guides show the setup: [Link users of separate tenants to an
+application account](../guides/account-links.md) and [Import customer JSON and a
+later CSV with extra fields](../guides/customer-imports.md). A third guide is
+[Feed users and groups from CSV or JSON files](../guides/file-channel.md).
 
 ## From source Users to a local account
 
@@ -96,9 +96,10 @@ sequenceDiagram
     P->>H: deferred outbox entry, or apply the account effect
 ```
 
-Group changes run the same projection for every account whose rights change:
-the membership mapping compares the group right rules with the direct and,
-where a rule allows it, the nested memberships of each bound link.
+Group changes run the same projection for every account whose rights change. The
+membership mapping compares the group right rules with the direct and nested
+memberships of each bound link. Nested memberships count only where a rule
+allows it.
 
 ### Account status
 
@@ -131,12 +132,14 @@ The desired status comes from the leading source. With the default policy:
 - a SCIM DELETE of the last source keeps the local account unless the host
   enables `DeleteOwnedAccountOnLastSource` and its ownership check agrees.
 
-Expired local overrides are ended by the `ScimAccountOverrideWorker`, which
-projects the account again. After a pass that ended nothing it waits one
-minute, so an override ends some time after its expiry, not exactly at it.
-The worker runs only while an account projection is registered. An
-application without the HTTP host calls
-`IScimAccountOverrideMaintenance.ExpireDueAsync` itself.
+Expired local overrides are ended by the `ScimAccountMaintenanceWorker`, which
+projects the account again. It also removes account data whose period in
+`ScimAccountPolicy.Retention` has ended; without a period it removes nothing.
+After a pass that ended nothing it waits one minute, so an override ends some
+time after its expiry, not exactly at it. The worker runs only while an account
+projection is registered. An application without the HTTP host calls
+`IScimAccountOverrideMaintenance.ExpireDueAsync` and
+`IScimAccountDataMaintenance.PurgeDueAsync` itself.
 
 ### States of an account link
 
@@ -165,8 +168,8 @@ recovery services.
 
 A file channel runs every record of a CSV or JSON file as a SCIM operation of
 its configured channel. A channel that may create is the main source of a
-customer without SCIM; a channel that may only patch is an extra source next
-to SCIM. `Complete` mode treats the file as the whole state of the channel;
+customer without SCIM. A channel that may only patch is an extra source next to
+SCIM. `Complete` mode treats the file as the whole state of the channel;
 `Changes` mode only applies the records it contains.
 
 ```mermaid
@@ -191,7 +194,21 @@ flowchart TB
 
 The defaults stop a run that would remove or clear more than 20 percent of a
 kind once the kind holds at least 100 resources. A run keeps no state of its
-own; the store records for each field the channel that wrote it, which the
+own. The store records for each field the channel that wrote it, which the
 complete run of an extra source reads. Each operation passes the field rights,
-ranks, validation and events of the SCIM pipeline, so a refused write becomes
-a report entry.
+ranks, validation and events of the SCIM pipeline, so a refused write becomes a
+report entry.
+
+## Tests of the critical transitions
+
+Each row names one test of the normal case and one of the abort case, as class
+and method.
+
+| Transition | Normal case | Abort case |
+| --- | --- | --- |
+| Account mapping in a write | `ScimSharedTransactionSpecification.CreateAsync_AllowedCreator_CommitsTheResourceAndTheAccount` | `ScimSharedTransactionSpecification.CreateAsync_HostRejectsAfterTheTargetSave_RollsBackBothContexts` |
+| Effective status | `ScimAccountVariantRulesSpecification.InspectAsync_AfterTheFirstLink_NamesTheRuleBehindTheStatus` | `ScimAccountVariantRulesSpecification.InspectAsync_LinkedAccount_ReportsTheSecurityLock` |
+| Link of a source User | `ScimTwoSourceAccountTests.LinkAsync_BaseUserApprovedByTheHost_ProjectsTheDirectoryNameWithoutACost` | `ScimTwoSourceAccountTests.LinkAsync_CsvUserNotApprovedByTheHost_ThrowsUnauthorizedAccess` |
+| End of a link | `ScimAccountProjectionSpecification.DetachAsync_PreferredProfileOwner_FallsBackToTheNextOwner` | `ScimAccountRuleSpecification.DetachAsync_HostRefusesTheWithdrawal_KeepsTheLinkAndItsRights` |
+| File run | `ScimFileChannelSpecification.RunAsync_NewSource_CreatesTheUsersWithTheirKeyAsExternalId` | `ScimFileChannelSpecification.RunAsync_StrictCsvFileWithARejectedRecord_WritesNothing` |
+| Removal by a complete file | `ScimFileChannelSpecification.RunAsync_StoredUserWithoutKey_RemovesItFromACompleteSource` | `ScimFileChannelSpecification.RunAsync_CsvFileWithARejectedRecord_CreatesTheReadableUsersAndWithholdsRemovals` |

@@ -2,7 +2,8 @@
 
 This roadmap describes intent, not a commitment. Items can change or be dropped; commitments are made only in [Support and qualification](docs/support-and-qualification.md).
 
-Last reviewed on 2026-12-23. The direction and the non-goals cover at least the twelve months after that date.
+Last reviewed on 2026-12-24. The direction and the non-goals cover at least the
+twelve months after that date.
 
 ## Direction
 
@@ -13,13 +14,12 @@ Version 10.0.0 publishes the nine packages for .NET 10 and EF Core 10. The
 
 ### Password equality searches
 
-A minor version of 10.x answers `password eq` filters of RFC 7643 section
-4.1.1 for callers with an explicit grant. The grant and the candidate budgets
-exist
+`password eq` filters of RFC 7643 section 4.1.1 are not built, and the design of
+their search state is not decided. No version is planned for them. The grant and
+the candidate budgets exist
 ([D-032](docs/decisions/D-032-gate-password-equality-searches-by-grant-and-candidate-budgets.md)).
-What remains is a protected search state that is qualified on every supported
-database
-([D-035](docs/decisions/D-035-keep-protected-password-search-state-in-the-ef-store.md)).
+[D-035](docs/decisions/D-035-keep-protected-password-search-state-in-the-ef-store.md)
+records the bounds a design has to keep.
 
 ## Explicit non-goals
 

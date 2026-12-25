@@ -108,17 +108,19 @@ public static class ScimSetEndpoints
                 .Delivers
             || http.RequestServices.GetService<ScimSetFeedService>() is null
             || !await ScimTransportSecurity
-                .AcceptAsync(http)
+                .AcceptAsync(http, http.RequestAborted)
                 .ConfigureAwait(false))
         {
-            http.Response.StatusCode = ScimHttpStatusCodes.NotFound;
+            await RefuseUnavailableAsync(http)
+                .ConfigureAwait(false);
+
             return;
         }
 
         if (http.User.Identities.All(identity => !identity.IsAuthenticated))
         {
-            await http
-                .ChallengeAsync()
+            await ScimChallenge
+                .AnswerAsync(http)
                 .ConfigureAwait(false);
 
             return;
@@ -137,6 +139,9 @@ public static class ScimSetEndpoints
                         FeedId = feedId,
                         Method = http.Request.Method,
                         ContentType = http.Request.ContentType,
+
+                        // WHY: The fluent chain stays an explicit materialization instead of a spread.
+                        // ReSharper disable once UseCollectionExpression
                         ContentLanguage = http.Request.Headers.ContentLanguage.ToArray(),
                         ReadBodyAsync = bodyCancellationToken => ScimIdentityBody.ReadContentAsync(
                             http.Request,
@@ -151,25 +156,44 @@ public static class ScimSetEndpoints
         }
         catch (ScimProtocolException error)
         {
-            http.Response.StatusCode = error.Status;
-            if (push && error.Status == ScimHttpStatusCodes.BadRequest)
+            await (error.Status switch
             {
-                http.Response.Headers.ContentLanguage = "en";
-                http.Response.ContentType = "application/json";
-                await JsonSerializer
-                    .SerializeAsync(
-                        http.Response.Body,
-                        new JsonObject
-                        {
-                            [ScimSetDeliveryMembers.Error] =
-                                (error as ScimSetValidationException)?.ErrorCode
-                                ?? ScimSetErrorCodes.InvalidRequest,
-                            [ScimSetDeliveryMembers.Description] = "The event could not be accepted.",
-                        },
-                        cancellationToken: cancellationToken)
-                    .ConfigureAwait(false);
-            }
+                ScimHttpStatusCodes.NotFound => RefuseUnavailableAsync(http),
+                ScimHttpStatusCodes.BadRequest when push => RejectEventAsync(http, error, cancellationToken),
+                _ => ScimHttpResponse.ErrorAsync(http, error.Status, error.Message, error.ScimType),
+            }).ConfigureAwait(false);
         }
+    }
+
+    // WHY: A missing service, an unqualified transport and a withheld feed get the same answer, so that a caller
+    // cannot tell whether the feed exists.
+    private static Task RefuseUnavailableAsync(
+        HttpContext http
+    ) => ScimHttpResponse.ErrorAsync(http, ScimHttpStatusCodes.NotFound, "The event feed is not available.");
+
+    // WHY: Only the rejection of a pushed event has a format of its own. RFC 8936 leaves the body of a refused poll
+    // open, and both RFCs use the ordinary HTTP status for every other condition.
+    // https://www.rfc-editor.org/rfc/rfc8935#section-2.3 https://www.rfc-editor.org/rfc/rfc8936#section-2.5.1
+    private static async Task RejectEventAsync(
+        HttpContext http,
+        ScimProtocolException error,
+        CancellationToken cancellationToken
+    )
+    {
+        var code = (error as ScimSetValidationException)?.ErrorCode ?? ScimSetErrorCodes.InvalidRequest;
+        http.Response.StatusCode = error.Status;
+        http.Response.Headers.ContentLanguage = "en";
+        http.Response.ContentType = "application/json";
+        await JsonSerializer
+            .SerializeAsync(
+                http.Response.Body,
+                new JsonObject
+                {
+                    [ScimSetDeliveryMembers.Error] = code,
+                    [ScimSetDeliveryMembers.Description] = ScimSetErrorCodes.Describe(code),
+                },
+                cancellationToken: cancellationToken)
+            .ConfigureAwait(false);
     }
 
     /// <summary>Answers with the outcome of a push receipt or a poll.</summary>
@@ -189,7 +213,13 @@ public static class ScimSetEndpoints
                 break;
             case { Answer: ScimSetDeliveryAnswer.UnsupportedMediaType }:
                 http.Response.Headers.Accept = outcome.Accept;
-                http.Response.StatusCode = StatusCodes.Status415UnsupportedMediaType;
+                await ScimHttpResponse
+                    .ErrorAsync(
+                        http,
+                        ScimHttpStatusCodes.UnsupportedMediaType,
+                        $"This endpoint accepts the media type {outcome.Accept}.")
+                    .ConfigureAwait(false);
+
                 break;
             case { Answer: ScimSetDeliveryAnswer.Accepted }:
                 http.Response.StatusCode = StatusCodes.Status202Accepted;

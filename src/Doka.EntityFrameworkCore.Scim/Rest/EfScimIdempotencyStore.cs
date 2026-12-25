@@ -31,14 +31,20 @@ internal sealed class EfScimIdempotencyStore<TContext> : IScimIdempotencyStore
 
         try
         {
-            await Rows()
-                .Where(row => row.ExpiresUtcTicks <= now)
-                .ExecuteDeleteAsync(cancellationToken)
+            await PurgeAsync(key, now, cancellationToken)
                 .ConfigureAwait(false);
 
             try
             {
-                await InsertAsync(key, fingerprint, expiresAt, cancellationToken)
+                await ScimIndependentCommit
+                    .InsertAsync<ScimIdempotencyReservation>(
+                        _context,
+                        [
+                            (nameof(ScimIdempotencyReservation.StorageKey), key),
+                            (nameof(ScimIdempotencyReservation.ExpiresUtcTicks), expiresAt.UtcTicks),
+                            (nameof(ScimIdempotencyReservation.Fingerprint), fingerprint),
+                        ],
+                        cancellationToken)
                     .ConfigureAwait(false);
 
                 return null;
@@ -55,14 +61,20 @@ internal sealed class EfScimIdempotencyStore<TContext> : IScimIdempotencyStore
                 .Select(row => new
                 {
                     row.Fingerprint,
-                    row.Answer,
+                    row.Status,
+                    row.ResourceId,
+                    row.ProblemCode,
                 })
                 .SingleOrDefaultAsync(cancellationToken)
                 .ConfigureAwait(false);
 
             return held is null
                 ? throw Unavailable()
-                : new ScimIdempotencyEntry(held.Fingerprint, held.Answer);
+                : new ScimIdempotencyEntry(
+                    held.Fingerprint,
+                    held.Status is { } status
+                        ? new ScimIdempotencyReceipt(status, held.ResourceId, held.ProblemCode)
+                        : null);
         }
         catch (DbException)
         {
@@ -72,18 +84,23 @@ internal sealed class EfScimIdempotencyStore<TContext> : IScimIdempotencyStore
 
     public async Task CompleteAsync(
         string key,
-        byte[] answer,
+        ScimIdempotencyReceipt receipt,
         CancellationToken cancellationToken
     )
     {
         ArgumentException.ThrowIfNullOrEmpty(key);
-        ArgumentNullException.ThrowIfNull(answer);
+        ArgumentNullException.ThrowIfNull(receipt);
         EnsureIndependentCommit();
         try
         {
             await Rows()
-                .Where(row => row.StorageKey == key && row.Answer == null)
-                .ExecuteUpdateAsync(setters => setters.SetProperty(row => row.Answer, answer), cancellationToken)
+                .Where(row => row.StorageKey == key && row.Status == null)
+                .ExecuteUpdateAsync(
+                    setters => setters
+                        .SetProperty(row => row.Status, receipt.Status)
+                        .SetProperty(row => row.ResourceId, receipt.ResourceId)
+                        .SetProperty(row => row.ProblemCode, receipt.ProblemCode),
+                    cancellationToken)
                 .ConfigureAwait(false);
         }
         catch (DbException)
@@ -102,7 +119,7 @@ internal sealed class EfScimIdempotencyStore<TContext> : IScimIdempotencyStore
         try
         {
             await Rows()
-                .Where(row => row.StorageKey == key && row.Answer == null)
+                .Where(row => row.StorageKey == key && row.Status == null)
                 .ExecuteDeleteAsync(cancellationToken)
                 .ConfigureAwait(false);
         }
@@ -114,79 +131,36 @@ internal sealed class EfScimIdempotencyStore<TContext> : IScimIdempotencyStore
 
     private DbSet<ScimIdempotencyReservation> Rows() => _context.Set<ScimIdempotencyReservation>();
 
-    /// <summary>Inserts the reservation with one statement that commits on its own.</summary>
-    private async Task InsertAsync(
+    /// <summary>Removes the expired reservation of the key and the oldest of the other expired ones.</summary>
+    private async Task PurgeAsync(
         string key,
-        byte[] fingerprint,
-        DateTimeOffset expiresAt,
+        long now,
         CancellationToken cancellationToken
     )
     {
-        var entity = _context.Model.RequiredEntityType(typeof(ScimIdempotencyReservation));
-        var table = StoreObjectIdentifier.Table(entity.RequiredTableName(), entity.GetSchema());
-        var sql = _context.GetService<ISqlGenerationHelper>();
-        var target = sql.DelimitIdentifier(table.Name, table.Schema);
-
-        string Column(
-            string property
-        ) => sql.DelimitIdentifier(
-            entity
-                .GetProperty(property)
-                .RequiredColumnName(table));
-
-        await _context
-            .Database
-            .OpenConnectionAsync(cancellationToken)
+        var expired = await Rows()
+            .Where(row => row.ExpiresUtcTicks <= now)
+            .OrderBy(row => row.ExpiresUtcTicks)
+            .ThenBy(row => row.StorageKey)
+            .Select(row => row.StorageKey)
+            .Take(ScimIndependentCommit.ExpiredRowsPerWrite)
+            .ToArrayAsync(cancellationToken)
             .ConfigureAwait(false);
 
-        try
-        {
-            await using var command = _context
-                .Database
-                .GetDbConnection()
-                .CreateCommand();
+        // WHY: The expired reservation of the key itself must go in any case, or its insert would meet it.
+        var keys = expired
+            .Append(key)
+            .ToArray();
 
-            string Bind(
-                string name,
-                object value
-            )
-            {
-                var parameter = command.CreateParameter();
-                parameter.ParameterName = sql.GenerateParameterName(name);
-                parameter.Value = value;
-                command.Parameters.Add(parameter);
-
-                return sql.GenerateParameterNamePlaceholder(name);
-            }
-
-            var storage = Bind("key", key);
-            var expires = Bind("expires", expiresAt.UtcTicks);
-            var print = Bind("fingerprint", fingerprint);
-            command.CommandText = $"INSERT INTO {target} ({Column(nameof(ScimIdempotencyReservation.StorageKey))}, "
-                + $"{Column(nameof(ScimIdempotencyReservation.ExpiresUtcTicks))}, "
-                + $"{Column(nameof(ScimIdempotencyReservation.Fingerprint))}) VALUES ({storage}, {expires}, {print})";
-
-            await command
-                .ExecuteNonQueryAsync(cancellationToken)
-                .ConfigureAwait(false);
-        }
-        finally
-        {
-            await _context
-                .Database
-                .CloseConnectionAsync()
-                .ConfigureAwait(false);
-        }
+        await Rows()
+            .Where(row => keys.Contains(row.StorageKey) && row.ExpiresUtcTicks <= now)
+            .ExecuteDeleteAsync(cancellationToken)
+            .ConfigureAwait(false);
     }
 
     private void EnsureIndependentCommit()
     {
-        _context
-            .GetService<ScimCreateSession>()
-            .ThrowIfQuarantined();
-
-        if (_context.Database.CurrentTransaction is not null
-            || Transaction.Current is not null)
+        if (!ScimIndependentCommit.IsPossible(_context))
         {
             throw Unavailable();
         }

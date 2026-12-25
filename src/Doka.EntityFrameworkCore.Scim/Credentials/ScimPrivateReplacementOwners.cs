@@ -29,9 +29,7 @@ internal sealed class ScimPrivateReplacementOwners
 
         for (var i = 0; i < parts.Length - 1; i++)
         {
-            var member = parts[i]
-                .Replace("~1", "/", StringComparison.Ordinal)
-                .Replace("~0", "~", StringComparison.Ordinal);
+            var member = ScimJsonPointer.Unescape(parts[i]);
 
             if (before.ValueKind == JsonValueKind.Array)
             {

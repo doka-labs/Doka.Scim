@@ -4,12 +4,12 @@ namespace Doka.Scim.Protocol;
 [PublicAPI]
 public static class ScimPatchOperations
 {
-    /// <summary>Adds a value.</summary>
+    /// <summary>Adds values to a list. An existing single value is replaced (RFC 7644 section 3.5.2.1).</summary>
     public const string Add = "add";
 
-    /// <summary>Removes a value.</summary>
+    /// <summary>Removes the values the path selects. The path is required.</summary>
     public const string Remove = "remove";
 
-    /// <summary>Replaces a value.</summary>
+    /// <summary>Replaces the values the path selects, or adds them when none exist.</summary>
     public const string Replace = "replace";
 }

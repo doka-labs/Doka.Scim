@@ -1,6 +1,6 @@
 using Doka.AspNetCore.Scim.Credentials;
+using Doka.EntityFrameworkCore.Scim.Specification.Infrastructure;
 using Doka.Scim.Protocol.Credentials;
-using Microsoft.AspNetCore.DataProtection;
 
 namespace Doka.EntityFrameworkCore.Scim.Specification;
 
@@ -152,12 +152,10 @@ public abstract partial class ScimPatchSelectorSpecification<TServer>
         public Task StageAsync(
             Host context,
             ScimProvisioningScope scope,
-            ScimResourceTypeDefinition type,
-            ScimResourceSnapshot? before,
-            ScimResourceSnapshot? after,
+            ScimResourceChange change,
             CancellationToken cancellationToken
-        ) => after is not null
-            && after.Resource.TryGetProperty("displayName", out var name)
+        ) => change.After is not null
+            && change.After.Resource.TryGetProperty("displayName", out var name)
             && name.ValueEquals("Vetoed")
                 ? throw new ScimProtocolException(409, null, VetoDetail)
                 : Task.CompletedTask;
@@ -217,7 +215,7 @@ public abstract partial class ScimPatchSelectorSpecification<TServer>
             builder.Services.AddScimTestChannels(new ScimResourceCatalog([user]), "tenant");
             builder.Services.AddSingleton<IScimProtectedPatchSelectorAuthority>(access);
             builder.Services.AddSingleton<IScimCustomAttributeProtection>(
-                new ScimCustomAttributeProtection(new EphemeralDataProtectionProvider()));
+                new ScimCustomAttributeProtection(new ScimRetainedKeyRing()));
 
             var saves = new SaveGate();
             builder.Services.AddDbContext<Host>(options => database

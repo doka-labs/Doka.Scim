@@ -1,6 +1,7 @@
 using Doka.AspNetCore.Scim;
 using Doka.AspNetCore.Scim.Async;
 using Doka.AspNetCore.Scim.Credentials;
+using Doka.EntityFrameworkCore.Scim.Specification.Infrastructure;
 using Doka.Scim.Protocol.Async;
 using Doka.Scim.Protocol.Credentials;
 using Microsoft.AspNetCore.DataProtection;
@@ -39,14 +40,14 @@ public abstract partial class ScimCompletionCredentialSpecification<TServer>
                 .UseKestrel()
                 .UseUrls("http://127.0.0.1:0");
 
-            builder.Services.AddSingleton<IDataProtectionProvider>(new EphemeralDataProtectionProvider());
+            builder.Services.AddSingleton<IDataProtectionProvider>(new ScimRetainedKeyRing());
             builder.Services.AddSingleton<IScimDeviceCredentialProtection, ScimDeviceCredentialProtection>();
             builder.Services.AddSingleton<IScimDeviceCredentialDisclosure>(authority);
             builder.Services.AddSingleton<IScimAsyncAuthority>(authority);
             builder.Services.AddSingleton<IScimProvisioningAccessResolver>(authority);
             builder.Services.AddSingleton<IScimDiscoveryAccessResolver>(authority);
             builder.Services.AddScimTestChannels(
-                new ScimResourceCatalog([ScimDeviceResourceTypes.EndpointApp]),
+                new ScimResourceCatalog([ScimDeviceResourceTypes.EndpointApp, ScimDeviceResourceTypes.Device]),
                 "tenant");
 
             builder.Services.AddSingleton<ScimJournalPolicy>(Capture);
@@ -68,7 +69,9 @@ public abstract partial class ScimCompletionCredentialSpecification<TServer>
             });
 
             var routes = _app.MapGroup("/scim");
-            routes.MapScimIdentities(resourceTypes: [ScimDeviceResourceTypes.EndpointApp]);
+            routes.MapScimIdentities(
+                resourceTypes: [ScimDeviceResourceTypes.EndpointApp, ScimDeviceResourceTypes.Device]);
+
             routes.MapScimAsyncResults();
             _lifetime = _app.Services.CreateAsyncScope();
             Db = _lifetime.ServiceProvider.GetRequiredService<Host>();
@@ -137,19 +140,27 @@ public abstract partial class ScimCompletionCredentialSpecification<TServer>
         }
 
         /// <summary>Posts the creation of the endpoint app Original with an asynchronous response.</summary>
-        internal async Task<HttpResponseMessage> QueueAsync(
+        internal Task<HttpResponseMessage> QueueAsync(
             CancellationToken cancellationToken
-        )
-        {
-            var body = JsonSerializer.Serialize(
+        ) => QueueAsync(
+            "EndpointApps",
+            JsonSerializer.Serialize(
                 new
                 {
                     schemas = new[] { ScimDeviceSchemas.EndpointApp.Id },
                     applicationType = "deviceControl",
                     applicationName = "Original",
-                });
+                }),
+            cancellationToken);
 
-            using var request = new HttpRequestMessage(HttpMethod.Post, "EndpointApps");
+        /// <summary>Posts the creation of a resource with an asynchronous response.</summary>
+        internal async Task<HttpResponseMessage> QueueAsync(
+            string endpoint,
+            string body,
+            CancellationToken cancellationToken
+        )
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Post, endpoint);
             request.Content = new StringContent(body, Encoding.UTF8, "application/scim+json");
             request.Headers.Add("Prefer", "respond-async");
             var queued = await Client.SendAsync(request, cancellationToken);
@@ -183,7 +194,7 @@ public abstract partial class ScimCompletionCredentialSpecification<TServer>
         )
         {
             using var queued = await QueueAsync(cancellationToken);
-            queued.EnsureSuccessStatusCode();
+            await ScimAsyncAnswers.AcceptedTransactionAsync(queued, cancellationToken);
             await AwaitCompletionAsync(cancellationToken);
         }
 
@@ -196,8 +207,8 @@ public abstract partial class ScimCompletionCredentialSpecification<TServer>
                 new Uri("AsyncResults/" + TransactionId, UriKind.Relative),
                 cancellationToken);
 
-            var jwe = await response.Content.ReadAsStringAsync(cancellationToken);
-            var verified = await Encryption.VerifyAsync(jwe, "issuer", "recipient", Signing);
+            var jwe = await ScimAsyncAnswers.CompletionTokenAsync(response, cancellationToken);
+            var verified = Encryption.Verify(jwe, "issuer", "recipient", Signing);
 
             return new Completion(
                 response.StatusCode,
@@ -251,20 +262,18 @@ public abstract partial class ScimCompletionCredentialSpecification<TServer>
         public Task StageAsync(
             Host context,
             ScimProvisioningScope scope,
-            ScimResourceTypeDefinition type,
-            ScimResourceSnapshot? before,
-            ScimResourceSnapshot? after,
+            ScimResourceChange change,
             CancellationToken cancellationToken
         )
         {
-            if (before is not null)
+            if (change.Before is not null)
             {
-                Images.Enqueue(before.Resource.Clone());
+                Images.Enqueue(change.Before.Resource.Clone());
             }
 
-            if (after is not null)
+            if (change.After is not null)
             {
-                Images.Enqueue(after.Resource.Clone());
+                Images.Enqueue(change.After.Resource.Clone());
             }
 
             return Task.CompletedTask;
@@ -313,7 +322,9 @@ public abstract partial class ScimCompletionCredentialSpecification<TServer>
         ) => Task.FromResult<ScimAsyncGrant?>(
             new ScimAsyncGrant(
                 Scope(),
-                ScimDeviceResourceTypes.EndpointApp,
+                resourceType == ScimDeviceResourceTypes.Device.Name
+                    ? ScimDeviceResourceTypes.Device
+                    : ScimDeviceResourceTypes.EndpointApp,
                 "one",
                 "issuer",
                 "recipient",
@@ -349,7 +360,7 @@ public abstract partial class ScimCompletionCredentialSpecification<TServer>
                 ScimCompletionCredentialValues.Authority.Base,
                 _ => true,
                 (_, _) => true,
-                resourceTypes: [ScimDeviceResourceTypes.EndpointApp]));
+                resourceTypes: [ScimDeviceResourceTypes.EndpointApp, ScimDeviceResourceTypes.Device]));
 
         public ValueTask<ScimProvisioningAccess?> ResolveAsync(
             ClaimsPrincipal caller,

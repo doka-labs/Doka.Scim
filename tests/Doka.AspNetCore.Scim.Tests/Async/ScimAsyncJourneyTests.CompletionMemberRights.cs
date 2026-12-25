@@ -19,7 +19,7 @@ public sealed partial class ScimAsyncJourneyTests
         var jwt = await ResultAsync(group.Result, cancellationToken);
 
         // Assert
-        var claims = await ScimSetCodec.VerifyAsync(jwt, Authority.Issuer, Authority.Audience, _authority.Key);
+        var claims = ScimSetCodec.Verify(jwt, Authority.Issuer, Authority.Audience, _authority.Key);
         var completion = claims
             .GetProperty("events")
             .GetProperty(ScimEventUris.AsyncResponse);
@@ -127,7 +127,8 @@ public sealed partial class ScimAsyncJourneyTests
         var cancellationToken = TestContext.Current.CancellationToken;
         var group = await QueueRelatedMemberGroupAsync(grantRestricts, cancellationToken);
         var jwt = await ResultAsync(group.Result, cancellationToken);
-        var completion = (await ScimSetCodec.VerifyAsync(jwt, Authority.Issuer, Authority.Audience, _authority.Key))
+        var completion = ScimSetCodec
+            .Verify(jwt, Authority.Issuer, Authority.Audience, _authority.Key)
             .GetProperty("events")
             .GetProperty(ScimEventUris.AsyncResponse);
 

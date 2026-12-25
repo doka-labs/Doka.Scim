@@ -14,10 +14,10 @@ public sealed partial class ScimFileChannel
         {
             foreach (var row in plan.Rows)
             {
-                var (id, outcome) = await WriteRowAsync(plan, row, null, null, cancellationToken)
+                var written = await WriteRowAsync(plan, row, null, null, cancellationToken)
                     .ConfigureAwait(false);
 
-                Add(plan.Kind, row.Position, id, outcome);
+                Add(plan.Kind, row.Position, written.Id, written.Outcome, written.ErrorCode, written.OperationId);
             }
         }
 
@@ -30,7 +30,7 @@ public sealed partial class ScimFileChannel
         /// <param name="members">The members a Group record sets, or null when it keeps its members.</param>
         /// <param name="kept">The current state of a Group whose members a main source keeps, or null.</param>
         /// <param name="cancellationToken">Cancels the write.</param>
-        private async Task<(string? Id, ScimSourceSyncOutcome Outcome)> WriteRowAsync(
+        private async Task<Written> WriteRowAsync(
             Plan plan,
             PlannedRow row,
             JsonArray? members,
@@ -39,9 +39,11 @@ public sealed partial class ScimFileChannel
         )
         {
             var id = row.Id ?? plan.Ids.GetValueOrDefault(row.Key);
+            var write = new ScimFileWrite(_host.RunId, row.Position);
+            Write = write;
             try
             {
-                return RunRole == Role.Main
+                var (writtenId, outcome) = RunRole == Role.Main
                     ? await ReplaceAsync(plan, row, id, members, kept, cancellationToken)
                         .ConfigureAwait(false)
                     : await PatchAsync(
@@ -56,10 +58,16 @@ public sealed partial class ScimFileChannel
                             members,
                             cancellationToken)
                         .ConfigureAwait(false);
+
+                return new Written(writtenId, outcome, null, write.OperationId);
             }
             catch (ScimProtocolException error) when (IsRecordFault(error))
             {
-                return (id, Classify(error));
+                return new Written(id, Classify(error), error.ScimType, write.OperationId);
+            }
+            finally
+            {
+                Write = null;
             }
         }
 
@@ -266,6 +274,9 @@ public sealed partial class ScimFileChannel
             foreach (var resource in plan.Removals)
             {
                 ScimSourceSyncOutcome outcome;
+                string? code = null;
+                var write = new ScimFileWrite(_host.RunId, null);
+                Write = write;
                 try
                 {
                     outcome = RunRole == Role.Extra
@@ -276,6 +287,9 @@ public sealed partial class ScimFileChannel
                                     resource
                                         .Paths
                                         .Select(path => (JsonNode?)Operation(ScimPatchOperations.Remove, path, null))
+
+                                        // WHY: The fluent chain stays an explicit materialization instead of a spread.
+                                        // ReSharper disable once UseCollectionExpression
                                         .ToArray()),
                                 cancellationToken,
                                 ScimSourceSyncOutcome.Cleared)
@@ -286,9 +300,14 @@ public sealed partial class ScimFileChannel
                 catch (ScimProtocolException error) when (IsRecordFault(error))
                 {
                     outcome = Classify(error);
+                    code = error.ScimType;
+                }
+                finally
+                {
+                    Write = null;
                 }
 
-                Add(plan.Kind, null, resource.Id, outcome);
+                Add(plan.Kind, null, resource.Id, outcome, code, write.OperationId);
             }
         }
 
@@ -317,4 +336,12 @@ public sealed partial class ScimFileChannel
                 .ConfigureAwait(false);
         }
     }
+
+    /// <summary>The outcome of one record, with the error code of a refusal and the operation of a write.</summary>
+    private sealed record Written(
+        string? Id,
+        ScimSourceSyncOutcome Outcome,
+        string? ErrorCode,
+        string? OperationId
+    );
 }

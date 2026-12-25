@@ -1,3 +1,4 @@
+using Doka.EntityFrameworkCore.Scim.Specification.Infrastructure;
 using Doka.Scim.Protocol.Conditions;
 using Doka.Scim.Protocol.Importing;
 using Doka.Scim.Protocol.Rest;
@@ -22,7 +23,7 @@ internal static class ScimRestOperationValues
 
     internal static readonly ScimRestChannelOptions Channel = new("hr", Users, null);
 
-    internal static readonly IDataProtectionProvider Protection = new EphemeralDataProtectionProvider();
+    internal static readonly IDataProtectionProvider Protection = new ScimRetainedKeyRing();
 
     /// <summary>
     ///     Gets the channel services of the REST requests: one REST channel of the tenant with every operation and

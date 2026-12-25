@@ -67,13 +67,22 @@ public sealed class ScimCredentialTests
         Assert.Equal(1, historic.Pepper.HistoricReads);
     }
 
-    [Fact]
-    public async Task VerifyAsync_HistoricVerifierWithCorruptRecordedCost_IsUnavailableWithoutAPepperLookup()
+    [Theory]
+    [InlineData(nameof(ScimPasswordVerifier.RecordVersion))]
+    [InlineData(nameof(ScimPasswordVerifier.Preparation))]
+    [InlineData(nameof(ScimPasswordVerifier.Algorithm))]
+    [InlineData(nameof(ScimPasswordVerifier.AlgorithmVersion))]
+    [InlineData(nameof(ScimPasswordVerifier.MemoryKiB))]
+    [InlineData(nameof(ScimPasswordVerifier.PepperContext))]
+    [InlineData(nameof(ScimPasswordVerifier.PepperReference))]
+    public async Task VerifyAsync_HistoricVerifierWithAnUnusableMember_IsUnavailableWithoutAPepperLookup(
+        string member
+    )
     {
         // Arrange
         using var capacity = new ScimKdfCapacity();
         var historic = await ArrangeHistoricVerifierAsync(capacity, TestCancellationToken);
-        historic.Verifier.MemoryKiB = int.MaxValue;
+        Spoil(historic.Verifier, member);
 
         // Act
         var corruptFailure = await Record.ExceptionAsync(() => historic.Reader.VerifyAsync(
@@ -322,7 +331,7 @@ public sealed class ScimCredentialTests
         var actual = new byte[32];
 
         // Act
-        ScimPepperMessage.Compute(key, "ab\0cd"u8, actual);
+        ScimPepperMessage.Compute(key, "context", "ab\0cd"u8, actual);
 
         // Assert
         Assert.Equal(ExpectedPepperMac(), actual);
@@ -335,7 +344,7 @@ public sealed class ScimCredentialTests
         var actual = new byte[32];
 
         // Act
-        ScimPepperMessage.Compute(new TestPepperKey("contexta"), "b\0cd"u8, actual);
+        ScimPepperMessage.Compute(new TestPepperKey("contexta"), "contexta", "b\0cd"u8, actual);
 
         // Assert
         Assert.NotEqual(ExpectedPepperMac(), actual);
@@ -361,6 +370,39 @@ public sealed class ScimCredentialTests
 
         // Assert
         Assert.Equal(left, right);
+    }
+
+    private static void Spoil(
+        ScimPasswordVerifier verifier,
+        string member
+    )
+    {
+        switch (member)
+        {
+            case nameof(ScimPasswordVerifier.RecordVersion):
+                verifier.RecordVersion = 2;
+                break;
+            case nameof(ScimPasswordVerifier.Preparation):
+                verifier.Preparation = "OpaqueString-Unicode17-UTF8";
+                break;
+            case nameof(ScimPasswordVerifier.Algorithm):
+                verifier.Algorithm = "argon2i";
+                break;
+            case nameof(ScimPasswordVerifier.AlgorithmVersion):
+                verifier.AlgorithmVersion = 16;
+                break;
+            case nameof(ScimPasswordVerifier.MemoryKiB):
+                verifier.MemoryKiB = int.MaxValue;
+                break;
+            case nameof(ScimPasswordVerifier.PepperContext):
+                verifier.PepperContext = null;
+                break;
+            case nameof(ScimPasswordVerifier.PepperReference):
+                verifier.PepperReference = null;
+                break;
+            default:
+                throw new InvalidOperationException("The member has no unusable value.");
+        }
     }
 
     private static async Task<HistoricVerifier> ArrangeHistoricVerifierAsync(

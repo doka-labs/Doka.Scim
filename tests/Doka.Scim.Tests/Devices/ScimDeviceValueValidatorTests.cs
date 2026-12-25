@@ -101,6 +101,11 @@ public sealed partial class ScimDeviceValueValidatorTests
     [Theory]
     [InlineData("{}")]
     [InlineData("{\"key\":\"null\"}")]
+    [InlineData("{\"key\":\"\"}")]
+    [InlineData("{\"key\":1}")]
+    [InlineData("{\"key\":false}")]
+    [InlineData("{\"key\":{}}")]
+    [InlineData("{\"key\":[]}")]
     [InlineData("{\"key\":0}")]
     public void FindInvalidPath_JustWorksKeyMissingOrNotNull_ReturnsKeyPath(
         string json
@@ -130,6 +135,13 @@ public sealed partial class ScimDeviceValueValidatorTests
     [Theory]
     [InlineData("11:22:33:44:55:66")]
     [InlineData("50325FFFFEE76728")]
+    [InlineData("50:32:5f:FF:fe:E7:67")]
+    [InlineData("50:32:5f:FF:fe:E7:67:28:01")]
+    [InlineData("50-32-5f-FF-fe-E7-67-28")]
+    [InlineData("0:32:5f:FF:fe:E7:67:28")]
+    [InlineData("0g:32:5f:FF:fe:E7:67:28")]
+    [InlineData(" 50:32:5f:FF:fe:E7:67:28")]
+    [InlineData("50:32:5f:FF:fe:E7:67:28 ")]
     [InlineData("50:32:5f:FF:fe:E7:67:28\n")]
     public void FindInvalidPath_ZigbeeAddressInOtherForm_ReturnsAddressPath(
         string address

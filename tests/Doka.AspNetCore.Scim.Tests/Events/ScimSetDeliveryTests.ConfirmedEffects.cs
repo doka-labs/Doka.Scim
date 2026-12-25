@@ -198,7 +198,7 @@ public sealed partial class ScimSetDeliveryTests
 
         // Act
         var token = await host.Feeds.RecoverAsync(host.Actor, "account", false, eventId, cancellationToken);
-        var claims = await ScimSetCodec.VerifyAsync(
+        var claims = ScimSetCodec.Verify(
             Assert.IsType<string>(token, exactMatch: false),
             "issuer",
             "audience",

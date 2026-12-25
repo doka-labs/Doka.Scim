@@ -250,7 +250,7 @@ public abstract partial class ScimAdmissionQueueSpecification<TServer> : ScimDat
         CancellationToken cancellationToken
     )
     {
-        var waiting = new List<(Task<IScimAdmissionLease> Entering, ParkedTimer Parked)>();
+        List<(Task<IScimAdmissionLease> Entering, ParkedTimer Parked)> waiting = [];
         for (var index = 0; index < count; index++)
         {
             var parking = clock

@@ -6,6 +6,9 @@ internal sealed class ScimAccountRegistrations<TContext>
     internal List<ScimAccountPolicy> Accounts { get; } = [];
     internal List<IScimManagedProfile<TContext>> Profiles { get; } = [];
 
+    /// <summary>Gets the policies whose host cannot delete an owned account or take over withdrawn rights.</summary>
+    internal List<ScimAccountPolicy> WithoutOwnership { get; } = [];
+
     internal static OptionsBuilder<ScimAccountRegistrations<TContext>> Register(
         IServiceCollection services
     )
@@ -59,6 +62,32 @@ internal sealed class ScimAccountRegistrations<TContext>
             {
                 yield return $"A takeover inventory names a tenant outside the account projection ({at}). Add the "
                     + "tenant to LinkedTenants.";
+            }
+        }
+    }
+
+    /// <summary>Reports each ownership setting of a policy whose host does not implement the contract for it.</summary>
+    private static IEnumerable<string> OwnershipErrors(
+        List<ScimAccountPolicy> accounts
+    )
+    {
+        foreach (var account in accounts)
+        {
+            string?[] selected =
+            [
+                account.DeleteOwnedAccountOnLastSource
+                    ? nameof(ScimAccountPolicy.DeleteOwnedAccountOnLastSource)
+                    : null,
+                account.TransferWithdrawnRightsOnDetach
+                    ? nameof(ScimAccountPolicy.TransferWithdrawnRightsOnDetach)
+                    : null,
+            ];
+
+            foreach (var setting in selected.OfType<string>())
+            {
+                yield return $"{setting} needs an account host that implements IScimAccountOwnershipHost "
+                    + $"({typeof(TContext).FullName}, tenant '{account.Tenant}', target '{account.Target}'). "
+                    + "Implement it or leave the setting off.";
             }
         }
     }
@@ -117,6 +146,7 @@ internal sealed class ScimAccountRegistrations<TContext>
             }
 
             errors.AddRange(LinkErrors(options.Accounts));
+            errors.AddRange(OwnershipErrors(options.WithoutOwnership));
 
             return errors.Count == 0
                 ? ValidateOptionsResult.Success

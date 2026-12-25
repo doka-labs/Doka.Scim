@@ -23,6 +23,7 @@ public enum ScimDeliveryState
     /// <summary>A replacement has taken over the obligation.</summary>
     Superseded,
 
-    /// <summary>An authorized recovery cancelled the delivery.</summary>
+    /// <summary>An authorized recovery cancelled the delivery, or its source withdrew it before the target
+    /// received it.</summary>
     Cancelled,
 }

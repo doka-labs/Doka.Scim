@@ -2,7 +2,6 @@ using Doka.AspNetCore.Scim.Credentials;
 using Doka.AspNetCore.Scim.Tests.Hosting;
 using Doka.Scim.Protocol.Credentials;
 using Microsoft.AspNetCore.DataProtection;
-using Microsoft.Data.Sqlite;
 
 namespace Doka.AspNetCore.Scim.Tests.Credentials;
 
@@ -12,7 +11,7 @@ public sealed partial class ScimDeviceCredentialTests
     {
         private readonly WebApplication _app;
         private readonly HttpClient _client = new();
-        private readonly SqliteConnection _connection;
+        private readonly ScimSqliteFile _database;
         private readonly AsyncServiceScope _scope;
         private readonly ScimResourceTypeDefinition _selected;
         private readonly ScimResourceTypeDefinition _unbound;
@@ -20,10 +19,10 @@ public sealed partial class ScimDeviceCredentialTests
 
         private DeliveryJourney(
             bool custom,
-            SqliteConnection connection
+            ScimSqliteFile database
         )
         {
-            _connection = connection;
+            _database = database;
             var builder = WebApplication.CreateBuilder();
             builder.Services.AddScimTestChallenge();
             builder
@@ -34,12 +33,15 @@ public sealed partial class ScimDeviceCredentialTests
             var services = builder.Services;
             services.AddSingleton<IScimProvisioningAccessResolver, OwnerAccess>();
             services.AddSingleton<IScimUserNamePreparation, ScimUserNamePreparation>();
-            services.AddDbContext<DbContext>(options => options.UseSqlite(connection, sqlite => sqlite.UseScim()));
+            services.AddDbContext<DbContext>(options => options.UseSqlite(
+                database.ConnectionString,
+                sqlite => sqlite.UseScim()));
+
             services
                 .AddScimTestTransport()
                 .AddScimResourceStore<DbContext>();
 
-            services.AddSingleton<IDataProtectionProvider>(new EphemeralDataProtectionProvider());
+            services.AddSingleton<IDataProtectionProvider>(new ScimReplaceableKeyRing());
             services.AddSingleton<IScimDeviceCredentialProtection, ScimDeviceCredentialProtection>();
             services.AddSingleton<IScimFdoTransferProtection, ScimFdoTransferProtection>();
             var sensor = new ScimResourceTypeDefinition("Sensor", "/Sensors", s_type.BaseSchema, s_type.Extensions);
@@ -87,7 +89,7 @@ public sealed partial class ScimDeviceCredentialTests
             _client.Dispose();
             await _scope.DisposeAsync();
             await _app.StopAndDisposeAsync();
-            await _connection.DisposeAsync();
+            await _database.DisposeAsync();
         }
 
         internal static async Task<DeliveryJourney> ArrangeAsync(
@@ -96,9 +98,8 @@ public sealed partial class ScimDeviceCredentialTests
             CancellationToken cancellationToken
         )
         {
-            var connection = new SqliteConnection("Data Source=:memory:");
-            await connection.OpenAsync(cancellationToken);
-            var journey = new DeliveryJourney(custom, connection);
+            var database = await ScimSqliteFile.CreateAsync(cancellationToken);
+            var journey = new DeliveryJourney(custom, database);
             await journey._app.StartAsync(cancellationToken);
             journey._client.BaseAddress = new Uri(journey._app.Urls.Single());
             await journey.Db.Database.EnsureCreatedAsync(cancellationToken);

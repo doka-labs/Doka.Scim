@@ -69,7 +69,7 @@ public sealed partial class ScimImportMap
         {
             var container = binding.Schema == Type.BaseSchema
                 ? result
-                : Member(result, binding.Schema.Id) as JsonObject;
+                : result.MemberIgnoringCase(binding.Schema.Id) as JsonObject;
 
             if (binding.Parent == binding.Target)
             {
@@ -77,7 +77,7 @@ public sealed partial class ScimImportMap
             }
             else
             {
-                Remove(Member(container, binding.Parent.Name) as JsonObject, binding.Target.Name);
+                Remove(container.MemberIgnoringCase(binding.Parent.Name) as JsonObject, binding.Target.Name);
             }
         }
 
@@ -125,7 +125,7 @@ public sealed partial class ScimImportMap
     ///     The fields that exist for the channel of a REST body, which refuses every other value; or null for a file
     ///     record, which ignores a value the mapped fields cannot hold.
     /// </param>
-    /// <exception cref="ScimProtocolException">Status 400 for a value the channel record cannot hold.</exception>
+    /// <exception cref="ScimProtocolException">The channel record cannot hold a value of the document.</exception>
     internal void AddOperations(
         JsonElement document,
         bool replacement,
@@ -388,10 +388,4 @@ public sealed partial class ScimImportMap
             schemas.Add(schema);
         }
     }
-
-    private static JsonNode? Member(
-        JsonObject? container,
-        string name
-    ) => container?.FirstOrDefault(member => string.Equals(member.Key, name, StringComparison.OrdinalIgnoreCase))
-        .Value;
 }

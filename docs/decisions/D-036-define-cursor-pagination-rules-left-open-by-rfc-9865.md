@@ -18,19 +18,19 @@ doka-profile-version: "1.0"
 
 ## Context and Problem Statement
 
-RFC 7644 section 3.4.2.4 fixes the basic index rules: a `startIndex` below 1
-counts as 1, a negative `count` as 0, and `count=0` returns only
-`totalResults`. RFC 9865 adds cursors but leaves several cases open:
+RFC 7644 section 3.4.2.4 fixes the basic index rules. A `startIndex` below 1
+counts as 1, a negative `count` as 0. A `count=0` returns only `totalResults`.
+RFC 9865 adds cursors but leaves several cases open:
 
 - whether the pages of one cursor walk see a snapshot of the result set or its
   current state;
-- when a provider answers `expiredCursor` and when `invalidCursor`; the RFC
-  asks for detection of forged cursors as `invalidCursor` and for errors that
-  do not disclose the underlying data or the nature of an authorization
+- when a provider answers `expiredCursor` and when `invalidCursor`. The RFC asks
+  for detection of forged cursors as `invalidCursor`. It also asks for errors
+  that do not disclose the underlying data or the nature of an authorization
   failure;
-- what a permission change does to running cursors; section 5.2 says
-  providers SHOULD invalidate an actor's cursors after a change in permissions
-  and may instead keep them with updated metadata;
+- what a permission change does to running cursors. Section 5.2 says providers
+  SHOULD invalidate an actor's cursors after a change in permissions. They may
+  instead keep them with updated metadata;
 - whether a cursor page must report `totalResults`, and whether an estimate is
   allowed;
 - how a count-only cursor request fits section 2, which requires `nextCursor`
@@ -47,8 +47,8 @@ Which rules does the provider apply?
 - No page ever shows a resource or a sort position the caller may no longer
   read.
 - Pages stay cheap: no result set has to be kept per cursor.
-- A client learns that its cursor merely expired only when that is proven, so
-  the error never reveals whether a foreign or forged cursor once existed.
+- A client learns that its cursor merely expired only when that is proven. The
+  error therefore never reveals whether a foreign or forged cursor once existed.
 - The same request gives the same result by GET and by POST search.
 - Counts are exact unless the host explicitly allows something else, and an
   unknown total is never reported as zero.
@@ -73,8 +73,8 @@ The provisions of this decision are:
 - By default every page reads the authorized inventory current at its execution,
   starting after the sort key of the previous page. A host can supply a
   qualified view through `IScimSearchConsistency`. A resource created behind the
-  position appears on a later page, a deleted one disappears, and a deleted
-  anchor still lets the walk continue with the following resource.
+  position appears on a later page, a deleted one disappears. A deleted anchor
+  still lets the walk continue with the following resource.
 - A cursor that verifies, matches its binding and whose only defect is its
   elapsed lifetime returns HTTP 400 `expiredCursor`.
 - A tampered, foreign, wrongly bound or invalidated cursor returns HTTP 400
@@ -96,11 +96,16 @@ The provisions of this decision are:
   the total and a `nextCursor`. RFC 9865
   section 2 allows omitting `nextCursor` only when no more pages exist, and
   RFC 7644 section 3.4.2.4 does not forbid it.
+- An empty page that a `previousCursor` leads to carries a `nextCursor` while
+  matches remain or the total is unknown. That cursor starts at the first
+  match. RFC 9865 section 2 allows a missing `nextCursor` only on the last page.
 - `totalResults` is the exact number of authorized matches before pagination on
   index and cursor pages. A host can allow a qualified estimate for cursor pages
   through `CursorEstimator`. An unknown total of that estimator or of a host
   view is omitted, never reported as zero. `RequireCursorTotal` refuses such a
-  page instead. An error is not reported as an unknown total.
+  page instead. An error is not reported as an unknown total. A first cursor
+  page without a next page holds every match. It reports the number of its rows,
+  not the estimate.
 - `/ServiceProviderConfig` publishes the effective `defaultPaginationMethod`,
   `defaultPageSize`, `maxPageSize` and `cursorTimeout` for the caller's
   context by default; each can be omitted explicitly. Values that differ by
@@ -118,8 +123,8 @@ The provisions of this decision are:
   empty result.
 - Good, because discovery never advertises limits that do not apply to the
   caller.
-- Bad, because a walk over data that changes during the walk can miss or
-  repeat a resource that moves across the position, as with any live keyset.
+- Bad, because a walk can miss or repeat a resource that moves across the
+  position when data changes during the walk. This holds for any live keyset.
 - Bad, because a client cannot tell a revoked cursor from a forged one.
 - Bad, because widening a client's rights ends its running cursor unless the
   host selects retention.
@@ -134,10 +139,11 @@ The provisions of this decision are:
 Checks already performed by the test suites:
 
 - `ScimSearchHttpTests.CursorWalks` continues after a deleted anchor with the
-  following resource in both directions.
+  following resource in both directions. It deletes every resource before the
+  anchor and follows the `nextCursor` of the empty page to the first match.
 - `ScimSearchCursorTests` reports the expiry of an expired cursor with its
-  original binding, hides the expiry as `invalidCursor` for a foreign binding
-  or a rejected revision extension, rejects a tampered token as invalid, and
+  original binding. It hides the expiry as `invalidCursor` for a foreign binding
+  or a rejected revision extension. It rejects a tampered token as invalid and
   accepts a continuation whose revision extension the host accepted.
 - `ScimSearchHttpTests.Grants` rejects a continuation as `invalidCursor` after
   a field policy change, a revoked manager display grant or a lifted object
@@ -147,8 +153,9 @@ Checks already performed by the test suites:
   count to zero; `ScimQueryResponseTests` returns only the total for zero or
   negative `count` and a zero total for a filter without matches.
 - `ScimSearchHttpTests.CursorCounts` omits the total under an unknown-total
-  policy, returns an estimate only for a count-only cursor under an estimating
-  policy, and returns the exact total for offset pages and empty results.
+  policy. It returns the estimate for count-only requests and for pages with a
+  next page. It returns the exact total for offset pages, empty results and
+  complete first cursor pages.
 - `ScimServiceCapabilitiesTests.Pagination` publishes the default method, page
   sizes and cursor timeout and rejects values outside their ranges.
 
@@ -175,9 +182,9 @@ Checks already performed by the test suites:
 
 ### Snapshot result sets per cursor
 
-The first page stores the ordered identifiers of all matches, as point-in-time
-searches of search engines and some directory servers do; later pages read the
-next slice and authorize each resource again.
+The first page stores the ordered identifiers of all matches. Point-in-time
+searches of search engines and some directory servers work this way. Later pages
+read the next slice and authorize each resource again.
 
 - Good, because a walk sees one stable result set and an exact total from the
   snapshot without a new count query.
@@ -202,7 +209,7 @@ updating their metadata.
   under the old rights; continuing after a withdrawal reveals where hidden
   resources sorted.
 - Bad, because the provider would have to decide per change whether the old
-  position is still safe, which is the unclear case the SHOULD of section 5.2
+  position is still safe. This is the unclear case the SHOULD of section 5.2
   avoids.
 
 ## More Information
@@ -236,6 +243,8 @@ protection in
   after permission changes are implemented with their tests.
 - 2026-12-21: The count-only cursor no longer claims a first-match start. A
   continuation repeats count=0 as RFC 9865 section 2 requires.
+- 2026-12-24: An empty backward page carries a nextCursor to the first match.
+  A complete first cursor page reports its row count instead of the estimate.
 - 2026-12-24: Cursor pages report the exact total by default; the earlier
   text said the opposite. The host view and the stored state are named
   correctly. Behavior is unchanged.

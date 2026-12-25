@@ -7,8 +7,8 @@ public sealed class ScimEndpointEnrollmentPolicy : IScimEndpointAuthenticationPo
 {
     private readonly IScimEndpointEnrollmentAuthority _authority;
 
-    /// <summary>Applies scoped provisioning policy without treating an enrollment as a successful peer
-    /// authentication.</summary>
+    /// <summary>Uses the authority that decides each enrollment; without its agreement no enrollment is
+    /// accepted.</summary>
     public ScimEndpointEnrollmentPolicy(
         IScimEndpointEnrollmentAuthority authority
     )
@@ -29,12 +29,9 @@ public sealed class ScimEndpointEnrollmentPolicy : IScimEndpointAuthenticationPo
         ArgumentNullException.ThrowIfNull(resourceId);
         ArgumentNullException.ThrowIfNull(applicationType);
         var hasCert = certificateInfo.ValueKind == JsonValueKind.Object;
-        var subject =
-            hasCert
-            && certificateInfo.TryGetProperty(ScimAttributeNames.SubjectName, out var name)
-            && name.ValueKind == JsonValueKind.String
-                ? name.GetString()
-                : null;
+        var subject = hasCert
+            ? ReadSubject(certificateInfo)
+            : null;
 
         var agreement = _authority.Resolve(scope, resourceId, applicationType, subject);
         if (agreement is null
@@ -61,15 +58,6 @@ public sealed class ScimEndpointEnrollmentPolicy : IScimEndpointAuthenticationPo
             return agreement.ExternalWithoutCertificate
                 ? ScimEndpointAuthentication.Prearranged
                 : ScimEndpointAuthentication.Token;
-        }
-
-        if (subject is null
-            || !ScimCertificateSubjectName.IsValid(subject))
-        {
-            throw new ScimProtocolException(
-                ScimHttpStatusCodes.BadRequest,
-                ScimErrorKeywords.InvalidValue,
-                "The endpoint certificate subject is invalid.");
         }
 
         if (certificateInfo.TryGetProperty(ScimAttributeNames.RootCa, out var root)
@@ -107,6 +95,27 @@ public sealed class ScimEndpointEnrollmentPolicy : IScimEndpointAuthenticationPo
         return agreement.Dual
             ? ScimEndpointAuthentication.Both
             : ScimEndpointAuthentication.Certificate;
+    }
+
+    /// <summary>Returns the submitted subject name, or null when the client left the optional name out.</summary>
+    private static string? ReadSubject(
+        JsonElement certificateInfo
+    )
+    {
+        if (!certificateInfo.TryGetProperty(ScimAttributeNames.SubjectName, out var name)
+            || name.ValueKind == JsonValueKind.Null)
+        {
+            return null;
+        }
+
+        return name.ValueKind == JsonValueKind.String
+            && name.GetString() is { } subject
+            && ScimCertificateSubjectName.IsValid(subject)
+                ? subject
+                : throw new ScimProtocolException(
+                    ScimHttpStatusCodes.BadRequest,
+                    ScimErrorKeywords.InvalidValue,
+                    "The endpoint certificate subject is invalid.");
     }
 
     private static ScimProtocolException Unqualified() => new(

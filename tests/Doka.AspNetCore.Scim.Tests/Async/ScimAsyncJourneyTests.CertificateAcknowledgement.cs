@@ -253,7 +253,7 @@ public sealed partial class ScimAsyncJourneyTests
                 : ""),
             cancellationToken);
 
-        var claims = await ScimSetCodec.VerifyAsync(token, Authority.Issuer, Authority.Audience, _authority.Key);
+        var claims = ScimSetCodec.Verify(token, Authority.Issuer, Authority.Audience, _authority.Key);
 
         return new CertificateEnrollmentOutcome(
             accepted.StatusCode,

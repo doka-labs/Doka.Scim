@@ -23,7 +23,7 @@ internal static class ScimEntraRules
 
         var duplicates = groups
             .Where(row => groups.Any(other => other.StorageKey != row.StorageKey
-                && other.DisplayBucket == row.DisplayBucket
+                && other.DisplayKey == row.DisplayKey
                 && other.DisplayMatch == row.DisplayMatch))
             .Select(row => row.Id);
 
@@ -143,13 +143,13 @@ internal static class ScimEntraRules
         {
             var value = ScimStringComparison.GetKey(name.GetRequiredString(), false);
             var match = ScimIdentitySearchKeys.Match(value);
-            var bucket = ScimIdentitySearchKeys.Bucket(ScimIdentitySearchKeys.Sort(value));
+            var key = ScimIdentitySearchKeys.Exact(scope, value);
             if (await db
                 .Set<ScimResourceRecord>()
                 .AsNoTracking()
                 .AnyAsync(
-                    row => row.InventoryDigest == resource.InventoryDigest
-                        && row.DisplayBucket == bucket
+                    row => row.DisplayKey == key
+                        && row.InventoryDigest == resource.InventoryDigest
                         && row.BaseSchemaId == resource.BaseSchemaId
                         && row.StorageKey != resource.StorageKey
                         && row.DisplayMatch == match,

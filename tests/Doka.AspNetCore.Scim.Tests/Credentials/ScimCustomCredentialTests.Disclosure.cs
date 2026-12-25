@@ -1,5 +1,5 @@
 using Doka.AspNetCore.Scim.Credentials;
-using Microsoft.AspNetCore.DataProtection;
+using Doka.AspNetCore.Scim.Tests.Hosting;
 
 namespace Doka.AspNetCore.Scim.Tests.Credentials;
 
@@ -171,7 +171,7 @@ public sealed partial class ScimCustomCredentialTests
         {
             _inventory = inventory;
             _credentials = new ScimDeviceCredentialStore(
-                new ScimDeviceCredentialProtection(new EphemeralDataProtectionProvider()),
+                new ScimDeviceCredentialProtection(new ScimReplaceableKeyRing()),
                 customDisclosure: Disclosure);
 
             _writer = new EfScimStore<DbContext>(
@@ -180,7 +180,7 @@ public sealed partial class ScimCustomCredentialTests
                 TimeProvider.System,
                 [],
                 devices: _credentials,
-                dataProtection: new EphemeralDataProtectionProvider());
+                dataProtection: new ScimReplaceableKeyRing());
         }
 
         internal Disclosure Disclosure { get; } = new();

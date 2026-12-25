@@ -28,6 +28,7 @@ public sealed partial class ScimPatchParserTests
     [Theory]
     [InlineData(ScimMessageUris.PatchOp)]
     [InlineData("relative/path")]
+    [InlineData("urn:example:\u00e4")]
     [InlineData("")]
     public void Parse_SchemaListWithARepeatedOrInvalidEntry_ThrowsInvalidSyntax(
         string extra
@@ -48,6 +49,7 @@ public sealed partial class ScimPatchParserTests
     [Theory]
     [InlineData(ScimMessageUris.PatchOp)]
     [InlineData("relative/path")]
+    [InlineData("urn:example:\u00e4")]
     [InlineData("")]
     public void ParseElement_SchemaListWithARepeatedOrInvalidEntry_ThrowsInvalidSyntax(
         string extra

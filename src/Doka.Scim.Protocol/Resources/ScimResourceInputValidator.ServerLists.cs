@@ -15,7 +15,7 @@ public static partial class ScimResourceInputValidator
             var schema = extension.Schema;
             if (desired.TryGetProperty(schema.Id, out var owner))
             {
-                Check(schema, owner, "/" + EscapeServerSegment(schema.Id));
+                Check(schema, owner, "/" + ScimJsonPointer.Escape(schema.Id));
             }
         }
 

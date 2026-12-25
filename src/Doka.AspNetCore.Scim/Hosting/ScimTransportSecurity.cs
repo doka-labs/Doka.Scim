@@ -20,7 +20,7 @@ public static class ScimTransportSecurity
 
             return app.Use(async (http, next) =>
             {
-                if (await AcceptAsync(http)
+                if (await AcceptAsync(http, http.RequestAborted)
                     .ConfigureAwait(false))
                 {
                     http.Features.Set(Verified.Instance);
@@ -51,7 +51,8 @@ public static class ScimTransportSecurity
     }
 
     internal static Task<bool> AcceptAsync(
-        HttpContext http
+        HttpContext http,
+        CancellationToken cancellationToken
     )
     {
         if (http.Features.Get<Verified>() is not null)
@@ -61,7 +62,7 @@ public static class ScimTransportSecurity
 
         var proxy = http.RequestServices.GetService<IScimProxyTransportAuthority>();
 
-        return proxy?.AcceptAsync(http, http.RequestAborted)
+        return proxy?.AcceptAsync(http, cancellationToken)
             ?? Task.FromResult(
                 http.Features.Get<ITlsHandshakeFeature>()
                     ?.Protocol is SslProtocols.Tls12 or SslProtocols.Tls13);

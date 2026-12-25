@@ -1,6 +1,4 @@
 using System.Text.Json;
-using System.Threading;
-using System.Threading.Tasks;
 using Doka.Scim.Protocol.Bulk;
 
 namespace Doka.Scim.Protocol.Tests.Bulk;
@@ -332,7 +330,7 @@ public sealed partial class ScimBulkTests
             1);
 
         var admission = new ThresholdAdmission();
-        var attemptsAtDispatch = new List<(string Type, int Attempts)>();
+        List<(string Type, int Attempts)> attemptsAtDispatch = [];
         string? dispatchedMember = null;
 
         // Act

@@ -201,7 +201,8 @@ the exact subject, tenant and source. Reading the state preserves its revision.
 
 The activation command checks the current inventory for conflicts
 before committing the binding. An Entra client receives HTTP 503 until activation
-succeeds. The [private Docker provisioning example](Docker/README.md) exercises
+succeeds. A later write that breaks a rule of the binding receives the error of
+that rule, which `ReferenceEntraConflicts.cs` words. The [private Docker provisioning example](Docker/README.md) exercises
 the default and activated Entra behavior through HTTPS against MariaDB.
 
 ## Database access

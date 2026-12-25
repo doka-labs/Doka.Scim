@@ -164,6 +164,7 @@ public sealed class ScimSqlServerCompatibilityTests
         Assert.Null(result.DatabaseLevel);
         Assert.Null(result.ServerVersion);
         Assert.Null(result.IsWithinMatrix);
+        Assert.IsType<SqlException>(result.Failure);
     }
 
     [Fact]

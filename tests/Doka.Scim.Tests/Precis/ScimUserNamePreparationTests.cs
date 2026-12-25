@@ -85,6 +85,20 @@ public sealed class ScimUserNamePreparationTests
     }
 
     [Theory]
+    [MemberData(nameof(InvalidFullNameCases))]
+    public void TryGetComparisonKey_InvalidFullName_ReturnsFalseWithoutAKey(
+        string input
+    )
+    {
+        // Act
+        var valid = s_profile.TryGetComparisonKey(input, out var key);
+
+        // Assert
+        Assert.False(valid);
+        Assert.Null(key);
+    }
+
+    [Theory]
     [MemberData(nameof(AnyUnicodeScalarCases))]
     public void GetFragmentComparisonKey_AnyUnicodeScalar_ReturnsKeyWithIndependentContext(
         string input,
@@ -124,6 +138,20 @@ public sealed class ScimUserNamePreparationTests
 
         // Assert
         Assert.IsType<ArgumentException>(error);
+    }
+
+    [Fact]
+    public void TryGetFragmentComparisonKey_MalformedUtf16_ReturnsFalseWithoutAKey()
+    {
+        // Arrange
+        string input = new((char)0xd800, 1);
+
+        // Act
+        var valid = s_profile.TryGetFragmentComparisonKey(input, out var key);
+
+        // Assert
+        Assert.False(valid);
+        Assert.Null(key);
     }
 
     [Fact]

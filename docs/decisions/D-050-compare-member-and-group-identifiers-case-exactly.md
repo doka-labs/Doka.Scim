@@ -44,9 +44,9 @@ Which case characteristic do these sub-attributes have?
 
 ## Decision Outcome
 
-Chosen option: "`caseExact: true` for both, as errata 9292 and 9293
-propose", because the values are identifiers that RFC 7643 section 3.1 makes
-case exact, and case-insensitive matching could merge distinct resources.
+Chosen option: "`caseExact: true` for both, as errata 9292 and 9293 propose",
+because the values are identifiers that RFC 7643 section 3.1 makes case exact.
+Case-insensitive matching could merge distinct resources.
 
 The provisions of this decision are:
 
@@ -116,8 +116,8 @@ The other schema readings are recorded in D-022.
 - 2026-12-17: Status changed from accepted to implemented.
 - 2026-12-17: Implementation confirmed by the checks under Confirmation in the test suites run on 2026-12-17.
 - 2026-12-21: The scope now covers `groups.value` of Device and EndpointApp,
-  which RFC 9944 defines in the form of `User.groups`; the published
-  characteristic stays `caseExact: true` and a test proves the case-exact
+  which RFC 9944 defines in the form of `User.groups`. The published
+  characteristic stays `caseExact: true`, and a test proves the case-exact
   filter for both resource types.
 - 2026-12-22: Searches on `Group.members.value` and `User.groups.value` compared
   caseless keys and missed identifiers with capital letters. They now compare

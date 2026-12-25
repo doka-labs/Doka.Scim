@@ -5,86 +5,14 @@ namespace Doka.AspNetCore.Scim.Tests.Provisioning;
 public sealed partial class ScimIdentityJourneyTests
 {
     [Theory]
-    [InlineData(
-        "sealedContacts",
-        "cache",
-        true,
-        false,
-        HttpStatusCode.OK,
-        "after",
-        false)]
-    [InlineData(
-        "sealedContacts",
-        "source-a",
-        true,
-        false,
-        HttpStatusCode.Forbidden,
-        "before",
-        true)]
-    [InlineData(
-        "sealedContacts",
-        "cache",
-        true,
-        true,
-        HttpStatusCode.Forbidden,
-        "before",
-        true)]
-    [InlineData(
-        "sealedContacts",
-        "cache-no-store",
-        true,
-        false,
-        HttpStatusCode.Forbidden,
-        "before",
-        true)]
-    [InlineData(
-        "privateContacts",
-        "cache",
-        true,
-        false,
-        HttpStatusCode.OK,
-        "after",
-        false)]
-    [InlineData(
-        "privateContacts",
-        "cache",
-        true,
-        true,
-        HttpStatusCode.Forbidden,
-        "before",
-        true)]
-    [InlineData(
-        "privateContacts",
-        "source-a",
-        true,
-        false,
-        HttpStatusCode.Forbidden,
-        "before",
-        true)]
-    [InlineData(
-        "privateContacts",
-        "source-a",
-        false,
-        true,
-        HttpStatusCode.OK,
-        "after",
-        false)]
-    [InlineData(
-        "privateContacts",
-        "source-a",
-        true,
-        true,
-        HttpStatusCode.Forbidden,
-        "before",
-        true)]
-    public async Task PatchBadge_ProtectedListSelector_RequiresSelectorAccessIndependentlyOfWrite(
+    [InlineData("sealedContacts", "cache", true, false)]
+    [InlineData("privateContacts", "cache", true, false)]
+    [InlineData("privateContacts", "source-a", false, true)]
+    public async Task PatchBadge_ProtectedListSelectorWithSelectorAccess_ChangesTheBadge(
         string field,
         string actor,
         bool filtered,
-        bool denySelectorField,
-        HttpStatusCode status,
-        string label,
-        bool unchangedVersion
+        bool denySelectorField
     )
     {
         // Arrange
@@ -106,7 +34,7 @@ public sealed partial class ScimIdentityJourneyTests
             cancellationToken);
 
         // Assert
-        Assert.Equal(status, response.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
 
         using var result = await ReadAsync(response, cancellationToken);
         Assert.False(result.RootElement.TryGetProperty(field, out _));
@@ -114,13 +42,62 @@ public sealed partial class ScimIdentityJourneyTests
         Assert.Equal(HttpStatusCode.OK, get.StatusCode);
         using var current = await ReadAsync(get, cancellationToken);
         Assert.Equal(
-            label,
+            "after",
             current
                 .RootElement
                 .GetProperty("label")
                 .GetString());
 
-        Assert.Equal(unchangedVersion, prior.Headers.ETag.Equals(get.Headers.ETag));
+        Assert.False(prior.Headers.ETag.Equals(get.Headers.ETag));
+    }
+
+    [Theory]
+    [InlineData("sealedContacts", "source-a", false)]
+    [InlineData("sealedContacts", "cache", true)]
+    [InlineData("sealedContacts", "cache-no-store", false)]
+    [InlineData("privateContacts", "cache", true)]
+    [InlineData("privateContacts", "source-a", false)]
+    [InlineData("privateContacts", "source-a", true)]
+    public async Task PatchBadge_ProtectedListSelectorWithoutSelectorAccess_IsForbidden(
+        string field,
+        string actor,
+        bool denySelectorField
+    )
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var (_, publicProjection) = await CreateProtectedListBadgeAsync(field, denySelectorField, cancellationToken);
+        using var prior = await SendAsync(HttpMethod.Get, publicProjection, actor, cancellationToken);
+        if (prior.StatusCode != HttpStatusCode.OK
+            || prior.Headers.ETag is null)
+        {
+            throw new InvalidOperationException("The arranged badge cannot be read with a version.");
+        }
+
+        // Act
+        using var response = await SendAsync(
+            HttpMethod.Patch,
+            publicProjection,
+            actor,
+            ProtectedListPatch(field, true),
+            cancellationToken);
+
+        // Assert
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+
+        using var result = await ReadAsync(response, cancellationToken);
+        Assert.False(result.RootElement.TryGetProperty(field, out _));
+        using var get = await SendAsync(HttpMethod.Get, publicProjection, actor, cancellationToken);
+        Assert.Equal(HttpStatusCode.OK, get.StatusCode);
+        using var current = await ReadAsync(get, cancellationToken);
+        Assert.Equal(
+            "before",
+            current
+                .RootElement
+                .GetProperty("label")
+                .GetString());
+
+        Assert.True(prior.Headers.ETag.Equals(get.Headers.ETag));
     }
 
     [Theory]

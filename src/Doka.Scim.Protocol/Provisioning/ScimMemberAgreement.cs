@@ -50,6 +50,9 @@ public sealed partial class ScimMemberAgreement
         Version = version;
         Rules = members
             .Select(member => ScimMemberRule.Create(resourceType, member.Key, member.Value))
+
+            // WHY: The fluent chain stays an explicit materialization instead of a spread.
+            // ReSharper disable once UseCollectionExpression
             .ToImmutableArray();
 
         if (Rules
@@ -323,8 +326,7 @@ public sealed partial class ScimMemberAgreement
 
         var authority = services.GetService<IScimClientAgreementAuthority>();
         if (authority is null
-            || caller.Identities.All(identity => !identity.IsAuthenticated)
-            || authority.IdentifyClient(caller, tenant, source) is not { Length: > 0 } client)
+            || ScimAgreementClient.Identify(authority, caller, tenant, source) is not { } client)
         {
             return null;
         }
@@ -358,11 +360,7 @@ public sealed partial class ScimMemberAgreement
             return true;
         }
 
-        if (caller.Identities.All(identity => !identity.IsAuthenticated)
-            || services
-                .GetService<IScimClientAgreementAuthority>()
-                ?.IdentifyClient(caller, scope.TenantId, scope.SourceId)
-            != usage.Client)
+        if (!ScimAgreementClient.IsStill(usage.Client, services, caller, scope))
         {
             return false;
         }

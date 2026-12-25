@@ -21,7 +21,12 @@ public sealed partial class EfScimManagementRecovery<TContext>
             return await _store
                 .RunMutationAsync(
                     scope,
-                    session => AdvancePartAsync(session, scope, target, key, cancellationToken),
+                    (session, unitCancellationToken) => AdvancePartAsync(
+                        session,
+                        scope,
+                        target,
+                        key,
+                        unitCancellationToken),
                     null,
                     cancellationToken)
                 .ConfigureAwait(false);
@@ -50,15 +55,15 @@ public sealed partial class EfScimManagementRecovery<TContext>
         CancellationToken cancellationToken
     ) => _store.RunObservationAsync(
         scope,
-        async _ =>
+        async (_, unitCancellationToken) =>
         {
-            await AuthorizeAsync(scope, target, cancellationToken)
+            await AuthorizeAsync(scope, target, unitCancellationToken)
                 .ConfigureAwait(false);
 
             var part = await Db
                 .Set<ScimResumePart>()
                 .AsNoTracking()
-                .SingleOrDefaultAsync(row => row.Id == key, cancellationToken)
+                .SingleOrDefaultAsync(row => row.Id == key, unitCancellationToken)
                 .ConfigureAwait(false);
 
             return part?.State == ScimResumeState.Confirmed

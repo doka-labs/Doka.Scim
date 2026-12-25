@@ -152,6 +152,9 @@ public sealed partial class AccountQuickstartTests
             return links
                 .Select(link => (link.Tenant, link.Detached))
                 .OrderBy(link => link.Tenant, StringComparer.Ordinal)
+
+                // WHY: The fluent chain stays an explicit materialization instead of a spread.
+                // ReSharper disable once UseCollectionExpression
                 .ToList();
         }
     }

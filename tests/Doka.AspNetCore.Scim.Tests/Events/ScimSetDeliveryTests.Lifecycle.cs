@@ -226,7 +226,7 @@ public sealed partial class ScimSetDeliveryTests
         foreach (var item in await ScimSetFeedDrain.DeliverAllAsync(host.Sets, grant.Feed, cancellationToken))
         {
             var original = await host.OriginalAsync(feedId, item.Id, cancellationToken);
-            published.Add(await ClaimsAsync(original, grant.VerificationKey));
+            published.Add(Claims(original, grant.VerificationKey));
         }
 
         return published;

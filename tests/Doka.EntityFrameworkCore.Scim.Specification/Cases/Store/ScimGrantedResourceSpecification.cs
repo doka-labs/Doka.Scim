@@ -102,13 +102,13 @@ public abstract partial class ScimGrantedResourceSpecification<TServer> : ScimDa
         public Task StageAsync(
             Host context,
             ScimProvisioningScope scope,
-            ScimResourceTypeDefinition type,
-            ScimResourceSnapshot? before,
-            ScimResourceSnapshot? after,
+            ScimResourceChange change,
             CancellationToken cancellationToken
         )
         {
-            var snapshot = after ?? before ?? throw new InvalidOperationException("The mapping staged nothing.");
+            var snapshot = change.After
+                ?? change.Before ?? throw new InvalidOperationException("The mapping staged nothing.");
+
             Names.Add(
                 snapshot
                     .Resource

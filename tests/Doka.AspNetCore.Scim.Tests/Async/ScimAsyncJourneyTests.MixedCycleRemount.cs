@@ -248,7 +248,7 @@ public sealed partial class ScimAsyncJourneyTests
             "/mixed/AsyncResults/" + cycle.Directory + "/" + index.ToString(CultureInfo.InvariantCulture),
             cancellationToken);
 
-        return await ScimSetCodec.VerifyAsync(jwt, Authority.Issuer, Authority.Audience, _authority.Key);
+        return ScimSetCodec.Verify(jwt, Authority.Issuer, Authority.Audience, _authority.Key);
     }
 
     private sealed record MixedCycle(

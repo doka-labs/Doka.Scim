@@ -1,7 +1,7 @@
 ---
 id: D-008
 status: implemented
-date: 2026-12-17
+date: 2026-12-24
 decision-makers: ["Dominic Kalkbrenner"]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
@@ -19,12 +19,12 @@ doka-profile-version: "1.0"
 ## Context and Problem Statement
 
 RFC 7644 defines index-based pagination: a client asks for a page with
-`startIndex` and `count`, and the provider returns the results from that
-1-based position. RFC 9865 adds cursor-based pagination with an opaque
-continuation. Deep offset pages make the database count past every earlier
-result, which is why database access for large or deep pages should use the
-sort key of the previous page instead of an offset. Which pagination methods
-does the provider offer, and how does each reach the database?
+`startIndex` and `count`, and the provider returns the results from that 1-based
+position. RFC 9865 adds cursor-based pagination with an opaque continuation.
+Deep offset pages make the database count past every earlier result. Database
+access for large or deep pages should therefore use the sort key of the previous
+page instead of an offset. Which pagination methods does the provider offer, and
+how does each reach the database?
 
 ## Decision Drivers
 
@@ -44,9 +44,9 @@ does the provider offer, and how does each reach the database?
 ## Decision Outcome
 
 Chosen option: "Cursor pagination by default, index pagination available per
-binding", because it serves RFC 7644 clients as the standard requires, while a
-request without pagination parameters pages by cursor, whose database access
-continues from the sort key of the previous page.
+binding", because it serves RFC 7644 clients as the standard requires. A request
+without pagination parameters pages by cursor, and its database access continues
+from the sort key of the previous page.
 
 ### Consequences
 
@@ -55,7 +55,16 @@ continues from the sort key of the previous page.
 - Good, because `ScimSearchOptions.AllowOffset`, `AllowCursor` and
   `DefaultMethod` let a host restrict a client binding to one method.
 - Good, because cursor pages read the next rows from an index on the inventory
-  and the sort key instead of counting past earlier results.
+  and the sort key instead of counting past earlier results. Such an index
+  exists for `id`, `externalId`, `displayName`, `meta.created` and
+  `meta.lastModified`.
+- Bad, because `userName`, other sort attributes and a channel's own
+  `meta.lastModified` have no such index. Their cursor pages read the whole
+  inventory or channel.
+- Bad, because pages by `externalId` or `displayName` use their index only in a
+  search of one resource type without a filter. A page that reaches resources
+  without the value also reads the whole inventory. Values with the same first
+  eight bytes are read together.
 - Bad, because an index page reaches the database as an offset (`Skip`), so the
   cost of a page grows with its `startIndex`; `MaximumPageSize` caps the page
   size but not the depth.
@@ -63,9 +72,14 @@ continues from the sort key of the previous page.
 ### Confirmation
 
 - `tests/Doka.AspNetCore.Scim.Tests/Search/ScimCursorPaginationTests.DefaultMethod.cs`
-  shows that a request without pagination parameters is served by cursor
-  unless the host chooses index as the default, and that an explicit cursor
-  request is still served when index is the default.
+  shows two cases. A request without pagination parameters is served by cursor
+  unless the host chooses index as the default. An explicit cursor request is
+  still served when index is the default.
+- `MySqlCursorScaleTests` reads the execution plan of a deep page for `id`,
+  `externalId`, `meta.created` and `meta.lastModified` on 20,000 users. Each
+  page reads through its index and examines a bounded number of rows.
+- `ScimKeysetPlanSpecification` checks on SQLite, PostgreSQL and SQL Server that
+  a page sorted by one of these keys reads through its index.
 - The RFC conformance view lists the statements of RFC 7644 section 3.4.2.4
   and RFC 9865 with the tests referenced for them.
 
@@ -75,7 +89,7 @@ continues from the sort key of the previous page.
 
 - Good, because both RFC pagination contracts are available.
 - Good, because the default method reaches each page without reading past
-  earlier results; the total count stays a separate cost, an exact count
+  earlier results. The total count stays a separate cost. It is an exact count
   unless the host configures a cursor estimator.
 - Bad, because deep index pages stay expensive for clients that request them.
 
@@ -114,12 +128,16 @@ The search options and their defaults are described in
 - 2026-12-15: Retrieval dates added to the sources; the decision is unchanged.
 - 2026-12-17: Status changed from accepted to implemented.
 - 2026-12-17: Implementation confirmed by the checks under Confirmation in the test suites run on 2026-12-17.
+- 2026-12-24: Indexes for `meta.created` and `meta.lastModified` added. The
+  record promised an index for every sort key; it now names the sort keys that
+  have one. Pages by `externalId` and `displayName` now use their indexes.
 
 ### Implementation References
 
 - [src/Doka.Scim.Protocol/Search/ScimSearchOptions.cs](../../src/Doka.Scim.Protocol/Search/ScimSearchOptions.cs)
 - [src/Doka.Scim.Protocol/Search/ScimSearchRequest.cs](../../src/Doka.Scim.Protocol/Search/ScimSearchRequest.cs)
 - [src/Doka.EntityFrameworkCore.Scim/Queries/ScimIdentitySearchRun.Projection.cs](../../src/Doka.EntityFrameworkCore.Scim/Queries/ScimIdentitySearchRun.Projection.cs)
+- [src/Doka.EntityFrameworkCore.Scim/Provisioning/ScimProvisioningModel.cs](../../src/Doka.EntityFrameworkCore.Scim/Provisioning/ScimProvisioningModel.cs)
 - [src/Doka.EntityFrameworkCore.Scim/Queries/ScimRestrictedSortPage.cs](../../src/Doka.EntityFrameworkCore.Scim/Queries/ScimRestrictedSortPage.cs)
 
 ### Sources

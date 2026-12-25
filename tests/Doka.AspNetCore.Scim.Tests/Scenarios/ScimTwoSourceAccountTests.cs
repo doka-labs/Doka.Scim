@@ -31,6 +31,40 @@ public sealed partial class ScimTwoSourceAccountTests
     }
 
     [Fact]
+    public async Task PostUser_AccountOfAnotherUserOfTheTenant_Returns409UniquenessWithoutCreating()
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var journey = await Journey.ArrangeAsync(Stage.BaseLinked, cancellationToken);
+        journey.ResolveEveryUser();
+
+        // Act
+        var refused = await journey.SendAsync(
+            "directory-client",
+            HttpMethod.Post,
+            "Users",
+            """{"schemas":["urn:ietf:params:scim:schemas:core:2.0:User"],"userName":"second","externalId":"second"}""",
+            cancellationToken);
+
+        // Assert
+        Assert.Equal(HttpStatusCode.Conflict, refused.Status);
+        Assert.Equal(
+            "uniqueness",
+            refused
+                .Body
+                .GetProperty("scimType")
+                .GetString());
+
+        var found = await journey.FindAsync("directory-client", "second", cancellationToken);
+        Assert.Equal(
+            0,
+            found
+                .Body
+                .GetProperty("totalResults")
+                .GetInt32());
+    }
+
+    [Fact]
     public async Task RunAsync_CallerWithoutWriteGrants_ReportsTheRecordAsDenied()
     {
         // Arrange

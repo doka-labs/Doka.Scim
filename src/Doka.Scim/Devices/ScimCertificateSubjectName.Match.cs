@@ -89,7 +89,7 @@ public static partial class ScimCertificateSubjectName
         while (signed.HasData)
         {
             var set = signed.ReadSetOf();
-            var entries = new List<(string, ReadOnlyMemory<byte>)>();
+            List<(string, ReadOnlyMemory<byte>)> entries = [];
             while (set.HasData)
             {
                 var pair = set.ReadSequence();

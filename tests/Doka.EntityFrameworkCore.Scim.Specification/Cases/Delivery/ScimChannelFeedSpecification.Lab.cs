@@ -1,7 +1,9 @@
 using Doka.AspNetCore.Scim;
 using Doka.AspNetCore.Scim.Events;
+using Doka.EntityFrameworkCore.Scim.Specification.Infrastructure;
 using Doka.Scim.Protocol.Admission;
 using Doka.Scim.Protocol.Async;
+using Doka.Scim.Protocol.Conditions;
 using Doka.Scim.Protocol.Events;
 using Doka.Scim.Protocol.Importing;
 using Doka.Scim.Protocol.Patch;
@@ -33,53 +35,29 @@ public abstract partial class ScimChannelFeedSpecification<TServer>
         private const string ExtraFileChannel = "extra-file";
 
         private readonly CancellationToken _cancellationToken;
+        private readonly ScimSteppedClock _clock = new();
         private readonly ScimAdapterHost _host;
 
+        private readonly IInterceptor? _interceptor;
         private readonly ScimProvisioningScope _inventory = new("channels", "source", "client");
-        private readonly ServiceProvider _provider;
+        private readonly ScimRetainedKeyRing _keys = new();
         private readonly ECDsa _signer;
         private readonly Subscription _subscription;
+        private ServiceProvider _provider;
 
         private FeedLab(
             ScimAdapterHost host,
+            IInterceptor? interceptor,
             CancellationToken cancellationToken
         )
         {
             _host = host;
+            _interceptor = interceptor;
             _cancellationToken = cancellationToken;
             _signer = ECDsa.Create(ECCurve.NamedCurves.nistP256);
             Key = new ECDsaSecurityKey(_signer);
             _subscription = new Subscription(Key);
-            var services = new ServiceCollection();
-            services.AddLogging();
-            services.AddDbContext<ScimAdapterContext>(host.ConfigureFixture);
-            services.AddScimResourceStore<ScimAdapterContext>();
-            services.AddSingleton<IDataProtectionProvider>(new EphemeralDataProtectionProvider());
-            services.AddSingleton<IScimPublicationSubscriptions>(_subscription);
-            services.AddSingleton<IScimSetFeedAuthority>(_subscription);
-            services.AddSingleton<IScimProvisioningAccessResolver>(new FileAccess(_inventory));
-            services.AddScimChannels(
-                new ScimResourceCatalog([User]),
-                channels => channels
-                    .Add(Channel("all", ScimTestChannels.Full(User)))
-                    .Add(Channel(FileChannel, ScimTestChannels.Full(User), ScimChannelKind.File))
-                    .Add(
-                        Channel(
-                            ExtraFileChannel,
-                            ScimTestChannels.Full(User),
-                            ScimChannelKind.File,
-                            ScimChannelOperations.Read | ScimChannelOperations.Patch))
-                    .Add(
-                        Channel(
-                            "narrow",
-                            ScimTestChannels.Except(User, path => path is "title" or "active", _ => true)))
-                    .Add(Channel("work", WorkEmails()))
-                    .AddFeed(AllFeed, "all")
-                    .AddFeed(NarrowFeed, "narrow")
-                    .AddFeed(WorkFeed, "work"));
-
-            services.AddScimProvider();
-            _provider = services.BuildServiceProvider();
+            _provider = Build();
             Fields = _provider
                 .GetRequiredService<ScimChannelRegistry>()
                 .FieldsOf("channels");
@@ -104,6 +82,52 @@ public abstract partial class ScimChannelFeedSpecification<TServer>
             await _host.DisposeAsync();
         }
 
+        /// <summary>Builds the services of one publisher process over the shared store, keys and agreements.</summary>
+        private ServiceProvider Build()
+        {
+            var services = new ServiceCollection();
+            services.AddLogging();
+            services.AddDbContext<ScimAdapterContext>(builder =>
+            {
+                _host.ConfigureFixture(builder);
+                if (_interceptor is not null)
+                {
+                    builder.AddInterceptors(_interceptor);
+                }
+            });
+
+            services.AddScimResourceStore<ScimAdapterContext>();
+            services.AddSingleton<TimeProvider>(_clock);
+            services.AddSingleton<IDataProtectionProvider>(_keys);
+            services.AddSingleton<IScimPublicationCorrectionAuthority>(_subscription);
+            services.AddSingleton<IScimPublicationSubscriptions>(_subscription);
+            services.AddSingleton<IScimSetFeedAuthority>(_subscription);
+            services.AddSingleton<IScimProvisioningAccessResolver>(new FileAccess(_inventory));
+            services.AddScimChannels(
+                new ScimResourceCatalog([User]),
+                channels => channels
+                    .Add(Channel("all", ScimTestChannels.Full(User)))
+                    .Add(Channel(FileChannel, ScimTestChannels.Full(User), ScimChannelKind.File))
+                    .Add(
+                        Channel(
+                            ExtraFileChannel,
+                            ScimTestChannels.Full(User),
+                            ScimChannelKind.File,
+                            ScimChannelOperations.Read | ScimChannelOperations.Patch))
+                    .Add(
+                        Channel(
+                            "narrow",
+                            ScimTestChannels.Except(User, path => path is "title" or "active", _ => true)))
+                    .Add(Channel("work", WorkEmails()))
+                    .AddFeed(AllFeed, "all")
+                    .AddFeed(NarrowFeed, "narrow")
+                    .AddFeed(WorkFeed, "work"));
+
+            services.AddScimProvider();
+
+            return services.BuildServiceProvider();
+        }
+
         /// <summary>Offers every following change to a feed that no channel serves as well.</summary>
         internal void OfferUnboundFeed() => _subscription.OfferUnbound = true;
 
@@ -126,12 +150,13 @@ public abstract partial class ScimChannelFeedSpecification<TServer>
 
         internal static async Task<FeedLab> StartAsync(
             ScimTestDatabase database,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken,
+            IInterceptor? interceptor = null
         )
         {
             var host = await ScimAdapterHost.StartAsync(database, cancellationToken);
 
-            return new FeedLab(host, cancellationToken);
+            return new FeedLab(host, interceptor, cancellationToken);
         }
 
         internal async Task<string> CreateAsync(
@@ -183,6 +208,28 @@ public abstract partial class ScimChannelFeedSpecification<TServer>
                 ?? throw new InvalidOperationException("The arranged user is missing.");
         }
 
+        /// <summary>Reads the user as a SCIM client of the channel, limited to the fields it may read.</summary>
+        internal async Task<JsonElement> ReadAsClientAsync(
+            ScimProvisioningScope reader,
+            string id
+        )
+        {
+            await using var scope = _provider.CreateAsyncScope();
+            var outcome = await ScimChannelHarness.ExecuteAsync(
+                scope.ServiceProvider,
+                reader,
+                ScimHttpMethods.Get,
+                id,
+                string.Empty,
+                ScimConditionFields.None,
+                _cancellationToken);
+
+            var representation = outcome.Representation
+                ?? throw new InvalidOperationException("The read returned no representation.");
+
+            return JsonElement.Parse(representation.Body);
+        }
+
         /// <summary>
         ///     Runs the records as a changes file: the main file channel maps number to the key, login to userName and
         ///     title to title; the extra file channel maps number to the key and title to title.
@@ -220,6 +267,118 @@ public abstract partial class ScimChannelFeedSpecification<TServer>
                 _cancellationToken);
         }
 
+        /// <summary>Replaces the publisher process; the store, the keys and the agreements stay.</summary>
+        internal async Task RestartAsync()
+        {
+            await _provider.DisposeAsync();
+            _provider = Build();
+        }
+
+        internal void Advance(
+            TimeSpan by
+        ) => _clock.Advance(by);
+
+        /// <summary>Sets the form in which the following changes reach both feeds.</summary>
+        internal void Publish(
+            ScimPublicationMode mode,
+            bool strict = false
+        )
+        {
+            _subscription.Mode = mode;
+            _subscription.StrictFull = strict;
+        }
+
+        /// <summary>
+        ///     Keeps the value of the title from both feeds. A feed may still learn that the title changed, so a change
+        ///     of it has a Notice but no Full form.
+        /// </summary>
+        internal void WithholdTheTitle() => _subscription.WithheldField = "title";
+
+        /// <summary>Lets the recovery of a feed release its blocks as notices.</summary>
+        internal void AllowCorrection(
+            bool manualOnly
+        )
+        {
+            _subscription.Corrects = true;
+            _subscription.ManualOnly = manualOnly;
+        }
+
+        /// <summary>Runs an action whenever the recovery resolved the correction of a block.</summary>
+        internal void OnCorrection(
+            Action action
+        ) => _subscription.Corrected = action;
+
+        /// <summary>Lets the application confirm an effect, as its own database does after a commit there.</summary>
+        internal void Confirm(
+            ScimApplicationEffect effect
+        ) => _subscription.Effects[effect.Signal] = effect;
+
+        internal async Task<string> SignalAsync(
+            string signal
+        )
+        {
+            await using var scope = _provider.CreateAsyncScope();
+
+            return await scope
+                .ServiceProvider
+                .GetRequiredService<ScimSetFeedService>()
+                .PublishConfirmedLifecycleAsync(
+                    new ClaimsPrincipal(new ClaimsIdentity("fixture")),
+                    AllFeed,
+                    signal,
+                    _cancellationToken);
+        }
+
+        internal void WithdrawRecovery() => _subscription.RecoveryWithdrawn = true;
+
+        internal async Task<int> ResumeAsync(
+            string feedId,
+            bool manual
+        )
+        {
+            await using var scope = _provider.CreateAsyncScope();
+
+            return await scope
+                .ServiceProvider
+                .GetRequiredService<ScimPublicationRecovery>()
+                .ResumeAsync(new ClaimsPrincipal(new ClaimsIdentity("fixture")), feedId, manual, _cancellationToken);
+        }
+
+        internal async Task<IReadOnlyList<ScimPublicationBlock>> BlocksAsync(
+            string feedId
+        )
+        {
+            await using var scope = _provider.CreateAsyncScope();
+
+            return await scope
+                .ServiceProvider
+                .GetRequiredService<IScimSetStore>()
+                .BlocksAsync(Subscription.Feed(feedId), 10, null, _cancellationToken);
+        }
+
+        internal async Task ReplaceAsync(
+            string id,
+            string body
+        )
+        {
+            await using var scope = _provider.CreateAsyncScope();
+            await scope
+                .ServiceProvider
+                .GetRequiredService<IScimResourceService>()
+                .ReplaceAsync(
+                    Writer,
+                    User,
+                    id,
+                    ScimResourceInputValidator.Parse(Encoding.UTF8.GetBytes(body), User),
+                    null,
+                    _cancellationToken);
+        }
+
+        /// <summary>Reads a user as the writer sees it.</summary>
+        internal Task<ScimResourceSnapshot> ReadAsync(
+            string id
+        ) => GetAsync(Writer, id);
+
         /// <summary>Counts the publications staged for the feed, delivered and blocked ones alike.</summary>
         internal async Task<int> PublicationsAsync(
             string feedId
@@ -256,7 +415,7 @@ public abstract partial class ScimChannelFeedSpecification<TServer>
                 var original = await service.RecoverAsync(caller, feedId, false, item.Id, _cancellationToken)
                     ?? throw new InvalidOperationException("A delivered SET has no original.");
 
-                claims.Add(await ScimSetCodec.VerifyAsync(original, feed.Issuer, feed.Audience, Key));
+                claims.Add(ScimSetCodec.Verify(original, feed.Issuer, feed.Audience, Key));
             }
 
             return claims;
@@ -306,95 +465,5 @@ public abstract partial class ScimChannelFeedSpecification<TServer>
                 _ => true,
                 (_, _) => true,
                 (_, _) => true));
-    }
-
-    private sealed class Subscription : IScimSetFeedAuthority, IScimPublicationSubscriptions
-    {
-        private readonly SecurityKey _key;
-
-        internal Subscription(
-            SecurityKey key
-        )
-        {
-            _key = key;
-        }
-
-        internal bool OfferUnbound { get; set; }
-
-        internal bool OfferWork { get; set; }
-
-        internal bool CoupleActive { get; set; }
-
-        internal bool StrictFull { get; set; }
-
-        internal bool NoticeOnly { get; set; }
-
-        internal bool ConfirmActivation { get; set; }
-
-        public Task<IReadOnlyList<ScimPublicationTarget>> ResolveSubscriptionsAsync(
-            ScimPublicationChange change,
-            CancellationToken cancellationToken
-        )
-        {
-            List<ScimPublicationTarget> targets = [Target(FeedLab.AllFeed), Target(FeedLab.NarrowFeed)];
-            if (OfferUnbound)
-            {
-                targets.Add(Target(FeedLab.UnboundFeed));
-            }
-
-            if (OfferWork)
-            {
-                targets.Add(Target(FeedLab.WorkFeed));
-            }
-
-            return Task.FromResult<IReadOnlyList<ScimPublicationTarget>>(targets);
-        }
-
-        public Task<ScimSetFeedGrant?> ResolveAsync(
-            ClaimsPrincipal caller,
-            string feedId,
-            ScimSetFeedOperation operation,
-            CancellationToken cancellationToken
-        ) => Task.FromResult<ScimSetFeedGrant?>(Grant(feedId));
-
-        internal static string Agreement(
-            string feedId
-        ) => "agreement-" + feedId;
-
-        internal static ScimSetFeed Feed(
-            string feedId
-        ) => new(
-            new ScimProvisioningScope("channels", "source", "publisher"),
-            feedId,
-            "one",
-            "issuer",
-            "audience",
-            "r");
-
-        private ScimSetFeedGrant Grant(
-            string feedId
-        ) => new(
-            Feed(feedId),
-            _key,
-            PublisherCredentials: new SigningCredentials(_key, SecurityAlgorithms.EcdsaSha256));
-
-        private ScimPublicationTarget Target(
-            string feedId
-        ) => new(
-            Grant(feedId),
-            Agreement(feedId),
-            _ => true,
-            (_, _) => true,
-            _ => true,
-            NoticeOnly
-                ? ScimPublicationMode.Notice
-                : StrictFull
-                    ? ScimPublicationMode.Full
-                    : ScimPublicationMode.FullWithNoticeFallback,
-            StrictFull,
-            ConfirmActivation
-                ? new ScimConfirmedLifecycle(true, "activation-1")
-                : null,
-            CoupleActive);
     }
 }

@@ -63,9 +63,7 @@ public abstract partial class ScimSharedTransactionSpecification<TServer> : Scim
         public async Task StageAsync(
             Target context,
             ScimProvisioningScope scope,
-            ScimResourceTypeDefinition type,
-            ScimResourceSnapshot? before,
-            ScimResourceSnapshot? after,
+            ScimResourceChange change,
             CancellationToken cancellationToken
         )
         {
@@ -73,7 +71,7 @@ public abstract partial class ScimSharedTransactionSpecification<TServer> : Scim
                 new Account
                 {
                     Subject = IdOf(
-                        after ?? throw new InvalidOperationException("The mapping only stages creations.")),
+                        change.After ?? throw new InvalidOperationException("The mapping only stages creations.")),
                 });
 
             if (_behavior.AttemptCommit)
@@ -100,12 +98,10 @@ public abstract partial class ScimSharedTransactionSpecification<TServer> : Scim
         public Task StageAsync(
             Store context,
             ScimProvisioningScope scope,
-            ScimResourceTypeDefinition type,
-            ScimResourceSnapshot? before,
-            ScimResourceSnapshot? after,
+            ScimResourceChange change,
             CancellationToken cancellationToken
         ) => _behavior.LaterFailure
-            ? throw new InvalidOperationException("Rollback after staging both contexts.")
+            ? throw new InvalidOperationException("Rollback change.After staging both contexts.")
             : Task.CompletedTask;
     }
 
@@ -251,7 +247,8 @@ public abstract partial class ScimSharedTransactionSpecification<TServer> : Scim
             int efLevel,
             Behavior behavior,
             bool withProfile,
-            Action<DbContextOptionsBuilder> extend
+            Action<DbContextOptionsBuilder> extend,
+            Action<ScimTestDatabase, DbContextOptionsBuilder>? changeTarget = null
         )
         {
             var database = await server.CreateAsync(databaseLevel, efLevel, TestCancellationToken);
@@ -261,8 +258,11 @@ public abstract partial class ScimSharedTransactionSpecification<TServer> : Scim
                 .AddDbContext<Store>(options => extend(database.UseHost(options, connection)))
                 .AddScimResourceStore<Store>()
                 .AddSingleton(behavior)
-                .AddScimSharedTransactionMapping<Store, Target, Mapping>((_, shared, options)
-                    => extend(database.UseHost(options, shared)));
+                .AddScimSharedTransactionMapping<Store, Target, Mapping>((_, shared, options) =>
+                {
+                    extend(database.UseHost(options, shared));
+                    changeTarget?.Invoke(database, options);
+                });
 
             if (withProfile)
             {

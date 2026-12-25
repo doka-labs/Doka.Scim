@@ -60,6 +60,34 @@ public sealed partial class ScimMemberAgreementTests
             Canonical(after.GetProperty("emails")));
     }
 
+    // WHY: A host may switch its contexts to queries without tracking; the store must still record the new carriers.
+    [Fact]
+    public async Task Put_ChangedMirroredMemberInANoTrackingHost_ChangesTheMember()
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var mirror = await MirrorHost.StartAsync(
+            cancellationToken,
+            new ScimProviderTestPolicy { QueryTracking = QueryTrackingBehavior.NoTracking });
+
+        var id = Id(await mirror.Host.CreateUserAsync("ada", cancellationToken, WorkWithMember.Trim()));
+        var read = await mirror.Host.ReadAsync(HttpMethod.Get, "/Users/" + id, HttpStatusCode.OK, cancellationToken);
+
+        // Act
+        var (status, _) = await mirror.Host.AnswerAsync(
+            HttpMethod.Put,
+            "/Users/" + id,
+            cancellationToken,
+            WithWorkMember(read, "ada@new.example"));
+
+        // Assert
+        Assert.Equal(HttpStatusCode.OK, status);
+        var after = await mirror.Host.ReadAsync(HttpMethod.Get, "/Users/" + id, HttpStatusCode.OK, cancellationToken);
+        Assert.Equal(
+            """[{"type":"work","value":"ada@work.example","ExternalMail":"ada@new.example"}]""",
+            Canonical(after.GetProperty("emails")));
+    }
+
     [Fact]
     public async Task Get_MirroringClient_SeesItsMemberWhereItSentIt()
     {
@@ -187,11 +215,48 @@ public sealed partial class ScimMemberAgreementTests
     }
 
     [Fact]
-    public async Task Put_MemberMovedToAnotherElement_ChangesTheVersionAndTheCarrier()
+    public async Task Patch_MemberAddedOnAContextWithoutTracking_StoresTheCarrier()
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
-        await using var mirror = await MirrorHost.StartAsync(cancellationToken);
+        await using var mirror = await MirrorHost.StartAsync(
+            cancellationToken,
+            new ScimProviderTestPolicy { QueryTracking = QueryTrackingBehavior.NoTracking });
+
+        var id = Id(await mirror.Host.CreateUserAsync("ada", cancellationToken, WorkWithMember.Trim()));
+        await mirror.Host.ReadAsync(
+            HttpMethod.Patch,
+            "/Users/" + id,
+            HttpStatusCode.OK,
+            cancellationToken,
+            Replace(
+                "emails",
+                """
+                    [{"type":"home","value":"ada@home.example","ExternalMail":"ada@partner.example"}]
+                    """.Trim()));
+
+        // Act
+        var read = await mirror.Host.ReadAsync(HttpMethod.Get, "/Users/" + id, HttpStatusCode.OK, cancellationToken);
+
+        // Assert
+        Assert.Equal(
+            """[{"type":"home","value":"ada@home.example","ExternalMail":"ada@partner.example"}]""",
+            Canonical(read.GetProperty("emails")));
+    }
+
+    [Theory]
+    [InlineData(QueryTrackingBehavior.TrackAll)]
+    [InlineData(QueryTrackingBehavior.NoTracking)]
+    public async Task Put_MemberMovedToAnotherElement_ChangesTheVersionAndTheCarrier(
+        QueryTrackingBehavior tracking
+    )
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var mirror = await MirrorHost.StartAsync(
+            cancellationToken,
+            new ScimProviderTestPolicy { QueryTracking = tracking });
+
         var id = Id(
             await mirror.Host.CreateUserAsync(
                 "ada",
@@ -395,6 +460,7 @@ public sealed partial class ScimMemberAgreementTests
             var effective = new ScimProviderTestPolicy
             {
                 MountedTypes = mounted.MountedTypes,
+                QueryTracking = mounted.QueryTracking,
                 ConfigureServices = services =>
                 {
                     services.AddSingleton<IScimClientAgreementAuthority>(authority);

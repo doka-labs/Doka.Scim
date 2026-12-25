@@ -14,6 +14,7 @@ internal sealed partial class ScimSetTransmission
     private readonly IScimPushStore _pushes;
     private readonly ScimSetFeedService _service;
     private readonly Func<string?, IDisposable?> _startPush;
+    private readonly ScimAccessTrail _trail;
 
     /// <summary>Creates the sender and receiver of one scope.</summary>
     /// <param name="service">The feed service that authorizes and stores the events.</param>
@@ -22,13 +23,15 @@ internal sealed partial class ScimSetTransmission
     /// <param name="clock">The clock of attempt deadlines.</param>
     /// <param name="client">Creates the client of one exchange; the caller disposes it.</param>
     /// <param name="startPush">Starts the trace of one push attempt under the trace that handed it over.</param>
+    /// <param name="trail">Records every exchange for the access audit of the host.</param>
     internal ScimSetTransmission(
         ScimSetFeedService service,
         IScimPushStore pushes,
         ScimSetTransportOptions options,
         TimeProvider clock,
         Func<HttpClient> client,
-        Func<string?, IDisposable?> startPush
+        Func<string?, IDisposable?> startPush,
+        ScimAccessTrail trail
     )
     {
         _service = service;
@@ -37,6 +40,7 @@ internal sealed partial class ScimSetTransmission
         _clock = clock;
         _client = client;
         _startPush = startPush;
+        _trail = trail;
     }
 
     /// <summary>Sends one outstanding original. Only an empty HTTP 202 can confirm the delivery.</summary>
@@ -77,22 +81,27 @@ internal sealed partial class ScimSetTransmission
         {
             throw new TimeoutException("The SET push attempt exceeded its time limit.", error);
         }
-        catch (HttpRequestException error) when (error.HttpRequestError == HttpRequestError.NameResolutionError)
+        catch (HttpRequestException error) when (error.HttpRequestError is HttpRequestError.NameResolutionError
+            or HttpRequestError.ConnectionError
+            or HttpRequestError.ProxyTunnelError)
         {
+            // WHY: .NET reports these errors only while it sets up a connection or a proxy tunnel, before a byte of the
+            // request leaves the host. The receiver cannot have the event, so a retry risks no duplicate. A
+            // connection that breaks later reports another error and keeps the unknown outcome.
+            // https://learn.microsoft.com/dotnet/api/system.net.http.httprequesterror
             delivery.Result = ScimPushResult.Transient;
+            delivery.Sending = false;
             throw;
         }
         catch (HttpRequestException error) when (error.HttpRequestError == HttpRequestError.SecureConnectionError)
         {
             delivery.Result = ScimPushResult.Blocked;
+            delivery.Sending = false;
             throw;
         }
-        catch (ScimProtocolException error) when (!delivery.Sending
-            && error.Status is ScimHttpStatusCodes.Unauthorized
-                or ScimHttpStatusCodes.Forbidden
-                or ScimHttpStatusCodes.NotFound)
+        catch (ScimProtocolException error) when (!delivery.Sending)
         {
-            delivery.Result = ScimPushResult.Blocked;
+            delivery.Refuse(error.Status);
             throw;
         }
         finally
@@ -107,6 +116,28 @@ internal sealed partial class ScimSetTransmission
                 delivery.Result = ScimPushResult.Transient;
             }
 
+            delivery.Attempt = delivery.Attempt with
+            {
+                Failure = delivery.Failure(
+                    cancellationToken.IsCancellationRequested,
+                    timer.IsCancellationRequested),
+            };
+
+            await FinishAsync(caller, grant, policy, delivery)
+                .ConfigureAwait(false);
+        }
+    }
+
+    /// <summary>Stores the outcome of an attempt and records the exchange for the access audit.</summary>
+    private async Task FinishAsync(
+        ClaimsPrincipal caller,
+        ScimSetFeedGrant grant,
+        ScimPushPolicy policy,
+        Delivery delivery
+    )
+    {
+        try
+        {
             await _pushes
                 .FinishAsync(
                     grant.Feed,
@@ -117,7 +148,28 @@ internal sealed partial class ScimSetTransmission
                     CancellationToken.None)
                 .ConfigureAwait(false);
         }
+        finally
+        {
+            await _trail
+                .RecordAsync(
+                    CallOf(caller, ScimAccessOperations.Push, null),
+                    delivery.Outcome,
+                    delivery.Status,
+                    ScimAccessEvidence.Of(grant.Feed.Scope))
+                .ConfigureAwait(false);
+        }
     }
+
+    private static ScimAccessCall CallOf(
+        ClaimsPrincipal caller,
+        string operation,
+        int? answeredStatus
+    ) => new(
+        ScimAccessOrigin.Delivery,
+        Guid.NewGuid(),
+        operation,
+        caller.Identities.Any(identity => identity.IsAuthenticated),
+        answeredStatus);
 
     /// <summary>Limits the attempt to its timeout or to the remaining time before its deadline.</summary>
     private static async Task ArmAsync(
@@ -185,6 +237,7 @@ internal sealed partial class ScimSetTransmission
 
         var received = _clock.GetUtcNow();
         delivery.Attempt = delivery.Attempt with { ObservedAt = received };
+        delivery.Status = (int)response.StatusCode;
         if (response.StatusCode != HttpStatusCode.Accepted)
         {
             delivery.Classify(response, received);
@@ -294,12 +347,80 @@ internal sealed partial class ScimSetTransmission
         internal DateTimeOffset? RetryAfter { get; private set; }
         internal bool Sending { get; set; }
 
+        /// <summary>Gets or sets the status of the receiver's response, or null without one.</summary>
+        internal int? Status { get; set; }
+
+        /// <summary>Gets what the access audit records about the exchange.</summary>
+        internal string Outcome => this switch
+        {
+            { Result: ScimPushResult.Confirmed } => ScimAccessOutcomes.Accepted,
+            { RefusedStatus: { } refused } => ScimAccessOutcomes.Of(refused),
+            { Status: >= ScimHttpStatusCodes.BadRequest and var answered } => ScimAccessOutcomes.Of(answered),
+            { Attempt.Failure: ScimPushFailure.Canceled } => ScimAccessOutcomes.Canceled,
+            { Sending: false } => ScimAccessOutcomes.TechnicalFailure,
+            _ => ScimAccessOutcomes.Unknown,
+        };
+
+        private bool Refused { get; set; }
+        private int? RefusedStatus { get; set; }
+
+        /// <summary>Records that the host or the provider refused the event before a byte of it was sent.</summary>
+        internal void Refuse(
+            int status
+        )
+        {
+            RefusedStatus = status;
+            if (status is ScimHttpStatusCodes.Unauthorized
+                or ScimHttpStatusCodes.Forbidden
+                or ScimHttpStatusCodes.NotFound)
+            {
+                Result = ScimPushResult.Blocked;
+            }
+        }
+
+        /// <summary>Names why the attempt ended without an answer that decided its result.</summary>
+        internal ScimPushFailure? Failure(
+            bool canceled,
+            bool timedOut
+        )
+        {
+            if (Result == ScimPushResult.Confirmed)
+            {
+                return null;
+            }
+
+            if (!Sending)
+            {
+                return ScimPushFailure.NotSent;
+            }
+
+            if (Refused)
+            {
+                return null;
+            }
+
+            if (canceled)
+            {
+                return ScimPushFailure.Canceled;
+            }
+
+            if (timedOut)
+            {
+                return ScimPushFailure.Timeout;
+            }
+
+            return Status is null
+                ? ScimPushFailure.NoAnswer
+                : null;
+        }
+
         /// <summary>Classifies an answer other than HTTP 202 and reads the retry time it asks for.</summary>
         internal void Classify(
             HttpResponseMessage response,
             DateTimeOffset received
         )
         {
+            Refused = true;
             Result = response.StatusCode switch
             {
                 HttpStatusCode.TooManyRequests or HttpStatusCode.ServiceUnavailable or HttpStatusCode.RequestTimeout =>

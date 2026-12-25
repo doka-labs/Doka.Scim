@@ -230,7 +230,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "9f6d03f4c0f64ee9"
           }
         }
       ]
@@ -262,8 +263,9 @@
             "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Post_IdempotencyKeyThatIsNoStructuredString_Returns400ProblemAndCreatesNothing"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "e9df963d1fff70ab"
           },
           "note": "A field that is no String is refused with 400 as malformed, the same status a POST without the field receives (RFC 9651 section 4.2)."
         }
@@ -296,7 +298,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "4291017a0cf008b3"
           },
           "note": "The client keeps its keys unique; the channel detects reuse through the fingerprint and answers 422 (section 2.7)."
         },
@@ -316,8 +319,9 @@
             "Doka.Scim.Protocol.Tests.Rest.ScimRestProblemTests.Guide_IdempotencyPolicy_PublishesTheKeyFormatExpiryAndFingerprint"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "ff43e2b254b3c7e5"
           },
           "note": "A key belongs to the tenant, source and client of the caller and to the channel prefix; within that scope, two keys are the same only if their values match exactly."
         },
@@ -373,11 +377,14 @@
             "Doka.EntityFrameworkCore.Scim.Specification.ScimRestOperationSpecification.ReserveAsync_KeyPastItsExpiry_ReservesItAgain",
             "Doka.EntityFrameworkCore.Scim.Specification.ScimRestOperationSpecification.ReserveAsync_KeyBeforeItsExpiry_ReturnsTheHolderWithoutAnAnswer",
             "Doka.Scim.Protocol.Tests.Rest.ScimRestConfigurationTests.Channel_RetentionOfZero_Throws",
-            "Doka.Scim.Protocol.Tests.Rest.ScimRestProblemTests.Guide_IdempotencyPolicy_PublishesTheKeyFormatExpiryAndFingerprint"
+            "Doka.Scim.Protocol.Tests.Rest.ScimRestProblemTests.Guide_IdempotencyPolicy_PublishesTheKeyFormatExpiryAndFingerprint",
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Post_KeyJustBeforeItsExpiry_IsStillRefusedForAnotherRequest",
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Post_KeyAtItsExpiry_CountsAsUnseenAndCreatesTheUser"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "9ea00bd13d579432"
           }
         }
       ]
@@ -407,8 +414,9 @@
             "Doka.Scim.Protocol.Tests.Rest.ScimRestProblemTests.Guide_IdempotencyPolicy_PublishesTheKeyFormatExpiryAndFingerprint"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "046599d51fe4e7bc"
           }
         },
         {
@@ -428,7 +436,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "7567aaee5ab29074"
           }
         },
         {
@@ -459,7 +468,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "09f17c888a612290"
           }
         },
         {
@@ -472,15 +482,16 @@
           "role": "provider",
           "statement": "The resource decides how it computes the fingerprint; requests that differ only outside the part the fingerprint covers count as the same request.",
           "applies": true,
+          "note": "The fingerprint covers the request method, the resource type, the key of the route and the whole body.",
           "tests": [
             "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Post_SameKeyForAnotherRecordKey_Returns422AndCreatesNothing",
             "Doka.Scim.Protocol.Tests.Rest.ScimRestProblemTests.Guide_IdempotencyPolicy_PublishesTheKeyFormatExpiryAndFingerprint"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
-          },
-          "note": "The fingerprint covers the resource type, the key of the route and the whole body."
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "8e96197816ed02c1"
+          }
         }
       ]
     },
@@ -543,11 +554,14 @@
           "tests": [
             "Doka.Scim.Protocol.Tests.Rest.ScimRestProblemTests.Guide_IdempotencyPolicy_PublishesTheKeyFormatExpiryAndFingerprint",
             "Doka.Scim.Protocol.Tests.Rest.ScimRestProblemTests.Guide_IdempotencyProblem_DocumentsItsTypeTitleAndStatus",
-            "Doka.EntityFrameworkCore.Scim.Specification.ScimRestOperationSpecification.ReserveAsync_KeyPastItsExpiry_ReservesItAgain"
+            "Doka.EntityFrameworkCore.Scim.Specification.ScimRestOperationSpecification.ReserveAsync_KeyPastItsExpiry_ReservesItAgain",
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Post_KeyJustBeforeItsExpiry_IsStillRefusedForAnotherRequest",
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Post_KeyAtItsExpiry_CountsAsUnseenAndCreatesTheUser"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "7cb62b1b5e6f77a0"
           }
         },
         {
@@ -567,7 +581,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "f5583f0168f7605b"
           }
         }
       ]
@@ -597,8 +612,9 @@
             "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Post_KeyOfAnExistingUser_Returns409AndKeepsTheUser"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "7a2ad2494d4effb8"
           }
         },
         {
@@ -611,23 +627,25 @@
           "role": "provider",
           "statement": "A retry after the original request completed receives a response consistent with the request being completed according to the user's intent.",
           "applies": true,
+          "note": "An answer of 408, 409, 412, 429 or 5xx before the creation committed is not stored and releases the key, so a retry runs the request again; after the commit the key stays held, and a retry receives 201 even when the first answer failed. A caller that lost the grant to create receives 404.",
           "tests": [
             "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Post_RetryWithTheSameKeyAndBody_ReplaysTheAnswerWithoutASecondUser",
             "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Post_Retry_ReplaysTheEntityTagOfTheCreatedUser",
-            "Doka.EntityFrameworkCore.Scim.Specification.ScimRestOperationSpecification.ExecuteAsync_PostRetriedWithTheSameIdempotencyKey_ReplaysTheStoredAnswer",
+            "Doka.EntityFrameworkCore.Scim.Specification.ScimRestOperationSpecification.ExecuteAsync_PostRetriedWithTheSameIdempotencyKey_ReplaysTheStatusWithTheRecord",
             "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Post_FirstAttemptAnsweredWith503_RunsTheRetryAgain",
             "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Post_FirstAttemptFailedWithAnUnexpectedException_RunsTheRetryAgain",
             "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Post_RetryAfterA412WithoutTheFailedCondition_RunsAgainAndCreatesTheUser",
             "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Post_RetryAfterAConflictAnswer_RunsTheRequestAgain",
             "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Post_RetryAfterTheCreateGrantWasRevoked_Returns404InsteadOfTheStoredAnswer",
             "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Post_GroupWhoseAnswerFailedAfterTheCreation_AnswersTheRetryAsCreated",
-            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Post_GroupWhoseAnswerFailedAfterTheCreation_RefusesTheKeyForAnotherBody"
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Post_GroupWhoseAnswerFailedAfterTheCreation_RefusesTheKeyForAnotherBody",
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Post_ClientThatLeavesAfterTheCommit_ReceivesTheCreationOnItsRetry"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
-          },
-          "note": "An answer of 408, 409, 412, 429 or 5xx before the creation committed is not stored and releases the key, so a retry runs the request again; after the commit the key stays held, and a retry receives 201 even when the first answer failed. A caller that lost the grant to create receives 404."
+            "date": "2026-12-25",
+            "verdict": "proven",
+            "digest": "ae7f006e24ba9b10"
+          }
         },
         {
           "id": "draft-ietf-httpapi-idempotency-key-header-09-2.6-03",
@@ -644,7 +662,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "153af5ec48e3e331"
           }
         }
       ]
@@ -674,8 +693,9 @@
             "Doka.Scim.Protocol.Tests.Rest.ScimRestProblemTests.Type_IdempotencyProblem_ResolvesToAHeadingOfTheGuide"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "9ca8616650c26e5f"
           }
         },
         {
@@ -706,8 +726,9 @@
             "Doka.Scim.Protocol.Tests.Rest.ScimRestProblemTests.Type_IdempotencyProblem_ResolvesToAHeadingOfTheGuide"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "6c7ced337c3be392"
           }
         },
         {
@@ -738,7 +759,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "cd55d591b5a17406"
           }
         },
         {
@@ -770,7 +792,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "47c8b60eeaccb836"
           }
         },
         {
@@ -915,8 +938,9 @@
             "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Post_SameKeyFromAnotherClient_IsAnotherKey"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "e2162df2f6e03bcc"
           }
         }
       ]

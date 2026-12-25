@@ -63,18 +63,18 @@ public sealed class ScimLocalAdmission : IScimAdmissionCoordinator
 
             if (!_options.AllowWaiting)
             {
-                throw Overloaded();
+                throw ScimAdmissionRefusals.Overloaded(ScimAdmissionRefusal.Occupied);
             }
 
             // WHY: The constructor requires a positive queue limit, so a full queue always has an oldest entry.
-            if (_waiting.Count >= (_options.QueueCapacity ?? _options.Capacity)
+            if (_waiting.Count >= _options.EffectiveQueueCapacity
                 && _waiting.First is { } oldest)
             {
                 // WHY: All waits have the same maximum duration, so the oldest entry expires first under either service
                 // order.
                 if (!WaitEnded(oldest.Value))
                 {
-                    throw Overloaded();
+                    throw ScimAdmissionRefusals.Overloaded(ScimAdmissionRefusal.QueueFull);
                 }
 
                 _waiting.RemoveFirst();
@@ -116,7 +116,14 @@ public sealed class ScimLocalAdmission : IScimAdmissionCoordinator
     {
         lock (_gate)
         {
-            return new ScimAdmissionSnapshot(_options.Capacity, _requests, _workers, _reservations, _waiting.Count);
+            return new ScimAdmissionSnapshot(_options.Capacity, _requests, _workers, _reservations, _waiting.Count)
+            {
+                Scope = ScimAdmissionScope.Host,
+                Queue = ScimAdmissionQueuePolicy.From(_options),
+                OldestWait = _waiting.First is { } oldest
+                    ? _clock.GetElapsedTime(oldest.Value.Start)
+                    : null,
+            };
         }
     }
 
@@ -230,11 +237,6 @@ public sealed class ScimLocalAdmission : IScimAdmissionCoordinator
         }
     }
 
-    private static ScimProtocolException Overloaded() => new(
-        ScimHttpStatusCodes.ServiceUnavailable,
-        null,
-        "The configured SCIM operation capacity is occupied.");
-
     private sealed class Waiter
     {
         public Waiter(
@@ -264,7 +266,7 @@ public sealed class ScimLocalAdmission : IScimAdmissionCoordinator
             }
             else
             {
-                Completion.SetException(Overloaded());
+                Completion.SetException(ScimAdmissionRefusals.Overloaded(ScimAdmissionRefusal.Expired));
             }
         }
     }

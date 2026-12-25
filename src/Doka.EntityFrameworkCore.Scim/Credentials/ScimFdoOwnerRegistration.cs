@@ -8,8 +8,12 @@ public static class ScimFdoOwnerRegistration
         IServiceCollection services
     )
     {
-        /// <summary>Adds one host-authorized FDO owner binding using the generic ordered delivery
-        /// infrastructure.</summary>
+        /// <summary>
+        ///     Adds one host-authorized FDO owner binding using the generic ordered delivery infrastructure. An owner
+        ///     that also implements <see cref="IScimTargetRecovery" /> is asked to repair a transfer past its maximum
+        ///     age when <see cref="ScimDeliveryOptions.AutomaticRecovery" /> is set. Every other blocked transfer waits
+        ///     for the authorized request of an administrator.
+        /// </summary>
         public IServiceCollection AddScimFdoOwner<TContext, TOwner>(
             ScimFdoOwnerRoute route,
             ScimDeliveryOptions? delivery = null
@@ -21,7 +25,7 @@ public static class ScimFdoOwnerRegistration
             ArgumentNullException.ThrowIfNull(route);
             delivery ??= new ScimDeliveryOptions();
             delivery.Validate();
-            services.AddSingleton(new Route(typeof(TContext), route));
+            services.AddSingleton(new Route(typeof(TContext), route, delivery.PolicyRevision));
             services.TryAddScoped<TOwner>();
             services.TryAddScoped<IScimFdoVoucherProcessor, OwnerStage>();
             services.AddSingleton<IScimResourceMapping<TContext>>(new FdoMapping<TContext>(route));
@@ -29,6 +33,35 @@ public static class ScimFdoOwnerRegistration
 
             return services;
         }
+    }
+
+    /// <summary>
+    ///     Withdraws the open transfer of a voucher and erases its copy in the same commit that takes the voucher from
+    ///     its device. A voucher that was processed without a transfer has no copy.
+    /// </summary>
+    internal static async Task WithdrawVoucherAsync(
+        DbContext context,
+        ScimCreateSession session,
+        string assignmentId,
+        CancellationToken cancellationToken
+    )
+    {
+        var transfer = await context
+            .Set<ScimFdoTransferRecord>()
+            .AsTracking()
+            .SingleOrDefaultAsync(row => row.OperationId == assignmentId, cancellationToken)
+            .ConfigureAwait(false);
+
+        if (transfer is null
+            || transfer.EndedTicks.HasValue)
+        {
+            return;
+        }
+
+        transfer.Withdrawn = true;
+        transfer.Erase(ScimFdoTransferReasons.Withdrawn);
+        transfer.Revision++;
+        session.Approve(context.Entry(transfer));
     }
 
     internal static Task StageVoucherAsync<TContext>(
@@ -53,7 +86,8 @@ public static class ScimFdoOwnerRegistration
 
     private sealed record Route(
         Type ContextType,
-        ScimFdoOwnerRoute Value
+        ScimFdoOwnerRoute Value,
+        string PolicyRevision
     );
 
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
@@ -116,9 +150,8 @@ public static class ScimFdoOwnerRegistration
         )
         {
             cancellationToken.ThrowIfCancellationRequested();
-            var route = _routes
-                .Single(binding => binding.ContextType == writerType && binding.Value.Matches(scope, type))
-                .Value;
+            var (_, route, policy) = _routes.Single(binding
+                => binding.ContextType == writerType && binding.Value.Matches(scope, type));
 
             var session = context.GetService<ScimCreateSession>();
             if (context.Database.CurrentTransaction is null)
@@ -126,6 +159,7 @@ public static class ScimFdoOwnerRegistration
                 throw new InvalidOperationException("The selected FDO owner requires the source transaction.");
             }
 
+            var accepted = _clock.GetUtcNow();
             var message = new ScimFdoTransferRecord
             {
                 OperationId = session.OperationId,
@@ -136,9 +170,9 @@ public static class ScimFdoOwnerRegistration
                 Owner = route.Profile.Target,
                 Mapping = route.Profile.Mapping,
                 Generation = route.Profile.Generation,
-                ExpiresTicks = _clock
-                    .GetUtcNow()
-                    .Add(route.TransferLifetime)
+                AcceptedTicks = accepted.UtcTicks,
+                PolicyRevision = policy,
+                ExpiresTicks = accepted.Add(route.TransferLifetime)
                     .UtcTicks,
                 Revision = 1,
             };
@@ -184,13 +218,11 @@ public static class ScimFdoOwnerRegistration
         public Task StageAsync(
             TContext context,
             ScimProvisioningScope scope,
-            ScimResourceTypeDefinition type,
-            ScimResourceSnapshot? before,
-            ScimResourceSnapshot? after,
+            ScimResourceChange change,
             CancellationToken cancellationToken
         )
         {
-            if (!_route.Matches(scope, type))
+            if (!_route.Matches(scope, change.Type))
             {
                 return Task.CompletedTask;
             }
@@ -208,7 +240,7 @@ public static class ScimFdoOwnerRegistration
                     && entry.Entity.Generation == _route.Profile.Generation);
 
             return transfer
-                ? _mapping.StageAsync(context, scope, type, before, after, cancellationToken)
+                ? _mapping.StageAsync(context, scope, change, cancellationToken)
                 : Task.CompletedTask;
         }
     }
@@ -234,44 +266,23 @@ public static class ScimFdoOwnerRegistration
         )
         {
             var writer = services.GetRequiredService<EfScimStore<TContext>>();
+            IScimFdoOwner owner = services.GetRequiredService<TOwner>();
             var receiver = new ScimFdoOwnerReceiver<TContext>(
                 writer,
-                services.GetRequiredService<TOwner>(),
+                owner,
                 services.GetRequiredService<IScimFdoTransferProtection>(),
                 _route);
 
-            return new FdoDispatcher<TContext>(
+            return new EfScimDeliveryDispatcher<TContext>(
+                writer,
+                ScimDeliveryRoute.From(_route.Profile),
                 receiver,
-                new EfScimDeliveryDispatcher<TContext>(writer, _route.Profile, receiver, writer.Clock, _delivery));
-        }
-    }
-
-    private sealed class FdoDispatcher<TContext> : IScimDeliveryDispatcher
-        where TContext : DbContext
-    {
-        private readonly IScimDeliveryDispatcher _dispatcher;
-        private readonly ScimFdoOwnerReceiver<TContext> _receiver;
-
-        public FdoDispatcher(
-            ScimFdoOwnerReceiver<TContext> receiver,
-            IScimDeliveryDispatcher dispatcher
-        )
-        {
-            _receiver = receiver;
-            _dispatcher = dispatcher;
-        }
-
-        public async Task<ScimDeliveryProgress> DispatchAsync(
-            CancellationToken cancellationToken
-        )
-        {
-            await _receiver
-                .CleanAsync(cancellationToken)
-                .ConfigureAwait(false);
-
-            return await _dispatcher
-                .DispatchAsync(cancellationToken)
-                .ConfigureAwait(false);
+                writer.Clock,
+                _delivery,
+                owner as IScimTargetRecovery,
+                services.GetService<IScimIncidentSink>(),
+                receiver.CleanAsync,
+                receiver.WithdrawnOperations);
         }
     }
 }

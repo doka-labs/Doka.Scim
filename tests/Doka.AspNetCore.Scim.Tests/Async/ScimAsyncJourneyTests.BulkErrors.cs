@@ -59,7 +59,7 @@ public sealed partial class ScimAsyncJourneyTests
             cancellationToken);
 
         // Assert
-        var claims = await ScimSetCodec.VerifyAsync(token, Authority.Issuer, Authority.Audience, _authority.Key);
+        var claims = ScimSetCodec.Verify(token, Authority.Issuer, Authority.Audience, _authority.Key);
         Assert.Equal(
             status,
             claims
@@ -202,7 +202,7 @@ public sealed partial class ScimAsyncJourneyTests
                 FormattableString.Invariant($"AsyncResults/{txn}/{index}"),
                 cancellationToken);
 
-            var claims = await ScimSetCodec.VerifyAsync(token, Authority.Issuer, Authority.Audience, _authority.Key);
+            var claims = ScimSetCodec.Verify(token, Authority.Issuer, Authority.Audience, _authority.Key);
             transactions.Add(
                 claims
                     .GetProperty("txn")

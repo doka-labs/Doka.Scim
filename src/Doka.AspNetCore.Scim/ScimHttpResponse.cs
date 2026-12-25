@@ -22,6 +22,10 @@ internal static class ScimHttpResponse
         Exception error
     ) => ScimDatabaseFailure.CanReport(error, http.Response.HasStarted, http.RequestAborted);
 
+    /// <summary>
+    ///     Answers with an error in the format of the endpoint; HTTP 500 is logged and its detail carries advice to the
+    ///     client.
+    /// </summary>
     internal static Task ErrorAsync(
         HttpContext http,
         int status,
@@ -29,6 +33,35 @@ internal static class ScimHttpResponse
         string? scimType = null
     )
     {
+        if (status == ScimHttpStatusCodes.InternalServerError)
+        {
+            detail = ScimFailureAdvice.Report(http, detail);
+        }
+
+        return WriteErrorAsync(http, status, detail, scimType);
+    }
+
+    /// <summary>
+    ///     Writes an error whose detail is complete: a problem detail on a REST route, a SCIM error everywhere else.
+    /// </summary>
+    internal static Task WriteErrorAsync(
+        HttpContext http,
+        int status,
+        string detail,
+        string? scimType = null
+    )
+    {
+        // WHY: The guard and the transport check answer before the handler of a route runs, but the clients of the REST
+        // channel read every error as a problem detail.
+        // https://www.rfc-editor.org/rfc/rfc9457#section-3
+        if (http
+            .GetEndpoint()
+            ?.Metadata
+            .GetMetadata<ScimRestEndpoints.ProblemDetailErrors>() is not null)
+        {
+            return ScimRestEndpoints.WriteAsync(http, ScimRestProblem.Create(status, detail));
+        }
+
         http.Response.StatusCode = status;
 
         return WriteAsync(http, ScimErrorDocument.Create(status, detail, scimType));

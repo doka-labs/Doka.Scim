@@ -17,6 +17,23 @@ force. Read, PUT, PATCH and DELETE are separate rights: deleting a Device or
 EndpointApp requires the creator identity or a delegation that includes
 `ScimDeviceDelegatedOperations.Delete`.
 
+## Grant rights for a named administrative reason
+
+An administrative service can give rights that do not depend on the creator,
+for example to a service desk. It calls
+`ScimDeviceAdministration<TContext>.ChangeAdministrativeBasisAsync` with a basis
+id such as `service-desk`. Each basis holds its own rights: withdrawing one
+leaves the others in force.
+
+The host authorizes each basis in
+`IScimDeviceGrantAuthority.CanManageAdministrativeBasis`. The method receives
+the resource, the recipient, the basis id, the new rights and the reason. Its
+default denies, so no administrative basis exists until the host implements it.
+
+Every change of a grant is recorded with the administrator, the recipient, the
+resource, the new rights, the reason and the policy generation. A change of
+grants alters no resource revision and produces no SCIM event.
+
 ## Suspend grants of a retired creator
 
 By default, delegations persist through credential rotation and creator
@@ -39,7 +56,8 @@ identifier-dependent service, register a
 
 Its resolver examines current rights and relevant cross-source assignments. Its
 effect receives a single verified binding, revision and authorization evidence
-for this exact device revision and mapping generation. Zero, ambiguous or
+for this exact device revision and mapping generation, and the resource change
+without credentials. Zero, ambiguous or
 mismatched bindings return 409 and roll back the source write.
 
 An explicitly agreed aggregation must produce one authorized decision with its

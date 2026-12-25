@@ -64,7 +64,7 @@ public sealed partial class ScimDeviceCredentialStore
             return snapshot;
         }
 
-        var reader = scope.CompletionReadScope;
+        var reader = scope.CreateCompletionReadScope();
         var id = snapshot
             .Resource
             .GetProperty(ScimAttributeNames.Id)
@@ -273,20 +273,7 @@ public sealed partial class ScimDeviceCredentialStore
             return;
         }
 
-        var keys = allowed.Keys.ToArray();
-        var query = from resource in visible
-            join credential in db
-                .Set<ScimDeviceCredentialRecord>()
-                .AsNoTracking() on resource.StorageKey equals credential.StorageKey
-            where credential.Returnable && keys.Contains(credential.CredentialKey)
-            select new
-            {
-                Resource = resource,
-                Credential = credential,
-            };
-
-        foreach (var item in await query
-            .ToListAsync(cancellationToken)
+        foreach (var item in await ReturnableRowsAsync(db, visible, allowed.Keys, cancellationToken)
             .ConfigureAwait(false))
         {
             var row = item.Credential;
@@ -305,4 +292,29 @@ public sealed partial class ScimDeviceCredentialStore
             target[field.Name] = Open(request.Scope, item.Resource, field, row);
         }
     }
+
+    /// <summary>Loads the returnable credentials with the given keys whose resources the search may show.</summary>
+    private static async Task<List<ReturnableRow>> ReturnableRowsAsync(
+        DbContext db,
+        IQueryable<ScimResourceRecord> visible,
+        IEnumerable<string> credentialKeys,
+        CancellationToken cancellationToken
+    )
+    {
+        var keys = credentialKeys.ToArray();
+
+        return await (from resource in visible
+                join credential in db
+                    .Set<ScimDeviceCredentialRecord>()
+                    .AsNoTracking() on resource.StorageKey equals credential.StorageKey
+                where credential.Returnable && keys.Contains(credential.CredentialKey)
+                select new ReturnableRow(resource, credential))
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+    }
+
+    private sealed record ReturnableRow(
+        ScimResourceRecord Resource,
+        ScimDeviceCredentialRecord Credential
+    );
 }

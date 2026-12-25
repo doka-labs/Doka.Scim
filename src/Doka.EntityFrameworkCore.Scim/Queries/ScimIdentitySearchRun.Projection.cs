@@ -114,6 +114,23 @@ internal sealed partial class ScimIdentitySearchRun
             : result[0];
 
         var boundary = new ScimSearchBoundary(edge.Sort, edge.Bucket, edge.Missing, edge.IdSort);
+        if (UsesTimeIndex(0))
+        {
+            rows = ScimIdentitySearchOrder.FromTime(
+                rows,
+                _order,
+                _request.Descending == _request.Backward,
+                edge.Bucket);
+        }
+
+        // WHY: In ascending direction the rows without a value also follow the edge, so only the other direction has a
+        // bound.
+        if (UsesTextIndex(0)
+            && !edge.Missing
+            && _request.Descending == _request.Backward)
+        {
+            rows = ScimIdentitySearchOrder.FromText(rows, _order, true, edge.Bucket);
+        }
 
         return ScimIdentitySearchOrder.Apply(
             rows,

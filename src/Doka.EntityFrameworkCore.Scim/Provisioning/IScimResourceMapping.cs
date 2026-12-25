@@ -6,15 +6,13 @@ public interface IScimResourceMapping<in TContext>
     where TContext : DbContext
 {
     /// <summary>
-    ///     Stages the change in the current transaction. Creation has no previous state and deletion has no resulting
-    ///     state.
+    ///     Stages the change in the current transaction. Several mappings of one store run in registration order, and
+    ///     the first one that throws rolls the whole write back.
     /// </summary>
     Task StageAsync(
         TContext context,
         ScimProvisioningScope scope,
-        ScimResourceTypeDefinition type,
-        ScimResourceSnapshot? before,
-        ScimResourceSnapshot? after,
+        ScimResourceChange change,
         CancellationToken cancellationToken
     );
 }

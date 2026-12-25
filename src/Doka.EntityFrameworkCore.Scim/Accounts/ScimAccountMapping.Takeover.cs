@@ -68,6 +68,7 @@ public sealed partial class ScimAccountMapping<TContext>
                 new ScimAccountIdentity(account.Account, account.Incarnation),
                 operation,
                 after,
+                true,
                 cancellationToken)
             .ConfigureAwait(false);
 
@@ -122,7 +123,7 @@ public sealed partial class ScimAccountMapping<TContext>
         {
             throw new ScimProtocolException(
                 ScimHttpStatusCodes.Conflict,
-                null,
+                ScimErrorKeywords.Uniqueness,
                 "The takeover key matches several users; the account cannot be handed over.");
         }
 
@@ -156,7 +157,7 @@ public sealed partial class ScimAccountMapping<TContext>
         CancellationToken cancellationToken
     )
     {
-        EnsureGeneration(previous.Generation);
+        EnsureGeneration(previous.Generation, previous.PolicyFingerprint);
         foreach (var right in await RowsAsync(db, previous, cancellationToken)
             .ConfigureAwait(false))
         {
@@ -164,6 +165,9 @@ public sealed partial class ScimAccountMapping<TContext>
         }
 
         previous.Detached = true;
+        previous.EndedUtcTicks = _clock.GetUtcNow()
+            .UtcTicks;
+
         previous.LastActor = scope.ActorId;
         previous.LastOperation = operation;
         previous.Revision = checked(previous.Revision + 1);

@@ -1,5 +1,5 @@
 using Doka.AspNetCore.Scim.Credentials;
-using Microsoft.AspNetCore.DataProtection;
+using Doka.EntityFrameworkCore.Scim.Specification.Infrastructure;
 
 namespace Doka.EntityFrameworkCore.Scim.Specification;
 
@@ -277,9 +277,8 @@ public abstract class ScimPassKeyQuerySpecification<TServer> : ScimDatabaseSpeci
                 new ScimUserNamePreparation(),
                 TimeProvider.System,
                 [],
-                devices: new ScimDeviceCredentialStore(
-                    new ScimDeviceCredentialProtection(new EphemeralDataProtectionProvider())),
-                dataProtection: new EphemeralDataProtectionProvider());
+                devices: new ScimDeviceCredentialStore(new ScimDeviceCredentialProtection(new ScimRetainedKeyRing())),
+                dataProtection: new ScimRetainedKeyRing());
 
             foreach (var key in new[] { 0, 2, 10 })
             {

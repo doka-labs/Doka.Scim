@@ -1,9 +1,9 @@
 using System.Collections.Immutable;
 using System.Text.Json.Nodes;
 using Doka.AspNetCore.Scim.Credentials;
+using Doka.EntityFrameworkCore.Scim.Specification.Infrastructure;
 using Doka.Scim.Protocol.Credentials;
 using Doka.Scim.Protocol.Patch;
-using Microsoft.AspNetCore.DataProtection;
 
 namespace Doka.EntityFrameworkCore.Scim.Specification;
 
@@ -480,7 +480,7 @@ public abstract partial class ScimCustomAttributeSpecification<TServer>
         CancellationToken cancellationToken
     )
     {
-        var protection = new ScimCustomAttributeProtection(new EphemeralDataProtectionProvider());
+        var protection = new ScimCustomAttributeProtection(new ScimRetainedKeyRing());
         var store = await CreateStoreAsync(
             databaseLevel,
             efLevel,

@@ -12,9 +12,32 @@ channel operations, field grants or ranks
 A change advances the version of every channel
 ([D-056](../decisions/D-056-version-each-resource-per-channel.md)). Input that
 should pass the rules of a channel runs through an adapter of that channel
-instead: the [file channel](file-channel.md) for CSV and JSON records, the [REST
-channel](rest-channel.md) or SCIM over HTTP
+instead. Use the [file channel](file-channel.md) for CSV and JSON records, the
+[REST channel](rest-channel.md) or SCIM over HTTP
 ([D-057](../decisions/D-057-run-every-channel-through-one-scim-pipeline-without-http.md)).
+
+## Create application users only through SCIM
+
+An application can make SCIM the only way to create its users. Each new user
+then has a SCIM User, and the local account is created in the same transaction.
+Register an `IScimCreateMapping<TContext>` or an account projection ([Link users
+of separate tenants to an application account](account-links.md)) for the local
+account. When the mapping refuses the creation or fails, neither the User nor
+the account is stored.
+
+The host has these duties:
+
+1. Route every path that creates users through a channel or the store. Examples
+   are the registration page, the administration, imports and seed scripts.
+2. Give the administration a channel or a scope of its own, with only the grants
+   it needs.
+3. Remove or block every other path, for example with database permissions on
+   the account table.
+
+The provider cannot block a path that does not use it. An insert into the
+account table creates a local account without a SCIM User, and no check reports
+it. The [limitations](../limitations.md#dokascim) name the writes to SCIM tables
+that the provider does not see.
 
 ## Call PatchAsync on the EF store directly
 

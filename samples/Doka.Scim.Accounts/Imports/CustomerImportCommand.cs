@@ -166,6 +166,7 @@ internal static class CustomerImportCommand
 
         return !report.Blocked
             && report.Results.All(result => result.Outcome is not (ScimSourceSyncOutcome.InvalidRow
+                or ScimSourceSyncOutcome.Unreadable
                 or ScimSourceSyncOutcome.MissingKey
                 or ScimSourceSyncOutcome.DuplicateKey
                 or ScimSourceSyncOutcome.AmbiguousTarget

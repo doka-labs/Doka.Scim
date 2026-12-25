@@ -89,9 +89,9 @@ done
 ```
 
 Expected: for each package, `Signature type: Repository` with the subject
-`CN=NuGet.org Repository by Microsoft` and no error, and a repository element
-with `url="https://github.com/doka-labs/Doka.Scim"` and the commit of the tag as
-`commit`.
+`CN=NuGet.org Repository by Microsoft` and no error. Also expected is a
+repository element with `url="https://github.com/doka-labs/Doka.Scim"` and the
+commit of the tag as `commit`.
 
 ## Verify the GitHub release
 
@@ -111,7 +111,7 @@ asset.
 - every listed asset was downloaded from the release
   ([download](#download-the-release-assets));
 - every package, symbol package and the manifest has provenance from the release
-  workflow at the commit of the tag, and every package an SBOM ([build
+  workflow at the commit of the tag. Every package has an SBOM ([build
   provenance](#verify-build-provenance));
 - the packages on nuget.org carry a valid repository signature and name the
   repository and commit of the tag ([NuGet

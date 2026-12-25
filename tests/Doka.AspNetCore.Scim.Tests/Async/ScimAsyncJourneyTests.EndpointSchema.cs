@@ -173,6 +173,88 @@ public sealed partial class ScimAsyncJourneyTests
     }
 
     [Fact]
+    public async Task PostEndpointApp_NullSubjectName_CreatesTheApp()
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+
+        // Act
+        using var created = await SendAsync(
+            HttpMethod.Post,
+            "EndpointApps",
+            EndpointAppWithSubject("null"),
+            cancellationToken);
+
+        // Assert
+        Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+    }
+
+    [Fact]
+    public async Task PostEndpointApp_AuthorityRequiresTheMissingSubjectName_Returns403()
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        _authority.RequireSubjectName = true;
+
+        // Act
+        using var refused = await SendAsync(
+            HttpMethod.Post,
+            "EndpointApps",
+            CollectorEndpointApp(NewTrustAnchor(), null),
+            cancellationToken);
+
+        // Assert
+        Assert.Equal(HttpStatusCode.Forbidden, refused.StatusCode);
+    }
+
+    [Theory]
+    [InlineData("5")]
+    [InlineData("true")]
+    [InlineData("""["collector.example"]""")]
+    [InlineData("""{"value":"collector.example"}""")]
+    public async Task PostEndpointApp_SubjectNameOfAnotherType_Returns400InvalidValue(
+        string subjectName
+    )
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+
+        // Act
+        using var refused = await SendAsync(
+            HttpMethod.Post,
+            "EndpointApps",
+            EndpointAppWithSubject(subjectName),
+            cancellationToken);
+
+        // Assert
+        await AssertInvalidValueAsync(refused, cancellationToken);
+    }
+
+    [Theory]
+    [InlineData("5")]
+    [InlineData("true")]
+    [InlineData("""["collector.example"]""")]
+    [InlineData("""{"value":"collector.example"}""")]
+    public async Task PutEndpointApp_SubjectNameOfAnotherType_Returns400InvalidValue(
+        string subjectName
+    )
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var target = await CreateCollectorEndpointAppAsync(NewTrustAnchor(), cancellationToken);
+
+        // Act
+        using var refused = await SendAsync(
+            HttpMethod.Put,
+            target,
+            EndpointAppWithSubject(subjectName),
+            cancellationToken);
+
+        // Assert
+        await AssertInvalidValueAsync(refused, cancellationToken);
+    }
+
+    [Fact]
     public async Task PatchEndpointApp_InvalidTrustAnchor_Returns400()
     {
         // Arrange
@@ -251,6 +333,26 @@ public sealed partial class ScimAsyncJourneyTests
         Assert.False(saved.TryGetProperty("clientToken", out _));
     }
 
+    private static async Task AssertInvalidValueAsync(
+        HttpResponseMessage refused,
+        CancellationToken cancellationToken
+    )
+    {
+        Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
+        Assert.Equal(
+            "invalidValue",
+            (await ReadAsync(refused, cancellationToken))
+            .GetProperty("scimType")
+            .GetString());
+    }
+
+    private static string EndpointAppWithSubject(
+        string subjectName
+    ) => $$$"""
+        {"schemas":["urn:ietf:params:scim:schemas:core:2.0:EndpointApp"],"applicationName":"Collector",
+         "applicationType":"telemetry","certificateInfo":{"subjectName":{{{subjectName}}} } }
+        """;
+
     private static void AssertAcknowledgedCertificate(
         JsonElement resource,
         string anchor
@@ -290,12 +392,14 @@ public sealed partial class ScimAsyncJourneyTests
                     .ValueEquals(parts[1]));
     }
 
-    private static string NewTrustAnchor()
+    /// <summary>Creates a root that the enrollment authority allows.</summary>
+    private string NewTrustAnchor()
     {
         using var key = ECDsa.Create(ECCurve.NamedCurves.nistP256);
         var certificate = new CertificateRequest("CN=Fixture Root", key, HashAlgorithmName.SHA256);
         certificate.CertificateExtensions.Add(new X509BasicConstraintsExtension(true, false, 0, true));
         using var root = certificate.CreateSelfSigned(s_anchorNotBefore, s_anchorNotAfter);
+        _authority.AuthorizedAnchors.Enqueue(root.GetCertHashString(HashAlgorithmName.SHA256));
 
         return Convert.ToBase64String(root.RawData);
     }

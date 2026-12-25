@@ -18,7 +18,7 @@ public sealed partial class ScimAccountAdministration<TContext>
 
         return _store.RunObservationAsync<IReadOnlyList<ScimUnboundAccountTransition>>(
             scope,
-            async session =>
+            async (session, unitCancellationToken) =>
             {
                 session.BeginHostMapping();
                 var db = _store.Context;
@@ -31,7 +31,7 @@ public sealed partial class ScimAccountAdministration<TContext>
                         "list-pending-unbound",
                         null,
                         null,
-                        cancellationToken)
+                        unitCancellationToken)
                     .ConfigureAwait(false);
 
                 var collation = ScimSqlCollation.Ordinal(db.Database.ProviderName);
@@ -57,7 +57,7 @@ public sealed partial class ScimAccountAdministration<TContext>
 
                 return await pending
                     .Take(count)
-                    .ToListAsync(cancellationToken)
+                    .ToListAsync(unitCancellationToken)
                     .ConfigureAwait(false);
             },
             cancellationToken);
@@ -126,6 +126,7 @@ public sealed partial class ScimAccountAdministration<TContext>
 
                 Match(transition.ResourceRevision, user.Revision);
                 link.Generation = mapping.Policy.Generation;
+                link.PolicyFingerprint = mapping.Policy.Fingerprint;
                 link.Revision = checked(link.Revision + 1);
                 await ResolveApprovedAsync(
                         db,
@@ -156,7 +157,7 @@ public sealed partial class ScimAccountAdministration<TContext>
             ? attribute.GetBoolean()
             : null;
 
-        mapping.UpdateSource(link, active, operation, scope);
+        mapping.UpdateSource(link, active, user.Revision, operation, scope);
         var entry = db.Entry(link);
         entry.DetectChanges();
         db
@@ -193,6 +194,7 @@ public sealed partial class ScimAccountAdministration<TContext>
                         identity,
                         operation,
                         user,
+                        false,
                         cancellationToken)
                     .ConfigureAwait(false);
             }

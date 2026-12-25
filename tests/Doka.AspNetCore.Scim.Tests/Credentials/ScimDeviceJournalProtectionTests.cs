@@ -1,4 +1,5 @@
 using Doka.AspNetCore.Scim.Credentials;
+using Doka.AspNetCore.Scim.Tests.Hosting;
 using Doka.Scim.Protocol.Credentials;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Data.Sqlite;
@@ -15,9 +16,7 @@ public sealed class ScimDeviceJournalProtectionTests
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
-        await using var journey = await DeviceJourney.StartAsync(
-            new EphemeralDataProtectionProvider(),
-            cancellationToken);
+        await using var journey = await DeviceJourney.StartAsync(new ScimReplaceableKeyRing(), cancellationToken);
 
         // Act
         await journey.CreateDeviceAsync(cancellationToken);
@@ -35,9 +34,7 @@ public sealed class ScimDeviceJournalProtectionTests
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
-        await using var journey = await DeviceJourney.StartAsync(
-            new EphemeralDataProtectionProvider(),
-            cancellationToken);
+        await using var journey = await DeviceJourney.StartAsync(new ScimReplaceableKeyRing(), cancellationToken);
 
         // Act
         await journey.CreateDeviceAsync(cancellationToken);
@@ -52,9 +49,7 @@ public sealed class ScimDeviceJournalProtectionTests
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
-        await using var journey = await DeviceJourney.StartAsync(
-            new EphemeralDataProtectionProvider(),
-            cancellationToken);
+        await using var journey = await DeviceJourney.StartAsync(new ScimReplaceableKeyRing(), cancellationToken);
 
         // Act
         await journey.CreateEndpointAppAsync(cancellationToken);
@@ -74,9 +69,7 @@ public sealed class ScimDeviceJournalProtectionTests
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
-        await using var journey = await DeviceJourney.StartAsync(
-            new EphemeralDataProtectionProvider(),
-            cancellationToken);
+        await using var journey = await DeviceJourney.StartAsync(new ScimReplaceableKeyRing(), cancellationToken);
 
         var id = await journey.CreateDeviceAsync(cancellationToken);
 
@@ -95,9 +88,7 @@ public sealed class ScimDeviceJournalProtectionTests
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
-        await using var journey = await DeviceJourney.StartAsync(
-            new EphemeralDataProtectionProvider(),
-            cancellationToken);
+        await using var journey = await DeviceJourney.StartAsync(new ScimReplaceableKeyRing(), cancellationToken);
 
         // Act
         await journey.CreateUserAsync(cancellationToken);
@@ -112,9 +103,7 @@ public sealed class ScimDeviceJournalProtectionTests
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
-        await using var journey = await DeviceJourney.StartAsync(
-            new EphemeralDataProtectionProvider(),
-            cancellationToken);
+        await using var journey = await DeviceJourney.StartAsync(new ScimReplaceableKeyRing(), cancellationToken);
 
         var id = await journey.CreateDeviceAsync(cancellationToken);
 

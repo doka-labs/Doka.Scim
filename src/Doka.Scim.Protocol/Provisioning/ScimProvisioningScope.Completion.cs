@@ -6,49 +6,47 @@ public sealed partial class ScimProvisioningScope
 
     internal Func<ScimResourceSnapshot, CancellationToken, Task>? CompletionCheck => _completion?.Revalidate;
 
-    internal ScimProvisioningScope CompletionReadScope
+    /// <summary>Creates the view of the completion, restricted by the grants of the operation and the feed.</summary>
+    internal ScimProvisioningScope CreateCompletionReadScope()
     {
-        get
+        if (_completion is not { } grants)
         {
-            if (_completion is not { } grants)
-            {
-                return this;
-            }
-
-            var grant = grants.Operation;
-            var feed = grants.Feed;
-            var view = (ScimProvisioningScope)MemberwiseClone();
-            view._completion = null;
-            view.RelatedIds = IntersectTargets(IntersectTargets(RelatedIds, grant.RelatedIds), feed?.RelatedIds);
-            view._schemaRead = schema
-                => CanReadSchema(schema) && grant.CanReadSchema(schema) && (feed?.CanReadSchema(schema) ?? true);
-
-            view._canRead = (schema, path) => _canRead(schema, path)
-                && grant._canRead(schema, path)
-                && (feed?._canRead(schema, path) ?? true);
-
-            if (grant.EnrollmentFieldVisible is not null
-                || feed?.EnrollmentFieldVisible is not null)
-            {
-                view.EnrollmentFieldVisible = path => (EnrollmentFieldVisible?.Invoke(path) ?? true)
-                    && (grant.EnrollmentFieldVisible?.Invoke(path) ?? true)
-                    && (feed?.EnrollmentFieldVisible?.Invoke(path) ?? true);
-            }
-
-            if (ManagerDisplayAccess is { } source)
-            {
-                view.ManagerDisplayAccess = async (type, id, cancellationToken)
-                    => await AllowsManagerAsync(grant, type, id, cancellationToken)
-                        .ConfigureAwait(false)
-                    && (feed is null
-                        || await AllowsManagerAsync(feed, type, id, cancellationToken)
-                            .ConfigureAwait(false))
-                    && await source(type, id, cancellationToken)
-                        .ConfigureAwait(false);
-            }
-
-            return view;
+            return this;
         }
+
+        var grant = grants.Operation;
+        var feed = grants.Feed;
+        var view = (ScimProvisioningScope)MemberwiseClone();
+        view._completion = null;
+        view.RelatedIds = IntersectTargets(IntersectTargets(RelatedIds, grant.RelatedIds), feed?.RelatedIds);
+        view._schemaRead = schema
+            => CanReadSchema(schema) && grant.CanReadSchema(schema) && (feed?.CanReadSchema(schema) ?? true);
+
+        view._canRead = (schema, path) => _canRead(schema, path)
+            && grant._canRead(schema, path)
+            && (feed?._canRead(schema, path) ?? true);
+
+        if (grant.EnrollmentFieldVisible is not null
+            || feed?.EnrollmentFieldVisible is not null)
+        {
+            view.EnrollmentFieldVisible = path => (EnrollmentFieldVisible?.Invoke(path) ?? true)
+                && (grant.EnrollmentFieldVisible?.Invoke(path) ?? true)
+                && (feed?.EnrollmentFieldVisible?.Invoke(path) ?? true);
+        }
+
+        if (ManagerDisplayAccess is { } source)
+        {
+            view.ManagerDisplayAccess = async (type, id, cancellationToken)
+                => await AllowsManagerAsync(grant, type, id, cancellationToken)
+                    .ConfigureAwait(false)
+                && (feed is null
+                    || await AllowsManagerAsync(feed, type, id, cancellationToken)
+                        .ConfigureAwait(false))
+                && await source(type, id, cancellationToken)
+                    .ConfigureAwait(false);
+        }
+
+        return view;
     }
 
     internal ScimProvisioningScope WithCompletionReadScope(

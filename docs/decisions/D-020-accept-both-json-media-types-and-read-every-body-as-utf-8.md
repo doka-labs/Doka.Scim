@@ -19,11 +19,11 @@ doka-profile-version: "1.0"
 ## Context and Problem Statement
 
 RFC 7644 registers `application/scim+json`, requires providers to support
-`Accept: application/scim+json`, recommends support for
-`Accept: application/json`, defaults to `application/scim+json` and mentions
+`Accept: application/scim+json` and recommends support for
+`Accept: application/json`. It defaults to `application/scim+json` and mentions
 other formats and a `.scim` URI suffix without defining them. Clients send
-either media type, sometimes with parameters such as `charset=iso-8859-1`.
-RFC 8259 requires JSON exchanged between systems to be UTF-8 and defines no
+either media type, sometimes with parameters such as `charset=iso-8859-1`. RFC
+8259 requires JSON exchanged between systems to be UTF-8 and defines no
 `charset` parameter for `application/json`; adding one has no effect on
 compliant recipients.
 
@@ -37,7 +37,7 @@ answer with, and what does a `charset` parameter change?
 - A body is always validated as UTF-8 JSON, whatever its label claims; there
   is no second decoder and no silent recoding.
 - A request in a format the provider does not read is rejected before any
-  effect, with a status that tells the client which formats it accepts.
+  effect. The status tells the client which formats it accepts.
 - A client that accepts only `application/json` still receives a response.
 
 ## Considered Options
@@ -50,9 +50,9 @@ answer with, and what does a `charset` parameter change?
 ## Decision Outcome
 
 Chosen option: "Accept both JSON media types, ignore the charset label, answer
-by Accept without HTTP 406", because it serves every client that sends JSON
-under either registered name, keeps UTF-8 validation as the single decoding
-rule, and never refuses a response for content negotiation alone.
+by Accept without HTTP 406", because of three effects. It serves every client
+that sends JSON under either registered name. It keeps UTF-8 validation as the
+single decoding rule. It never refuses a response for content negotiation alone.
 
 The provisions of this decision are:
 
@@ -92,17 +92,18 @@ The provisions of this decision are:
 
 Checks already performed by the test suites:
 
-- `ScimRequestMediaTypeTests` covers every write entry with `text/plain` and
-  an empty type (HTTP 415 without effect) and with `application/json` and no
-  type (processed), plus `application/xml`, `application/scim+xml`,
-  `application/jsonx`, `json`, `text/plain, application/json` and
-  `text/json; charset=utf-8` (HTTP 415) against `application/scim+json`,
-  upper-case spellings, `application/json; charset=iso-8859-1` and
-  `application/scim+json; profile=other` (processed).
+- `ScimRequestMediaTypeTests` covers every write entry. `text/plain` and an
+  empty type return HTTP 415 without effect, while `application/json` and no
+  type are processed. HTTP 415 also answers `application/xml`,
+  `application/scim+xml`, `application/jsonx`, `json`,
+  `text/plain, application/json` and `text/json; charset=utf-8`. Processed are
+  `application/scim+json`, upper-case spellings,
+  `application/json; charset=iso-8859-1` and
+  `application/scim+json; profile=other`.
 - `ScimResponseMediaTypeTests` shows that an Accept admitting only
   `application/json`, including `*/*;q=0.1, application/scim+json;q=0`, is
-  answered as `application/json` without parameters, and that no Accept,
-  `text/plain`, `*/*`, `application/*`, a preference for both and
+  answered as `application/json` without parameters. No Accept, `text/plain`,
+  `*/*`, `application/*`, a preference for both and
   `application/json; charset=utf-8` are answered as `application/scim+json`.
 - `ScimSearchHttpTests.MediaTypes` negotiates searches with an
   `Accept-Charset` that excludes UTF-8 and checks the `Vary: Accept` header.
@@ -110,9 +111,9 @@ Checks already performed by the test suites:
   HTTP 404 without effect while the same path without the suffix returns
   HTTP 200.
 - `ScimIdentityJourneyTests.RequestEncoding` shows that invalid UTF-8 under a
-  JSON media type returns HTTP 400 `invalidSyntax` and commits nothing, that
-  one byte order mark is accepted and a repeated one is rejected, and that the
-  same bytes as `text/plain` return HTTP 415.
+  JSON media type returns HTTP 400 `invalidSyntax` and commits nothing. One byte
+  order mark is accepted and a repeated one is rejected. The same bytes as
+  `text/plain` return HTTP 415.
 
 ## Pros and Cons of the Options
 
@@ -133,9 +134,9 @@ Checks already performed by the test suites:
 ### Honor the charset label and decode other encodings
 
 - Good, because a client that labels a non-UTF-8 body correctly would be read.
-- Bad, because RFC 8259 requires UTF-8 between systems, so a second decoder
-  would accept bodies that are not valid JSON text and add a recoding path
-  with its own security review.
+- Bad, because RFC 8259 requires UTF-8 between systems. A second decoder would
+  accept bodies that are not valid JSON text. It would add a recoding path with
+  its own security review.
 
 ## More Information
 
@@ -151,8 +152,8 @@ The media type decides the HTTP validator of a response, as recorded in
 ### Decision History
 
 - 2026-12-15: Decision recorded with status accepted.
-- 2026-12-15: Accepted by Dominic Kalkbrenner on 2026-11-03 as two
-  decisions of the project specification: the media type rules, and the later
+- 2026-12-15: Accepted by Dominic Kalkbrenner on 2026-11-03 as two decisions of
+  the project specification. They are the media type rules and the later
   replacement of their charset rejection by ignoring the charset label.
 - 2026-12-17: Status changed from accepted to implemented.
 - 2026-12-17: Implementation confirmed by the checks under Confirmation in the test suites run on 2026-12-17.

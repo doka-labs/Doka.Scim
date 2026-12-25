@@ -68,19 +68,13 @@ internal static partial class ScimReplacementOwners
         }
     }
 
-    private static JsonElement Member(
-        JsonElement item,
-        string name
-    ) => item.ValueKind == JsonValueKind.Object && item.TryGetProperty(name, out var value)
-        ? value
-        : default;
-
     private static string? TextKey(
         ScimAttributeDefinition? field,
         JsonElement item
-    ) => field?.Type == ScimAttributeType.Text && Member(item, field.Name) is { ValueKind: JsonValueKind.String } text
-        ? ScimStringComparison.GetKey(text.GetRequiredString(), field.CaseExact == true)
-        : null;
+    ) => field?.Type == ScimAttributeType.Text
+        && item.MemberOrDefault(field.Name) is { ValueKind: JsonValueKind.String } text
+            ? ScimStringComparison.GetKey(text.GetRequiredString(), field.CaseExact == true)
+            : null;
 
     private static ScimProtocolException Ambiguous() => new(
         ScimHttpStatusCodes.BadRequest,

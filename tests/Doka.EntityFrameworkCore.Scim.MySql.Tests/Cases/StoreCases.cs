@@ -154,3 +154,24 @@ public sealed class MySqlScimSearchOperationTests : ScimSearchOperationSpecifica
         MySqlServer server
     ) : base(server) { }
 }
+
+public sealed class MySqlScimStoreReadRetryTests : ScimStoreReadRetrySpecification<MySqlServer>
+{
+    public MySqlScimStoreReadRetryTests(
+        MySqlServer server
+    ) : base(server) { }
+}
+
+public sealed class MySqlScimOperationBudgetTests : ScimOperationBudgetConcurrentWriteSpecification<MySqlServer>
+{
+    public MySqlScimOperationBudgetTests(
+        MySqlServer server
+    ) : base(server) { }
+}
+
+public sealed class MySqlScimStoreLayoutTests : ScimStoreLayoutSpecification<MySqlServer>
+{
+    public MySqlScimStoreLayoutTests(
+        MySqlServer server
+    ) : base(server) { }
+}

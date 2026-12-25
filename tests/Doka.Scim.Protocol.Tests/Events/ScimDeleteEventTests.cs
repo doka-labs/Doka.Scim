@@ -1,5 +1,4 @@
 using System.Security.Cryptography;
-using System.Threading.Tasks;
 using Doka.Scim.Protocol.Async;
 using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Tokens;
@@ -48,7 +47,7 @@ public sealed class ScimDeleteEventTests
     [InlineData("feed:remove", "prov:delete")]
     [InlineData("feed:add", "prov:delete:full")]
     [InlineData("feed:add", "prov:delete:notice")]
-    public async Task VerifyAsync_ForbiddenDeleteDescription_ThrowsAfterSignatureVerification(
+    public void VerifyAsync_ForbiddenDeleteDescription_ThrowsAfterSignatureVerification(
         string first,
         string second
     )
@@ -79,7 +78,7 @@ public sealed class ScimDeleteEventTests
         var agreement = new ScimSetEventPolicy { CanIgnoreSupplement = (_, _) => true };
 
         // Act
-        var error = await Record.ExceptionAsync(() => ScimSetCodec.VerifyAsync(
+        var error = Record.Exception(() => ScimSetCodec.Verify(
             wire,
             "issuer",
             "receiver",

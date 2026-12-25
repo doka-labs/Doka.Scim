@@ -18,7 +18,7 @@ public sealed partial class ScimSetDeliveryTests
         // Act
         var created = await PublishManualCreationAsync(host, true, cancellationToken);
         var original = await host.Feeds.RecoverAsync(host.Actor, "combined", false, created, cancellationToken);
-        var verified = await ClaimsAsync(original, host.Key);
+        var verified = Claims(original, host.Key);
 
         // Assert
         Assert.IsType<string>(original);
@@ -37,7 +37,7 @@ public sealed partial class ScimSetDeliveryTests
         // Act
         var created = await PublishManualCreationAsync(host, false, cancellationToken);
         var original = await host.Feeds.RecoverAsync(host.Actor, "combined", false, created, cancellationToken);
-        var verified = await ClaimsAsync(original, host.Key);
+        var verified = Claims(original, host.Key);
 
         // Assert
         Assert.IsType<string>(original);

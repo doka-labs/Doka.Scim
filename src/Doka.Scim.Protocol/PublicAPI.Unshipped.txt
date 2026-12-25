@@ -1,4 +1,6 @@
 #nullable enable
+Doka.Scim.Protocol.Accounts.IScimAccountDataMaintenance
+Doka.Scim.Protocol.Accounts.IScimAccountDataMaintenance.PurgeDueAsync(int maximumRows, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<int>!
 Doka.Scim.Protocol.Accounts.IScimAccountOverrideMaintenance
 Doka.Scim.Protocol.Accounts.IScimAccountOverrideMaintenance.ExpireDueAsync(int maximumAccounts, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<int>!
 Doka.Scim.Protocol.Accounts.ScimAccountContribution
@@ -30,6 +32,15 @@ Doka.Scim.Protocol.Accounts.ScimAccountDetachMarker
 Doka.Scim.Protocol.Accounts.ScimAccountDetachMarker.OnDetach = 1 -> Doka.Scim.Protocol.Accounts.ScimAccountDetachMarker
 Doka.Scim.Protocol.Accounts.ScimAccountDetachMarker.OnFinalDetach = 2 -> Doka.Scim.Protocol.Accounts.ScimAccountDetachMarker
 Doka.Scim.Protocol.Accounts.ScimAccountDetachMarker.Preserve = 0 -> Doka.Scim.Protocol.Accounts.ScimAccountDetachMarker
+Doka.Scim.Protocol.Accounts.ScimAccountErasure
+Doka.Scim.Protocol.Accounts.ScimAccountErasure.<Clone>$() -> Doka.Scim.Protocol.Accounts.ScimAccountErasure!
+Doka.Scim.Protocol.Accounts.ScimAccountErasure.Completed.get -> bool
+Doka.Scim.Protocol.Accounts.ScimAccountErasure.Completed.init -> void
+Doka.Scim.Protocol.Accounts.ScimAccountErasure.Deconstruct(out int Removed, out bool Completed) -> void
+Doka.Scim.Protocol.Accounts.ScimAccountErasure.Equals(Doka.Scim.Protocol.Accounts.ScimAccountErasure? other) -> bool
+Doka.Scim.Protocol.Accounts.ScimAccountErasure.Removed.get -> int
+Doka.Scim.Protocol.Accounts.ScimAccountErasure.Removed.init -> void
+Doka.Scim.Protocol.Accounts.ScimAccountErasure.ScimAccountErasure(int Removed, bool Completed) -> void
 Doka.Scim.Protocol.Accounts.ScimAccountIdentity
 Doka.Scim.Protocol.Accounts.ScimAccountIdentity.<Clone>$() -> Doka.Scim.Protocol.Accounts.ScimAccountIdentity!
 Doka.Scim.Protocol.Accounts.ScimAccountIdentity.Deconstruct(out string! Key, out string! Incarnation) -> void
@@ -50,8 +61,16 @@ Doka.Scim.Protocol.Accounts.ScimAccountLinkState.Deleted.get -> bool
 Doka.Scim.Protocol.Accounts.ScimAccountLinkState.Deleted.init -> void
 Doka.Scim.Protocol.Accounts.ScimAccountLinkState.DesiredActive.get -> bool?
 Doka.Scim.Protocol.Accounts.ScimAccountLinkState.DesiredActive.init -> void
+Doka.Scim.Protocol.Accounts.ScimAccountLinkState.DesiredGeneration.get -> long?
+Doka.Scim.Protocol.Accounts.ScimAccountLinkState.DesiredGeneration.init -> void
+Doka.Scim.Protocol.Accounts.ScimAccountLinkState.DesiredOrigin.get -> Doka.Scim.Protocol.Accounts.ScimAccountStatusOrigin
+Doka.Scim.Protocol.Accounts.ScimAccountLinkState.DesiredOrigin.init -> void
+Doka.Scim.Protocol.Accounts.ScimAccountLinkState.DesiredSourceRevision.get -> long?
+Doka.Scim.Protocol.Accounts.ScimAccountLinkState.DesiredSourceRevision.init -> void
 Doka.Scim.Protocol.Accounts.ScimAccountLinkState.Detached.get -> bool
 Doka.Scim.Protocol.Accounts.ScimAccountLinkState.Detached.init -> void
+Doka.Scim.Protocol.Accounts.ScimAccountLinkState.Ended.get -> System.DateTimeOffset?
+Doka.Scim.Protocol.Accounts.ScimAccountLinkState.Ended.init -> void
 Doka.Scim.Protocol.Accounts.ScimAccountLinkState.Equals(Doka.Scim.Protocol.Accounts.ScimAccountLinkState? other) -> bool
 Doka.Scim.Protocol.Accounts.ScimAccountLinkState.Generation.get -> long
 Doka.Scim.Protocol.Accounts.ScimAccountLinkState.Generation.init -> void
@@ -59,11 +78,17 @@ Doka.Scim.Protocol.Accounts.ScimAccountLinkState.LocalStatusOverride.get -> bool
 Doka.Scim.Protocol.Accounts.ScimAccountLinkState.LocalStatusOverride.init -> void
 Doka.Scim.Protocol.Accounts.ScimAccountLinkState.OverrideExpires.get -> System.DateTimeOffset?
 Doka.Scim.Protocol.Accounts.ScimAccountLinkState.OverrideExpires.init -> void
+Doka.Scim.Protocol.Accounts.ScimAccountLinkState.PauseReason.get -> Doka.Scim.Protocol.Accounts.ScimAccountPauseReason
+Doka.Scim.Protocol.Accounts.ScimAccountLinkState.PauseReason.init -> void
 Doka.Scim.Protocol.Accounts.ScimAccountLinkState.Revision.get -> long
 Doka.Scim.Protocol.Accounts.ScimAccountLinkState.Revision.init -> void
 Doka.Scim.Protocol.Accounts.ScimAccountLinkState.ScimAccountLinkState(long Revision, bool Detached, bool Deleted, bool ContributionsPaused, bool? SourceActive, Doka.Scim.Protocol.Accounts.ScimAccountIdentity? Account, long? TargetRevision, bool? DesiredActive, bool? LocalStatusOverride, System.DateTimeOffset? OverrideExpires, long Generation) -> void
+Doka.Scim.Protocol.Accounts.ScimAccountLinkState.SecurityLocked.get -> bool?
+Doka.Scim.Protocol.Accounts.ScimAccountLinkState.SecurityLocked.init -> void
 Doka.Scim.Protocol.Accounts.ScimAccountLinkState.SourceActive.get -> bool?
 Doka.Scim.Protocol.Accounts.ScimAccountLinkState.SourceActive.init -> void
+Doka.Scim.Protocol.Accounts.ScimAccountLinkState.SourceRevision.get -> long
+Doka.Scim.Protocol.Accounts.ScimAccountLinkState.SourceRevision.init -> void
 Doka.Scim.Protocol.Accounts.ScimAccountLinkState.TargetRevision.get -> long?
 Doka.Scim.Protocol.Accounts.ScimAccountLinkState.TargetRevision.init -> void
 Doka.Scim.Protocol.Accounts.ScimAccountLinkVersion
@@ -77,6 +102,11 @@ Doka.Scim.Protocol.Accounts.ScimAccountLinkVersion.LinkId.init -> void
 Doka.Scim.Protocol.Accounts.ScimAccountLinkVersion.Revision.get -> long
 Doka.Scim.Protocol.Accounts.ScimAccountLinkVersion.Revision.init -> void
 Doka.Scim.Protocol.Accounts.ScimAccountLinkVersion.ScimAccountLinkVersion(string! LinkId, long Revision, bool Bound) -> void
+Doka.Scim.Protocol.Accounts.ScimAccountPauseReason
+Doka.Scim.Protocol.Accounts.ScimAccountPauseReason.MissingStatus = 3 -> Doka.Scim.Protocol.Accounts.ScimAccountPauseReason
+Doka.Scim.Protocol.Accounts.ScimAccountPauseReason.None = 0 -> Doka.Scim.Protocol.Accounts.ScimAccountPauseReason
+Doka.Scim.Protocol.Accounts.ScimAccountPauseReason.RetainedAfterRemoval = 2 -> Doka.Scim.Protocol.Accounts.ScimAccountPauseReason
+Doka.Scim.Protocol.Accounts.ScimAccountPauseReason.SourceInactive = 1 -> Doka.Scim.Protocol.Accounts.ScimAccountPauseReason
 Doka.Scim.Protocol.Accounts.ScimAccountPolicy
 Doka.Scim.Protocol.Accounts.ScimAccountPolicy.AggregateRights.get -> System.Func<System.Collections.Generic.IReadOnlyList<Doka.Scim.Protocol.Accounts.ScimAccountContribution!>!, System.Collections.Generic.IEnumerable<string!>!>?
 Doka.Scim.Protocol.Accounts.ScimAccountPolicy.AggregateRights.init -> void
@@ -98,6 +128,8 @@ Doka.Scim.Protocol.Accounts.ScimAccountPolicy.HandoverStatus.init -> void
 Doka.Scim.Protocol.Accounts.ScimAccountPolicy.IncludeWhenMissing.get -> bool
 Doka.Scim.Protocol.Accounts.ScimAccountPolicy.IncludeWhenMissing.init -> void
 Doka.Scim.Protocol.Accounts.ScimAccountPolicy.LeadingSource.get -> string?
+Doka.Scim.Protocol.Accounts.ScimAccountPolicy.LeadingTenant.get -> string?
+Doka.Scim.Protocol.Accounts.ScimAccountPolicy.LeadingTenant.init -> void
 Doka.Scim.Protocol.Accounts.ScimAccountPolicy.LostLeaderStatus.get -> bool?
 Doka.Scim.Protocol.Accounts.ScimAccountPolicy.LostLeaderStatus.init -> void
 Doka.Scim.Protocol.Accounts.ScimAccountPolicy.NewAccountActive.get -> bool
@@ -108,6 +140,8 @@ Doka.Scim.Protocol.Accounts.ScimAccountPolicy.RemovedActiveStatus.get -> bool?
 Doka.Scim.Protocol.Accounts.ScimAccountPolicy.RemovedActiveStatus.init -> void
 Doka.Scim.Protocol.Accounts.ScimAccountPolicy.RetainPauseWhenMissing.get -> bool
 Doka.Scim.Protocol.Accounts.ScimAccountPolicy.RetainPauseWhenMissing.init -> void
+Doka.Scim.Protocol.Accounts.ScimAccountPolicy.Retention.get -> Doka.Scim.Protocol.Accounts.ScimAccountRetention?
+Doka.Scim.Protocol.Accounts.ScimAccountPolicy.Retention.init -> void
 Doka.Scim.Protocol.Accounts.ScimAccountPolicy.Rights.get -> System.Collections.Immutable.ImmutableArray<Doka.Scim.Protocol.Accounts.ScimGroupRight!>
 Doka.Scim.Protocol.Accounts.ScimAccountPolicy.ScimAccountPolicy(string! tenant, string! target, long generation, string? leadingSource, System.Collections.Generic.IEnumerable<Doka.Scim.Protocol.Accounts.ScimGroupRight!>! rights) -> void
 Doka.Scim.Protocol.Accounts.ScimAccountPolicy.Target.get -> string!
@@ -120,6 +154,92 @@ Doka.Scim.Protocol.Accounts.ScimAccountDeletionOrigin.SourceId.get -> string!
 Doka.Scim.Protocol.Accounts.ScimAccountDeletionOrigin.SourceId.init -> void
 Doka.Scim.Protocol.Accounts.ScimAccountDeletionOrigin.UserId.get -> string!
 Doka.Scim.Protocol.Accounts.ScimAccountDeletionOrigin.UserId.init -> void
+Doka.Scim.Protocol.Accounts.ScimAccountPolicy.WithdrawnRights.get -> Doka.Scim.Protocol.Accounts.ScimWithdrawnRightsRule
+Doka.Scim.Protocol.Accounts.ScimAccountPolicy.WithdrawnRights.init -> void
+Doka.Scim.Protocol.Accounts.ScimAccountProjection.DesiredOrigin.get -> Doka.Scim.Protocol.Accounts.ScimAccountStatusOrigin
+Doka.Scim.Protocol.Accounts.ScimAccountProjection.DesiredOrigin.init -> void
+Doka.Scim.Protocol.Accounts.ScimAccountProjection.PreviousRevision.get -> long?
+Doka.Scim.Protocol.Accounts.ScimAccountProjection.PreviousRevision.init -> void
+Doka.Scim.Protocol.Accounts.ScimAccountProjection.TransferProviderRights.get -> System.Collections.Generic.IReadOnlyList<string!>!
+Doka.Scim.Protocol.Accounts.ScimAccountProjection.TransferProviderRights.init -> void
+Doka.Scim.Protocol.Accounts.ScimAccountRetention
+Doka.Scim.Protocol.Accounts.ScimAccountRetention.<Clone>$() -> Doka.Scim.Protocol.Accounts.ScimAccountRetention!
+Doka.Scim.Protocol.Accounts.ScimAccountRetention.EndedLinks.get -> System.TimeSpan?
+Doka.Scim.Protocol.Accounts.ScimAccountRetention.EndedLinks.init -> void
+Doka.Scim.Protocol.Accounts.ScimAccountRetention.Equals(Doka.Scim.Protocol.Accounts.ScimAccountRetention? other) -> bool
+Doka.Scim.Protocol.Accounts.ScimAccountRetention.Events.get -> System.TimeSpan?
+Doka.Scim.Protocol.Accounts.ScimAccountRetention.Events.init -> void
+Doka.Scim.Protocol.Accounts.ScimAccountRetention.ReleasedProfileFields.get -> System.TimeSpan?
+Doka.Scim.Protocol.Accounts.ScimAccountRetention.ReleasedProfileFields.init -> void
+Doka.Scim.Protocol.Accounts.ScimAccountRetention.ScimAccountRetention() -> void
+Doka.Scim.Protocol.Accounts.ScimAccountStatusOrigin
+Doka.Scim.Protocol.Accounts.ScimAccountStatusOrigin.Aggregated = 9 -> Doka.Scim.Protocol.Accounts.ScimAccountStatusOrigin
+Doka.Scim.Protocol.Accounts.ScimAccountStatusOrigin.ExistingAccount = 3 -> Doka.Scim.Protocol.Accounts.ScimAccountStatusOrigin
+Doka.Scim.Protocol.Accounts.ScimAccountStatusOrigin.ExistingAccountRule = 4 -> Doka.Scim.Protocol.Accounts.ScimAccountStatusOrigin
+Doka.Scim.Protocol.Accounts.ScimAccountStatusOrigin.HandedOver = 10 -> Doka.Scim.Protocol.Accounts.ScimAccountStatusOrigin
+Doka.Scim.Protocol.Accounts.ScimAccountStatusOrigin.LostLeader = 7 -> Doka.Scim.Protocol.Accounts.ScimAccountStatusOrigin
+Doka.Scim.Protocol.Accounts.ScimAccountStatusOrigin.NewAccountRule = 2 -> Doka.Scim.Protocol.Accounts.ScimAccountStatusOrigin
+Doka.Scim.Protocol.Accounts.ScimAccountStatusOrigin.RemovedActiveRule = 6 -> Doka.Scim.Protocol.Accounts.ScimAccountStatusOrigin
+Doka.Scim.Protocol.Accounts.ScimAccountStatusOrigin.Retained = 5 -> Doka.Scim.Protocol.Accounts.ScimAccountStatusOrigin
+Doka.Scim.Protocol.Accounts.ScimAccountStatusOrigin.RetainedAfterLostLeader = 8 -> Doka.Scim.Protocol.Accounts.ScimAccountStatusOrigin
+Doka.Scim.Protocol.Accounts.ScimAccountStatusOrigin.SourceValue = 1 -> Doka.Scim.Protocol.Accounts.ScimAccountStatusOrigin
+Doka.Scim.Protocol.Accounts.ScimAccountStatusOrigin.Unmanaged = 0 -> Doka.Scim.Protocol.Accounts.ScimAccountStatusOrigin
+Doka.Scim.Protocol.Accounts.ScimWithdrawnRightsRule
+Doka.Scim.Protocol.Accounts.ScimWithdrawnRightsRule.Keep = 1 -> Doka.Scim.Protocol.Accounts.ScimWithdrawnRightsRule
+Doka.Scim.Protocol.Accounts.ScimWithdrawnRightsRule.Transfer = 2 -> Doka.Scim.Protocol.Accounts.ScimWithdrawnRightsRule
+Doka.Scim.Protocol.Accounts.ScimWithdrawnRightsRule.Withdraw = 0 -> Doka.Scim.Protocol.Accounts.ScimWithdrawnRightsRule
+Doka.Scim.Protocol.Async.IScimAsyncStore.GetRetentionAsync(Doka.Scim.Protocol.Async.ScimAsyncOptions! options, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Doka.Scim.Protocol.Async.ScimAsyncRetentionStatus!>!
+Doka.Scim.Protocol.Async.ScimAsyncRetentionStatus
+Doka.Scim.Protocol.Async.ScimAsyncRetentionStatus.<Clone>$() -> Doka.Scim.Protocol.Async.ScimAsyncRetentionStatus!
+Doka.Scim.Protocol.Async.ScimAsyncRetentionStatus.Deconstruct(out int Inputs, out System.DateTimeOffset? OldestInputDue, out int Results, out System.DateTimeOffset? OldestResultDue, out int Evidence, out System.DateTimeOffset? OldestEvidenceDue) -> void
+Doka.Scim.Protocol.Async.ScimAsyncRetentionStatus.Equals(Doka.Scim.Protocol.Async.ScimAsyncRetentionStatus? other) -> bool
+Doka.Scim.Protocol.Async.ScimAsyncRetentionStatus.Evidence.get -> int
+Doka.Scim.Protocol.Async.ScimAsyncRetentionStatus.Evidence.init -> void
+Doka.Scim.Protocol.Async.ScimAsyncRetentionStatus.Inputs.get -> int
+Doka.Scim.Protocol.Async.ScimAsyncRetentionStatus.Inputs.init -> void
+Doka.Scim.Protocol.Async.ScimAsyncRetentionStatus.OldestEvidenceDue.get -> System.DateTimeOffset?
+Doka.Scim.Protocol.Async.ScimAsyncRetentionStatus.OldestEvidenceDue.init -> void
+Doka.Scim.Protocol.Async.ScimAsyncRetentionStatus.OldestInputDue.get -> System.DateTimeOffset?
+Doka.Scim.Protocol.Async.ScimAsyncRetentionStatus.OldestInputDue.init -> void
+Doka.Scim.Protocol.Async.ScimAsyncRetentionStatus.OldestResultDue.get -> System.DateTimeOffset?
+Doka.Scim.Protocol.Async.ScimAsyncRetentionStatus.OldestResultDue.init -> void
+Doka.Scim.Protocol.Async.ScimAsyncRetentionStatus.Results.get -> int
+Doka.Scim.Protocol.Async.ScimAsyncRetentionStatus.Results.init -> void
+Doka.Scim.Protocol.Async.ScimAsyncRetentionStatus.ScimAsyncRetentionStatus(int Inputs, System.DateTimeOffset? OldestInputDue, int Results, System.DateTimeOffset? OldestResultDue, int Evidence, System.DateTimeOffset? OldestEvidenceDue) -> void
+Doka.Scim.Protocol.Auditing.IScimAccessAudit
+Doka.Scim.Protocol.Auditing.IScimAccessAudit.RecordAsync(Doka.Scim.Protocol.Auditing.ScimAccessObservation! observation, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+Doka.Scim.Protocol.Auditing.ScimAccessObservation
+Doka.Scim.Protocol.Auditing.ScimAccessObservation.<Clone>$() -> Doka.Scim.Protocol.Auditing.ScimAccessObservation!
+Doka.Scim.Protocol.Auditing.ScimAccessObservation.Actor.get -> string?
+Doka.Scim.Protocol.Auditing.ScimAccessObservation.Actor.init -> void
+Doka.Scim.Protocol.Auditing.ScimAccessObservation.Authenticated.get -> bool
+Doka.Scim.Protocol.Auditing.ScimAccessObservation.Authenticated.init -> void
+Doka.Scim.Protocol.Auditing.ScimAccessObservation.CorrelationId.get -> System.Guid
+Doka.Scim.Protocol.Auditing.ScimAccessObservation.CorrelationId.init -> void
+Doka.Scim.Protocol.Auditing.ScimAccessObservation.Deconstruct(out System.Guid CorrelationId, out System.DateTimeOffset ObservedAt, out string! Operation, out string! Outcome, out int? HttpStatus, out bool Authenticated, out string? Tenant, out string? Source, out string? Actor, out string? ResourceEffect) -> void
+Doka.Scim.Protocol.Auditing.ScimAccessObservation.Equals(Doka.Scim.Protocol.Auditing.ScimAccessObservation? other) -> bool
+Doka.Scim.Protocol.Auditing.ScimAccessObservation.HttpStatus.get -> int?
+Doka.Scim.Protocol.Auditing.ScimAccessObservation.HttpStatus.init -> void
+Doka.Scim.Protocol.Auditing.ScimAccessObservation.ObservedAt.get -> System.DateTimeOffset
+Doka.Scim.Protocol.Auditing.ScimAccessObservation.ObservedAt.init -> void
+Doka.Scim.Protocol.Auditing.ScimAccessObservation.Operation.get -> string!
+Doka.Scim.Protocol.Auditing.ScimAccessObservation.Operation.init -> void
+Doka.Scim.Protocol.Auditing.ScimAccessObservation.Origin.get -> Doka.Scim.Protocol.Auditing.ScimAccessOrigin
+Doka.Scim.Protocol.Auditing.ScimAccessObservation.Origin.init -> void
+Doka.Scim.Protocol.Auditing.ScimAccessObservation.Outcome.get -> string!
+Doka.Scim.Protocol.Auditing.ScimAccessObservation.Outcome.init -> void
+Doka.Scim.Protocol.Auditing.ScimAccessObservation.ResourceEffect.get -> string?
+Doka.Scim.Protocol.Auditing.ScimAccessObservation.ResourceEffect.init -> void
+Doka.Scim.Protocol.Auditing.ScimAccessObservation.ScimAccessObservation(System.Guid CorrelationId, System.DateTimeOffset ObservedAt, string! Operation, string! Outcome, int? HttpStatus, bool Authenticated, string? Tenant, string? Source, string? Actor, string? ResourceEffect) -> void
+Doka.Scim.Protocol.Auditing.ScimAccessObservation.Source.get -> string?
+Doka.Scim.Protocol.Auditing.ScimAccessObservation.Source.init -> void
+Doka.Scim.Protocol.Auditing.ScimAccessObservation.Tenant.get -> string?
+Doka.Scim.Protocol.Auditing.ScimAccessObservation.Tenant.init -> void
+Doka.Scim.Protocol.Auditing.ScimAccessOrigin
+Doka.Scim.Protocol.Auditing.ScimAccessOrigin.Delivery = 1 -> Doka.Scim.Protocol.Auditing.ScimAccessOrigin
+Doka.Scim.Protocol.Auditing.ScimAccessOrigin.File = 2 -> Doka.Scim.Protocol.Auditing.ScimAccessOrigin
+Doka.Scim.Protocol.Auditing.ScimAccessOrigin.Local = 3 -> Doka.Scim.Protocol.Auditing.ScimAccessOrigin
+Doka.Scim.Protocol.Auditing.ScimAccessOrigin.Request = 0 -> Doka.Scim.Protocol.Auditing.ScimAccessOrigin
 Doka.Scim.Protocol.Credentials.IScimIndexKeyProtection
 Doka.Scim.Protocol.Credentials.IScimIndexKeyProtection.Protect(Doka.Scim.Protocol.Credentials.ScimIndexKeyBinding! binding, byte[]! operationalKey) -> byte[]!
 Doka.Scim.Protocol.Credentials.IScimIndexKeyProtection.Rewrap(Doka.Scim.Protocol.Credentials.ScimIndexKeyBinding! binding, byte[]! envelope) -> byte[]!
@@ -143,6 +263,150 @@ Doka.Scim.Protocol.Credentials.ScimIndexKeyBinding.Source.get -> string!
 Doka.Scim.Protocol.Credentials.ScimIndexKeyBinding.Source.init -> void
 Doka.Scim.Protocol.Credentials.ScimIndexKeyBinding.Tenant.get -> string!
 Doka.Scim.Protocol.Credentials.ScimIndexKeyBinding.Tenant.init -> void
+Doka.Scim.Protocol.Delivery.IScimTargetAdministration.CanInspect(Doka.Scim.Protocol.Provisioning.ScimProvisioningScope! administrator, Doka.Scim.Protocol.Delivery.ScimTargetStreamKey! stream) -> bool
+Doka.Scim.Protocol.Delivery.ScimTargetOperation.Change.get -> string?
+Doka.Scim.Protocol.Delivery.ScimTargetOperation.Change.init -> void
+Doka.Scim.Protocol.Delivery.ScimTargetOperation.ChangedFields.get -> string?
+Doka.Scim.Protocol.Delivery.ScimTargetOperation.ChangedFields.init -> void
+Doka.Scim.Protocol.Delivery.ScimTargetOperation.PreviousRevision.get -> long?
+Doka.Scim.Protocol.Delivery.ScimTargetOperation.PreviousRevision.init -> void
+Doka.Scim.Protocol.Delivery.ScimTargetStreamKey
+Doka.Scim.Protocol.Delivery.ScimTargetStreamKey.<Clone>$() -> Doka.Scim.Protocol.Delivery.ScimTargetStreamKey!
+Doka.Scim.Protocol.Delivery.ScimTargetStreamKey.ContributionBaseSource.get -> string?
+Doka.Scim.Protocol.Delivery.ScimTargetStreamKey.ContributionBaseSource.init -> void
+Doka.Scim.Protocol.Delivery.ScimTargetStreamKey.Deconstruct(out string! Tenant, out string! Source, out string! Target, out string! Mapping, out string! ResourceType, out string! ResourceId, out string? ContributionBaseSource) -> void
+Doka.Scim.Protocol.Delivery.ScimTargetStreamKey.Equals(Doka.Scim.Protocol.Delivery.ScimTargetStreamKey? other) -> bool
+Doka.Scim.Protocol.Delivery.ScimTargetStreamKey.Mapping.get -> string!
+Doka.Scim.Protocol.Delivery.ScimTargetStreamKey.Mapping.init -> void
+Doka.Scim.Protocol.Delivery.ScimTargetStreamKey.ResourceId.get -> string!
+Doka.Scim.Protocol.Delivery.ScimTargetStreamKey.ResourceId.init -> void
+Doka.Scim.Protocol.Delivery.ScimTargetStreamKey.ResourceType.get -> string!
+Doka.Scim.Protocol.Delivery.ScimTargetStreamKey.ResourceType.init -> void
+Doka.Scim.Protocol.Delivery.ScimTargetStreamKey.ScimTargetStreamKey(string! Tenant, string! Source, string! Target, string! Mapping, string! ResourceType, string! ResourceId, string? ContributionBaseSource = null) -> void
+Doka.Scim.Protocol.Delivery.ScimTargetStreamKey.Source.get -> string!
+Doka.Scim.Protocol.Delivery.ScimTargetStreamKey.Source.init -> void
+Doka.Scim.Protocol.Delivery.ScimTargetStreamKey.Target.get -> string!
+Doka.Scim.Protocol.Delivery.ScimTargetStreamKey.Target.init -> void
+Doka.Scim.Protocol.Delivery.ScimTargetStreamKey.Tenant.get -> string!
+Doka.Scim.Protocol.Delivery.ScimTargetStreamKey.Tenant.init -> void
+Doka.Scim.Protocol.Delivery.ScimTargetStreamStatus
+Doka.Scim.Protocol.Delivery.ScimTargetStreamStatus.<Clone>$() -> Doka.Scim.Protocol.Delivery.ScimTargetStreamStatus!
+Doka.Scim.Protocol.Delivery.ScimTargetStreamStatus.ConfirmedRevision.get -> long
+Doka.Scim.Protocol.Delivery.ScimTargetStreamStatus.ConfirmedRevision.init -> void
+Doka.Scim.Protocol.Delivery.ScimTargetStreamStatus.ConfirmedSequence.get -> long
+Doka.Scim.Protocol.Delivery.ScimTargetStreamStatus.ConfirmedSequence.init -> void
+Doka.Scim.Protocol.Delivery.ScimTargetStreamStatus.Deconstruct(out Doka.Scim.Protocol.Delivery.ScimTargetStreamKey! Stream, out long LastSequence, out long ConfirmedSequence, out long ConfirmedRevision, out bool Deleted, out string? RecoveryId) -> void
+Doka.Scim.Protocol.Delivery.ScimTargetStreamStatus.Deleted.get -> bool
+Doka.Scim.Protocol.Delivery.ScimTargetStreamStatus.Deleted.init -> void
+Doka.Scim.Protocol.Delivery.ScimTargetStreamStatus.Equals(Doka.Scim.Protocol.Delivery.ScimTargetStreamStatus? other) -> bool
+Doka.Scim.Protocol.Delivery.ScimTargetStreamStatus.LastSequence.get -> long
+Doka.Scim.Protocol.Delivery.ScimTargetStreamStatus.LastSequence.init -> void
+Doka.Scim.Protocol.Delivery.ScimTargetStreamStatus.RecoveryId.get -> string?
+Doka.Scim.Protocol.Delivery.ScimTargetStreamStatus.RecoveryId.init -> void
+Doka.Scim.Protocol.Delivery.ScimTargetStreamStatus.ScimTargetStreamStatus(Doka.Scim.Protocol.Delivery.ScimTargetStreamKey! Stream, long LastSequence, long ConfirmedSequence, long ConfirmedRevision, bool Deleted, string? RecoveryId) -> void
+Doka.Scim.Protocol.Delivery.ScimTargetStreamStatus.Stream.get -> Doka.Scim.Protocol.Delivery.ScimTargetStreamKey!
+Doka.Scim.Protocol.Delivery.ScimTargetStreamStatus.Stream.init -> void
+Doka.Scim.Protocol.Events.IScimSetInspectionStore
+Doka.Scim.Protocol.Events.IScimSetInspectionStore.ListHeldAsync(Doka.Scim.Protocol.Events.ScimSetFeed! feed, bool serialized, int maximum, long? after, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Doka.Scim.Protocol.Events.ScimSetHeldEvent!>!>!
+Doka.Scim.Protocol.Events.IScimSetInspectionStore.ReadBacklogAsync(Doka.Scim.Protocol.Events.ScimSetFeed! feed, bool serialized, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Doka.Scim.Protocol.Events.ScimSetBacklog!>!
+Doka.Scim.Protocol.Events.IScimSetInspectionStore.ReadCapacityAsync(Doka.Scim.Protocol.Events.ScimPushPolicy! policy, System.Collections.Generic.IReadOnlyCollection<Doka.Scim.Protocol.Events.ScimSetFeed!>! feeds, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Doka.Scim.Protocol.Events.ScimPushCapacity!>!
+Doka.Scim.Protocol.Events.IScimSetInspectionStore.ReadRetentionAsync(Doka.Scim.Protocol.Events.ScimSetFeed? feed, Doka.Scim.Protocol.Events.ScimSetTransportOptions! options, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Doka.Scim.Protocol.Events.ScimSetRetentionStatus!>!
+Doka.Scim.Protocol.Events.ScimPushAttempt.Failure.get -> Doka.Scim.Protocol.Events.ScimPushFailure?
+Doka.Scim.Protocol.Events.ScimPushAttempt.Failure.init -> void
+Doka.Scim.Protocol.Events.ScimPushCapacity
+Doka.Scim.Protocol.Events.ScimPushCapacity.<Clone>$() -> Doka.Scim.Protocol.Events.ScimPushCapacity!
+Doka.Scim.Protocol.Events.ScimPushCapacity.Deconstruct(out int InstallationOccupied, out int InstallationExpired, out int InstallationLimit, out int ReceiverOccupied, out int ReceiverExpired, out int ReceiverLimit, out int Waiting, out System.TimeSpan? OldestWait) -> void
+Doka.Scim.Protocol.Events.ScimPushCapacity.Equals(Doka.Scim.Protocol.Events.ScimPushCapacity? other) -> bool
+Doka.Scim.Protocol.Events.ScimPushCapacity.InstallationExpired.get -> int
+Doka.Scim.Protocol.Events.ScimPushCapacity.InstallationExpired.init -> void
+Doka.Scim.Protocol.Events.ScimPushCapacity.InstallationLimit.get -> int
+Doka.Scim.Protocol.Events.ScimPushCapacity.InstallationLimit.init -> void
+Doka.Scim.Protocol.Events.ScimPushCapacity.InstallationOccupied.get -> int
+Doka.Scim.Protocol.Events.ScimPushCapacity.InstallationOccupied.init -> void
+Doka.Scim.Protocol.Events.ScimPushCapacity.OldestWait.get -> System.TimeSpan?
+Doka.Scim.Protocol.Events.ScimPushCapacity.OldestWait.init -> void
+Doka.Scim.Protocol.Events.ScimPushCapacity.ReceiverExpired.get -> int
+Doka.Scim.Protocol.Events.ScimPushCapacity.ReceiverExpired.init -> void
+Doka.Scim.Protocol.Events.ScimPushCapacity.ReceiverLimit.get -> int
+Doka.Scim.Protocol.Events.ScimPushCapacity.ReceiverLimit.init -> void
+Doka.Scim.Protocol.Events.ScimPushCapacity.ReceiverOccupied.get -> int
+Doka.Scim.Protocol.Events.ScimPushCapacity.ReceiverOccupied.init -> void
+Doka.Scim.Protocol.Events.ScimPushCapacity.ScimPushCapacity(int InstallationOccupied, int InstallationExpired, int InstallationLimit, int ReceiverOccupied, int ReceiverExpired, int ReceiverLimit, int Waiting, System.TimeSpan? OldestWait) -> void
+Doka.Scim.Protocol.Events.ScimPushCapacity.Waiting.get -> int
+Doka.Scim.Protocol.Events.ScimPushCapacity.Waiting.init -> void
+Doka.Scim.Protocol.Events.ScimPushFailure
+Doka.Scim.Protocol.Events.ScimPushFailure.Canceled = 2 -> Doka.Scim.Protocol.Events.ScimPushFailure
+Doka.Scim.Protocol.Events.ScimPushFailure.NoAnswer = 3 -> Doka.Scim.Protocol.Events.ScimPushFailure
+Doka.Scim.Protocol.Events.ScimPushFailure.NotSent = 0 -> Doka.Scim.Protocol.Events.ScimPushFailure
+Doka.Scim.Protocol.Events.ScimPushFailure.Timeout = 1 -> Doka.Scim.Protocol.Events.ScimPushFailure
+Doka.Scim.Protocol.Events.ScimPushState.Failure.get -> Doka.Scim.Protocol.Events.ScimPushFailure?
+Doka.Scim.Protocol.Events.ScimPushState.Failure.init -> void
+Doka.Scim.Protocol.Events.ScimSetBacklog
+Doka.Scim.Protocol.Events.ScimSetBacklog.<Clone>$() -> Doka.Scim.Protocol.Events.ScimSetBacklog!
+Doka.Scim.Protocol.Events.ScimSetBacklog.Blocked.get -> int
+Doka.Scim.Protocol.Events.ScimSetBacklog.Blocked.init -> void
+Doka.Scim.Protocol.Events.ScimSetBacklog.Deconstruct(out int Waiting, out int Leased, out int Held, out int Stopped, out int Blocked, out int Ended, out System.TimeSpan? OldestAge) -> void
+Doka.Scim.Protocol.Events.ScimSetBacklog.Ended.get -> int
+Doka.Scim.Protocol.Events.ScimSetBacklog.Ended.init -> void
+Doka.Scim.Protocol.Events.ScimSetBacklog.Equals(Doka.Scim.Protocol.Events.ScimSetBacklog? other) -> bool
+Doka.Scim.Protocol.Events.ScimSetBacklog.Held.get -> int
+Doka.Scim.Protocol.Events.ScimSetBacklog.Held.init -> void
+Doka.Scim.Protocol.Events.ScimSetBacklog.Leased.get -> int
+Doka.Scim.Protocol.Events.ScimSetBacklog.Leased.init -> void
+Doka.Scim.Protocol.Events.ScimSetBacklog.OldestAge.get -> System.TimeSpan?
+Doka.Scim.Protocol.Events.ScimSetBacklog.OldestAge.init -> void
+Doka.Scim.Protocol.Events.ScimSetBacklog.Open.get -> int
+Doka.Scim.Protocol.Events.ScimSetBacklog.ScimSetBacklog(int Waiting, int Leased, int Held, int Stopped, int Blocked, int Ended, System.TimeSpan? OldestAge) -> void
+Doka.Scim.Protocol.Events.ScimSetBacklog.Stopped.get -> int
+Doka.Scim.Protocol.Events.ScimSetBacklog.Stopped.init -> void
+Doka.Scim.Protocol.Events.ScimSetBacklog.Waiting.get -> int
+Doka.Scim.Protocol.Events.ScimSetBacklog.Waiting.init -> void
+Doka.Scim.Protocol.Events.ScimSetHeldEvent
+Doka.Scim.Protocol.Events.ScimSetHeldEvent.<Clone>$() -> Doka.Scim.Protocol.Events.ScimSetHeldEvent!
+Doka.Scim.Protocol.Events.ScimSetHeldEvent.Attempts.get -> int
+Doka.Scim.Protocol.Events.ScimSetHeldEvent.Attempts.init -> void
+Doka.Scim.Protocol.Events.ScimSetHeldEvent.Created.get -> System.DateTimeOffset
+Doka.Scim.Protocol.Events.ScimSetHeldEvent.Created.init -> void
+Doka.Scim.Protocol.Events.ScimSetHeldEvent.Deconstruct(out string! Id, out string? Transaction, out string? SubjectUri, out System.DateTimeOffset Created, out long Order, out Doka.Scim.Protocol.Events.ScimSetHold Hold, out string? Reason, out int Attempts, out Doka.Scim.Protocol.Events.ScimPushResult? Outcome, out int Followers) -> void
+Doka.Scim.Protocol.Events.ScimSetHeldEvent.Equals(Doka.Scim.Protocol.Events.ScimSetHeldEvent? other) -> bool
+Doka.Scim.Protocol.Events.ScimSetHeldEvent.Followers.get -> int
+Doka.Scim.Protocol.Events.ScimSetHeldEvent.Followers.init -> void
+Doka.Scim.Protocol.Events.ScimSetHeldEvent.Hold.get -> Doka.Scim.Protocol.Events.ScimSetHold
+Doka.Scim.Protocol.Events.ScimSetHeldEvent.Hold.init -> void
+Doka.Scim.Protocol.Events.ScimSetHeldEvent.Id.get -> string!
+Doka.Scim.Protocol.Events.ScimSetHeldEvent.Id.init -> void
+Doka.Scim.Protocol.Events.ScimSetHeldEvent.Order.get -> long
+Doka.Scim.Protocol.Events.ScimSetHeldEvent.Order.init -> void
+Doka.Scim.Protocol.Events.ScimSetHeldEvent.Outcome.get -> Doka.Scim.Protocol.Events.ScimPushResult?
+Doka.Scim.Protocol.Events.ScimSetHeldEvent.Outcome.init -> void
+Doka.Scim.Protocol.Events.ScimSetHeldEvent.Reason.get -> string?
+Doka.Scim.Protocol.Events.ScimSetHeldEvent.Reason.init -> void
+Doka.Scim.Protocol.Events.ScimSetHeldEvent.ScimSetHeldEvent(string! Id, string? Transaction, string? SubjectUri, System.DateTimeOffset Created, long Order, Doka.Scim.Protocol.Events.ScimSetHold Hold, string? Reason, int Attempts, Doka.Scim.Protocol.Events.ScimPushResult? Outcome, int Followers) -> void
+Doka.Scim.Protocol.Events.ScimSetHeldEvent.SubjectUri.get -> string?
+Doka.Scim.Protocol.Events.ScimSetHeldEvent.SubjectUri.init -> void
+Doka.Scim.Protocol.Events.ScimSetHeldEvent.Transaction.get -> string?
+Doka.Scim.Protocol.Events.ScimSetHeldEvent.Transaction.init -> void
+Doka.Scim.Protocol.Events.ScimSetHold
+Doka.Scim.Protocol.Events.ScimSetHold.BlockedPublication = 0 -> Doka.Scim.Protocol.Events.ScimSetHold
+Doka.Scim.Protocol.Events.ScimSetHold.Predecessor = 2 -> Doka.Scim.Protocol.Events.ScimSetHold
+Doka.Scim.Protocol.Events.ScimSetHold.StoppedDelivery = 1 -> Doka.Scim.Protocol.Events.ScimSetHold
+Doka.Scim.Protocol.Events.ScimSetRetentionStatus
+Doka.Scim.Protocol.Events.ScimSetRetentionStatus.<Clone>$() -> Doka.Scim.Protocol.Events.ScimSetRetentionStatus!
+Doka.Scim.Protocol.Events.ScimSetRetentionStatus.Deconstruct(out int Originals, out System.DateTimeOffset? OldestOriginalDue, out int ReceivedOriginals, out System.DateTimeOffset? OldestReceivedOriginalDue, out int Evidence, out System.DateTimeOffset? OldestEvidenceDue) -> void
+Doka.Scim.Protocol.Events.ScimSetRetentionStatus.Equals(Doka.Scim.Protocol.Events.ScimSetRetentionStatus? other) -> bool
+Doka.Scim.Protocol.Events.ScimSetRetentionStatus.Evidence.get -> int
+Doka.Scim.Protocol.Events.ScimSetRetentionStatus.Evidence.init -> void
+Doka.Scim.Protocol.Events.ScimSetRetentionStatus.OldestEvidenceDue.get -> System.DateTimeOffset?
+Doka.Scim.Protocol.Events.ScimSetRetentionStatus.OldestEvidenceDue.init -> void
+Doka.Scim.Protocol.Events.ScimSetRetentionStatus.OldestOriginalDue.get -> System.DateTimeOffset?
+Doka.Scim.Protocol.Events.ScimSetRetentionStatus.OldestOriginalDue.init -> void
+Doka.Scim.Protocol.Events.ScimSetRetentionStatus.OldestReceivedOriginalDue.get -> System.DateTimeOffset?
+Doka.Scim.Protocol.Events.ScimSetRetentionStatus.OldestReceivedOriginalDue.init -> void
+Doka.Scim.Protocol.Events.ScimSetRetentionStatus.Originals.get -> int
+Doka.Scim.Protocol.Events.ScimSetRetentionStatus.Originals.init -> void
+Doka.Scim.Protocol.Events.ScimSetRetentionStatus.ReceivedOriginals.get -> int
+Doka.Scim.Protocol.Events.ScimSetRetentionStatus.ReceivedOriginals.init -> void
+Doka.Scim.Protocol.Events.ScimSetRetentionStatus.ScimSetRetentionStatus(int Originals, System.DateTimeOffset? OldestOriginalDue, int ReceivedOriginals, System.DateTimeOffset? OldestReceivedOriginalDue, int Evidence, System.DateTimeOffset? OldestEvidenceDue) -> void
 override Doka.Scim.Protocol.Accounts.ScimAccountDeletionOrigin.ToString() -> string!
 Doka.Scim.Protocol.Accounts.ScimAccountProjection.DeletionOrigin.get -> Doka.Scim.Protocol.Accounts.ScimAccountDeletionOrigin?
 Doka.Scim.Protocol.Accounts.ScimAccountProjection.DeletionOrigin.init -> void
@@ -278,6 +542,12 @@ Doka.Scim.Protocol.Admission.ScimAdmissionSnapshot.Capacity.get -> int
 Doka.Scim.Protocol.Admission.ScimAdmissionSnapshot.Capacity.init -> void
 Doka.Scim.Protocol.Admission.ScimAdmissionSnapshot.Deconstruct(out int Capacity, out int Requests, out int Workers, out int SerialReservations, out int Waiting) -> void
 Doka.Scim.Protocol.Admission.ScimAdmissionSnapshot.Equals(Doka.Scim.Protocol.Admission.ScimAdmissionSnapshot? other) -> bool
+override Doka.Scim.Protocol.Accounts.ScimAccountErasure.Equals(object? obj) -> bool
+override Doka.Scim.Protocol.Accounts.ScimAccountErasure.GetHashCode() -> int
+override Doka.Scim.Protocol.Accounts.ScimAccountErasure.ToString() -> string!
+override Doka.Scim.Protocol.Accounts.ScimAccountRetention.Equals(object? obj) -> bool
+override Doka.Scim.Protocol.Accounts.ScimAccountRetention.GetHashCode() -> int
+override Doka.Scim.Protocol.Accounts.ScimAccountRetention.ToString() -> string!
 override Doka.Scim.Protocol.Admission.ScimAdmissionSnapshot.Equals(object? obj) -> bool
 override Doka.Scim.Protocol.Admission.ScimAdmissionSnapshot.GetHashCode() -> int
 Doka.Scim.Protocol.Admission.ScimAdmissionSnapshot.Requests.get -> int
@@ -290,6 +560,34 @@ Doka.Scim.Protocol.Admission.ScimAdmissionSnapshot.Waiting.get -> int
 Doka.Scim.Protocol.Admission.ScimAdmissionSnapshot.Waiting.init -> void
 Doka.Scim.Protocol.Admission.ScimAdmissionSnapshot.Workers.get -> int
 Doka.Scim.Protocol.Admission.ScimAdmissionSnapshot.Workers.init -> void
+override Doka.Scim.Protocol.Async.ScimAsyncRetentionStatus.Equals(object? obj) -> bool
+override Doka.Scim.Protocol.Async.ScimAsyncRetentionStatus.GetHashCode() -> int
+override Doka.Scim.Protocol.Async.ScimAsyncRetentionStatus.ToString() -> string!
+override Doka.Scim.Protocol.Auditing.ScimAccessObservation.Equals(object? obj) -> bool
+override Doka.Scim.Protocol.Auditing.ScimAccessObservation.GetHashCode() -> int
+override Doka.Scim.Protocol.Auditing.ScimAccessObservation.ToString() -> string!
+override Doka.Scim.Protocol.Delivery.ScimTargetStreamKey.Equals(object? obj) -> bool
+override Doka.Scim.Protocol.Delivery.ScimTargetStreamKey.GetHashCode() -> int
+override Doka.Scim.Protocol.Delivery.ScimTargetStreamKey.ToString() -> string!
+override Doka.Scim.Protocol.Delivery.ScimTargetStreamStatus.Equals(object? obj) -> bool
+override Doka.Scim.Protocol.Delivery.ScimTargetStreamStatus.GetHashCode() -> int
+override Doka.Scim.Protocol.Delivery.ScimTargetStreamStatus.ToString() -> string!
+override Doka.Scim.Protocol.Events.ScimPushCapacity.Equals(object? obj) -> bool
+override Doka.Scim.Protocol.Events.ScimPushCapacity.GetHashCode() -> int
+override Doka.Scim.Protocol.Events.ScimPushCapacity.ToString() -> string!
+override Doka.Scim.Protocol.Events.ScimSetBacklog.Equals(object? obj) -> bool
+override Doka.Scim.Protocol.Events.ScimSetBacklog.GetHashCode() -> int
+override Doka.Scim.Protocol.Events.ScimSetBacklog.ToString() -> string!
+override Doka.Scim.Protocol.Events.ScimSetHeldEvent.Equals(object? obj) -> bool
+override Doka.Scim.Protocol.Events.ScimSetHeldEvent.GetHashCode() -> int
+override Doka.Scim.Protocol.Events.ScimSetHeldEvent.ToString() -> string!
+override Doka.Scim.Protocol.Events.ScimSetRetentionStatus.Equals(object? obj) -> bool
+override Doka.Scim.Protocol.Events.ScimSetRetentionStatus.GetHashCode() -> int
+override Doka.Scim.Protocol.Events.ScimSetRetentionStatus.ToString() -> string!
+static Doka.Scim.Protocol.Accounts.ScimAccountErasure.operator !=(Doka.Scim.Protocol.Accounts.ScimAccountErasure? left, Doka.Scim.Protocol.Accounts.ScimAccountErasure? right) -> bool
+static Doka.Scim.Protocol.Accounts.ScimAccountErasure.operator ==(Doka.Scim.Protocol.Accounts.ScimAccountErasure? left, Doka.Scim.Protocol.Accounts.ScimAccountErasure? right) -> bool
+static Doka.Scim.Protocol.Accounts.ScimAccountRetention.operator !=(Doka.Scim.Protocol.Accounts.ScimAccountRetention? left, Doka.Scim.Protocol.Accounts.ScimAccountRetention? right) -> bool
+static Doka.Scim.Protocol.Accounts.ScimAccountRetention.operator ==(Doka.Scim.Protocol.Accounts.ScimAccountRetention? left, Doka.Scim.Protocol.Accounts.ScimAccountRetention? right) -> bool
 static Doka.Scim.Protocol.Admission.ScimAdmissionSnapshot.operator !=(Doka.Scim.Protocol.Admission.ScimAdmissionSnapshot? left, Doka.Scim.Protocol.Admission.ScimAdmissionSnapshot? right) -> bool
 static Doka.Scim.Protocol.Admission.ScimAdmissionSnapshot.operator ==(Doka.Scim.Protocol.Admission.ScimAdmissionSnapshot? left, Doka.Scim.Protocol.Admission.ScimAdmissionSnapshot? right) -> bool
 Doka.Scim.Protocol.Admission.ScimAdmissionUse
@@ -437,7 +735,7 @@ Doka.Scim.Protocol.Async.ScimSetCodec
 Doka.Scim.Protocol.Async.ScimSetEncryption
 Doka.Scim.Protocol.Async.ScimSetEncryption.Encrypt(string! signedToken) -> string!
 Doka.Scim.Protocol.Async.ScimSetEncryption.ScimSetEncryption(Microsoft.IdentityModel.Tokens.SecurityKey! recipient, Doka.Scim.Protocol.Async.ScimSetEncryptionProfile profile = Doka.Scim.Protocol.Async.ScimSetEncryptionProfile.RsaCbc) -> void
-Doka.Scim.Protocol.Async.ScimSetEncryption.VerifyAsync(string! token, string! issuer, string! audience, Microsoft.IdentityModel.Tokens.SecurityKey! signingKey, string! signingAlgorithm = "ES256", int maxBytes = 10485760, Doka.Scim.Protocol.Async.ScimSetEventPolicy? eventPolicy = null) -> System.Threading.Tasks.Task<System.Text.Json.JsonElement>!
+Doka.Scim.Protocol.Async.ScimSetEncryption.Verify(string! token, string! issuer, string! audience, Microsoft.IdentityModel.Tokens.SecurityKey! signingKey, string! signingAlgorithm = "ES256", int maxBytes = 10485760, Doka.Scim.Protocol.Async.ScimSetEventPolicy? eventPolicy = null) -> System.Text.Json.JsonElement
 Doka.Scim.Protocol.Async.ScimSetEncryptionProfile
 Doka.Scim.Protocol.Async.ScimSetEncryptionProfile.EcdhGcm = 2 -> Doka.Scim.Protocol.Async.ScimSetEncryptionProfile
 Doka.Scim.Protocol.Async.ScimSetEncryptionProfile.RsaCbc = 0 -> Doka.Scim.Protocol.Async.ScimSetEncryptionProfile
@@ -834,6 +1132,8 @@ Doka.Scim.Protocol.Delivery.ScimTargetResult.EvidenceId.get -> System.Guid?
 Doka.Scim.Protocol.Delivery.ScimTargetResult.EvidenceId.init -> void
 Doka.Scim.Protocol.Delivery.ScimTargetResult.Outcome.get -> Doka.Scim.Protocol.Delivery.ScimTargetOutcome
 Doka.Scim.Protocol.Delivery.ScimTargetResult.Outcome.init -> void
+Doka.Scim.Protocol.Delivery.ScimTargetResult.Reason.get -> string?
+Doka.Scim.Protocol.Delivery.ScimTargetResult.Reason.init -> void
 Doka.Scim.Protocol.Delivery.ScimTargetResult.RetryAfter.get -> System.TimeSpan?
 Doka.Scim.Protocol.Delivery.ScimTargetResult.RetryAfter.init -> void
 Doka.Scim.Protocol.Delivery.ScimTargetResult.ScimTargetResult(Doka.Scim.Protocol.Delivery.ScimTargetOutcome Outcome, System.TimeSpan? RetryAfter = null) -> void
@@ -1992,6 +2292,8 @@ static Doka.Scim.Protocol.Async.ScimAsyncRecord.operator !=(Doka.Scim.Protocol.A
 static Doka.Scim.Protocol.Async.ScimAsyncRecord.operator ==(Doka.Scim.Protocol.Async.ScimAsyncRecord? left, Doka.Scim.Protocol.Async.ScimAsyncRecord? right) -> bool
 Doka.Scim.Protocol.Async.ScimAsyncRecord.Started.get -> System.DateTimeOffset?
 Doka.Scim.Protocol.Async.ScimAsyncRecord.Started.init -> void
+static Doka.Scim.Protocol.Async.ScimAsyncRetentionStatus.operator !=(Doka.Scim.Protocol.Async.ScimAsyncRetentionStatus? left, Doka.Scim.Protocol.Async.ScimAsyncRetentionStatus? right) -> bool
+static Doka.Scim.Protocol.Async.ScimAsyncRetentionStatus.operator ==(Doka.Scim.Protocol.Async.ScimAsyncRetentionStatus? left, Doka.Scim.Protocol.Async.ScimAsyncRetentionStatus? right) -> bool
 static Doka.Scim.Protocol.Async.ScimAsyncTerminal.operator !=(Doka.Scim.Protocol.Async.ScimAsyncTerminal? left, Doka.Scim.Protocol.Async.ScimAsyncTerminal? right) -> bool
 static Doka.Scim.Protocol.Async.ScimAsyncTerminal.operator ==(Doka.Scim.Protocol.Async.ScimAsyncTerminal? left, Doka.Scim.Protocol.Async.ScimAsyncTerminal? right) -> bool
 static Doka.Scim.Protocol.Async.ScimCompletionDirectory.Read(System.Text.Json.JsonElement linkset, System.Uri! directory, string! transactionId) -> System.Collections.Generic.IReadOnlyDictionary<int, System.Uri!>!
@@ -2003,7 +2305,9 @@ static Doka.Scim.Protocol.Async.ScimSecurityEvents.Provisioning(string! method, 
 static Doka.Scim.Protocol.Async.ScimSecurityEvents.ProvisioningForFeed(string! method, System.Collections.Generic.IReadOnlyList<string!>? authorizedChangedPaths, System.Text.Json.Nodes.JsonObject? authorizedProcessedData, string? version, Doka.Scim.Protocol.Async.ScimSetEventPolicy? eventPolicy) -> System.Text.Json.Nodes.JsonObject!
 static Doka.Scim.Protocol.Async.ScimSetCodec.Sign(string! issuer, string! audience, string? transactionId, string! subjectUri, System.Text.Json.Nodes.JsonObject! events, System.DateTimeOffset issuedAt, Microsoft.IdentityModel.Tokens.SigningCredentials! signing) -> string!
 static Doka.Scim.Protocol.Async.ScimSetCodec.Sign(string! issuer, string! audience, string? transactionId, string! subjectUri, System.Text.Json.Nodes.JsonObject! events, System.DateTimeOffset issuedAt, System.DateTimeOffset? eventTime, Microsoft.IdentityModel.Tokens.SigningCredentials! signing) -> string!
-static Doka.Scim.Protocol.Async.ScimSetCodec.VerifyAsync(string! token, string! issuer, string! audience, Microsoft.IdentityModel.Tokens.SecurityKey! verificationKey, string! algorithm = "ES256", int maxBytes = 10485760, Doka.Scim.Protocol.Async.ScimSetEventPolicy? eventPolicy = null) -> System.Threading.Tasks.Task<System.Text.Json.JsonElement>!
+static Doka.Scim.Protocol.Async.ScimSetCodec.Verify(string! token, string! issuer, string! audience, Microsoft.IdentityModel.Tokens.SecurityKey! verificationKey, string! algorithm = "ES256", int maxBytes = 10485760, Doka.Scim.Protocol.Async.ScimSetEventPolicy? eventPolicy = null) -> System.Text.Json.JsonElement
+static Doka.Scim.Protocol.Auditing.ScimAccessObservation.operator !=(Doka.Scim.Protocol.Auditing.ScimAccessObservation? left, Doka.Scim.Protocol.Auditing.ScimAccessObservation? right) -> bool
+static Doka.Scim.Protocol.Auditing.ScimAccessObservation.operator ==(Doka.Scim.Protocol.Auditing.ScimAccessObservation? left, Doka.Scim.Protocol.Auditing.ScimAccessObservation? right) -> bool
 static Doka.Scim.Protocol.Bulk.ScimAsyncBulkPart.operator !=(Doka.Scim.Protocol.Bulk.ScimAsyncBulkPart? left, Doka.Scim.Protocol.Bulk.ScimAsyncBulkPart? right) -> bool
 static Doka.Scim.Protocol.Bulk.ScimAsyncBulkPart.operator ==(Doka.Scim.Protocol.Bulk.ScimAsyncBulkPart? left, Doka.Scim.Protocol.Bulk.ScimAsyncBulkPart? right) -> bool
 static Doka.Scim.Protocol.Bulk.ScimBulkCommand.operator !=(Doka.Scim.Protocol.Bulk.ScimBulkCommand? left, Doka.Scim.Protocol.Bulk.ScimBulkCommand? right) -> bool
@@ -2044,6 +2348,10 @@ static Doka.Scim.Protocol.Delivery.ScimTargetResult.operator !=(Doka.Scim.Protoc
 static Doka.Scim.Protocol.Delivery.ScimTargetResult.operator ==(Doka.Scim.Protocol.Delivery.ScimTargetResult? left, Doka.Scim.Protocol.Delivery.ScimTargetResult? right) -> bool
 static Doka.Scim.Protocol.Delivery.ScimTargetResumeMarker.operator !=(Doka.Scim.Protocol.Delivery.ScimTargetResumeMarker? left, Doka.Scim.Protocol.Delivery.ScimTargetResumeMarker? right) -> bool
 static Doka.Scim.Protocol.Delivery.ScimTargetResumeMarker.operator ==(Doka.Scim.Protocol.Delivery.ScimTargetResumeMarker? left, Doka.Scim.Protocol.Delivery.ScimTargetResumeMarker? right) -> bool
+static Doka.Scim.Protocol.Delivery.ScimTargetStreamKey.operator !=(Doka.Scim.Protocol.Delivery.ScimTargetStreamKey? left, Doka.Scim.Protocol.Delivery.ScimTargetStreamKey? right) -> bool
+static Doka.Scim.Protocol.Delivery.ScimTargetStreamKey.operator ==(Doka.Scim.Protocol.Delivery.ScimTargetStreamKey? left, Doka.Scim.Protocol.Delivery.ScimTargetStreamKey? right) -> bool
+static Doka.Scim.Protocol.Delivery.ScimTargetStreamStatus.operator !=(Doka.Scim.Protocol.Delivery.ScimTargetStreamStatus? left, Doka.Scim.Protocol.Delivery.ScimTargetStreamStatus? right) -> bool
+static Doka.Scim.Protocol.Delivery.ScimTargetStreamStatus.operator ==(Doka.Scim.Protocol.Delivery.ScimTargetStreamStatus? left, Doka.Scim.Protocol.Delivery.ScimTargetStreamStatus? right) -> bool
 static Doka.Scim.Protocol.Delivery.ScimVerifiedTargetEffect.operator !=(Doka.Scim.Protocol.Delivery.ScimVerifiedTargetEffect? left, Doka.Scim.Protocol.Delivery.ScimVerifiedTargetEffect? right) -> bool
 static Doka.Scim.Protocol.Delivery.ScimVerifiedTargetEffect.operator ==(Doka.Scim.Protocol.Delivery.ScimVerifiedTargetEffect? left, Doka.Scim.Protocol.Delivery.ScimVerifiedTargetEffect? right) -> bool
 static Doka.Scim.Protocol.Discovery.ScimAuthenticationScheme.operator !=(Doka.Scim.Protocol.Discovery.ScimAuthenticationScheme? left, Doka.Scim.Protocol.Discovery.ScimAuthenticationScheme? right) -> bool
@@ -2060,14 +2368,20 @@ static Doka.Scim.Protocol.Events.ScimPublicationChange.operator !=(Doka.Scim.Pro
 static Doka.Scim.Protocol.Events.ScimPublicationChange.operator ==(Doka.Scim.Protocol.Events.ScimPublicationChange? left, Doka.Scim.Protocol.Events.ScimPublicationChange? right) -> bool
 static Doka.Scim.Protocol.Events.ScimPushAttempt.operator !=(Doka.Scim.Protocol.Events.ScimPushAttempt? left, Doka.Scim.Protocol.Events.ScimPushAttempt? right) -> bool
 static Doka.Scim.Protocol.Events.ScimPushAttempt.operator ==(Doka.Scim.Protocol.Events.ScimPushAttempt? left, Doka.Scim.Protocol.Events.ScimPushAttempt? right) -> bool
+static Doka.Scim.Protocol.Events.ScimPushCapacity.operator !=(Doka.Scim.Protocol.Events.ScimPushCapacity? left, Doka.Scim.Protocol.Events.ScimPushCapacity? right) -> bool
+static Doka.Scim.Protocol.Events.ScimPushCapacity.operator ==(Doka.Scim.Protocol.Events.ScimPushCapacity? left, Doka.Scim.Protocol.Events.ScimPushCapacity? right) -> bool
 static Doka.Scim.Protocol.Events.ScimPushPolicy.operator !=(Doka.Scim.Protocol.Events.ScimPushPolicy? left, Doka.Scim.Protocol.Events.ScimPushPolicy? right) -> bool
 static Doka.Scim.Protocol.Events.ScimPushPolicy.operator ==(Doka.Scim.Protocol.Events.ScimPushPolicy? left, Doka.Scim.Protocol.Events.ScimPushPolicy? right) -> bool
 static Doka.Scim.Protocol.Events.ScimPushState.operator !=(Doka.Scim.Protocol.Events.ScimPushState? left, Doka.Scim.Protocol.Events.ScimPushState? right) -> bool
 static Doka.Scim.Protocol.Events.ScimPushState.operator ==(Doka.Scim.Protocol.Events.ScimPushState? left, Doka.Scim.Protocol.Events.ScimPushState? right) -> bool
+static Doka.Scim.Protocol.Events.ScimSetBacklog.operator !=(Doka.Scim.Protocol.Events.ScimSetBacklog? left, Doka.Scim.Protocol.Events.ScimSetBacklog? right) -> bool
+static Doka.Scim.Protocol.Events.ScimSetBacklog.operator ==(Doka.Scim.Protocol.Events.ScimSetBacklog? left, Doka.Scim.Protocol.Events.ScimSetBacklog? right) -> bool
 static Doka.Scim.Protocol.Events.ScimSetEvidence.operator !=(Doka.Scim.Protocol.Events.ScimSetEvidence? left, Doka.Scim.Protocol.Events.ScimSetEvidence? right) -> bool
 static Doka.Scim.Protocol.Events.ScimSetEvidence.operator ==(Doka.Scim.Protocol.Events.ScimSetEvidence? left, Doka.Scim.Protocol.Events.ScimSetEvidence? right) -> bool
 static Doka.Scim.Protocol.Events.ScimSetFeed.operator !=(Doka.Scim.Protocol.Events.ScimSetFeed? left, Doka.Scim.Protocol.Events.ScimSetFeed? right) -> bool
 static Doka.Scim.Protocol.Events.ScimSetFeed.operator ==(Doka.Scim.Protocol.Events.ScimSetFeed? left, Doka.Scim.Protocol.Events.ScimSetFeed? right) -> bool
+static Doka.Scim.Protocol.Events.ScimSetHeldEvent.operator !=(Doka.Scim.Protocol.Events.ScimSetHeldEvent? left, Doka.Scim.Protocol.Events.ScimSetHeldEvent? right) -> bool
+static Doka.Scim.Protocol.Events.ScimSetHeldEvent.operator ==(Doka.Scim.Protocol.Events.ScimSetHeldEvent? left, Doka.Scim.Protocol.Events.ScimSetHeldEvent? right) -> bool
 static Doka.Scim.Protocol.Events.ScimSetItem.operator !=(Doka.Scim.Protocol.Events.ScimSetItem? left, Doka.Scim.Protocol.Events.ScimSetItem? right) -> bool
 static Doka.Scim.Protocol.Events.ScimSetItem.operator ==(Doka.Scim.Protocol.Events.ScimSetItem? left, Doka.Scim.Protocol.Events.ScimSetItem? right) -> bool
 static Doka.Scim.Protocol.Events.ScimSetPage.operator !=(Doka.Scim.Protocol.Events.ScimSetPage? left, Doka.Scim.Protocol.Events.ScimSetPage? right) -> bool
@@ -2077,6 +2391,8 @@ static Doka.Scim.Protocol.Events.ScimSetPoll.operator !=(Doka.Scim.Protocol.Even
 static Doka.Scim.Protocol.Events.ScimSetPoll.operator ==(Doka.Scim.Protocol.Events.ScimSetPoll? left, Doka.Scim.Protocol.Events.ScimSetPoll? right) -> bool
 static Doka.Scim.Protocol.Events.ScimSetProcessingProof.operator !=(Doka.Scim.Protocol.Events.ScimSetProcessingProof? left, Doka.Scim.Protocol.Events.ScimSetProcessingProof? right) -> bool
 static Doka.Scim.Protocol.Events.ScimSetProcessingProof.operator ==(Doka.Scim.Protocol.Events.ScimSetProcessingProof? left, Doka.Scim.Protocol.Events.ScimSetProcessingProof? right) -> bool
+static Doka.Scim.Protocol.Events.ScimSetRetentionStatus.operator !=(Doka.Scim.Protocol.Events.ScimSetRetentionStatus? left, Doka.Scim.Protocol.Events.ScimSetRetentionStatus? right) -> bool
+static Doka.Scim.Protocol.Events.ScimSetRetentionStatus.operator ==(Doka.Scim.Protocol.Events.ScimSetRetentionStatus? left, Doka.Scim.Protocol.Events.ScimSetRetentionStatus? right) -> bool
 static Doka.Scim.Protocol.Events.ScimSetTermination.operator !=(Doka.Scim.Protocol.Events.ScimSetTermination? left, Doka.Scim.Protocol.Events.ScimSetTermination? right) -> bool
 static Doka.Scim.Protocol.Events.ScimSetTermination.operator ==(Doka.Scim.Protocol.Events.ScimSetTermination? left, Doka.Scim.Protocol.Events.ScimSetTermination? right) -> bool
 static Doka.Scim.Protocol.Filters.ScimFilterEvaluator.BindUtcInstantComparison(System.Text.Json.JsonElement dateTime) -> System.Func<long, int?>!
@@ -2475,9 +2791,9 @@ Doka.Scim.Protocol.Importing.ScimSourceSnapshot.Equals(Doka.Scim.Protocol.Import
 Doka.Scim.Protocol.Importing.ScimSourceSnapshot.Groups.get -> System.Collections.Generic.IReadOnlyList<Doka.Scim.Protocol.Importing.ScimSourceRow!>!
 Doka.Scim.Protocol.Importing.ScimSourceSnapshot.Groups.init -> void
 Doka.Scim.Protocol.Importing.ScimSourceSnapshot.ScimSourceSnapshot(System.Collections.Generic.IReadOnlyList<Doka.Scim.Protocol.Importing.ScimSourceRow!>! Users, System.Collections.Generic.IReadOnlyList<Doka.Scim.Protocol.Importing.ScimSourceRow!>! Groups) -> void
-Doka.Scim.Protocol.Importing.ScimSourceSnapshot.UnreadGroups.get -> int
+Doka.Scim.Protocol.Importing.ScimSourceSnapshot.UnreadGroups.get -> System.Collections.Generic.IReadOnlyList<Doka.Scim.Protocol.Importing.ScimUnreadRecord!>!
 Doka.Scim.Protocol.Importing.ScimSourceSnapshot.UnreadGroups.init -> void
-Doka.Scim.Protocol.Importing.ScimSourceSnapshot.UnreadUsers.get -> int
+Doka.Scim.Protocol.Importing.ScimSourceSnapshot.UnreadUsers.get -> System.Collections.Generic.IReadOnlyList<Doka.Scim.Protocol.Importing.ScimUnreadRecord!>!
 Doka.Scim.Protocol.Importing.ScimSourceSnapshot.UnreadUsers.init -> void
 Doka.Scim.Protocol.Importing.ScimSourceSnapshot.Users.get -> System.Collections.Generic.IReadOnlyList<Doka.Scim.Protocol.Importing.ScimSourceRow!>!
 Doka.Scim.Protocol.Importing.ScimSourceSnapshot.Users.init -> void
@@ -2499,6 +2815,7 @@ Doka.Scim.Protocol.Importing.ScimSourceSyncOutcome.InvalidRow = 5 -> Doka.Scim.P
 Doka.Scim.Protocol.Importing.ScimSourceSyncOutcome.MissingKey = 6 -> Doka.Scim.Protocol.Importing.ScimSourceSyncOutcome
 Doka.Scim.Protocol.Importing.ScimSourceSyncOutcome.MissingMember = 9 -> Doka.Scim.Protocol.Importing.ScimSourceSyncOutcome
 Doka.Scim.Protocol.Importing.ScimSourceSyncOutcome.Unchanged = 2 -> Doka.Scim.Protocol.Importing.ScimSourceSyncOutcome
+Doka.Scim.Protocol.Importing.ScimSourceSyncOutcome.Unreadable = 14 -> Doka.Scim.Protocol.Importing.ScimSourceSyncOutcome
 Doka.Scim.Protocol.Importing.ScimSourceSyncOutcome.Updated = 1 -> Doka.Scim.Protocol.Importing.ScimSourceSyncOutcome
 Doka.Scim.Protocol.Importing.ScimSourceSyncReport
 Doka.Scim.Protocol.Importing.ScimSourceSyncReport.<Clone>$() -> Doka.Scim.Protocol.Importing.ScimSourceSyncReport!
@@ -2514,6 +2831,8 @@ Doka.Scim.Protocol.Importing.ScimSourceSyncReport.PlannedUserRemovals.get -> int
 Doka.Scim.Protocol.Importing.ScimSourceSyncReport.PlannedUserRemovals.init -> void
 Doka.Scim.Protocol.Importing.ScimSourceSyncReport.Results.get -> System.Collections.Immutable.ImmutableArray<Doka.Scim.Protocol.Importing.ScimSourceSyncResult!>
 Doka.Scim.Protocol.Importing.ScimSourceSyncReport.Results.init -> void
+Doka.Scim.Protocol.Importing.ScimSourceSyncReport.RunId.get -> string!
+Doka.Scim.Protocol.Importing.ScimSourceSyncReport.RunId.init -> void
 Doka.Scim.Protocol.Importing.ScimSourceSyncReport.ScimSourceSyncReport(System.Collections.Immutable.ImmutableArray<Doka.Scim.Protocol.Importing.ScimSourceSyncResult!> Results) -> void
 Doka.Scim.Protocol.Importing.ScimSourceSyncReport.UserRemovalsWithheld.get -> bool
 Doka.Scim.Protocol.Importing.ScimSourceSyncReport.UserRemovalsWithheld.init -> void
@@ -2525,6 +2844,8 @@ Doka.Scim.Protocol.Importing.ScimSourceSyncResult.Kind.get -> Doka.Scim.Protocol
 Doka.Scim.Protocol.Importing.ScimSourceSyncResult.Kind.init -> void
 Doka.Scim.Protocol.Importing.ScimSourceSyncResult.Outcome.get -> Doka.Scim.Protocol.Importing.ScimSourceSyncOutcome
 Doka.Scim.Protocol.Importing.ScimSourceSyncResult.Outcome.init -> void
+Doka.Scim.Protocol.Importing.ScimSourceSyncResult.OperationId.get -> string?
+Doka.Scim.Protocol.Importing.ScimSourceSyncResult.OperationId.init -> void
 Doka.Scim.Protocol.Importing.ScimSourceSyncResult.Position.get -> long?
 Doka.Scim.Protocol.Importing.ScimSourceSyncResult.Position.init -> void
 Doka.Scim.Protocol.Importing.ScimSourceSyncResult.ResourceId.get -> string?
@@ -2540,6 +2861,8 @@ override Doka.Scim.Protocol.Importing.ScimSourceSyncReport.Equals(object? obj) -
 override Doka.Scim.Protocol.Importing.ScimSourceSyncReport.GetHashCode() -> int
 override Doka.Scim.Protocol.Importing.ScimSourceSyncReport.ToString() -> string!
 override Doka.Scim.Protocol.Importing.ScimSourceSyncResult.Equals(object? obj) -> bool
+Doka.Scim.Protocol.Importing.ScimSourceSyncResult.ErrorCode.get -> string?
+Doka.Scim.Protocol.Importing.ScimSourceSyncResult.ErrorCode.init -> void
 override Doka.Scim.Protocol.Importing.ScimSourceSyncResult.GetHashCode() -> int
 override Doka.Scim.Protocol.Importing.ScimSourceSyncResult.ToString() -> string!
 static Doka.Scim.Protocol.Importing.ScimSourceRow.ReadJsonArray(System.ReadOnlyMemory<byte> utf8, int maxDepth = 64) -> System.Collections.Immutable.ImmutableArray<Doka.Scim.Protocol.Importing.ScimSourceRow!>
@@ -2589,8 +2912,9 @@ Doka.Scim.Protocol.Provisioning.ScimMemberCarrierWrite
 Doka.Scim.Protocol.Provisioning.ScimMemberCarrierWrite.ClientId.get -> string!
 Doka.Scim.Protocol.Provisioning.ScimMemberCarrierWrite.Elements.get -> System.Collections.Immutable.ImmutableArray<Doka.Scim.Protocol.Provisioning.ScimAgreedElement!>
 Doka.Scim.Protocol.Provisioning.ScimMemberCarrierWrite.Locators.get -> System.Collections.Immutable.ImmutableArray<Doka.Scim.Protocol.Provisioning.ScimMemberCarrierLocator!>
+Doka.Scim.Protocol.Provisioning.ScimMemberCarrierWrite.Members.get -> System.Collections.Immutable.ImmutableArray<string!>
 Doka.Scim.Protocol.Provisioning.ScimMemberCarrierWrite.PreserveElements.get -> bool
-Doka.Scim.Protocol.Provisioning.ScimMemberCarrierWrite.ScimMemberCarrierWrite(string! clientId, System.Collections.Generic.IEnumerable<Doka.Scim.Protocol.Provisioning.ScimMemberCarrierLocator!>! locators, System.Collections.Generic.IEnumerable<Doka.Scim.Protocol.Provisioning.ScimAgreedElement!>! elements, bool preserveElements) -> void
+Doka.Scim.Protocol.Provisioning.ScimMemberCarrierWrite.ScimMemberCarrierWrite(string! clientId, System.Collections.Generic.IEnumerable<Doka.Scim.Protocol.Provisioning.ScimMemberCarrierLocator!>! locators, System.Collections.Generic.IEnumerable<Doka.Scim.Protocol.Provisioning.ScimAgreedElement!>! elements, System.Collections.Generic.IEnumerable<string!>! members, bool preserveElements) -> void
 Doka.Scim.Protocol.Provisioning.ScimMemberCarriers
 Doka.Scim.Protocol.Provisioning.ScimMemberCarriers.Dispose() -> void
 Doka.Scim.Protocol.Provisioning.ScimMemberCarriers.IsCarrier(string! resourceId, string! member, System.Text.Json.Nodes.JsonObject! element) -> bool
@@ -2923,7 +3247,7 @@ static Doka.Scim.Protocol.Provisioning.ScimMemberTarget.Element(string! attribut
 Doka.Scim.Protocol.Provisioning.ScimOperationBudget
 Doka.Scim.Protocol.Provisioning.ScimOperationBudget.CheckReadCompleted() -> void
 Doka.Scim.Protocol.Provisioning.ScimOperationBudget.Dispose() -> void
-Doka.Scim.Protocol.Provisioning.ScimOperationBudget.GetTimeout(System.OperationCanceledException! error) -> System.Exception!
+Doka.Scim.Protocol.Provisioning.ScimOperationBudget.GetTimeout(System.Exception! error) -> System.Exception!
 Doka.Scim.Protocol.Provisioning.ScimOperationBudget.Token.get -> System.Threading.CancellationToken
 Doka.Scim.Protocol.Provisioning.ScimOperationBudgetOptions
 Doka.Scim.Protocol.Provisioning.ScimOperationBudgetOptions.Read.get -> System.TimeSpan
@@ -3381,18 +3705,32 @@ Doka.Scim.Protocol.Admission.ScimLocalAdmission.ScimLocalAdmission(Doka.Scim.Pro
 Doka.Scim.Protocol.Admission.ScimLocalAdmission.TryEnter(Doka.Scim.Protocol.Admission.ScimAdmissionUse use) -> Doka.Scim.Protocol.Admission.IScimAdmissionLease?
 Doka.Scim.Protocol.Admission.ScimLocalAdmission.TryEnterAsync(Doka.Scim.Protocol.Admission.ScimAdmissionUse use, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<Doka.Scim.Protocol.Admission.IScimAdmissionLease?>
 Doka.Scim.Protocol.Rest.IScimIdempotencyStore
-Doka.Scim.Protocol.Rest.IScimIdempotencyStore.CompleteAsync(string! key, byte[]! answer, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+Doka.Scim.Protocol.Rest.IScimIdempotencyStore.CompleteAsync(string! key, Doka.Scim.Protocol.Rest.ScimIdempotencyReceipt! receipt, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
 Doka.Scim.Protocol.Rest.IScimIdempotencyStore.ReleaseAsync(string! key, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
 Doka.Scim.Protocol.Rest.IScimIdempotencyStore.ReserveAsync(string! key, byte[]! fingerprint, System.DateTimeOffset expiresAt, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Doka.Scim.Protocol.Rest.ScimIdempotencyEntry?>!
 Doka.Scim.Protocol.Rest.ScimIdempotencyEntry
-Doka.Scim.Protocol.Rest.ScimIdempotencyEntry.Answer.get -> System.ReadOnlyMemory<byte>?
 Doka.Scim.Protocol.Rest.ScimIdempotencyEntry.Fingerprint.get -> System.ReadOnlyMemory<byte>
-Doka.Scim.Protocol.Rest.ScimIdempotencyEntry.ScimIdempotencyEntry(byte[]! fingerprint, byte[]? answer) -> void
+Doka.Scim.Protocol.Rest.ScimIdempotencyEntry.ScimIdempotencyEntry(byte[]! fingerprint, Doka.Scim.Protocol.Rest.ScimIdempotencyReceipt? receipt) -> void
+Doka.Scim.Protocol.Rest.ScimIdempotencyEntry.Receipt.get -> Doka.Scim.Protocol.Rest.ScimIdempotencyReceipt?
+static Doka.Scim.Protocol.Rest.ScimIdempotencyReceipt.operator !=(Doka.Scim.Protocol.Rest.ScimIdempotencyReceipt? left, Doka.Scim.Protocol.Rest.ScimIdempotencyReceipt? right) -> bool
+static Doka.Scim.Protocol.Rest.ScimIdempotencyReceipt.operator ==(Doka.Scim.Protocol.Rest.ScimIdempotencyReceipt? left, Doka.Scim.Protocol.Rest.ScimIdempotencyReceipt? right) -> bool
+Doka.Scim.Protocol.Rest.ScimIdempotencyReceipt.<Clone>$() -> Doka.Scim.Protocol.Rest.ScimIdempotencyReceipt!
+Doka.Scim.Protocol.Rest.ScimIdempotencyReceipt.Status.get -> int
+Doka.Scim.Protocol.Rest.ScimIdempotencyReceipt.ScimIdempotencyReceipt(int status, string? resourceId, string? problemCode) -> void
+Doka.Scim.Protocol.Rest.ScimIdempotencyReceipt.Equals(Doka.Scim.Protocol.Rest.ScimIdempotencyReceipt? other) -> bool
+override Doka.Scim.Protocol.Rest.ScimIdempotencyReceipt.Equals(object? obj) -> bool
+Doka.Scim.Protocol.Rest.ScimIdempotencyReceipt.ResourceId.get -> string?
+override Doka.Scim.Protocol.Rest.ScimIdempotencyReceipt.ToString() -> string!
+override Doka.Scim.Protocol.Rest.ScimIdempotencyReceipt.GetHashCode() -> int
+Doka.Scim.Protocol.Rest.ScimIdempotencyReceipt.ProblemCode.get -> string?
+Doka.Scim.Protocol.Rest.ScimIdempotencyReceipt
 Doka.Scim.Protocol.Rest.ScimRestChannelOptions
 Doka.Scim.Protocol.Rest.ScimRestChannelOptions.Groups.get -> Doka.Scim.Protocol.Rest.ScimRestResource?
 Doka.Scim.Protocol.Rest.ScimRestChannelOptions.IdempotencyRetention.get -> System.TimeSpan
 Doka.Scim.Protocol.Rest.ScimRestChannelOptions.IdempotencyRetention.init -> void
 Doka.Scim.Protocol.Rest.ScimRestChannelOptions.Prefix.get -> string!
+Doka.Scim.Protocol.Rest.ScimRestChannelOptions.ProblemTypeBase.init -> void
+Doka.Scim.Protocol.Rest.ScimRestChannelOptions.ProblemTypeBase.get -> System.Uri!
 Doka.Scim.Protocol.Rest.ScimRestChannelOptions.ScimRestChannelOptions(string! prefix, Doka.Scim.Protocol.Rest.ScimRestResource? users, Doka.Scim.Protocol.Rest.ScimRestResource? groups) -> void
 Doka.Scim.Protocol.Rest.ScimRestChannelOptions.Users.get -> Doka.Scim.Protocol.Rest.ScimRestResource?
 Doka.Scim.Protocol.Rest.ScimRestResource
@@ -3402,6 +3740,32 @@ Doka.Scim.Protocol.Rest.ScimRestResource.Map.get -> Doka.Scim.Protocol.Importing
 Doka.Scim.Protocol.Rest.ScimRestResource.MemberKeysField.get -> System.Collections.Immutable.ImmutableArray<string!>
 Doka.Scim.Protocol.Rest.ScimRestResource.ScimRestResource(Doka.Scim.Protocol.Importing.ScimImportMap! map, System.Collections.Generic.IEnumerable<string!>! keyField, Doka.Scim.Protocol.Filters.ScimFilterPath! keyAttribute, System.Collections.Generic.IEnumerable<string!>? memberKeysField = null) -> void
 Doka.Scim.Protocol.Rest.ScimRestResource.Type.get -> Doka.Scim.ScimResourceTypeDefinition!
+const Doka.Scim.Protocol.Rest.ScimRestProblemCodes.InvalidPath = "invalid-path" -> string!
+const Doka.Scim.Protocol.Rest.ScimRestProblemCodes.InvalidCursor = "invalid-cursor" -> string!
+const Doka.Scim.Protocol.Rest.ScimRestProblemCodes.InvalidCount = "invalid-count" -> string!
+const Doka.Scim.Protocol.Rest.ScimRestProblemCodes.InvalidFilter = "invalid-filter" -> string!
+const Doka.Scim.Protocol.Rest.ScimRestProblemCodes.InvalidRow = "invalid-row" -> string!
+const Doka.Scim.Protocol.Rest.ScimRestProblemCodes.InvalidSyntax = "invalid-syntax" -> string!
+const Doka.Scim.Protocol.Rest.ScimRestProblemCodes.InvalidValue = "invalid-value" -> string!
+const Doka.Scim.Protocol.Rest.ScimRestProblemCodes.IdempotencyKeyMissing = "idempotency-key-missing" -> string!
+const Doka.Scim.Protocol.Rest.ScimRestProblemCodes.IdempotencyKeyMalformed = "idempotency-key-malformed" -> string!
+const Doka.Scim.Protocol.Rest.ScimRestProblemCodes.IdempotencyKeyReused = "idempotency-key-reused" -> string!
+const Doka.Scim.Protocol.Rest.ScimRestProblemCodes.IdempotencyKeyOutstanding = "idempotency-key-outstanding" -> string!
+const Doka.Scim.Protocol.Rest.ScimRestProblemCodes.IdempotencyKeyUnacceptable = "idempotency-key-unacceptable" -> string!
+const Doka.Scim.Protocol.Rest.ScimRestProblemCodes.MissingMember = "missing-member" -> string!
+const Doka.Scim.Protocol.Rest.ScimRestProblemCodes.MissingKey = "missing-key" -> string!
+const Doka.Scim.Protocol.Rest.ScimRestProblemCodes.Mutability = "mutability" -> string!
+const Doka.Scim.Protocol.Rest.ScimRestProblemCodes.MalformedBody = "malformed-body" -> string!
+const Doka.Scim.Protocol.Rest.ScimRestProblemCodes.Outranked = "outranked" -> string!
+const Doka.Scim.Protocol.Rest.ScimRestProblemCodes.ScimError = "scim-error" -> string!
+const Doka.Scim.Protocol.Rest.ScimRestProblemCodes.Sensitive = "sensitive" -> string!
+const Doka.Scim.Protocol.Rest.ScimRestProblemCodes.TooMany = "too-many" -> string!
+const Doka.Scim.Protocol.Rest.ScimRestProblemCodes.ExpiredCursor = "expired-cursor" -> string!
+const Doka.Scim.Protocol.Rest.ScimRestProblemCodes.ConcurrentChange = "concurrent-change" -> string!
+const Doka.Scim.Protocol.Rest.ScimRestProblemCodes.NoTarget = "no-target" -> string!
+const Doka.Scim.Protocol.Rest.ScimRestProblemCodes.AmbiguousKey = "ambiguous-key" -> string!
+const Doka.Scim.Protocol.Rest.ScimRestProblemCodes.Uniqueness = "uniqueness" -> string!
+Doka.Scim.Protocol.Rest.ScimRestProblemCodes
 const Doka.Scim.Protocol.ScimHttpStatusCodes.UnprocessableContent = 422 -> int
 Doka.Scim.Protocol.Channels.IScimChannelResolver
 Doka.Scim.Protocol.Channels.IScimChannelResolver.ResolveChannelId(System.Security.Claims.ClaimsPrincipal! caller) -> string?
@@ -3491,10 +3855,30 @@ Doka.Scim.Protocol.Importing.ScimFileRunHost.Caller.get -> System.Security.Claim
 Doka.Scim.Protocol.Importing.ScimFileRunHost.Catalog.get -> Doka.Scim.ScimResourceCatalog!
 Doka.Scim.Protocol.Importing.ScimFileRunHost.MaximumJsonDepth.get -> int
 Doka.Scim.Protocol.Importing.ScimFileRunHost.MaximumJsonDepth.init -> void
+const Doka.Scim.Protocol.Importing.ScimFileRunHost.MaximumRunIdLength = 64 -> int
 Doka.Scim.Protocol.Importing.ScimFileRunHost.ScimFileRunHost(System.Security.Claims.ClaimsPrincipal! caller, System.IServiceProvider! services, Doka.Scim.ScimResourceCatalog! catalog, Doka.Scim.Protocol.Admission.IScimAdmissionCoordinator! admission) -> void
 Doka.Scim.Protocol.Importing.ScimFileRunHost.Services.get -> System.IServiceProvider!
+Doka.Scim.Protocol.Importing.ScimFileRunHost.RunId.get -> string!
+Doka.Scim.Protocol.Importing.ScimFileRunHost.RunId.init -> void
 Doka.Scim.Protocol.Importing.ScimSourceSyncOutcome.Cleared = 13 -> Doka.Scim.Protocol.Importing.ScimSourceSyncOutcome
 Doka.Scim.Protocol.Importing.ScimSourceSyncOutcome.MissingTarget = 12 -> Doka.Scim.Protocol.Importing.ScimSourceSyncOutcome
+const Doka.Scim.Protocol.Importing.ScimUnreadRecord.Withheld = "withheld" -> string!
+static Doka.Scim.Protocol.Importing.ScimUnreadRecord.operator !=(Doka.Scim.Protocol.Importing.ScimUnreadRecord? left, Doka.Scim.Protocol.Importing.ScimUnreadRecord? right) -> bool
+static Doka.Scim.Protocol.Importing.ScimUnreadRecord.operator ==(Doka.Scim.Protocol.Importing.ScimUnreadRecord? left, Doka.Scim.Protocol.Importing.ScimUnreadRecord? right) -> bool
+const Doka.Scim.Protocol.Importing.ScimUnreadRecord.Rejected = "rejected" -> string!
+Doka.Scim.Protocol.Importing.ScimUnreadRecord.Code.get -> string!
+Doka.Scim.Protocol.Importing.ScimUnreadRecord.Code.init -> void
+const Doka.Scim.Protocol.Importing.ScimUnreadRecord.SelectionFailed = "selectionFailed" -> string!
+Doka.Scim.Protocol.Importing.ScimUnreadRecord.ScimUnreadRecord(long? Position, string! Code) -> void
+Doka.Scim.Protocol.Importing.ScimUnreadRecord.Equals(Doka.Scim.Protocol.Importing.ScimUnreadRecord? other) -> bool
+override Doka.Scim.Protocol.Importing.ScimUnreadRecord.Equals(object? obj) -> bool
+Doka.Scim.Protocol.Importing.ScimUnreadRecord.Position.get -> long?
+Doka.Scim.Protocol.Importing.ScimUnreadRecord.Position.init -> void
+Doka.Scim.Protocol.Importing.ScimUnreadRecord.Deconstruct(out long? Position, out string! Code) -> void
+Doka.Scim.Protocol.Importing.ScimUnreadRecord.<Clone>$() -> Doka.Scim.Protocol.Importing.ScimUnreadRecord!
+override Doka.Scim.Protocol.Importing.ScimUnreadRecord.GetHashCode() -> int
+override Doka.Scim.Protocol.Importing.ScimUnreadRecord.ToString() -> string!
+Doka.Scim.Protocol.Importing.ScimUnreadRecord
 Doka.Scim.Protocol.Channels.ScimChannelsBuilder.AddFeed(string! feedId, string! channelId) -> Doka.Scim.Protocol.Channels.ScimChannelsBuilder!
 Doka.Scim.Protocol.Provisioning.ScimProvisioningAccess.ScimProvisioningAccess(Doka.Scim.Protocol.Provisioning.ScimProvisioningScope! scope, System.Uri! serviceBase, System.Func<string!, bool>! canReadSchema, System.Func<string!, string!, bool>! canReadField, System.Func<string!, string!, bool>! canWriteField, Doka.Scim.Protocol.Search.ScimSearchGrant? searchGrant = null) -> void
 Doka.Scim.Protocol.Events.ScimSetItem.AnnouncesDeletion.get -> bool
@@ -3527,6 +3911,37 @@ override Doka.Scim.Protocol.Accounts.ScimAccountInventory.GetHashCode() -> int
 override Doka.Scim.Protocol.Accounts.ScimAccountInventory.ToString() -> string!
 static Doka.Scim.Protocol.Accounts.ScimAccountInventory.operator !=(Doka.Scim.Protocol.Accounts.ScimAccountInventory? left, Doka.Scim.Protocol.Accounts.ScimAccountInventory? right) -> bool
 static Doka.Scim.Protocol.Accounts.ScimAccountInventory.operator ==(Doka.Scim.Protocol.Accounts.ScimAccountInventory? left, Doka.Scim.Protocol.Accounts.ScimAccountInventory? right) -> bool
+Doka.Scim.Protocol.Admission.ScimAdmissionQueuePolicy
+Doka.Scim.Protocol.Admission.ScimAdmissionQueuePolicy.<Clone>$() -> Doka.Scim.Protocol.Admission.ScimAdmissionQueuePolicy!
+Doka.Scim.Protocol.Admission.ScimAdmissionQueuePolicy.Capacity.get -> int
+Doka.Scim.Protocol.Admission.ScimAdmissionQueuePolicy.Capacity.init -> void
+Doka.Scim.Protocol.Admission.ScimAdmissionQueuePolicy.Deconstruct(out int Capacity, out bool IsExplicit, out bool NewestFirst, out System.TimeSpan MaximumWait) -> void
+Doka.Scim.Protocol.Admission.ScimAdmissionQueuePolicy.Equals(Doka.Scim.Protocol.Admission.ScimAdmissionQueuePolicy? other) -> bool
+override Doka.Scim.Protocol.Admission.ScimAdmissionQueuePolicy.Equals(object? obj) -> bool
+override Doka.Scim.Protocol.Admission.ScimAdmissionQueuePolicy.GetHashCode() -> int
+Doka.Scim.Protocol.Admission.ScimAdmissionQueuePolicy.IsExplicit.get -> bool
+Doka.Scim.Protocol.Admission.ScimAdmissionQueuePolicy.IsExplicit.init -> void
+Doka.Scim.Protocol.Admission.ScimAdmissionQueuePolicy.MaximumWait.get -> System.TimeSpan
+Doka.Scim.Protocol.Admission.ScimAdmissionQueuePolicy.MaximumWait.init -> void
+Doka.Scim.Protocol.Admission.ScimAdmissionQueuePolicy.NewestFirst.get -> bool
+Doka.Scim.Protocol.Admission.ScimAdmissionQueuePolicy.NewestFirst.init -> void
+Doka.Scim.Protocol.Admission.ScimAdmissionQueuePolicy.ScimAdmissionQueuePolicy(int Capacity, bool IsExplicit, bool NewestFirst, System.TimeSpan MaximumWait) -> void
+override Doka.Scim.Protocol.Admission.ScimAdmissionQueuePolicy.ToString() -> string!
+static Doka.Scim.Protocol.Admission.ScimAdmissionQueuePolicy.operator !=(Doka.Scim.Protocol.Admission.ScimAdmissionQueuePolicy? left, Doka.Scim.Protocol.Admission.ScimAdmissionQueuePolicy? right) -> bool
+static Doka.Scim.Protocol.Admission.ScimAdmissionQueuePolicy.operator ==(Doka.Scim.Protocol.Admission.ScimAdmissionQueuePolicy? left, Doka.Scim.Protocol.Admission.ScimAdmissionQueuePolicy? right) -> bool
+Doka.Scim.Protocol.Admission.ScimAdmissionScope
+Doka.Scim.Protocol.Admission.ScimAdmissionScope.Host = 0 -> Doka.Scim.Protocol.Admission.ScimAdmissionScope
+Doka.Scim.Protocol.Admission.ScimAdmissionScope.Installation = 1 -> Doka.Scim.Protocol.Admission.ScimAdmissionScope
+Doka.Scim.Protocol.Admission.ScimAdmissionSnapshot.ActiveAboveLimit.get -> int
+Doka.Scim.Protocol.Admission.ScimAdmissionSnapshot.OldestWait.get -> System.TimeSpan?
+Doka.Scim.Protocol.Admission.ScimAdmissionSnapshot.OldestWait.init -> void
+Doka.Scim.Protocol.Admission.ScimAdmissionSnapshot.Queue.get -> Doka.Scim.Protocol.Admission.ScimAdmissionQueuePolicy?
+Doka.Scim.Protocol.Admission.ScimAdmissionSnapshot.Queue.init -> void
+Doka.Scim.Protocol.Admission.ScimAdmissionSnapshot.Scope.get -> Doka.Scim.Protocol.Admission.ScimAdmissionScope
+Doka.Scim.Protocol.Admission.ScimAdmissionSnapshot.Scope.init -> void
+Doka.Scim.Protocol.Admission.ScimAdmissionSnapshot.Unreturned.get -> int
+Doka.Scim.Protocol.Admission.ScimAdmissionSnapshot.Unreturned.init -> void
+Doka.Scim.Protocol.Admission.ScimAdmissionSnapshot.WaitingAboveLimit.get -> int
 Doka.Scim.Protocol.Channels.ScimChannel.AcceptBasicAuthentication.get -> bool
 Doka.Scim.Protocol.Channels.ScimChannel.AcceptBasicAuthentication.init -> void
 Doka.Scim.Protocol.Discovery.IScimHelpContent
@@ -3541,3 +3956,77 @@ Doka.Scim.Protocol.Discovery.ScimHelpSection.Text.get -> string!
 Doka.Scim.Protocol.Discovery.ScimHelpSection.Title.get -> string!
 Doka.Scim.Protocol.Events.ScimPublicationState.ScimPublicationState(Doka.Scim.Protocol.Provisioning.ScimResourceSnapshot? before, Doka.Scim.Protocol.Provisioning.ScimResourceSnapshot? after, System.Collections.Immutable.ImmutableArray<Doka.Scim.Protocol.Patch.ScimPatchOperation!> patch, System.Collections.Generic.IReadOnlyList<string!>! protectedChanges, Doka.Scim.ScimTextOrder textOrder = Doka.Scim.ScimTextOrder.CodePoint) -> void
 Doka.Scim.Protocol.Filters.ScimFilterEvaluator.ScimFilterEvaluator(Doka.Scim.IScimUserNamePreparation? userNames = null, System.Uri? serviceBase = null, System.Collections.Generic.IEnumerable<Doka.Scim.ScimResourceTypeDefinition!>? referenceTypes = null, Doka.Scim.ScimTextOrder textOrder = Doka.Scim.ScimTextOrder.CodePoint) -> void
+Doka.Scim.Protocol.Delivery.IScimDeliveryBacklogInspector.ReadCleanupBacklogAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Doka.Scim.Protocol.Delivery.ScimDeliveryCleanupBacklog!>!
+Doka.Scim.Protocol.Delivery.IScimDeliveryDispatcher.Subject.get -> Doka.Scim.Protocol.Delivery.ScimDeliverySubject!
+Doka.Scim.Protocol.Delivery.ScimDeliveryCleanupBacklog
+Doka.Scim.Protocol.Delivery.ScimDeliveryCleanupBacklog.<Clone>$() -> Doka.Scim.Protocol.Delivery.ScimDeliveryCleanupBacklog!
+Doka.Scim.Protocol.Delivery.ScimDeliveryCleanupBacklog.Deconstruct(out long Payloads, out long Records) -> void
+Doka.Scim.Protocol.Delivery.ScimDeliveryCleanupBacklog.Equals(Doka.Scim.Protocol.Delivery.ScimDeliveryCleanupBacklog? other) -> bool
+Doka.Scim.Protocol.Delivery.ScimDeliveryCleanupBacklog.Payloads.get -> long
+Doka.Scim.Protocol.Delivery.ScimDeliveryCleanupBacklog.Payloads.init -> void
+Doka.Scim.Protocol.Delivery.ScimDeliveryCleanupBacklog.Records.get -> long
+Doka.Scim.Protocol.Delivery.ScimDeliveryCleanupBacklog.Records.init -> void
+Doka.Scim.Protocol.Delivery.ScimDeliveryCleanupBacklog.ScimDeliveryCleanupBacklog(long Payloads, long Records) -> void
+Doka.Scim.Protocol.Delivery.ScimDeliverySubject
+Doka.Scim.Protocol.Delivery.ScimDeliverySubject.<Clone>$() -> Doka.Scim.Protocol.Delivery.ScimDeliverySubject!
+Doka.Scim.Protocol.Delivery.ScimDeliverySubject.Deconstruct(out string! Target, out string! Mapping, out string? MessageId, out string? OperationId) -> void
+Doka.Scim.Protocol.Delivery.ScimDeliverySubject.Equals(Doka.Scim.Protocol.Delivery.ScimDeliverySubject? other) -> bool
+Doka.Scim.Protocol.Delivery.ScimDeliverySubject.Mapping.get -> string!
+Doka.Scim.Protocol.Delivery.ScimDeliverySubject.Mapping.init -> void
+Doka.Scim.Protocol.Delivery.ScimDeliverySubject.MessageId.get -> string?
+Doka.Scim.Protocol.Delivery.ScimDeliverySubject.MessageId.init -> void
+Doka.Scim.Protocol.Delivery.ScimDeliverySubject.OperationId.get -> string?
+Doka.Scim.Protocol.Delivery.ScimDeliverySubject.OperationId.init -> void
+Doka.Scim.Protocol.Delivery.ScimDeliverySubject.ScimDeliverySubject(string! Target, string! Mapping, string? MessageId = null, string? OperationId = null) -> void
+Doka.Scim.Protocol.Delivery.ScimDeliverySubject.Target.get -> string!
+Doka.Scim.Protocol.Delivery.ScimDeliverySubject.Target.init -> void
+Doka.Scim.Protocol.Delivery.ScimDeliveryTransition
+Doka.Scim.Protocol.Delivery.ScimDeliveryTransition.<Clone>$() -> Doka.Scim.Protocol.Delivery.ScimDeliveryTransition!
+Doka.Scim.Protocol.Delivery.ScimDeliveryTransition.Attempts.get -> int
+Doka.Scim.Protocol.Delivery.ScimDeliveryTransition.Attempts.init -> void
+Doka.Scim.Protocol.Delivery.ScimDeliveryTransition.Deconstruct(out string! State, out int Attempts, out string? Reason, out bool OutcomeUncertain, out System.DateTimeOffset Occurred) -> void
+Doka.Scim.Protocol.Delivery.ScimDeliveryTransition.Equals(Doka.Scim.Protocol.Delivery.ScimDeliveryTransition? other) -> bool
+Doka.Scim.Protocol.Delivery.ScimDeliveryTransition.Occurred.get -> System.DateTimeOffset
+Doka.Scim.Protocol.Delivery.ScimDeliveryTransition.Occurred.init -> void
+Doka.Scim.Protocol.Delivery.ScimDeliveryTransition.OutcomeUncertain.get -> bool
+Doka.Scim.Protocol.Delivery.ScimDeliveryTransition.OutcomeUncertain.init -> void
+Doka.Scim.Protocol.Delivery.ScimDeliveryTransition.Reason.get -> string?
+Doka.Scim.Protocol.Delivery.ScimDeliveryTransition.Reason.init -> void
+Doka.Scim.Protocol.Delivery.ScimDeliveryTransition.ScimDeliveryTransition(string! State, int Attempts, string? Reason, bool OutcomeUncertain, System.DateTimeOffset Occurred) -> void
+Doka.Scim.Protocol.Delivery.ScimDeliveryTransition.State.get -> string!
+Doka.Scim.Protocol.Delivery.ScimDeliveryTransition.State.init -> void
+Doka.Scim.Protocol.Delivery.ScimNoticeDelivery
+Doka.Scim.Protocol.Delivery.ScimNoticeDelivery.<Clone>$() -> Doka.Scim.Protocol.Delivery.ScimNoticeDelivery!
+Doka.Scim.Protocol.Delivery.ScimNoticeDelivery.Accepted.get -> System.DateTimeOffset?
+Doka.Scim.Protocol.Delivery.ScimNoticeDelivery.Accepted.init -> void
+Doka.Scim.Protocol.Delivery.ScimNoticeDelivery.Attempts.get -> int
+Doka.Scim.Protocol.Delivery.ScimNoticeDelivery.Attempts.init -> void
+Doka.Scim.Protocol.Delivery.ScimNoticeDelivery.Deconstruct(out Doka.Scim.Protocol.Delivery.ScimIncidentNotice! Notice, out int Attempts, out System.DateTimeOffset? Accepted, out System.DateTimeOffset? NextAttempt) -> void
+Doka.Scim.Protocol.Delivery.ScimNoticeDelivery.Equals(Doka.Scim.Protocol.Delivery.ScimNoticeDelivery? other) -> bool
+Doka.Scim.Protocol.Delivery.ScimNoticeDelivery.NextAttempt.get -> System.DateTimeOffset?
+Doka.Scim.Protocol.Delivery.ScimNoticeDelivery.NextAttempt.init -> void
+Doka.Scim.Protocol.Delivery.ScimNoticeDelivery.Notice.get -> Doka.Scim.Protocol.Delivery.ScimIncidentNotice!
+Doka.Scim.Protocol.Delivery.ScimNoticeDelivery.Notice.init -> void
+Doka.Scim.Protocol.Delivery.ScimNoticeDelivery.ScimNoticeDelivery(Doka.Scim.Protocol.Delivery.ScimIncidentNotice! Notice, int Attempts, System.DateTimeOffset? Accepted, System.DateTimeOffset? NextAttempt) -> void
+Doka.Scim.Protocol.Delivery.ScimTargetDeliveryStatus.Transitions.get -> System.Collections.Generic.IReadOnlyList<Doka.Scim.Protocol.Delivery.ScimDeliveryTransition!>!
+Doka.Scim.Protocol.Delivery.ScimTargetDeliveryStatus.Transitions.init -> void
+override Doka.Scim.Protocol.Delivery.ScimDeliveryCleanupBacklog.Equals(object? obj) -> bool
+override Doka.Scim.Protocol.Delivery.ScimDeliveryCleanupBacklog.GetHashCode() -> int
+override Doka.Scim.Protocol.Delivery.ScimDeliveryCleanupBacklog.ToString() -> string!
+override Doka.Scim.Protocol.Delivery.ScimDeliverySubject.Equals(object? obj) -> bool
+override Doka.Scim.Protocol.Delivery.ScimDeliverySubject.GetHashCode() -> int
+override Doka.Scim.Protocol.Delivery.ScimDeliverySubject.ToString() -> string!
+override Doka.Scim.Protocol.Delivery.ScimDeliveryTransition.Equals(object? obj) -> bool
+override Doka.Scim.Protocol.Delivery.ScimDeliveryTransition.GetHashCode() -> int
+override Doka.Scim.Protocol.Delivery.ScimDeliveryTransition.ToString() -> string!
+override Doka.Scim.Protocol.Delivery.ScimNoticeDelivery.Equals(object? obj) -> bool
+override Doka.Scim.Protocol.Delivery.ScimNoticeDelivery.GetHashCode() -> int
+override Doka.Scim.Protocol.Delivery.ScimNoticeDelivery.ToString() -> string!
+static Doka.Scim.Protocol.Delivery.ScimDeliveryCleanupBacklog.operator !=(Doka.Scim.Protocol.Delivery.ScimDeliveryCleanupBacklog? left, Doka.Scim.Protocol.Delivery.ScimDeliveryCleanupBacklog? right) -> bool
+static Doka.Scim.Protocol.Delivery.ScimDeliveryCleanupBacklog.operator ==(Doka.Scim.Protocol.Delivery.ScimDeliveryCleanupBacklog? left, Doka.Scim.Protocol.Delivery.ScimDeliveryCleanupBacklog? right) -> bool
+static Doka.Scim.Protocol.Delivery.ScimDeliverySubject.operator !=(Doka.Scim.Protocol.Delivery.ScimDeliverySubject? left, Doka.Scim.Protocol.Delivery.ScimDeliverySubject? right) -> bool
+static Doka.Scim.Protocol.Delivery.ScimDeliverySubject.operator ==(Doka.Scim.Protocol.Delivery.ScimDeliverySubject? left, Doka.Scim.Protocol.Delivery.ScimDeliverySubject? right) -> bool
+static Doka.Scim.Protocol.Delivery.ScimDeliveryTransition.operator !=(Doka.Scim.Protocol.Delivery.ScimDeliveryTransition? left, Doka.Scim.Protocol.Delivery.ScimDeliveryTransition? right) -> bool
+static Doka.Scim.Protocol.Delivery.ScimDeliveryTransition.operator ==(Doka.Scim.Protocol.Delivery.ScimDeliveryTransition? left, Doka.Scim.Protocol.Delivery.ScimDeliveryTransition? right) -> bool
+static Doka.Scim.Protocol.Delivery.ScimNoticeDelivery.operator !=(Doka.Scim.Protocol.Delivery.ScimNoticeDelivery? left, Doka.Scim.Protocol.Delivery.ScimNoticeDelivery? right) -> bool
+static Doka.Scim.Protocol.Delivery.ScimNoticeDelivery.operator ==(Doka.Scim.Protocol.Delivery.ScimNoticeDelivery? left, Doka.Scim.Protocol.Delivery.ScimNoticeDelivery? right) -> bool

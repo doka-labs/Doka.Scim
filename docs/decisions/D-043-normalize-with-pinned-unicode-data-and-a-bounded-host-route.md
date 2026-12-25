@@ -18,12 +18,12 @@ doka-profile-version: "1.0"
 
 ## Context and Problem Statement
 
-Password preparation under RFC 8265, user name keys, case folding and
-collation all depend on Unicode data. The normalization of .NET can delegate
-to the operating system (ICU or NLS) or run in invariant globalization mode,
-so its results can differ between hosts and Unicode versions. A verifier or
-comparison key computed on one host must match the one computed on another,
-or stored passwords and uniqueness checks break after a move.
+Password preparation under RFC 8265, user name keys, case folding and collation
+all depend on Unicode data. The normalization of .NET can delegate to the
+operating system (ICU or NLS) or run in invariant globalization mode. Its
+results can therefore differ between hosts and Unicode versions. A verifier or
+comparison key computed on one host must match the one computed on another.
+Otherwise, stored passwords and uniqueness checks break after a move.
 
 Which normalization does the provider use?
 
@@ -45,18 +45,18 @@ Which normalization does the provider use?
 
 Chosen option: "A pinned managed normalizer as default, with an opt-in host
 route for a bounded, verified input class", because it guarantees identical
-results everywhere while letting a host use its own normalization where that
-is proven to give the same result.
+results everywhere. A host may use its own normalization where that is proven
+to give the same result.
 
 The provisions of this decision are:
 
 - The provider ships Unicode 18 data and a pinned managed normalizer, used by
   default for password preparation and comparison keys.
 - A host can enable a qualified host normalization route for password
-  preparation. It accepts only a
-  narrow class of input that can be checked in one pass, at most 128 UTF-16
-  units of printable ASCII with defined combining sequences; every other input
-  and unsuitable globalization mode uses the pinned managed normalizer.
+  preparation. It accepts only a narrow class of input that can be checked in
+  one pass. The class is at most 128 UTF-16 units of printable ASCII with
+  defined combining sequences. Every other input and unsuitable globalization
+  mode uses the pinned managed normalizer.
 - The selection preserves semantics: both routes give the same result for
   the inputs the host route accepts. A raw cap with a smaller accepted input
   space is not adopted.
@@ -76,16 +76,20 @@ The provisions of this decision are:
 Checks already performed by the test suites:
 
 - `ScimPasswordPreparationTests` returns the pinned NFC bytes with host
-  normalization enabled, declines sequences outside the host class and inputs
-  longer than the host bound, and returns NFC bytes or declines for composable
+  normalization enabled. It declines sequences outside the host class and inputs
+  longer than the host bound. It returns NFC bytes or declines for composable
   sequences inside the host class.
 
 - Performed 2026-12-18 on Linux arm64 with SDK 10.0.405:
   `ScimPasswordPreparationTests` passes on Ubuntu 24.04 with ICU 74, on Azure
   Linux 3.0 with ICU 72, and in globalization invariant mode.
 
-Pending: qualification of the host route on Windows and on x64; local
-equivalence is not a platform pass.
+- The CI runs all tests of `Doka.Scim.Tests` on Linux x64. It runs
+  `ScimPasswordPreparationTests` and `ScimNormalizationConformanceTests` on
+  Windows x64 as well, with ICU and with NLS (`tests-unit.yml`).
+
+Pending: the first passing CI run on Windows. The job exists, but it has not
+run yet.
 
 ## Pros and Cons of the Options
 
@@ -121,6 +125,8 @@ the password preparation in
 - 2026-12-18: Host route qualified on Linux arm64 with ICU 72, ICU 74 and invariant mode.
 - 2026-12-24: The provision says that the host route covers password
   preparation only.
+- 2026-12-24: CI job for Windows with ICU and NLS added to the confirmation;
+  its first run is pending.
 
 ### Implementation References
 

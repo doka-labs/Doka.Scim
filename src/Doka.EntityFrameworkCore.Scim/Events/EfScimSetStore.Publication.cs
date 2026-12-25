@@ -81,6 +81,12 @@ internal sealed partial class EfScimSetStore<TContext>
         }
 
         var row = PublicationRow(change, publication, feed, pending);
+        if (publication.BlockReason is { } reason)
+        {
+            session.CommitNotices.Add(()
+                => ScimPublicationBlockLog.Blocked(db, publication.Feed.FeedId, change.Transaction, reason));
+        }
+
         var required = RequiredResources(change, publication, memberships);
         if (pending && change.Method == ScimHttpMethods.Delete)
         {

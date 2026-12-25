@@ -37,9 +37,9 @@ internal sealed class ScimArgon2id : IScimPasswordCryptography
         var input = password.ToArray();
         var result = new byte[tag.Length];
 
-        // WHY: The fluent chain stays an explicit materialization instead of a spread.
-        // ReSharper disable once UseCollectionExpression
-        byte[] saltCopy = salt.ToArray(), secretCopy = secret.ToArray(), additionalCopy = additional.ToArray();
+        var saltCopy = salt.ToArray();
+        var secretCopy = secret.ToArray();
+        var additionalCopy = additional.ToArray();
         var builder = new Argon2Parameters.Builder(Argon2Parameters.Argon2id);
         Argon2Parameters? parameters = null;
         try

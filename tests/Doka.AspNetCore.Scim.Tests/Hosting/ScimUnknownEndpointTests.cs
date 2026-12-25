@@ -1,5 +1,3 @@
-using Microsoft.AspNetCore.Http;
-
 namespace Doka.AspNetCore.Scim.Tests.Hosting;
 
 public sealed class ScimUnknownEndpointTests
@@ -216,7 +214,7 @@ public sealed class ScimUnknownEndpointTests
     }
 
     [Fact]
-    public async Task Head_UnknownPath_Returns404WithoutBody()
+    public async Task Head_UnknownPath_Returns404WithTheErrorMediaType()
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
@@ -228,7 +226,32 @@ public sealed class ScimUnknownEndpointTests
         // Assert
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
         Assert.Equal("application/scim+json", response.Content.Headers.ContentType?.MediaType);
-        Assert.Empty(await response.Content.ReadAsByteArrayAsync(cancellationToken));
+    }
+
+    [Theory]
+    [InlineData("/Users")]
+    [InlineData("/ServiceProviderConfig")]
+    [InlineData("/Unknown")]
+    public async Task Head_PathWhoseGetHasABody_ReportsItsLengthAndWritesNoBody(
+        string path
+    )
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var written = new ScimWrittenBody();
+        var policy = new ScimProviderTestPolicy { EndpointConvention = written.Capture };
+        await using var host = await ScimProviderTestHost.StartAsync(policy, cancellationToken);
+        using var get = await host.SendAsync(HttpMethod.Get, path, cancellationToken);
+        var getBytes = written.Bytes;
+
+        // Act
+        using var head = await host.SendAsync(HttpMethod.Head, path, cancellationToken);
+
+        // Assert
+        Assert.True(getBytes > 0, "The GET wrote no body.");
+        Assert.Equal(get.StatusCode, head.StatusCode);
+        Assert.Equal(getBytes, head.Content.Headers.ContentLength);
+        Assert.Equal(getBytes, written.Bytes);
     }
 
     [Fact]
@@ -260,7 +283,7 @@ public sealed class ScimUnknownEndpointTests
         await using var host = await ScimProviderTestHost.StartAsync(
             new ScimProviderTestPolicy(),
             cancellationToken,
-            group => group.MapPost("/host-actions/{id}", Results.NoContent));
+            group => group.MapPost("/host-actions/{id}", (string id) => Results.Text(id)));
 
         // Act
         using var response = await host.SendAsync(HttpMethod.Get, "/host-actions/7", cancellationToken);
@@ -279,7 +302,7 @@ public sealed class ScimUnknownEndpointTests
         await using var host = await ScimProviderTestHost.StartAsync(
             new ScimProviderTestPolicy(),
             cancellationToken,
-            group => group.MapPost("/host-actions/{id:int}", Results.NoContent));
+            group => group.MapPost("/host-actions/{id:int}", (int id) => Results.Json(id)));
 
         // Act
         using var response = await host.SendAsync(HttpMethod.Get, "/host-actions/seven", cancellationToken);
@@ -302,13 +325,14 @@ public sealed class ScimUnknownEndpointTests
         await using var host = await ScimProviderTestHost.StartAsync(
             new ScimProviderTestPolicy(),
             cancellationToken,
-            group => group.MapPost("/host-actions/{id}", Results.NoContent));
+            group => group.MapPost("/host-actions/{id}", (string id) => Results.Text(id)));
 
         // Act
         using var response = await host.SendAsync(HttpMethod.Post, "/host-actions/7", cancellationToken);
 
         // Assert
-        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("7", await response.Content.ReadAsStringAsync(cancellationToken));
     }
 
     [Fact]

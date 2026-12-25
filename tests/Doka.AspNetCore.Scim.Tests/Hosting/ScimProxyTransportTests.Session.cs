@@ -1,6 +1,5 @@
 using System.Security.Cryptography.X509Certificates;
 using Doka.AspNetCore.Scim.Hosting;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Server.Kestrel.Https;
 using Microsoft.Net.Http.Headers;
 using SameSiteMode = Microsoft.AspNetCore.Http.SameSiteMode;

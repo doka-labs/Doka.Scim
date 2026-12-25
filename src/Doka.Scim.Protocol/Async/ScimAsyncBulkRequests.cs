@@ -137,8 +137,10 @@ internal static partial class ScimAsyncBulkRequests
                     return false;
                 }
             }
-            catch (ScimProtocolException)
+            catch (ScimProtocolException error) when (!error.IsProviderFailure)
             {
+                // WHY: The normal Bulk pipeline gives every refused operation its own result. A failure of the
+                // provider is no refusal: nothing is stored yet, so the client can repeat the whole request.
                 return false;
             }
         }

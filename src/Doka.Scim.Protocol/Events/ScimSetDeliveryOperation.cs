@@ -130,9 +130,9 @@ internal static class ScimSetDeliveryOperation
         var clock = context.Services.GetRequiredService<TimeProvider>();
         var started = clock.GetTimestamp();
 
-        // WHY: RFC 8936 section 2.1 places no limit on the number of SETs when maxEvents is omitted. The page still
+        // WHY: RFC 8936 section 2.2 places no limit on the number of SETs when maxEvents is omitted. The page still
         // ends at the byte limit, which the reply signals with moreAvailable instead of dropping SETs.
-        // https://www.rfc-editor.org/rfc/rfc8936#section-2.1
+        // https://www.rfc-editor.org/rfc/rfc8936#section-2.2
         var maximum = poll.MaximumEvents is { } requested
             ? Math.Min(requested, options.MaximumItems)
             : int.MaxValue - 1;

@@ -230,7 +230,7 @@ public abstract partial class ScimAccountDeletionSpecification<TServer> : ScimDa
             return true;
         }
 
-        public Task TransferRightsOnDetachAsync(
+        public Task TransferRightsAsync(
             AccountsDb db,
             ScimProvisioningScope scope,
             ScimAccountProjection projection,

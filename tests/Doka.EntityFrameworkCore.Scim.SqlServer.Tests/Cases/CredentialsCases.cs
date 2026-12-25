@@ -20,3 +20,17 @@ public sealed class SqlServerScimIndexKeyEnvelopeTests : ScimIndexKeyEnvelopeSpe
         SqlServerServer server
     ) : base(server) { }
 }
+
+public sealed class SqlServerScimPasswordStoreTests : ScimPasswordStoreSpecification<SqlServerServer>
+{
+    public SqlServerScimPasswordStoreTests(
+        SqlServerServer server
+    ) : base(server) { }
+}
+
+public sealed class SqlServerScimFdoTransferTests : ScimFdoTransferSpecification<SqlServerServer>
+{
+    public SqlServerScimFdoTransferTests(
+        SqlServerServer server
+    ) : base(server) { }
+}

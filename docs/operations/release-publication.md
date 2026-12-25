@@ -48,22 +48,21 @@ Each item is checked with the command after it.
 `release_version` never has a leading `v`; `release_tag` is the same version
 with it. `./eng/pre-tag-check.sh` and the `Tag check` job use the version of
 `doka-labs/workflows` that `.github/workflows/release-candidate.yml` of the
-checked-out release line pins, so no checkout of `doka-labs/workflows` is
+checked-out release line pins. No checkout of `doka-labs/workflows` is therefore
 needed, also when several release lines pin different versions.
 
 Run the steps in this order.
 
 ### Prepare the version
 
-In a pull request into `main`, add the dated section of the version, in
-the form `## [10.0.0] - YYYY-MM-DD`, with its link reference to
-`CHANGELOG.md`, and set `version` and `date-released` in `CITATION.cff`. In
+Open a pull request into `main`. Add the dated section of the version with its
+link reference to `CHANGELOG.md`, in the form `## [10.0.0] - YYYY-MM-DD`. Also
+set `version` and `date-released` in `CITATION.cff`. In
 `src/Directory.Build.props`, set `VersionPrefix` to the version and, once a
 stable version is on nuget.org, `PackageValidationBaselineVersion` to the last
-stable one.
-Merge it on GitHub after `required / Required` passed. Then, in the clone of
-Doka.Scim, set the version, update `main` and record the
-candidate commit:
+stable one. Merge it on GitHub after `required / Required` passed. Then, in the
+clone of Doka.Scim, set the version, update `main` and record the candidate
+commit:
 
 ```sh
 release_version='10.0.0'
@@ -84,14 +83,14 @@ select the branch `main`, enter `release_version` without `v` as `version`
 and start it. The run builds and tests the candidate and stores it as a
 draft release.
 
-Expected: every job up to `candidate / Tag check` succeeded, and `publish`
-waits for its approval. The summary of `candidate / Tag check` shows
-`All 7 checks passed.` It checks the changelog section, the tag and the
-version unused and no other tag on the commit, and that the draft holds this
-run's candidate and passes the verification the `publish` job runs. If a job
-failed, see
-[Candidate failed or draft incomplete](#candidate-failed-or-draft-incomplete).
-Do not approve `publish` yet.
+Expected: every job up to `candidate / Tag check` succeeded, and `publish` waits
+for its approval. The summary of `candidate / Tag check` shows
+`All 7 checks passed.`. The job checks the changelog section, that the tag and
+the version are unused, and that no other tag is on the commit. It also checks
+that the draft holds this run's candidate and passes the verification the
+`publish` job runs. If a job failed, see [Candidate failed or draft
+incomplete](#candidate-failed-or-draft-incomplete). Do not approve `publish`
+yet.
 
 ### Check before tagging
 
@@ -102,13 +101,13 @@ Run the local check of the release line:
 ```
 
 The check writes nothing. It fetches `doka-labs/workflows` at the commit the
-line pins into a temporary directory and checks the changelog section, the
-repository, immutable releases, a clean checkout on the current head of
-`main`, the tag and the version still unused on GitHub and nuget.org, no other
-version tag on the commit, the pull request qualification of the commit, and
-the signing setup of [One-time configuration](#one-time-configuration).
-Expected: `All 13 checks passed.` A `FAIL` line names its remedy; fix it
-before the tag is created.
+line pins into a temporary directory. It checks the changelog section, the
+repository, immutable releases, and a clean checkout on the current head of
+`main`. The tag and the version must still be unused on GitHub and nuget.org,
+and the commit must have no other version tag. It also checks the pull request
+qualification of the commit and the signing setup of [One-time
+configuration](#one-time-configuration). Expected: `All 13 checks passed.` A
+`FAIL` line names its remedy; fix it before the tag is created.
 
 ### Create and push the signed tag
 
@@ -128,9 +127,9 @@ git push origin "refs/tags/${release_tag}"
 `git tag -v` prints
 `Good "git" signature for 54367198+kdominic89@users.noreply.github.com with ED25519 key SHA256:...`.
 If it prints `No principal matched` or `no signature found` instead, do not
-push: delete the local tag with `git tag -d "${release_tag}"`, fix the
-signing setup from [One-time configuration](#one-time-configuration) and
-create it again.
+push. Delete the local tag with `git tag -d "${release_tag}"`. Fix the signing
+setup from [One-time configuration](#one-time-configuration) and create it
+again.
 
 Push only that tag; never use `git push --tags`. The push succeeds with the
 notice
@@ -188,9 +187,9 @@ gh release view "${release_tag}" --repo doka-labs/Doka.Scim --json isDraft,asset
 
 **Act.**
 
-1. Fix the cause in a pull request into `main`, or, if the cause was outside
-   the repository, re-run the failed jobs, the same as **Re-run failed jobs**
-   in the run:
+1. Fix the cause in a pull request into `main`. If the cause was outside the
+   repository, re-run the failed jobs, the same as **Re-run failed jobs** in the
+   run:
 
    ```sh
    gh run rerun --repo doka-labs/Doka.Scim --failed "${RUN_ID}"
@@ -201,11 +200,11 @@ gh release view "${release_tag}" --repo doka-labs/Doka.Scim --json isDraft,asset
    `doka-labs/workflows` version of the run's first attempt, so a fix in the
    shared workflows needs a new run.
 
-2. If the fix changed the commit or the `doka-labs/workflows` pin, or
+2. Delete the draft, which is not yet public, in two cases. In the first, the
+   fix changed the commit or the `doka-labs/workflows` pin. In the second,
    `candidate / Stage` reports that an asset of the draft differs from the
-   candidate or is neither uploaded nor an empty starter, delete the draft,
-   which is not yet public. A new run refuses a draft without `candidate.json`,
-   so an empty draft is deleted as well:
+   candidate or is neither uploaded nor an empty starter. A new run refuses a
+   draft without `candidate.json`, so an empty draft is deleted as well:
 
    ```sh
    gh release delete "${release_tag}" --repo doka-labs/Doka.Scim --yes
@@ -244,7 +243,7 @@ expected output.
 ### Tag pushed, publication not possible
 
 **Detect.** The tag of the version exists, but the publication fails for a
-reason that a re-run does not fix, for example a defect found in the
+reason that a re-run does not fix. An example is a defect found in the
 candidate.
 
 **Collect evidence.** The first command shows the tag on GitHub, the second

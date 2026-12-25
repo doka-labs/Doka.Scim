@@ -16,7 +16,7 @@ public sealed partial class ScimIdentityJourneyTests
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         var (_, group) = await CreateCommittedMembershipAsync(cancellationToken);
-        await using var command = await RejectJournalCommitsAsync(deferUntilCommit, cancellationToken);
+        await RejectJournalCommitsAsync(deferUntilCommit, cancellationToken);
 
         // Act
         using var failed = await SendAsync(HttpMethod.Patch, group, CommitActor, RemoveMembersPatch, cancellationToken);
@@ -68,7 +68,7 @@ public sealed partial class ScimIdentityJourneyTests
         }
 
         var count = await CountJournalEntriesAsync(cancellationToken);
-        await using var command = await RejectJournalCommitsAsync(deferUntilCommit, cancellationToken);
+        await RejectJournalCommitsAsync(deferUntilCommit, cancellationToken);
 
         // Act
         using var failed = await SendAsync(HttpMethod.Patch, group, CommitActor, RemoveMembersPatch, cancellationToken);
@@ -117,10 +117,9 @@ public sealed partial class ScimIdentityJourneyTests
         var (user, group) = await CreateCommittedMembershipAsync(cancellationToken);
         var userPath = "Users/" + user;
         using var userBefore = await SendAsync(HttpMethod.Get, userPath, CommitActor, cancellationToken);
-        await using var command = await RejectJournalCommitsAsync(deferUntilCommit, cancellationToken);
+        await RejectJournalCommitsAsync(deferUntilCommit, cancellationToken);
         using var failed = await SendAsync(HttpMethod.Patch, group, CommitActor, RemoveMembersPatch, cancellationToken);
-        command.CommandText = "DROP TRIGGER RejectJournalCommit";
-        await command.ExecuteNonQueryAsync(cancellationToken);
+        await Database.ExecuteAsync("DROP TRIGGER RejectJournalCommit", cancellationToken);
 
         // Act
         using var retry = await SendAsync(HttpMethod.Patch, group, CommitActor, RemoveMembersPatch, cancellationToken);
@@ -148,26 +147,22 @@ public sealed partial class ScimIdentityJourneyTests
         return (user, group);
     }
 
-    private async Task<DbCommand> RejectJournalCommitsAsync(
+    private async Task RejectJournalCommitsAsync(
         bool deferUntilCommit,
         CancellationToken cancellationToken
     )
     {
-        var command = _connection.CreateCommand();
         var constraintTiming = deferUntilCommit
             ? "INITIALLY DEFERRED"
             : "INITIALLY IMMEDIATE";
 
-        command.CommandText = $"""
-            PRAGMA foreign_keys = ON;
+        await Database.ExecuteAsync(
+            $"""
             CREATE TABLE CommitParent (Id INTEGER PRIMARY KEY);
             CREATE TABLE CommitChild (ParentId INTEGER REFERENCES CommitParent(Id) DEFERRABLE {constraintTiming});
             CREATE TRIGGER RejectJournalCommit AFTER INSERT ON MyApp_ScimJournalEntries
             BEGIN INSERT INTO CommitChild VALUES (1); END;
-            """;
-
-        await command.ExecuteNonQueryAsync(cancellationToken);
-
-        return command;
+            """,
+            cancellationToken);
     }
 }

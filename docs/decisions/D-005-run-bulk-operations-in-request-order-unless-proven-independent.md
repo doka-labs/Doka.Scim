@@ -19,11 +19,12 @@ doka-profile-version: "1.0"
 ## Context and Problem Statement
 
 A Bulk request carries many operations. RFC 7644 section 3.7 allows a provider
-to optimize their sequence only if the client's intent is preserved and the
-same stateful result is achieved as for non-optimized processing. Running two
-operations at the same time can shorten a request, but two writers that touch
-the same inventory, the same manager assignment or host effects outside the
-store can interfere. When may the provider run Bulk operations in parallel?
+to optimize their sequence only under two conditions. The client's intent is
+preserved, and the stateful result is the same as for non-optimized processing.
+Running two operations at the same time can shorten a request. Two writers that
+touch the same inventory, the same manager assignment or host effects outside
+the store can interfere, however. When may the provider run Bulk operations in
+parallel?
 
 ## Decision Drivers
 
@@ -44,24 +45,25 @@ store can interfere. When may the provider run Bulk operations in parallel?
 ## Decision Outcome
 
 Chosen option: "Request order by default, pairs only with a proof of
-independence", because it keeps the stateful result of ordered processing that
-RFC 7644 section 3.7 demands and still allows two operations to run together
-where the store proves that they are independent and the database queues the
+independence", because this keeps the stateful result of ordered processing
+that RFC 7644 section 3.7 demands. Two operations may still run together where
+the store proves that they are independent and where the database queues the
 second writer. Pairs also need an active `IScimBulkHostIsolation` guard of the
 host. Without it every Bulk request runs in order.
 
 ### Consequences
 
-- Good, because a writer with any `IScimResourceMapping`,
-  `IScimMembershipMapping` or `IScimCreateMapping`, durable delivery, a
-  replaced `IScimUserNamePreparation`, a shared connection, tracked rows or an
-  open transaction keeps the whole request serial.
+- Good, because a writer whose effects could overlap keeps the whole request
+  serial. This holds for any `IScimResourceMapping`, `IScimMembershipMapping` or
+  `IScimCreateMapping`, for durable delivery and for a replaced
+  `IScimUserNamePreparation`. It also holds for a shared connection, tracked
+  rows or an open transaction.
 - Good, because pairs run only on engines where two overlapping writes to one
-  inventory never end each other: the SQLite adapter lets the second wait for
-  the first, and the MariaDB and MySQL adapter writes the disjoint rows of the
-  two users under repeatable read and lets the second wait at an existing
-  compatibility fence row. With PostgreSQL one of the writes loses its commit
-  and SQL Server is not qualified, so both run every Bulk request in order.
+  inventory never end each other. The SQLite adapter lets the second wait for
+  the first. The MariaDB and MySQL adapter writes the disjoint rows of the two
+  users under repeatable read. The second waits at an existing compatibility
+  fence row. With PostgreSQL one of the writes loses its commit and SQL Server
+  is not qualified, so both run every Bulk request in order.
 - Good, because a host can extend the proof for its own resource service by
   implementing `IScimBulkResourceIsolation`, and can switch pairs off with
   `ScimBulkOptions.ForceSerial`.
@@ -69,8 +71,14 @@ host. Without it every Bulk request runs in order.
   worker executes them in dependency order.
 - Bad, because a host that registers any mapping or durable delivery gains no
   parallelism from Bulk requests.
-- Bad, because a lost second commit of a pair leaves one committed operation
-  that the client reconciles with a repeated conditional request.
+- Good, because a lost commit of a pair leaves a result that request order can
+  also produce: one operation committed, the other failed. RFC 7644 section 3.7
+  tells the provider to disregard partial failures. A request with
+  `failOnErrors` runs no pairs, so no operation runs past its error limit.
+- Bad, because the client has to reconcile the operation whose commit was lost.
+  [Lost commit of a
+  pair](../reference/bulk-and-admission.md#lost-commit-of-a-pair) describes the
+  repeated request.
 
 ### Confirmation
 
@@ -80,7 +88,7 @@ host. Without it every Bulk request runs in order.
   `tests/Doka.AspNetCore.Scim.Tests/Bulk`.
 - The store proof per engine is covered by the Bulk isolation specification in
   `tests/Doka.EntityFrameworkCore.Scim.Specification/Cases/Admission`, which the
-  adapter test projects run; the PostgreSQL and SQL Server projects confirm the
+  adapter test projects run. The PostgreSQL and SQL Server projects confirm the
   serial fallback on their engines when they are run.
 
 ## Pros and Cons of the Options
@@ -109,11 +117,11 @@ host. Without it every Bulk request runs in order.
 
 ## More Information
 
-The dispatch rules, the admission of the second operation of a pair and the
-reconciliation of a lost commit are described in
-[Bulk operations and admission](../reference/bulk-and-admission.md).
-The RFC statements and their tests are listed in the conformance view for
-[RFC 7644 section 3.7](../conformance/rfc7644.md#section-3-7).
+[Bulk operations and admission](../reference/bulk-and-admission.md) describes
+the dispatch rules and the admission of the second operation of a pair. It also
+describes the reconciliation of a lost commit. The RFC statements and their
+tests are listed in the conformance view for [RFC 7644 section
+3.7](../conformance/rfc7644.md#section-3-7).
 
 ### Re-evaluation Triggers
 
@@ -132,6 +140,8 @@ The RFC statements and their tests are listed in the conformance view for
 - 2026-12-17: Implementation confirmed by the checks under Confirmation in the test suites run on 2026-12-17.
 - 2026-12-24: The outcome names the host guard that every pair needs.
   Behavior is unchanged.
+- 2026-12-24: The consequences explain why a lost commit of a pair equals a
+  result of request order. Behavior is unchanged.
 
 ### Implementation References
 

@@ -31,4 +31,5 @@ public sealed class ScimManagedProfileField : IScimAccountState, IScimStorageMet
     internal string? DesiredJson { get; set; }
     internal string? OverrideJson { get; set; }
     internal string OriginsJson { get; set; } = "[]";
+    internal long? ReleasedUtcTicks { get; set; }
 }

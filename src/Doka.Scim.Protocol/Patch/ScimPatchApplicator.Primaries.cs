@@ -20,7 +20,7 @@ public static partial class ScimPatchApplicator
                 return;
             }
 
-            var suffix = "/" + Escape(primary.Name);
+            var suffix = "/" + ScimJsonPointer.Escape(primary.Name);
             for (var index = 0; index < entries.Count; index++)
             {
                 if (entries[index] is not JsonObject owner

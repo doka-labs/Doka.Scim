@@ -1,4 +1,3 @@
-using System.Data.Common;
 using Doka.Scim.Accounts.Integrations;
 
 // WHY: The source is not disposed, because Ctrl+C can arrive until the process ends and the handler still uses it.
@@ -55,7 +54,7 @@ static string Required(
 ) => Environment.GetEnvironmentVariable(key) is { Length: > 0 } value
     ? value
     : throw new InvalidOperationException(
-        "Set " + key + " to a connection string for an empty MariaDB demonstration database.");
+        "Set " + key + " to a connection string for an empty demonstration database.");
 
 if (args[0] == "check-config")
 {
@@ -65,15 +64,18 @@ if (args[0] == "check-config")
     return 0;
 }
 
+var engine = DemoAdapter.Engine;
 var database = Required("SCIM_DEMO_DATABASE");
 switch (args[0])
 {
-    case "shared": await DirectoryExamples.SharedAsync(database, stop.Token); break;
+    case "shared": await DirectoryExamples.SharedAsync(engine, database, stop.Token); break;
     case "outbox":
-        await DirectoryExamples.OutboxAsync(database, Required("SCIM_DEMO_RECIPIENT"), false, stop.Token); break;
+        await DirectoryExamples.OutboxAsync(engine, database, Required("SCIM_DEMO_RECIPIENT"), false, stop.Token);
+        break;
     case "outbox-retry":
-        await DirectoryExamples.OutboxAsync(database, Required("SCIM_DEMO_RECIPIENT"), true, stop.Token); break;
-    case "custom": await DirectoryExamples.CustomAsync(database, stop.Token); break;
+        await DirectoryExamples.OutboxAsync(engine, database, Required("SCIM_DEMO_RECIPIENT"), true, stop.Token);
+        break;
+    case "custom": await DirectoryExamples.CustomAsync(engine, database, stop.Token); break;
 }
 
 Console.WriteLine("Verified " + args[0] + " example.");

@@ -200,21 +200,41 @@ public static partial class ScimPatchParser
         StringComparer? comparer = null
     )
     {
-        if (element.ValueKind != JsonValueKind.Object)
+        if (TryProperties(element, comparer, out var result, out var repeated))
         {
-            throw Syntax();
+            return result;
         }
 
-        var result = new Dictionary<string, JsonElement>(comparer ?? StringComparer.OrdinalIgnoreCase);
+        throw repeated
+            ? ScimJsonInput.Duplicate()
+            : Syntax();
+    }
+
+    private static bool TryProperties(
+        JsonElement element,
+        StringComparer? comparer,
+        out Dictionary<string, JsonElement> fields,
+        out bool repeated
+    )
+    {
+        fields = new Dictionary<string, JsonElement>(comparer ?? StringComparer.OrdinalIgnoreCase);
+        repeated = false;
+        if (element.ValueKind != JsonValueKind.Object)
+        {
+            return false;
+        }
+
         foreach (var field in element.EnumerateObject())
         {
-            if (!result.TryAdd(field.Name, field.Value))
+            if (!fields.TryAdd(field.Name, field.Value))
             {
-                throw ScimJsonInput.Duplicate();
+                repeated = true;
+
+                return false;
             }
         }
 
-        return result;
+        return true;
     }
 
     private static bool Matches(

@@ -22,4 +22,12 @@ public sealed record ScimJournalMappingLink(
     /// <summary>Binding revision frozen at the original decision.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public long? BindingRevision { get; init; }
+
+    /// <summary>
+    ///     The rule behind the desired status of the account when the evidence is an account event. It tells an
+    ///     initial or retained status from a value that the source supplied.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    [JsonConverter(typeof(JsonStringEnumConverter<ScimAccountStatusOrigin>))]
+    public ScimAccountStatusOrigin? StatusOrigin { get; init; }
 }

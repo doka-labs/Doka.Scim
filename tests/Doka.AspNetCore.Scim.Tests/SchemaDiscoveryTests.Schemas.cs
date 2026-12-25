@@ -18,6 +18,25 @@ public sealed partial class SchemaDiscoveryTests
     }
 
     [Theory]
+    [InlineData("URN:ietf:params:scim:schemas:core:2.0:User")]
+    [InlineData("urn:IETF:params:scim:schemas:core:2.0:User")]
+    public async Task GetSchema_UrnWithAnotherCaseInPrefixOrNamespace_ReturnsTheSchemaUnderItsOwnIdentifier(
+        string id
+    )
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+
+        // Act
+        using var response = await GetAsync("Schemas/" + id, "accounts", cancellationToken);
+        using var body = await BodyAsync(response, cancellationToken);
+
+        // Assert
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal(ScimIdentitySchemas.User.Id, Text(body.RootElement, "id"));
+    }
+
+    [Theory]
     [InlineData("accounts", "user")]
     [InlineData("memberships", "User")]
     public async Task GetSchema_IdentifierInOtherCaseOrWithoutGrant_Returns404WithoutContentLocation(
@@ -270,6 +289,9 @@ public sealed partial class SchemaDiscoveryTests
             .GetProperty(characteristic)
             .EnumerateArray()
             .Select(name => name.GetString())
+
+            // WHY: The fluent chain stays an explicit materialization instead of a spread.
+            // ReSharper disable once UseCollectionExpression
             .ToArray();
     }
 

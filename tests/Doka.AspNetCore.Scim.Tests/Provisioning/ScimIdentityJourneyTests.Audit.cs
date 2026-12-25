@@ -2,7 +2,6 @@ using System.Threading.Channels;
 using Doka.AspNetCore.Scim.Async;
 using Doka.AspNetCore.Scim.Bulk;
 using Doka.AspNetCore.Scim.Events;
-using Doka.AspNetCore.Scim.Hosting;
 using Doka.AspNetCore.Scim.Search;
 using Doka.AspNetCore.Scim.Tests.Hosting;
 

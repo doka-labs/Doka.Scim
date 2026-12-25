@@ -32,6 +32,7 @@ internal interface IScimManagedProfile<TContext>
         ScimResourceSnapshot? incoming,
         string? changedOverride,
         bool preview,
+        DateTimeOffset now,
         IScimProfileManagerAccess? managerAccess,
         CancellationToken cancellationToken
     );

@@ -21,6 +21,27 @@ public sealed record ScimTargetOperation(
     bool AccountProjection = false
 )
 {
+    /// <summary>
+    ///     The write that caused the message: <c>create</c>, <c>replace</c>, <c>patch</c> or <c>delete</c>. Null when
+    ///     no resource write caused it.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Change { get; init; }
+
+    /// <summary>
+    ///     The revision before this change: of the resource, or of the account for an account projection. Null for the
+    ///     first one.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public long? PreviousRevision { get; init; }
+
+    /// <summary>
+    ///     The released fields that this change altered, in ordinal order and separated by spaces. Null when no
+    ///     resource write caused the message.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? ChangedFields { get; init; }
+
     /// <inheritdoc />
     public override string ToString() => nameof(ScimTargetOperation);
 }

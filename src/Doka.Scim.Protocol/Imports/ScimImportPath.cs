@@ -30,6 +30,25 @@ internal static class ScimImportPath
         return segments;
     }
 
+    /// <summary>
+    ///     Binds the path of a Group's member keys, or returns an empty path when the format carries no members.
+    /// </summary>
+    internal static ImmutableArray<string> BindMemberKeys(
+        ScimResourceTypeDefinition type,
+        IEnumerable<string>? path,
+        string parameter
+    )
+    {
+        if (path is null)
+        {
+            return [];
+        }
+
+        return type.BaseSchema.Id == ScimIdentitySchemas.Group.Id
+            ? Bind(path, parameter)
+            : throw new ArgumentException("Only a Group format can carry member keys.", parameter);
+    }
+
     internal static bool TryRead(
         JsonElement input,
         ImmutableArray<string> path,

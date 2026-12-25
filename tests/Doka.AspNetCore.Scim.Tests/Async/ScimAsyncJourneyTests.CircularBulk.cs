@@ -130,19 +130,14 @@ public sealed partial class ScimAsyncJourneyTests
     }
 
     [Theory]
-    [InlineData(ResumedCycle, 0, HttpStatusCode.OK)]
-    [InlineData(ResumedCycle, 1, HttpStatusCode.OK)]
-    [InlineData(ResumedCycle, 2, HttpStatusCode.OK)]
-    [InlineData(ConflictingCycle, 0, HttpStatusCode.NotFound)]
-    [InlineData(ConflictingCycle, 1, HttpStatusCode.NotFound)]
-    [InlineData(ConflictingCycle, 2, HttpStatusCode.OK)]
-    [InlineData(RevokedCycle, 0, HttpStatusCode.NotFound)]
-    [InlineData(RevokedCycle, 1, HttpStatusCode.NotFound)]
-    [InlineData(RevokedCycle, 2, HttpStatusCode.OK)]
-    public async Task GetUser_CompletionSubjectOfACircularCreate_ExistsOnlyWhenThePartCommitted(
+    [InlineData(ResumedCycle, 0)]
+    [InlineData(ResumedCycle, 1)]
+    [InlineData(ResumedCycle, 2)]
+    [InlineData(ConflictingCycle, 2)]
+    [InlineData(RevokedCycle, 2)]
+    public async Task GetUser_CompletionSubjectOfACommittedCircularPart_ReturnsTheUser(
         string scenario,
-        int index,
-        HttpStatusCode status
+        int index
     )
     {
         // Arrange
@@ -157,7 +152,32 @@ public sealed partial class ScimAsyncJourneyTests
             cancellationToken);
 
         // Assert
-        Assert.Equal(status, read.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, read.StatusCode);
+    }
+
+    [Theory]
+    [InlineData(ConflictingCycle, 0)]
+    [InlineData(ConflictingCycle, 1)]
+    [InlineData(RevokedCycle, 0)]
+    [InlineData(RevokedCycle, 1)]
+    public async Task GetUser_CompletionSubjectOfARolledBackCircularPart_Returns404(
+        string scenario,
+        int index
+    )
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var txn = await AcceptCycleAsync(scenario, cancellationToken);
+        var claims = await ReadCycleCompletionsAsync(txn, cancellationToken);
+
+        // Act
+        using var read = await SendAsync(
+            HttpMethod.Get,
+            "Users/" + CompletionSubjectId(claims[index]),
+            cancellationToken);
+
+        // Assert
+        Assert.Equal(HttpStatusCode.NotFound, read.StatusCode);
     }
 
     [Theory]
@@ -321,7 +341,7 @@ public sealed partial class ScimAsyncJourneyTests
                 "AsyncResults/" + txn + "/" + index.ToString(CultureInfo.InvariantCulture),
                 cancellationToken);
 
-            claims[index] = await ScimSetCodec.VerifyAsync(token, Authority.Issuer, Authority.Audience, _authority.Key);
+            claims[index] = ScimSetCodec.Verify(token, Authority.Issuer, Authority.Audience, _authority.Key);
         }
 
         return claims;

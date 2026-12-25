@@ -1,4 +1,5 @@
 using Doka.Scim.Testing;
+using Microsoft.Extensions.Hosting;
 
 namespace Doka.AspNetCore.Scim.Tests.Testing;
 
@@ -16,6 +17,50 @@ public sealed class ScimTestHostTests
 
         // Assert
         Assert.NotEqual(first.Client.BaseAddress, second.Client.BaseAddress);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Dispose_RunningBackgroundService_StopsTheServiceBeforeItEnds(
+        bool asynchronous
+    )
+    {
+        // Arrange
+        var service = new StopRecorder();
+        var host = await ScimTestHost.StartAsync(
+            services => services.AddHostedService(_ => service),
+            _ => { },
+            TestContext.Current.CancellationToken);
+
+        // Act
+        if (asynchronous)
+        {
+            await host.DisposeAsync();
+        }
+        else
+        {
+            // WHY: The case checks the synchronous path itself.
+            // ReSharper disable once MethodHasAsyncOverload
+            host.Dispose();
+        }
+
+        // Assert
+        Assert.True(service.Stopped);
+    }
+
+    [Fact]
+    public async Task DisposeAsync_CalledTwice_DoesNotThrow()
+    {
+        // Arrange
+        var host = await StartEchoHostAsync(TestContext.Current.CancellationToken);
+        await host.DisposeAsync();
+
+        // Act
+        var failure = await Record.ExceptionAsync(async () => await host.DisposeAsync());
+
+        // Assert
+        Assert.Null(failure);
     }
 
     [Fact]
@@ -90,4 +135,23 @@ public sealed class ScimTestHostTests
         _ => { },
         app => app.MapPost("/fixture", (JsonElement body) => body),
         cancellationToken);
+
+    /// <summary>Records whether the host stopped the service.</summary>
+    private sealed class StopRecorder : IHostedService
+    {
+        internal bool Stopped { get; private set; }
+
+        public Task StartAsync(
+            CancellationToken cancellationToken
+        ) => Task.CompletedTask;
+
+        public Task StopAsync(
+            CancellationToken cancellationToken
+        )
+        {
+            Stopped = true;
+
+            return Task.CompletedTask;
+        }
+    }
 }

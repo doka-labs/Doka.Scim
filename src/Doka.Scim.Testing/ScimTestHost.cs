@@ -26,21 +26,31 @@ public sealed class ScimTestHost : IAsyncDisposable, IDisposable
     /// <summary>Gets the service provider for scoped application assertions.</summary>
     public IServiceProvider Services => _app.Services;
 
-    /// <summary>Disposes the test client and host, including scoped server infrastructure.</summary>
+    /// <summary>Stops the host and disposes it with the test client, including scoped server infrastructure.</summary>
     public async ValueTask DisposeAsync()
     {
         Client.Dispose();
-        await _app
-            .DisposeAsync()
-            .ConfigureAwait(false);
+
+        // WHY: A host that is disposed without a stop logs the cancellation of its background services as critical.
+        try
+        {
+            await _app
+                .StopAsync()
+                .ConfigureAwait(false);
+        }
+        finally
+        {
+            await _app
+                .DisposeAsync()
+                .ConfigureAwait(false);
+        }
     }
 
-    /// <summary>Disposes the test client and host synchronously, including scoped server infrastructure.</summary>
-    public void Dispose()
-    {
-        Client.Dispose();
-        ((IDisposable)_app).Dispose();
-    }
+    /// <summary>Does the same as <see cref="DisposeAsync" /> and blocks until it has ended.</summary>
+    public void Dispose() => DisposeAsync()
+        .AsTask()
+        .GetAwaiter()
+        .GetResult();
 
     /// <summary>Starts a test host on a fresh operating-system-assigned loopback port.</summary>
     public static async Task<ScimTestHost> StartAsync(

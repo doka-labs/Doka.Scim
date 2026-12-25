@@ -1,7 +1,9 @@
+using System.Security.Claims;
 using System.Text;
 using System.Text.Json;
 using Doka.Scim.Protocol.Filters;
 using Doka.Scim.Protocol.Importing;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Doka.Scim.Protocol.Tests.Importing;
 
@@ -219,4 +221,28 @@ public sealed class ScimFileChannelDefinitionTests
             Assert.IsType<ScimProtocolException>(error)
                 .Status);
     }
+
+    [Fact]
+    public void RunId_LongerThanTheJournalKeeps_IsRefused()
+    {
+        // Arrange
+        var admission = new ScimLocalAdmission(new ScimAdmissionOptions(), TimeProvider.System);
+        using var services = new ServiceCollection().BuildServiceProvider();
+
+        // Act
+        var error = HostError(services, admission, new string('r', ScimFileRunHost.MaximumRunIdLength + 1));
+
+        // Assert
+        Assert.IsType<ArgumentException>(error);
+    }
+
+    private static Exception? HostError(
+        IServiceProvider services,
+        ScimLocalAdmission admission,
+        string runId
+    ) => Record.Exception(() => new ScimFileRunHost(
+        new ClaimsPrincipal(),
+        services,
+        ScimResourceCatalog.Standard,
+        admission) { RunId = runId });
 }

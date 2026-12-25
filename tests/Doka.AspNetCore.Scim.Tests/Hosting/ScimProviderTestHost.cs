@@ -1,10 +1,8 @@
-using System.IO;
 using System.Linq.Expressions;
 using Doka.AspNetCore.Scim.Hosting;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.AspNetCore.Server.Kestrel.Core;
-using Microsoft.Data.Sqlite;
 
 namespace Doka.AspNetCore.Scim.Tests.Hosting;
 
@@ -14,19 +12,20 @@ internal sealed class ScimProviderTestHost : IAsyncDisposable
     internal const string BasePath = "/scim/v2";
     internal const string ErrorSchema = "urn:ietf:params:scim:api:messages:2.0:Error";
     internal const string EnterpriseSchema = "urn:ietf:params:scim:schemas:extension:enterprise:2.0:User";
-    private static readonly string[] s_databaseFiles = ["", "-wal", "-shm"];
     private readonly WebApplication _app;
     private readonly HttpClient _client;
-    private readonly string _database;
+    private readonly bool _ownsDatabase;
 
     private ScimProviderTestHost(
         WebApplication app,
-        string database,
+        ScimSqliteFile database,
+        bool ownsDatabase,
         Version version
     )
     {
         _app = app;
-        _database = database;
+        Database = database;
+        _ownsDatabase = ownsDatabase;
         _client = new HttpClient
         {
             BaseAddress = new Uri(app.Urls.Single()),
@@ -42,12 +41,18 @@ internal sealed class ScimProviderTestHost : IAsyncDisposable
 
     internal HttpClient Client => _client;
 
+    /// <summary>The database file, which a second instance of the host can share.</summary>
+    internal ScimSqliteFile Database { get; }
+
     public async ValueTask DisposeAsync()
     {
         _client.Dispose();
         await _app.StopAsync();
         await _app.DisposeAsync();
-        DeleteDatabase(_database);
+        if (_ownsDatabase)
+        {
+            await Database.DisposeAsync();
+        }
     }
 
     internal static async Task<ScimProviderTestHost> StartAsync(
@@ -56,28 +61,9 @@ internal sealed class ScimProviderTestHost : IAsyncDisposable
         Action<RouteGroupBuilder>? mapHostRoutes = null
     )
     {
-        // WHY: Background workers of the provider query the store while requests run. A SqliteConnection is not
-        // thread-safe, so every context opens its own connection to a per-host database file instead of sharing one
-        // in-memory connection, whose command list concurrent use can break until dispose fails.
-        var database = Path.Combine(
-            Path.GetTempPath(),
-            "doka-scim-"
-            + Guid
-                .NewGuid()
-                .ToString("N")
-            + ".db");
-
-        var connection = new SqliteConnectionStringBuilder { DataSource = database }.ToString();
-        await using (var journal = new SqliteConnection(connection))
-        {
-            await journal.OpenAsync(cancellationToken);
-            await using var mode = journal.CreateCommand();
-            mode.CommandText = "PRAGMA journal_mode=WAL;";
-            await mode.ExecuteNonQueryAsync(cancellationToken);
-        }
-
+        var database = policy.SharedDatabase ?? await ScimSqliteFile.CreateAsync(cancellationToken);
         var builder = WebApplication.CreateBuilder();
-        ConfigureHost(builder, policy, connection);
+        ConfigureHost(builder, policy, database.ConnectionString);
         var app = builder.Build();
         try
         {
@@ -96,6 +82,7 @@ internal sealed class ScimProviderTestHost : IAsyncDisposable
             return new ScimProviderTestHost(
                 app,
                 database,
+                policy.SharedDatabase is null,
                 policy.Protocols == HttpProtocols.Http2
                     ? HttpVersion.Version20
                     : HttpVersion.Version11);
@@ -103,25 +90,12 @@ internal sealed class ScimProviderTestHost : IAsyncDisposable
         catch
         {
             await app.StopAndDisposeAsync();
-            DeleteDatabase(database);
+            if (policy.SharedDatabase is null)
+            {
+                await database.DisposeAsync();
+            }
 
             throw;
-        }
-    }
-
-    private static void DeleteDatabase(
-        string database
-    )
-    {
-        using (var pooled =
-            new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = database }.ToString()))
-        {
-            SqliteConnection.ClearPool(pooled);
-        }
-
-        foreach (var suffix in s_databaseFiles)
-        {
-            File.Delete(database + suffix);
         }
     }
 
@@ -238,12 +212,13 @@ internal sealed class ScimProviderTestHost : IAsyncDisposable
             builder.Services.AddScimProvider();
         }
 
-        builder.Services.AddSingleton<IDataProtectionProvider>(new EphemeralDataProtectionProvider());
+        builder.Services.AddSingleton<IDataProtectionProvider>(new ScimReplaceableKeyRing());
         builder.Services.AddDbContext<HostContext>(options =>
         {
             options
                 .UseSqlite(connection, provider => provider.UseScim())
                 .UseScimStore("Host_")
+                .UseQueryTrackingBehavior(policy.QueryTracking)
                 .AddInterceptors(policy.Interceptors);
 
             if (policy.TextOrder is { } order)
@@ -257,6 +232,11 @@ internal sealed class ScimProviderTestHost : IAsyncDisposable
         {
             builder.Services.AddScoped<IScimResourceMapping<HostContext>>(_
                 => new ScimDeliveryMapping<HostContext>(deliveryProfile));
+        }
+
+        if (policy.Mapped is { } mapped)
+        {
+            builder.Services.AddScoped<IScimResourceMapping<HostContext>>(_ => new HostMapping(mapped));
         }
 
         policy.ConfigureServices?.Invoke(builder.Services);
@@ -303,7 +283,14 @@ internal sealed class ScimProviderTestHost : IAsyncDisposable
 
         if (policy.Mapping == ScimTestMapping.Provider)
         {
-            group.MapScimProvider(policy.MountedTypes);
+            if (policy.MaxBodyBytes is { } maxBodyBytes)
+            {
+                group.MapScimProvider(policy.MountedTypes, maxBodyBytes);
+            }
+            else
+            {
+                group.MapScimProvider(policy.MountedTypes);
+            }
         }
         else
         {
@@ -459,12 +446,14 @@ internal sealed class ScimProviderTestHost : IAsyncDisposable
             ScimProviderTestPolicy.SourceId,
             "client");
 
-        var accepted = new List<bool>();
+        List<bool> accepted = [];
         foreach (var verifier in verifiers)
         {
             accepted.Add(await processor.VerifyAsync(connection, verifier, candidate.AsMemory(), cancellationToken));
         }
 
+        // WHY: The fluent chain stays an explicit materialization instead of a spread.
+        // ReSharper disable once UseCollectionExpression
         return accepted.ToArray();
     }
 
@@ -498,6 +487,30 @@ internal sealed class ScimProviderTestHost : IAsyncDisposable
         public HostContext(
             DbContextOptions<HostContext> options
         ) : base(options) { }
+    }
+
+    private sealed class HostMapping : IScimResourceMapping<HostContext>
+    {
+        private readonly Action _mapped;
+
+        public HostMapping(
+            Action mapped
+        )
+        {
+            _mapped = mapped;
+        }
+
+        public Task StageAsync(
+            HostContext context,
+            ScimProvisioningScope scope,
+            ScimResourceChange change,
+            CancellationToken cancellationToken
+        )
+        {
+            _mapped();
+
+            return Task.CompletedTask;
+        }
     }
 
     private sealed class DiscoveryResolver : IScimDiscoveryAccessResolver
@@ -602,7 +615,8 @@ internal sealed class ScimProviderTestHost : IAsyncDisposable
                     tenantId,
                     sourceId,
                     clientId,
-                    putPolicy: _policy.PutPolicy?.Invoke(resourceType)),
+                    putPolicy: _policy.PutPolicy?.Invoke(resourceType),
+                    discloseObjectDenial: _policy.DiscloseObjectDenial),
                 ScimProviderTestPolicy.ServiceBase,
                 _policy.CanReadSchema,
                 _policy.CanReadField,

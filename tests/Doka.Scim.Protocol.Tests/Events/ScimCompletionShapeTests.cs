@@ -1,5 +1,4 @@
 using System.Security.Cryptography;
-using System.Threading.Tasks;
 using Doka.Scim.Protocol.Async;
 using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Tokens;
@@ -51,7 +50,7 @@ public sealed class ScimCompletionShapeTests
 
     [Theory]
     [MemberData(nameof(CompletionsInAnotherShape))]
-    public async Task VerifyAsync_CompletionInAnotherShape_RejectsWithBadRequest(
+    public void VerifyAsync_CompletionInAnotherShape_RejectsWithBadRequest(
         string completion
     )
     {
@@ -62,7 +61,7 @@ public sealed class ScimCompletionShapeTests
         var independent = SignIndependently(completion, signing);
 
         // Act
-        var error = await Record.ExceptionAsync(() => ScimSetCodec.VerifyAsync(independent, "issuer", "receiver", key));
+        var error = Record.Exception(() => ScimSetCodec.Verify(independent, "issuer", "receiver", key));
 
         // Assert
         var rejection = Assert.IsType<ScimProtocolException>(error);
@@ -75,7 +74,7 @@ public sealed class ScimCompletionShapeTests
     [InlineData("""{"method":"PUT","status":"200"}""", "200")]
     [InlineData("""{"method":"DELETE","status":"204"}""", "204")]
     [InlineData($$"""{"method":"PATCH","status":"400","response":{{Error}}}""", "400")]
-    public async Task VerifyAsync_CompletionInTheSingleOperationShape_ReturnsItsStatusAsAString(
+    public void VerifyAsync_CompletionInTheSingleOperationShape_ReturnsItsStatusAsAString(
         string completion,
         string status
     )
@@ -87,7 +86,7 @@ public sealed class ScimCompletionShapeTests
         var independent = SignIndependently(completion, signing);
 
         // Act
-        var claims = await ScimSetCodec.VerifyAsync(independent, "issuer", "receiver", key);
+        var claims = ScimSetCodec.Verify(independent, "issuer", "receiver", key);
 
         // Assert
         Assert.Equal(

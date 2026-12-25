@@ -1,3 +1,4 @@
+using Doka.EntityFrameworkCore.Scim.Specification.Infrastructure;
 using Doka.Scim.Protocol.Bulk;
 using Doka.Scim.Protocol.Events;
 using Doka.Scim.Protocol.Patch;
@@ -33,6 +34,17 @@ internal sealed class ScimTextOrderLab : IAsyncDisposable
         CancellationToken cancellationToken
     ) => new(await ScimAdapterHost.StartAsync(database, cancellationToken));
 
+    /// <summary>Starts a lab whose hosts repeat a unit that failed with a transient error.</summary>
+    internal static async Task<ScimTextOrderLab> StartRetryingAsync(
+        ScimTestDatabase database,
+        CancellationToken cancellationToken
+    ) => new(
+        await ScimAdapterHost.StartAsync(
+            database,
+            services => services.AddScoped<IExecutionStrategyFactory, ScimRetryingExecutionStrategyFactory>(),
+            _ => { },
+            cancellationToken));
+
     /// <summary>Opens a host of the given order.</summary>
     internal Host Open(
         ScimTextOrder order,
@@ -55,7 +67,7 @@ internal sealed class ScimTextOrderLab : IAsyncDisposable
                 .AddInterceptors(interceptors);
         });
 
-        services.AddSingleton<IDataProtectionProvider>(new EphemeralDataProtectionProvider());
+        services.AddSingleton<IDataProtectionProvider>(new ScimRetainedKeyRing());
         services.AddScimResourceStore<ScimAdapterContext>();
         if (publisher is not null)
         {
@@ -224,6 +236,9 @@ internal sealed class ScimTextOrderLab : IAsyncDisposable
                 "supplementary" => ScimTextOrderValues.Supplementary,
                 _ => resource.Id,
             })
+
+            // WHY: The fluent chain stays an explicit materialization instead of a spread.
+            // ReSharper disable once UseCollectionExpression
             .ToArray();
 
         internal Task<ScimIdentityPage> SearchAsync(
@@ -254,9 +269,7 @@ internal sealed class ScimTextOrderLab : IAsyncDisposable
             Assert.NotEmpty(rows);
             Assert.All(
                 rows,
-                row => Assert.Equal(
-                    Convert.ToHexString(ScimStringComparison.GetSortKey(row.Id, order)),
-                    row.IdSort));
+                row => Assert.Equal(Convert.ToHexString(ScimStringComparison.GetSortKey(row.Id, order)), row.IdSort));
         }
 
         /// <summary>Reads every stored order key together with the row it belongs to.</summary>
@@ -305,6 +318,9 @@ internal sealed class ScimTextOrderLab : IAsyncDisposable
                         row.ExactTypeBucket,
                         row.TypeSort)))
                 .Order(StringComparer.Ordinal)
+
+                // WHY: The fluent chain stays an explicit materialization instead of a spread.
+                // ReSharper disable once UseCollectionExpression
                 .ToArray();
         }
 

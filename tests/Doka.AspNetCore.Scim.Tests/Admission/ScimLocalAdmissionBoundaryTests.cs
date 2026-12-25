@@ -50,6 +50,19 @@ public sealed partial class ScimLocalAdmissionBoundaryTests
     }
 
     [Fact]
+    public void Options_NothingConfigured_ServeTheOldestWaiterFirst()
+    {
+        // Arrange
+        var options = new ScimAdmissionOptions();
+
+        // Act
+        var newestFirst = options.NewestFirst;
+
+        // Assert
+        Assert.False(newestFirst);
+    }
+
+    [Fact]
     public async Task TryEnterAsync_ThirtyOneOfTheDefaultThirtyTwoPermitsHeld_GrantsTheLastPermit()
     {
         // Arrange

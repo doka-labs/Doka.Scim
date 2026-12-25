@@ -677,6 +677,16 @@ public sealed partial class SchemaDiscoveryTests
         false,
         "none")]
     [InlineData(
+        GroupSchemaId,
+        "members.display",
+        "string",
+        false,
+        false,
+        "immutable",
+        "default",
+        false,
+        "none")]
+    [InlineData(
         EnterpriseSchemaId,
         "employeeNumber",
         "string",

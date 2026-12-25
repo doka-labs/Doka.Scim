@@ -25,7 +25,7 @@ internal static class ScimContentDecoding
                 {
                     checkDeadline();
                     var status = decoder.Decompress(remaining, chunk, out var consumed, out var written);
-                    Append(output, chunk, written, limit);
+                    Append(output, chunk.AsSpan(0, written), limit);
                     remaining = remaining[consumed..];
                     if (status == OperationStatus.Done
                         && remaining.Length == 0)
@@ -116,23 +116,22 @@ internal static class ScimContentDecoding
         {
             checkDeadline();
             read = decoder.Read(chunk);
-            Append(target, chunk, read, limit);
+            Append(target, chunk.AsSpan(0, read), limit);
         } while (read != 0);
     }
 
     internal static void Append(
         MemoryStream output,
-        byte[] chunk,
-        int count,
+        ReadOnlySpan<byte> chunk,
         int limit
     )
     {
-        if (output.Length + count > limit)
+        if (output.Length + chunk.Length > limit)
         {
             throw TooLarge(limit);
         }
 
-        output.Write(chunk, 0, count);
+        output.Write(chunk);
     }
 
     internal static ScimProtocolException TooLarge(

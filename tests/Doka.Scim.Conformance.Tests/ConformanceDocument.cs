@@ -65,14 +65,16 @@ internal sealed record ConformanceObligation(
 );
 
 /// <summary>
-/// The recorded proof review of an applicable statement: its date and the verdict proven or not-proven.
+/// The recorded proof review of an applicable statement: its date, the verdict proven or not-proven and the digest of
+/// the content it judged.
 /// </summary>
 /// <remarks>
-/// WHY: Both members are optional so that a review without a date or verdict is loaded and reported by its
+/// WHY: The members are optional so that an incomplete review is loaded and reported by its
 /// statement, instead of failing every conformance test while the catalog is read.
 /// </remarks>
 [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 internal sealed record ConformanceReview(
     string? Date = null,
-    string? Verdict = null
+    string? Verdict = null,
+    string? Digest = null
 );

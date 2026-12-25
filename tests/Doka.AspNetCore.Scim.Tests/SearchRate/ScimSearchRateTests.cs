@@ -143,13 +143,13 @@ public sealed partial class ScimSearchRateTests : IAsyncLifetime
         var app = builder.Build();
         _apps.Add(app);
         app.UseAuthentication();
-        app
-            .MapGroup("/scim")
-            .MapScimIdentities(
-                _bodyLimit,
-                groupsFirst
-                    ? [ScimIdentityResourceTypes.Group, ScimIdentityResourceTypes.User]
-                    : [ScimIdentityResourceTypes.User, ScimIdentityResourceTypes.Group]);
+        var routes = app.MapGroup("/scim");
+        routes.MapScimDiscovery();
+        routes.MapScimIdentities(
+            _bodyLimit,
+            groupsFirst
+                ? [ScimIdentityResourceTypes.Group, ScimIdentityResourceTypes.User]
+                : [ScimIdentityResourceTypes.User, ScimIdentityResourceTypes.Group]);
 
         await using var scope = app.Services.CreateAsyncScope();
         await scope

@@ -46,7 +46,7 @@ public sealed partial class ScimResourceInputValidatorTests
 
     [Theory]
     [InlineData("\U0001F600")]
-    [InlineData("\\uD83D\\uDE00")]
+    [InlineData(@"\uD83D\uDE00")]
     public void Parse_ReadOnlyValueWithAWellFormedScalar_IgnoresTheValue(
         string valid
     )

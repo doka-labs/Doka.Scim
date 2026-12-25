@@ -1,5 +1,3 @@
-using System.Threading;
-using System.Threading.Tasks;
 using Doka.Scim.Protocol.Provisioning;
 
 namespace Doka.Scim.Protocol.Tests.Resources;
@@ -35,7 +33,7 @@ public sealed class ScimCompletionReadScopeTests
         var writer = Writer();
 
         // Act
-        var completion = writer.CompletionReadScope;
+        var completion = writer.CreateCompletionReadScope();
 
         // Assert
         Assert.False(
@@ -62,7 +60,7 @@ public sealed class ScimCompletionReadScopeTests
     {
         // Arrange
         var completion = Writer()
-            .CompletionReadScope;
+            .CreateCompletionReadScope();
 
         // Act
         var readable = completion.CanReadField(s_type.BaseSchema.Id, path);
@@ -78,7 +76,8 @@ public sealed class ScimCompletionReadScopeTests
         var writer = Writer();
 
         // Act
-        var authorize = writer.CompletionReadScope.ManagerDisplayAccess;
+        var authorize = writer.CreateCompletionReadScope()
+            .ManagerDisplayAccess;
 
         // Assert
         Assert.NotNull(authorize);
@@ -94,7 +93,7 @@ public sealed class ScimCompletionReadScopeTests
     {
         // Arrange
         var completion = Writer()
-            .CompletionReadScope;
+            .CreateCompletionReadScope();
 
         // Act
         var allowed = await Authorize(completion, denied, TestContext.Current.CancellationToken);
@@ -108,7 +107,7 @@ public sealed class ScimCompletionReadScopeTests
     {
         // Arrange
         var completion = Writer()
-            .CompletionReadScope;
+            .CreateCompletionReadScope();
 
         // Act
         var allowed = await Authorize(completion, "unrelated-manager", TestContext.Current.CancellationToken);
@@ -124,8 +123,9 @@ public sealed class ScimCompletionReadScopeTests
         var source = new ScimProvisioningScope("tenant", "source", "actor");
 
         // Act
-        var completion = source.WithCompletionReadScope(Grant(), Feed())
-            .CompletionReadScope;
+        var completion = source
+            .WithCompletionReadScope(Grant(), Feed())
+            .CreateCompletionReadScope();
 
         // Assert
         Assert.Null(completion.ManagerDisplayAccess);
@@ -144,8 +144,10 @@ public sealed class ScimCompletionReadScopeTests
         var grant = new ScimProvisioningScope("tenant", "source", "actor").WithReadPolicy((_, path) => path != denied);
 
         // Act
-        var manager = source.WithCompletionReadScope(grant)
-            .CompletionReadScope.ManagerDisplayAccess;
+        var manager = source
+            .WithCompletionReadScope(grant)
+            .CreateCompletionReadScope()
+            .ManagerDisplayAccess;
 
         // Assert
         Assert.NotNull(manager);
@@ -162,8 +164,9 @@ public sealed class ScimCompletionReadScopeTests
         // Arrange
         var source = SourceAllowingEveryManager();
         var grant = new ScimProvisioningScope("tenant", "source", "actor").WithReadPolicy((_, path) => path != denied);
-        var completion = source.WithCompletionReadScope(grant)
-            .CompletionReadScope;
+        var completion = source
+            .WithCompletionReadScope(grant)
+            .CreateCompletionReadScope();
 
         // Act
         var allowed = await Authorize(completion, "target", TestContext.Current.CancellationToken);

@@ -43,6 +43,8 @@ internal static partial class ScimMembershipRepository
                         ActorId = _scope.ActorId,
                         Operation = "membership",
                         OperationId = _operationId,
+                        RunId = _scope.FileWrite?.RunId,
+                        RunPosition = _scope.FileWrite?.Position,
                         PreviousRevision = revision,
                         Revision = checked(revision + 1),
                         ChangedUtcTicks = _changedUtcTicks,

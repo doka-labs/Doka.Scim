@@ -20,3 +20,10 @@ public sealed class SqliteScimCustomAttributeTests : ScimCustomAttributeSpecific
         SqliteServer server
     ) : base(server) { }
 }
+
+public sealed class SqliteScimMemberCarrierTests : ScimMemberCarrierSpecification<SqliteServer>
+{
+    public SqliteScimMemberCarrierTests(
+        SqliteServer server
+    ) : base(server) { }
+}

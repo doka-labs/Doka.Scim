@@ -15,7 +15,7 @@ nothing. [RFC 7644 section
 `RequireIfMatch` on the channel, or `ScimProvisioningAccess.RequireIfMatch` for
 one operation, requires a version precondition on PUT, PATCH and DELETE of an
 existing resource. The request must carry `If-Match` with at least one entity
-tag; a missing header or `If-Match: *` alone, which only asks whether the
+tag. A missing header or `If-Match: *` alone, which only asks whether the
 resource exists, returns HTTP 428 with `Cache-Control: no-store` and no change.
 Clients that send no precondition cannot write under this policy. It applies to
 individual HTTP operations, not to the `version` of Bulk operations. [RFC 6585
@@ -51,6 +51,11 @@ representation instead of HTTP 304.
 [D-009](../decisions/D-009-version-each-authorized-representation.md) records
 why the provider versions each authorized representation instead of each
 revision.
+
+The answer to a search on a resource collection, the root or `/.search` carries
+no `ETag`. The `meta.version` of an element belongs to that resource and never
+matches the list. A GET with it in `If-None-Match` receives the list. A GET with
+it in `If-Match` receives HTTP 412.
 
 Individual GET and HEAD requests resolve the object grant again after the
 resource read. A changed representation grant yields 503 before conditional
@@ -88,11 +93,10 @@ differs from the received body, for example because the provider canonicalized a
 value. [RFC 7644 section
 3.14](https://www.rfc-editor.org/rfc/rfc7644.html#section-3.14) says: "When
 supported, SCIM ETags MUST be specified as an HTTP header". [RFC 9110 section
-9.3.4](https://www.rfc-editor.org/rfc/rfc9110.html#section-9.3.4) says that an
-origin server "MUST NOT send a validator field (Section 8.8), such as an ETag or
-Last-Modified field, in a successful response to PUT unless the request's
-representation data was saved without any transformation applied to the
-content".
+9.3.4](https://www.rfc-editor.org/rfc/rfc9110.html#section-9.3.4) restricts
+validator fields such as ETag or Last-Modified in a successful response to PUT.
+An origin server "MUST NOT send" one unless the representation data "was saved
+without any transformation applied to the content".
 
 By default the provider follows the SCIM rule: every successful PUT response
 carries `ETag`, and `Last-Modified` where the outcome has one. A host that

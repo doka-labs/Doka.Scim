@@ -1,3 +1,5 @@
+using System.Text.RegularExpressions;
+
 namespace Doka.EntityFrameworkCore.Scim.SqlServer.Tests;
 
 public sealed class SqlServerScimIdentitySearchTests : ScimIdentitySearchSpecification<SqlServerServer>
@@ -55,4 +57,71 @@ public sealed class SqlServerScimFilterEquivalenceTests : ScimFilterEquivalenceS
     public SqlServerScimFilterEquivalenceTests(
         SqlServerServer server
     ) : base(server) { }
+}
+
+public sealed class SqlServerScimKeysetPlanTests : ScimKeysetPlanSpecification<SqlServerServer>
+{
+    public SqlServerScimKeysetPlanTests(
+        SqlServerServer server
+    ) : base(server) { }
+
+    protected override async Task<string> ExplainAsync(
+        DbCommand command,
+        CancellationToken cancellationToken
+    )
+    {
+        await SwitchPlansAsync(command, "ON", cancellationToken);
+        var plan = await ReadPlanAsync(command, cancellationToken);
+        await SwitchPlansAsync(command, "OFF", cancellationToken);
+
+        return plan;
+    }
+
+    protected override void AssertBounded(
+        string plan
+    ) => Assert.All(
+        Regex
+            .Matches(plan, "ActualRows(?:Read)?=\"(\\d+)\"", RegexOptions.CultureInvariant)
+            .Select(match => int.Parse(match.Groups[1].Value, CultureInfo.InvariantCulture)),
+        rows => Assert.InRange(rows, 0, 100));
+
+    private static async Task SwitchPlansAsync(
+        DbCommand command,
+        string state,
+        CancellationToken cancellationToken
+    )
+    {
+        await using var session = Assert
+            .IsType<SqlConnection>(command.Connection)
+            .CreateCommand();
+
+        session.CommandText = "SET STATISTICS XML " + state;
+        await session.ExecuteNonQueryAsync(cancellationToken);
+    }
+
+    /// <summary>Reads the plan, which the server returns in a result of its own after the rows.</summary>
+    private static async Task<string> ReadPlanAsync(
+        DbCommand command,
+        CancellationToken cancellationToken
+    )
+    {
+        var plan = string.Empty;
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+        do
+        {
+            var isPlan = reader.FieldCount == 1
+                && reader
+                    .GetName(0)
+                    .Contains("Showplan", StringComparison.Ordinal);
+
+            while (await reader.ReadAsync(cancellationToken))
+            {
+                plan += isPlan
+                    ? reader.GetString(0)
+                    : string.Empty;
+            }
+        } while (await reader.NextResultAsync(cancellationToken));
+
+        return plan;
+    }
 }

@@ -181,8 +181,45 @@ public sealed partial class ScimPublicationState
 
                 return JsonNode.DeepEquals(replayed, expected);
             }
-            catch (ScimProtocolException)
+            catch (ScimProtocolException error) when (IsReplayRefusal(error))
             {
+                return false;
+            }
+        }
+
+        /// <summary>Replays an operation on the state before it and moves that state behind the operation.</summary>
+        /// <returns>False when the recipient cannot replay the operation.</returns>
+        private bool TryAdvanceHistory(
+            ScimPatchOperation operation
+        )
+        {
+            if (!TryReplayHistory(operation, out var after))
+            {
+                return false;
+            }
+
+            _historical = after;
+
+            return true;
+        }
+
+        /// <summary>Replays an operation on the state before it, as the recipient would.</summary>
+        /// <returns>False when the recipient cannot replay the operation.</returns>
+        private bool TryReplayHistory(
+            ScimPatchOperation operation,
+            out JsonElement after
+        )
+        {
+            try
+            {
+                after = ReplayDraft(_historical, [operation]);
+
+                return true;
+            }
+            catch (ScimProtocolException error) when (IsReplayRefusal(error))
+            {
+                after = default;
+
                 return false;
             }
         }

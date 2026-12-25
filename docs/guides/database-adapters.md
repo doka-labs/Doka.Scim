@@ -7,11 +7,11 @@ host migrations contain the SCIM tables the application uses.
 
 ## Configure MariaDB and MySQL
 
-The adapter targets MariaDB 12.3 unless a server version is passed. For another
-MariaDB version or for MySQL, pass the server version to the same
-adapter when generating migrations and when starting the application. This
-example targets MySQL 9.7.4. Use the deployed version for a MySQL 8.4 host as
-well.
+The adapter targets MariaDB 12.3 unless a server version is passed. For MySQL
+9.7, pass `ScimMySqlServers.MySql`. For another version of either server, pass
+the version of the deployed server, for example `MySqlServerVersion.MySql(new
+Version(8, 4))`. Pass the same value when generating migrations and when
+starting the application.
 
 ```csharp
 static void ConfigureMySql(DbContextOptionsBuilder options, string connectionString)
@@ -22,9 +22,26 @@ static void ConfigureMySql(DbContextOptionsBuilder options, string connectionStr
 static void ConfigureMySqlServer(DbContextOptionsBuilder options, string connectionString)
 {
     options.UseScimMySql(connectionString, tablePrefix: "MyApp_",
-        serverVersion: Doka.EntityFrameworkCore.MySql.MySqlServerVersion.MySql(new Version(9, 7, 4)));
+        serverVersion: ScimMySqlServers.MySql);
 }
 ```
+
+### Match the connected server
+
+Each adapter compares the database server with its configuration when a
+connection opens. A connection that the host has already opened is checked
+before its first command. The context fails with an `InvalidOperationException`
+that names both versions in these cases:
+
+| Adapter | Refused server |
+| --- | --- |
+| MariaDB and MySQL | The other product, a release line older than the configured one, MariaDB before 10.11, MySQL before 8.4 |
+| PostgreSQL | A major version older than the configured one, PostgreSQL before 15 |
+| SQLite | A library before 3.46.1, a build without the JSON functions |
+
+A newer server is accepted. The SQL Server adapter reports its evidence on
+demand instead, see [Check the compatibility
+level](#check-the-compatibility-level).
 
 ### Keep the utf8mb4 character set
 
@@ -33,7 +50,9 @@ store therefore works in a database whose default character set is another one,
 for example `latin1`. The tables take the collation the server uses for
 `utf8mb4`. Host tables keep the default of the database. A host table with a
 string foreign key to a SCIM table needs the character set and collation of the
-column it references. Declare `HasCharSet("utf8mb4")` on that entity.
+column it references. Declare `HasCharSet("utf8mb4")` on that entity. The two
+tables that `ConfigureScimFencedTarget` adds to a receiver context are SCIM
+tables and get the same character set there.
 
 ### Supply an existing MySQL connection
 
@@ -49,19 +68,40 @@ the default GUID transport format itself.
 
 The host's EF migration creates the indexes used by the adapter. An exact
 `userName eq` search uses the scoped user-name key and checks the prepared value
-in SQL. With the default ID ordering, a cursor page uses an index on the
-inventory and the first 128 bytes of the ID sort key. It then compares complete
-keys to resolve ties. The prefix is a virtual generated column, so every row
-carries it without a database plugin or server configuration change.
+in SQL. A search with `eq` on `id`, `externalId` or `displayName` uses a digest
+key of the tenant, source and value in the same way. These indexes exist on
+every engine. Other attributes have no index on their value, so `eq` on such an
+attribute reads the rows of that attribute in the inventory.
 
-MariaDB 12.3.4 tests used two sets of 20,000 users, one with UUID-shaped IDs
-and one with sequential IDs sharing a customer prefix. On both sets the
-prefix lookup examined 102 rows for a page of 100 at position 18,000. This
-measures reaching the page only; the exact total that an HTTP page also
-requests is a separate count over all matches.
-When many sort keys share all 128 indexed bytes, the database must compare
-additional parts of the keys. The amount of work then depends on the
-distribution of those keys.
+With the default ID ordering, a cursor page uses an index on the inventory and
+the first 128 bytes of the ID sort key. It then compares complete keys to
+resolve ties. The prefix is a virtual generated column, so every row
+carries it without a database plugin or server configuration change. Pages
+sorted by `meta.created` or `meta.lastModified` read from an index on the
+inventory and that time.
+
+Pages sorted by `externalId` or `displayName` read from an index on the
+inventory and the first eight bytes of the sort key. This applies to a search of
+one resource type without a filter. Resources without a value follow all others
+in ascending order, and a page that reaches them reads the whole inventory.
+Values that share the first eight bytes are read together. MariaDB and MySQL
+also compare such values with each other to find their order. Many of them in
+one inventory therefore slow every sort by that attribute down. The first eight
+bytes hold about four letters of a `userName` or `displayName`.
+
+These sorts read every resource the search can see: `userName`, any other
+attribute, and the own `meta.lastModified` of a channel.
+
+MariaDB 12.3.4 tests used two sets of 20,000 users, one with UUID-shaped IDs and
+one with sequential IDs sharing a customer prefix. On both sets the prefix
+lookup examined 102 rows for a page of 100 at position 18,000. This measures
+reaching the page only; the exact total that an HTTP page also requests is a
+separate count over all matches. The same server with 20,000 users read one row
+for `eq` on `id`, `externalId` and `displayName`. Without the digest keys it had
+read all 20,000 rows. A page of 100 at position 18,000 sorted by `meta.created`
+or `meta.lastModified` read 102 rows instead of 20,000. When many sort keys
+share all 128 indexed bytes, the database must compare additional parts of the
+keys. The amount of work then depends on the distribution of those keys.
 
 ## Configure PostgreSQL
 
@@ -89,8 +129,8 @@ tables in its database for graph traversals.
 Units run at serializable isolation. PostgreSQL can end one of two concurrent
 resource creations with a serialization failure even when they share no
 resource. The cause is that its predicate locks cover whole index pages. The
-commit of a creation can report a serialization failure or a deadlock while a
-fresh read finds none of the identity reservations the creation wrote. The
+commit of a creation can report a serialization failure or a deadlock. A fresh
+read may then find none of the identity reservations the creation wrote. The
 provider then records the creation as rolled back and repeats it like any other
 replayable unit
 ([D-010](../decisions/D-010-run-provider-units-through-the-host-execution-strategy.md)).
@@ -128,7 +168,42 @@ and keep a connection open for the lifetime of the database. Direct host
 queries that execute a multi-step graph traversal require a serializable
 transaction with dirty reads disabled.
 
+### Choose the native SQLite library
+
+The adapter uses `Microsoft.EntityFrameworkCore.Sqlite`. That package brings a
+native library of its own, `SQLitePCLRaw.lib.e_sqlite3` 2.1.14 with SQLite 3.54.0
+at the version this release pins. The host therefore runs the same SQLite on
+every platform. `SELECT sqlite_version()` shows the version in use.
+
+You can run another build, such as the SQLite of the operating system. Leave out
+the assets of the default bundle and reference the provider of that build:
+
+```xml
+<ItemGroup>
+  <PackageReference Include="SQLitePCLRaw.bundle_e_sqlite3" Version="2.1.14" ExcludeAssets="all" />
+  <PackageReference Include="SQLitePCLRaw.provider.sqlite3" Version="2.1.14" />
+</ItemGroup>
+```
+
+Select the provider before the first context is created:
+
+```csharp
+SQLitePCL.raw.SetProvider(new SQLitePCL.SQLite3Provider_sqlite3());
+```
+
+The library must be SQLite 3.46.1 or later with the JSON functions. The check
+under [Match the connected server](#match-the-connected-server) refuses another
+library and names its version and source id. The test suite covers the default
+library only. Run the tests of your host against another build before you deploy
+it. See [Custom SQLite versions](https://learn.microsoft.com/en-us/dotnet/standard/data/sqlite/custom-versions).
+
 ## Configure SQL Server
+
+Use SQL Server 2025 for a new setup. It is the reference version of the adapter
+and the default target of its tests. SQL Server 2019 and 2022 stay supported at
+the levels of the [platform
+matrix](../support-and-qualification.md#platform-matrix). The adapter never
+changes the level of a database.
 
 New configurations default to EF SQL compatibility level 150. An existing host
 level of 150, 160 or 170 is preserved when the level argument is omitted.
@@ -152,7 +227,8 @@ For a readiness check, await
 connected server's product version and engine edition, the current database's
 compatibility level, and the effective EF generator level. `IsWithinMatrix` is
 true for a supported combination, false for a known mismatch, and null for
-insufficient evidence. The probe performs a read on demand. Database level
+insufficient evidence. If the server does not answer, `Failure` holds the error
+and the server values are null. The probe performs a read on demand. Database level
 changes remain under host administration. See the [Microsoft SQL Server database
 catalog](https://learn.microsoft.com/en-us/sql/relational-databases/system-catalog-views/sys-databases-transact-sql).
 
@@ -174,15 +250,15 @@ database adapter, graph services and SCIM model with the configured prefix.
 A group write hands Graph the edge changes of its save. Graph derives the change
 of the transitive memberships from these edges alone. The walk therefore does
 not read the other memberships of the tenant and source. The write still grows
-with the tenant: on MariaDB, Graph locks the range of the tenant and source in
-the resource table with a count over all its resources before it writes. On
-MariaDB 12.3 with about 10,000 resources in one tenant, this lock took about 120
-to 160 ms of every group write. A PUT of a group with 10 members took about 220
-ms instead of about 46 ms in a tenant with 60 resources. Graph must prove that
-the save is the only writer of the membership tables. Without that proof it
-falls back to a comparison of the whole graph instance. The result is exact
-either way; only the cost differs, so the fallback shows only in the duration of
-group writes.
+with the tenant. On MariaDB, Graph locks the range of the tenant and source in
+the resource table before it writes. It does so with a count over all its
+resources. On MariaDB 12.3 with about 10,000 resources in one tenant, this lock
+took about 120 to 160 ms of every group write. A PUT of a group with 10 members
+took about 220 ms instead of about 46 ms in a tenant with 60 resources. Graph
+must prove that the save is the only writer of the membership tables. Without
+that proof it falls back to a comparison of the whole graph instance. The result
+is exact either way; only the cost differs, so the fallback shows only in the
+duration of group writes.
 
 The proof needs:
 
@@ -205,9 +281,9 @@ save](https://github.com/doka-labs/Doka.EntityFrameworkCore.Graph/blob/v10.1.0/d
 ### Leave Graph's change journal off
 
 Graph offers an optional change journal of its own, separate from the [resource
-change history](../reference/change-journal.md). Its documentation (Scalability,
-sections "Delta of one save" and "When to enable capture") recommends the
-journal for frequent, local structural deltas that are not one save. For the
+change history](../reference/change-journal.md). Its documentation recommends
+the journal for frequent, local structural deltas that are not one save. See
+Scalability, sections "Delta of one save" and "When to enable capture". For the
 delta of one save it states that no journal and no migration is necessary.
 Doka.Scim writes every group change as one save, so it does not enable the
 journal and needs none.
@@ -239,6 +315,22 @@ nested group membership through the same model the application uses. Pass
 `--model-only` to check the three generated type identities and pending model
 changes without opening a database. This also works for the SQL Server adapter
 on a machine without a SQL Server instance.
+
+## Change the table prefix
+
+The prefix is part of every table, index and key name. A new prefix therefore
+needs a migration that renames them and keeps the rows.
+
+1. Stop all instances of the host. An instance with the old prefix no longer
+   finds its tables after the migration.
+2. Pass the new prefix at design time and at runtime, and build the host.
+3. Scaffold a migration and read it. It must contain `RenameTable` for every
+   SCIM table and no `DropTable`.
+4. Apply the migration and start the instances.
+
+Resource IDs, versions, account links, the journal, pending operations and
+cursors keep their values. The package check of this repository changes the
+prefix over stored data in this way on every engine.
 
 ## Use a compiled EF model
 

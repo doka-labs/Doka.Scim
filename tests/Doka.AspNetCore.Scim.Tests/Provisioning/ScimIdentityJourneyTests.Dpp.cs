@@ -215,7 +215,7 @@ public sealed partial class ScimIdentityJourneyTests
         var cancellationToken = TestContext.Current.CancellationToken;
         var path = await CreateDppDeviceAsync(FullDppDevice, cancellationToken);
         using var changed = await SendAsync(HttpMethod.Patch, path, DeviceActor, DppUpdatePatch, cancellationToken);
-        var filter = DppSchema
+        const string filter = DppSchema
             + ":serialNumber eq \"4774lh2b4044\" and "
             + DppSchema
             + ":bootstrappingMethod eq \"nfc\" and "

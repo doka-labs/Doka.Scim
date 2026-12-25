@@ -78,23 +78,24 @@ public sealed class ScimTransportSecurityTests
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
+        var written = new ScimWrittenBody();
         var policy = new ScimProviderTestPolicy
         {
             TransportSecurity = true,
             TransportConfirmed = false,
+            EndpointConvention = written.Capture,
         };
 
         await using var host = await ScimProviderTestHost.StartAsync(policy, cancellationToken);
 
         // Act
         using var response = await host.SendAsync(HttpMethod.Head, "/Users", cancellationToken);
-        var body = await response.Content.ReadAsByteArrayAsync(cancellationToken);
 
         // Assert
         Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
         Assert.True(response.Headers.CacheControl?.NoStore);
         Assert.Equal("application/scim+json", response.Content.Headers.ContentType?.MediaType);
-        Assert.Empty(body);
+        Assert.Equal(0, written.Bytes);
     }
 
     [Theory]

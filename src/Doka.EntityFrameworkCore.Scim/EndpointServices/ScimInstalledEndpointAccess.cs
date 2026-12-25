@@ -10,8 +10,11 @@ public sealed class ScimInstalledEndpointAccess : IScimEndpointAccessPolicy
     private readonly Lock _gate = new();
     private readonly Dictionary<ScimEndpointAccess, ScimEndpointSelection> _installed = [];
 
-    /// <summary>Single-service installed permissions. Installation, revocation and synchronous admission of a service
-    /// effect share one revision fence.</summary>
+    /// <summary>Creates an empty set of installed permissions.</summary>
+    /// <param name="admit">
+    ///     Performs the effect of an admitted access. It runs inside the lock that installation and withdrawal take.
+    /// </param>
+    /// <param name="clock">Checks the validity of a decision; the system clock when omitted.</param>
     public ScimInstalledEndpointAccess(
         Action<ScimEndpointAccess, ScimEndpointDecision> admit,
         TimeProvider? clock = null

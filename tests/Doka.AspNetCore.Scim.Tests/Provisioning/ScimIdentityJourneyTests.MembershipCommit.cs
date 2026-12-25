@@ -1,5 +1,3 @@
-using Doka.AspNetCore.Scim.Hosting;
-
 namespace Doka.AspNetCore.Scim.Tests.Provisioning;
 
 public sealed partial class ScimIdentityJourneyTests
@@ -129,17 +127,13 @@ public sealed partial class ScimIdentityJourneyTests
     }
 
     [Theory]
-    [InlineData(true, true, HttpStatusCode.OK, "NoChange", "title", "updated")]
-    [InlineData(false, true, HttpStatusCode.OK, "Committed", "title", "updated")]
-    [InlineData(true, false, HttpStatusCode.PreconditionFailed, "RolledBack", "status", "412")]
-    [InlineData(false, false, HttpStatusCode.OK, "Committed", "title", "updated")]
-    public async Task RetryPatch_AfterAnUnconfirmedCommit_AppliesTheTitleOnceOrRefusesTheStaleVersion(
+    [InlineData(true, true, "NoChange")]
+    [InlineData(false, true, "Committed")]
+    [InlineData(false, false, "Committed")]
+    public async Task RetryPatch_AfterAnUnconfirmedCommit_AppliesTheTitleOnce(
         bool afterCommit,
         bool bindRetry,
-        HttpStatusCode status,
-        string effect,
-        string member,
-        string value
+        string effect
     )
     {
         // Arrange
@@ -157,16 +151,49 @@ public sealed partial class ScimIdentityJourneyTests
             cancellationToken);
 
         // Assert
-        Assert.Equal(status, retry.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, retry.StatusCode);
         using var retried = await ReadAsync(retry, cancellationToken);
         var retryAudit = await ReadAuditAsync(cancellationToken);
         Assert.Equal((int)retry.StatusCode, retryAudit.HttpStatus);
         Assert.Equal(effect, retryAudit.ResourceEffect);
         Assert.Equal(
-            value,
+            "updated",
             retried
                 .RootElement
-                .GetProperty(member)
+                .GetProperty("title")
+                .GetString());
+
+        Assert.Equal(2, await CountJournalEntriesAsync(cancellationToken));
+    }
+
+    [Fact]
+    public async Task RetryPatch_AfterAnUnconfirmedCommitWithoutABoundRetry_RefusesTheStaleVersion()
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var (path, created) = await StartUnconfirmedPatchAsync(true, false, cancellationToken);
+
+        // Act
+        using var retry = await SendConditionalAsync(
+            HttpMethod.Patch,
+            path,
+            CommitActor,
+            TitlePatch,
+            created,
+            null,
+            cancellationToken);
+
+        // Assert
+        Assert.Equal(HttpStatusCode.PreconditionFailed, retry.StatusCode);
+        using var retried = await ReadAsync(retry, cancellationToken);
+        var retryAudit = await ReadAuditAsync(cancellationToken);
+        Assert.Equal((int)retry.StatusCode, retryAudit.HttpStatus);
+        Assert.Equal("RolledBack", retryAudit.ResourceEffect);
+        Assert.Equal(
+            "412",
+            retried
+                .RootElement
+                .GetProperty("status")
                 .GetString());
 
         Assert.Equal(2, await CountJournalEntriesAsync(cancellationToken));

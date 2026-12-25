@@ -16,7 +16,7 @@ public sealed partial class ScimAsyncJourneyTests
         var original = await ResultAsync("AsyncResults/" + txn, cancellationToken);
 
         // Assert
-        var claims = await ScimSetCodec.VerifyAsync(original, Authority.Issuer, Authority.Audience, _authority.Key);
+        var claims = ScimSetCodec.Verify(original, Authority.Issuer, Authority.Audience, _authority.Key);
         Assert.Equal(
             "403",
             claims
@@ -33,7 +33,7 @@ public sealed partial class ScimAsyncJourneyTests
         var cancellationToken = TestContext.Current.CancellationToken;
         var txn = await AcceptRevokedUserAsync(cancellationToken);
         _authority.PermanentDenial = true;
-        var claims = await ScimSetCodec.VerifyAsync(
+        var claims = ScimSetCodec.Verify(
             await ResultAsync("AsyncResults/" + txn, cancellationToken),
             Authority.Issuer,
             Authority.Audience,

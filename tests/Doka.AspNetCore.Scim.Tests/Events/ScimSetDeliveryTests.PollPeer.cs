@@ -1,5 +1,3 @@
-using Microsoft.AspNetCore.Http;
-
 namespace Doka.AspNetCore.Scim.Tests.Events;
 
 public sealed partial class ScimSetDeliveryTests

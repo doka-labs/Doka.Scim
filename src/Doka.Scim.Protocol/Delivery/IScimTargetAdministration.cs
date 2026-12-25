@@ -12,6 +12,14 @@ public interface IScimTargetAdministration
         ScimTargetOperation operation
     );
 
+    /// <summary>
+    ///     Checks current administrative authority over the delivery stream of one object, which outlives its messages.
+    /// </summary>
+    bool CanInspect(
+        ScimProvisioningScope administrator,
+        ScimTargetStreamKey stream
+    );
+
     /// <summary>Checks the stronger grant to reconcile a target-side outcome.</summary>
     bool CanReconcile(
         ScimProvisioningScope administrator,

@@ -1,4 +1,3 @@
-using Doka.AspNetCore.Scim.Tests.Hosting;
 using Doka.Scim.Protocol.Admission;
 
 namespace Doka.AspNetCore.Scim.Tests.Admission;
@@ -162,8 +161,10 @@ public sealed class ScimAdmissionSnapshotTests
         var snapshot = admission.GetSnapshot();
 
         // Assert
-        Assert.Equal(new ScimAdmissionSnapshot(1, 1, 0, 0, 1), queued);
-        Assert.Equal(new ScimAdmissionSnapshot(1, requests, workers, reservations, 0), snapshot);
+        Assert.Equal(new ScimAdmissionSnapshot(1, 1, 0, 0, 1), ScimAdmissionCounts.Of(queued));
+        Assert.Equal(
+            new ScimAdmissionSnapshot(1, requests, workers, reservations, 0),
+            ScimAdmissionCounts.Of(snapshot));
     }
 
     [Fact]
@@ -197,7 +198,66 @@ public sealed class ScimAdmissionSnapshotTests
         Assert.Equal(503, rejected.Status);
         Assert.Null(rejected.ScimType);
         Assert.Equal(Occupied, rejected.Message);
-        Assert.Equal(new ScimAdmissionSnapshot(1, 0, 0, 1, 0), snapshot);
+        Assert.Equal(new ScimAdmissionSnapshot(1, 0, 0, 1, 0), ScimAdmissionCounts.Of(snapshot));
+    }
+
+    [Fact]
+    public async Task GetSnapshot_CallerQueued_ShowsTheHostScopeTheQueueAndTheOldestWait()
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var clock = new ScimJumpClock();
+        var admission = new ScimLocalAdmission(
+            new ScimAdmissionOptions
+            {
+                Capacity = 1,
+                AllowWaiting = true,
+                QueueCapacity = 3,
+                NewestFirst = true,
+                MaximumWait = TimeSpan.FromMinutes(1),
+            },
+            clock);
+
+        var holder = await admission.TryEnterAsync(ScimAdmissionUse.Request, cancellationToken);
+        var entering = admission
+            .EnterAsync(ScimAdmissionUse.Request, cancellationToken)
+            .AsTask();
+
+        clock.Jump(TimeSpan.FromSeconds(20));
+
+        // Act
+        var snapshot = admission.GetSnapshot();
+        holder?.Dispose();
+        await using var served = await entering;
+
+        // Assert
+        Assert.Equal(ScimAdmissionScope.Host, snapshot.Scope);
+        Assert.Equal(new ScimAdmissionQueuePolicy(3, true, true, TimeSpan.FromMinutes(1)), snapshot.Queue);
+
+        // WHY: The clock jumps, but between the jumps it also runs with the real time.
+        Assert.InRange(snapshot.OldestWait ?? TimeSpan.Zero, TimeSpan.FromSeconds(20), TimeSpan.FromSeconds(50));
+
+        Assert.Equal((0, 0, 0), (snapshot.ActiveAboveLimit, snapshot.WaitingAboveLimit, snapshot.Unreturned));
+    }
+
+    [Fact]
+    public void GetSnapshot_QueueCapacityUnset_ShowsTheLimitDerivedFromTheCapacity()
+    {
+        // Arrange
+        var admission = new ScimLocalAdmission(
+            new ScimAdmissionOptions
+            {
+                Capacity = 7,
+                AllowWaiting = true,
+            },
+            TimeProvider.System);
+
+        // Act
+        var snapshot = admission.GetSnapshot();
+
+        // Assert
+        Assert.Equal(new ScimAdmissionQueuePolicy(7, false, false, TimeSpan.FromSeconds(1)), snapshot.Queue);
+        Assert.Null(snapshot.OldestWait);
     }
 
     [Theory]

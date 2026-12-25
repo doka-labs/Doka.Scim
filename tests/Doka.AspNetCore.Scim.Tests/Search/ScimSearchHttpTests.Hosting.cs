@@ -212,12 +212,10 @@ public sealed partial class ScimSearchHttpTests
     }
 
     [Theory]
-    [InlineData("Users?startIndex=1", HttpStatusCode.OK)]
-    [InlineData("Users", HttpStatusCode.OK)]
-    [InlineData("Users?cursor=", HttpStatusCode.ServiceUnavailable)]
-    public async Task Get_MissingCursorStoreWithIndexSearch_RefusesOnlyExplicitCursorRequests(
-        string path,
-        HttpStatusCode expected
+    [InlineData("Users?startIndex=1")]
+    [InlineData("Users")]
+    public async Task Get_MissingCursorStoreAndAnIndexRequest_ReturnsThePage(
+        string path
     )
     {
         // Arrange
@@ -228,7 +226,21 @@ public sealed partial class ScimSearchHttpTests
         using var response = await host.SendAsync(path, "cap-wire", cancellationToken);
 
         // Assert
-        Assert.Equal(expected, response.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Get_MissingCursorStoreAndACursorRequest_Returns503()
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var host = await StartWithoutCursorStoreAsync(cancellationToken);
+
+        // Act
+        using var response = await host.SendAsync("Users?cursor=", "cap-wire", cancellationToken);
+
+        // Assert
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
     }
 
     [Fact]
@@ -340,13 +352,25 @@ public sealed partial class ScimSearchHttpTests
         Assert.Contains(result, item => item is { Feature: "search.collection.User", State: ScimFeatureState.Active });
     }
 
+    [Fact]
+    public async Task Get_MissingDeviceRevisionAndAnotherType_ReturnsThePage()
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var host = await StartWithoutDeviceStoresAsync(UserAndDeviceCatalog(), cancellationToken);
+
+        // Act
+        using var response = await host.SendAsync("Users?startIndex=1", "all", cancellationToken);
+
+        // Assert
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
     [Theory]
-    [InlineData("Users?startIndex=1", HttpStatusCode.OK)]
-    [InlineData("Devices?startIndex=1", HttpStatusCode.ServiceUnavailable)]
-    [InlineData("?startIndex=1", HttpStatusCode.ServiceUnavailable)]
-    public async Task Get_MissingDeviceRevisionAndMultiResourceSearch_RefusesOnlyTheAffectedRoutes(
-        string path,
-        HttpStatusCode expected
+    [InlineData("Devices?startIndex=1")]
+    [InlineData("?startIndex=1")]
+    public async Task Get_MissingDeviceRevisionAndAnAffectedRoute_Returns503(
+        string path
     )
     {
         // Arrange
@@ -357,7 +381,7 @@ public sealed partial class ScimSearchHttpTests
         using var response = await host.SendAsync(path, "all", cancellationToken);
 
         // Assert
-        Assert.Equal(expected, response.StatusCode);
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
     }
 
     [Theory]

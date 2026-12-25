@@ -15,15 +15,21 @@ internal static class ScimRawExchange
         Uri address,
         string method,
         string path,
-        string bearer,
-        CancellationToken cancellationToken
+        string? bearer,
+        CancellationToken cancellationToken,
+        string additionalHeaders = ""
     )
     {
         using var tcp = new TcpClient();
         await tcp.ConnectAsync(address.Host, address.Port, cancellationToken);
         await using var stream = tcp.GetStream();
         using var reader = new StreamReader(stream, Encoding.UTF8);
-        var message = $"{method} {path} HTTP/1.0\r\nHost: localhost\r\nAuthorization: Bearer {bearer}\r\n\r\n";
+        var authorization = bearer is null
+            ? string.Empty
+            : $"Authorization: Bearer {bearer}\r\n";
+
+        var message = $"{method} {path} HTTP/1.0\r\nHost: localhost\r\n" + authorization + additionalHeaders + "\r\n";
+
         await stream.WriteAsync(Encoding.ASCII.GetBytes(message), cancellationToken);
         var statusLine = await reader.ReadLineAsync(cancellationToken) ?? string.Empty;
         while (await reader.ReadLineAsync(cancellationToken) is { Length: > 0 }) { }

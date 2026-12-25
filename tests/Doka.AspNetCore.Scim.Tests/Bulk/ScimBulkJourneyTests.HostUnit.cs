@@ -1,5 +1,5 @@
 using System.Transactions;
-using Microsoft.AspNetCore.Http;
+using Doka.AspNetCore.Scim.Tests.Hosting;
 
 namespace Doka.AspNetCore.Scim.Tests.Bulk;
 
@@ -52,7 +52,7 @@ public sealed partial class ScimBulkJourneyTests
         Assert.Equal(HttpStatusCode.InternalServerError, response.StatusCode);
         Assert.Equal("500", Text(error.RootElement, "status"));
         Assert.False(error.RootElement.TryGetProperty("scimType", out _));
-        Assert.Equal(HostUnitDetail, Text(error.RootElement, "detail"));
+        ScimTestExchange.AssertFailureDetail(HostUnitDetail, Text(error.RootElement, "detail"));
         Assert.Equal(1, filter.Entered);
         Assert.Equal(2, stored.Count);
         Assert.All(ids, id => Assert.Null(stored[id].DisplayName));

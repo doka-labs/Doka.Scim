@@ -53,33 +53,27 @@ public sealed partial class EfScimStore<TContext> : IScimMemberCarrierStore
             if (JsonNode.Parse(row.Carriers) is JsonObject document
                 && document[clientId] is JsonObject members)
             {
-                carriers[ids[row.StorageKey]] = members.ToImmutableDictionary(
-                    member => member.Key,
-                    member => (member.Value as JsonArray)
-                        ?.Select(item => ScimJsonValues
-                            .Item(item)
-                            .GetValue<string>())
-                        .ToImmutableArray()
-                        ?? [],
-                    StringComparer.Ordinal);
+                carriers[ids[row.StorageKey]] = Recorded(members);
             }
         }
 
-        var key = carriers.Count == 0
-            ? null
-            : await CarrierKeyAsync(scope, false, cancellationToken)
-                .ConfigureAwait(false);
+        if (carriers.Count == 0)
+        {
+            return new ScimMemberCarriers(carriers, []);
+        }
+
+        var key = await ScimIndexKeyEnvelopes
+                .TryOpenAsync(_context, CarrierProtection(), CarrierKeyBinding(scope), cancellationToken)
+                .ConfigureAwait(false)
+            ?? throw ScimIndexKeyEnvelopes.Missing();
 
         try
         {
-            return new ScimMemberCarriers(carriers, key ?? []);
+            return new ScimMemberCarriers(carriers, key);
         }
         finally
         {
-            if (key is not null)
-            {
-                CryptographicOperations.ZeroMemory(key);
-            }
+            CryptographicOperations.ZeroMemory(key);
         }
     }
 
@@ -95,7 +89,8 @@ public sealed partial class EfScimStore<TContext> : IScimMemberCarrierStore
         CancellationToken cancellationToken
     )
     {
-        if (scope.MemberCarriers is not { Locators.Length: > 0 } write)
+        if (scope.MemberCarriers is not { } write
+            || (created && write.Locators.Length == 0))
         {
             return false;
         }
@@ -105,6 +100,7 @@ public sealed partial class EfScimStore<TContext> : IScimMemberCarrierStore
             ? null
             : await _context
                 .Set<ScimMemberCarrierRecord>()
+                .AsTracking()
                 .SingleOrDefaultAsync(record => record.StorageKey == storageKey, cancellationToken)
                 .ConfigureAwait(false);
 
@@ -112,43 +108,36 @@ public sealed partial class EfScimStore<TContext> : IScimMemberCarrierStore
             ? []
             : JsonNode.Parse(row.Carriers) as JsonObject ?? [];
 
-        if (document[write.ClientId] is not JsonObject members)
+        var recorded = Recorded(document[write.ClientId] as JsonObject ?? []);
+
+        // WHY: The agreement no longer names these members, so nothing would ever read or replace their carriers. No
+        // response shows them, so removing them alone is no change of the resource.
+        var current = recorded.RemoveRange(recorded.Keys.Except(write.Members, StringComparer.Ordinal));
+        var located = write.Locators.Length == 0
+            ? []
+            : await LocateAsync(scope, write, desired, recorded, cancellationToken)
+                .ConfigureAwait(false);
+
+        var moved = located.Any(member => !recorded.TryGetValue(member.Key, out var before)
+            || !before.SequenceEqual(member.Value, StringComparer.Ordinal));
+
+        if (!moved
+            && current.Count == recorded.Count)
         {
-            members = [];
-            document[write.ClientId] = members;
+            return false;
         }
 
-        var recorded = members.ToDictionary(
-            member => member.Key,
-            member => (member.Value as JsonArray)
-                ?.Select(item => ScimJsonValues
-                    .Item(item)
-                    .GetValue<string>())
-                .ToImmutableArray()
-                ?? [],
-            StringComparer.Ordinal);
-
-        var key = await CarrierKeyAsync(scope, true, cancellationToken)
-                .ConfigureAwait(false)
-            ?? throw new InvalidOperationException("The member carrier key could not be created.");
-
-        ImmutableDictionary<string, ImmutableArray<string>> located;
-        try
-        {
-            located = write.Fingerprints(desired, key, recorded);
-        }
-        finally
-        {
-            CryptographicOperations.ZeroMemory(key);
-        }
-
-        foreach (var (member, fingerprints) in located)
-        {
-            members[member] = new JsonArray(
-                fingerprints
-                    .Select(fingerprint => (JsonNode)fingerprint)
-                    .ToArray());
-        }
+        document[write.ClientId] = new JsonObject(
+            current
+                .SetItems(located)
+                .OrderBy(member => member.Key, StringComparer.Ordinal)
+                .Select(member => KeyValuePair.Create(
+                    member.Key,
+                    (JsonNode?)new JsonArray(
+                        member
+                            .Value
+                            .Select(fingerprint => (JsonNode)fingerprint)
+                            .ToArray()))));
 
         var text = document.ToJsonString();
         if (row is null)
@@ -161,12 +150,7 @@ public sealed partial class EfScimStore<TContext> : IScimMemberCarrierStore
                         Carriers = text,
                     }));
 
-            return true;
-        }
-
-        if (row.Carriers == text)
-        {
-            return false;
+            return moved;
         }
 
         var entry = _context.Entry(row);
@@ -175,8 +159,48 @@ public sealed partial class EfScimStore<TContext> : IScimMemberCarrierStore
 
         session.Approve(entry);
 
-        return true;
+        return moved;
     }
+
+    private async Task<ImmutableDictionary<string, ImmutableArray<string>>> LocateAsync(
+        ScimProvisioningScope scope,
+        ScimMemberCarrierWrite write,
+        JsonObject desired,
+        ImmutableDictionary<string, ImmutableArray<string>> recorded,
+        CancellationToken cancellationToken
+    )
+    {
+        var key = await ScimIndexKeyEnvelopes
+            .OpenOrStageAsync(
+                _context,
+                CarrierProtection(),
+                CarrierKeyBinding(scope),
+                CarrierKeyBytes,
+                RecordedCarriers(scope),
+                cancellationToken)
+            .ConfigureAwait(false);
+
+        try
+        {
+            return write.Fingerprints(desired, key, recorded);
+        }
+        finally
+        {
+            CryptographicOperations.ZeroMemory(key);
+        }
+    }
+
+    private static ImmutableDictionary<string, ImmutableArray<string>> Recorded(
+        JsonObject members
+    ) => members.ToImmutableDictionary(
+        member => member.Key,
+        member => (member.Value as JsonArray)
+            ?.Select(item => ScimJsonValues
+                .Item(item)
+                .GetValue<string>())
+            .ToImmutableArray()
+            ?? [],
+        StringComparer.Ordinal);
 
     private async Task StageCarrierDeleteAsync(
         ScimCreateSession session,
@@ -186,6 +210,7 @@ public sealed partial class EfScimStore<TContext> : IScimMemberCarrierStore
     {
         var row = await _context
             .Set<ScimMemberCarrierRecord>()
+            .AsTracking()
             .SingleOrDefaultAsync(record => record.StorageKey == storageKey, cancellationToken)
             .ConfigureAwait(false);
 
@@ -195,34 +220,32 @@ public sealed partial class EfScimStore<TContext> : IScimMemberCarrierStore
         }
     }
 
-    private async Task<byte[]?> CarrierKeyAsync(
-        ScimProvisioningScope scope,
-        bool create,
-        CancellationToken cancellationToken
-    )
-    {
-        var protection = _carrierKeys
-            ?? throw new ScimProtocolException(
-                ScimHttpStatusCodes.ServiceUnavailable,
-                null,
-                "Recording member carriers requires the registered index key protection.");
+    /// <summary>Selects the carriers of the tenant and source, which only their recorded key can compare.</summary>
+    private IQueryable<ScimMemberCarrierRecord> RecordedCarriers(
+        ScimProvisioningScope scope
+    ) => _context
+        .Set<ScimMemberCarrierRecord>()
+        .AsNoTracking()
+        .Where(record => _context
+            .Set<ScimResourceRecord>()
+            .Any(resource => resource.StorageKey == record.StorageKey
+                && resource.TenantId == scope.TenantId
+                && resource.SourceId == scope.SourceId));
 
-        var binding = new ScimIndexKeyBinding(
-            "doka-scim",
-            scope.TenantId,
-            scope.SourceId,
-            "member-carriers",
-            "1",
-            "carrier-fingerprint",
-            "1");
+    private IScimIndexKeyProtection CarrierProtection() => _carrierKeys
+        ?? throw new ScimProtocolException(
+            ScimHttpStatusCodes.ServiceUnavailable,
+            null,
+            "Recording member carriers requires the registered index key protection.");
 
-        var key = await ScimIndexKeyEnvelopes
-            .TryOpenAsync(_context, protection, binding, cancellationToken)
-            .ConfigureAwait(false);
-
-        return key
-            ?? (create
-                ? ScimIndexKeyEnvelopes.StageNewForUse(_context, protection, binding, CarrierKeyBytes)
-                : null);
-    }
+    private static ScimIndexKeyBinding CarrierKeyBinding(
+        ScimProvisioningScope scope
+    ) => new(
+        "doka-scim",
+        scope.TenantId,
+        scope.SourceId,
+        "member-carriers",
+        "1",
+        "carrier-fingerprint",
+        "1");
 }

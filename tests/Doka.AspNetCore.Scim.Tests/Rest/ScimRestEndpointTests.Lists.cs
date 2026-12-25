@@ -1,3 +1,5 @@
+using Doka.AspNetCore.Scim.Tests.Hosting;
+
 namespace Doka.AspNetCore.Scim.Tests.Rest;
 
 public sealed partial class ScimRestEndpointTests
@@ -265,18 +267,25 @@ public sealed partial class ScimRestEndpointTests
     }
 
     [Fact]
-    public async Task Head_List_AnswersLikeGetWithoutABody()
+    public async Task Head_List_ReturnsTheFieldsOfGetWithoutABody()
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
-        await using var host = await ScimRestTestHost.StartAsync(cancellationToken);
+        var written = new ScimWrittenBody();
+        var policy = new ScimProviderTestPolicy { EndpointConvention = written.Capture };
+        await using var host = await ScimRestTestHost.StartAsync(cancellationToken, policy);
         await host.CreateScimUserAsync("alice", cancellationToken, AliceUser);
+        var read = await host.SendAsync(HttpMethod.Get, "/users", cancellationToken);
+        var before = written.Bytes;
 
         // Act
         var answer = await host.SendAsync(HttpMethod.Head, "/users", cancellationToken);
 
         // Assert
-        Assert.Equal((HttpStatusCode.OK, "application/json", ""), (answer.Status, answer.MediaType, answer.Text));
+        Assert.NotEmpty(read.Text);
+        Assert.Equal((read.Status, read.MediaType), (answer.Status, answer.MediaType));
+        Assert.Equal(read.Headers["Content-Length"], answer.Headers["Content-Length"]);
+        Assert.Equal(before, written.Bytes);
     }
 
     [Fact]
@@ -300,5 +309,8 @@ public sealed partial class ScimRestEndpointTests
         .GetProperty("records")
         .EnumerateArray()
         .Select(record => Text(record, "personnelNumber") ?? Text(record, "number") ?? string.Empty)
+
+        // WHY: The fluent chain stays an explicit materialization instead of a spread.
+        // ReSharper disable once UseCollectionExpression
         .ToArray();
 }

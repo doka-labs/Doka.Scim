@@ -278,12 +278,10 @@ public sealed class EmployeeMapping : IScimResourceMapping<ApplicationContext>
     public async Task StageAsync(
         ApplicationContext context,
         ScimProvisioningScope scope,
-        ScimResourceTypeDefinition type,
-        ScimResourceSnapshot? before,
-        ScimResourceSnapshot? after,
+        ScimResourceChange change,
         CancellationToken cancellationToken)
     {
-        if (type.Name != "User" || after is null)
+        if (change.Type.Name != "User" || change.After is not { } after)
         {
             return;
         }
@@ -301,7 +299,8 @@ public sealed class EmployeeMapping : IScimResourceMapping<ApplicationContext>
 }
 ```
 
-`before` is null for a new resource and `after` is null for a deleted one. For
+`change` also carries the operation, both revisions and the changed attributes.
+`Before` is null for a new resource and `After` is null for a deleted one. For
 a mapping that writes through a second context, see
 [Doka.EntityFrameworkCore.Scim](src/Doka.EntityFrameworkCore.Scim/README.md#examples).
 

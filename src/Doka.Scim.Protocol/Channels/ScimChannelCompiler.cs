@@ -16,7 +16,7 @@ internal static class ScimChannelCompiler
             new Dictionary<string, (ScimChannel Channel, ScimChannelPolicy Policy, List<ScimResourceCatalog> Catalogs)>(
                 StringComparer.Ordinal);
 
-        var callers = new Dictionary<ScimChannelCallerMatch, string>();
+        Dictionary<ScimChannelCallerMatch, string> callers = [];
         List<(ScimChannel Channel, ScimChannelPolicy Policy)> compiled = [];
         foreach (var (catalog, channel) in entries)
         {
@@ -56,10 +56,7 @@ internal static class ScimChannelCompiler
                 errors.Add($"Channel '{channel.Id}' accepts Basic authentication without the Okta profile.");
             }
 
-            if (channel.Operations == ScimChannelOperations.None)
-            {
-                errors.Add($"Channel '{channel.Id}' allows no operation.");
-            }
+            CheckValues(channel, errors);
 
             foreach (var match in channel.CallerMatches.Distinct())
             {
@@ -76,8 +73,47 @@ internal static class ScimChannelCompiler
         }
 
         ScimChannelRankRule.Check(compiled, errors);
+        ScimChannelCreateRule.Check(compiled, errors);
 
         return compiled;
+    }
+
+    /// <summary>Reports a channel setting that names no defined value.</summary>
+    /// <remarks>
+    ///     WHY: Configuration binding converts any number to an enumeration value, and every later comparison would
+    ///     treat an unknown profile like the default one.
+    /// </remarks>
+    private static void CheckValues(
+        ScimChannel channel,
+        List<string> errors
+    )
+    {
+        const ScimChannelOperations defined = ScimChannelOperations.Read
+            | ScimChannelOperations.Create
+            | ScimChannelOperations.Replace
+            | ScimChannelOperations.Patch
+            | ScimChannelOperations.Delete
+            | ScimChannelOperations.Bulk;
+
+        if (channel.Operations == ScimChannelOperations.None)
+        {
+            errors.Add($"Channel '{channel.Id}' allows no operation.");
+        }
+
+        if ((channel.Operations & ~defined) != 0)
+        {
+            errors.Add($"Channel '{channel.Id}' names an unknown operation: {channel.Operations}.");
+        }
+
+        if (!Enum.IsDefined(channel.CompatibilityProfile))
+        {
+            errors.Add($"Channel '{channel.Id}' names an unknown profile: {channel.CompatibilityProfile}.");
+        }
+
+        if (!Enum.IsDefined(channel.Kind))
+        {
+            errors.Add($"Channel '{channel.Id}' names an unknown kind: {channel.Kind}.");
+        }
     }
 
     private static bool SameSettings(

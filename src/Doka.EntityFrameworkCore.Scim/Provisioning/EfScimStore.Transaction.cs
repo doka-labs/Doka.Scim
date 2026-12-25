@@ -4,7 +4,7 @@ public sealed partial class EfScimStore<TContext>
 {
     internal Task<TResult> RunMutationAsync<TResult>(
         ScimProvisioningScope scope,
-        Func<ScimCreateSession, Task<TResult>> stage,
+        Func<ScimCreateSession, CancellationToken, Task<TResult>> stage,
         IReadOnlyList<(string Resource, string Link)>? accountKeys,
         CancellationToken cancellationToken
     ) => RunUnitAsync(
@@ -25,33 +25,17 @@ public sealed partial class EfScimStore<TContext>
     // starts the whole unit again, so this loop then stays out of the way.
     internal async Task<TResult> RunReplayableMutationAsync<TResult>(
         ScimProvisioningScope scope,
-        Func<ScimCreateSession, Task<TResult>> stage,
+        Func<ScimCreateSession, CancellationToken, Task<TResult>> stage,
         CancellationToken cancellationToken
-    )
-    {
-        var session = _context.GetService<ScimCreateSession>();
-        for (var attempt = 0;; attempt++)
-        {
-            try
-            {
-                return await RunMutationAsync(scope, stage, null, cancellationToken)
-                    .ConfigureAwait(false);
-            }
-            catch (RolledBackInventoryConflict) when (attempt < 4
-                && !session.IsQuarantined
-                && !ScimStoreExecution.HostRetries(_context))
-            {
-                ScimTelemetry.Repeat("mutation");
-                await ScimConflictBackoff
-                    .DelayAsync(attempt, cancellationToken)
-                    .ConfigureAwait(false);
-            }
-        }
-    }
+    ) => await RepeatRolledBackUnitAsync(
+            "mutation",
+            unitCancellationToken => RunMutationAsync(scope, stage, null, unitCancellationToken),
+            cancellationToken)
+        .ConfigureAwait(false);
 
     internal Task<TResult> RunProfileMutationAsync<TResult>(
         ScimProvisioningScope scope,
-        Func<ScimCreateSession, Task<TResult>> stage,
+        Func<ScimCreateSession, CancellationToken, Task<TResult>> stage,
         CancellationToken cancellationToken
     ) => RunUnitAsync(
         scope,
@@ -70,7 +54,27 @@ public sealed partial class EfScimStore<TContext>
     // failure already starts the whole unit again, so this loop then stays out of the way.
     internal async Task<TResult> RunObservationAsync<TResult>(
         ScimProvisioningScope scope,
-        Func<ScimCreateSession, Task<TResult>> stage,
+        Func<ScimCreateSession, CancellationToken, Task<TResult>> stage,
+        CancellationToken cancellationToken
+    ) => await RepeatRolledBackUnitAsync(
+            "observation",
+            unitCancellationToken => RunUnitAsync(
+                scope,
+                stage,
+                false,
+                null,
+                false,
+                null,
+                null,
+                null,
+                unitCancellationToken),
+            cancellationToken)
+        .ConfigureAwait(false);
+
+    /// <summary>Runs a unit again after a conflict that rolled it back, unless the host strategy already does.</summary>
+    private async Task<TResult> RepeatRolledBackUnitAsync<TResult>(
+        string kind,
+        Func<CancellationToken, Task<TResult>> unitAsync,
         CancellationToken cancellationToken
     )
     {
@@ -79,23 +83,14 @@ public sealed partial class EfScimStore<TContext>
         {
             try
             {
-                return await RunUnitAsync(
-                        scope,
-                        stage,
-                        false,
-                        null,
-                        false,
-                        null,
-                        null,
-                        null,
-                        cancellationToken)
+                return await unitAsync(cancellationToken)
                     .ConfigureAwait(false);
             }
             catch (RolledBackInventoryConflict) when (attempt < 4
                 && !session.IsQuarantined
                 && !ScimStoreExecution.HostRetries(_context))
             {
-                ScimTelemetry.Repeat("observation");
+                ScimTelemetry.Repeat(kind);
                 await ScimConflictBackoff
                     .DelayAsync(attempt, cancellationToken)
                     .ConfigureAwait(false);
@@ -105,7 +100,7 @@ public sealed partial class EfScimStore<TContext>
 
     private Task<TResult> RunUnitAsync<TResult>(
         ScimProvisioningScope scope,
-        Func<ScimCreateSession, Task<TResult>> stage,
+        Func<ScimCreateSession, CancellationToken, Task<TResult>> stage,
         bool persist,
         ScimResourceTypeDefinition? type,
         bool lockCompatibility,
@@ -134,13 +129,13 @@ public sealed partial class EfScimStore<TContext>
         ScimProvisioningScope scope,
         ScimResourceTypeDefinition type,
         string id,
-        Func<ScimCreateSession, Task<TResult>> stage,
+        Func<ScimCreateSession, CancellationToken, Task<TResult>> stage,
         IReadOnlyList<(string Resource, string Link)>? accountKeys,
         MembershipWriteLock? membershipLock,
         CancellationToken cancellationToken
     ) => RunUnitAsync(
         scope,
-        session => StageInTextOrderAsync(session, stage, cancellationToken),
+        (session, unitCancellationToken) => StageInTextOrderAsync(session, stage, unitCancellationToken),
         true,
         type,
         false,
@@ -158,11 +153,11 @@ public sealed partial class EfScimStore<TContext>
     internal Task<TResult> RunInventoryMutationAsync<TResult>(
         ScimProvisioningScope scope,
         bool allSources,
-        Func<ScimCreateSession, Task<TResult>> stage,
+        Func<ScimCreateSession, CancellationToken, Task<TResult>> stage,
         CancellationToken cancellationToken
     ) => RunUnitAsync(
         scope,
-        session => StageInTextOrderAsync(session, stage, cancellationToken),
+        (session, unitCancellationToken) => StageInTextOrderAsync(session, stage, unitCancellationToken),
         true,
         null,
         false,
@@ -175,9 +170,11 @@ public sealed partial class EfScimStore<TContext>
         null,
         cancellationToken);
 
+    // WHY: The catch clauses are one ordered classification of a failed unit. Each filter relies on the clauses
+    // before it, so they stay together even though the method is long.
     private async Task<TResult> RunUnitAsync<TResult>(
         ScimProvisioningScope scope,
-        Func<ScimCreateSession, Task<TResult>> stage,
+        Func<ScimCreateSession, CancellationToken, Task<TResult>> stage,
         bool persist,
         ScimResourceTypeDefinition? type,
         bool lockCompatibility,
@@ -301,7 +298,7 @@ public sealed partial class EfScimStore<TContext>
     private async Task<TResult> WriteUnitAsync<TResult>(
         ScimCreateSession session,
         ScimProvisioningScope scope,
-        Func<ScimCreateSession, Task<TResult>> stage,
+        Func<ScimCreateSession, CancellationToken, Task<TResult>> stage,
         bool persist,
         ScimResourceTypeDefinition? type,
         UnitLocks locks,
@@ -321,7 +318,13 @@ public sealed partial class EfScimStore<TContext>
         }
 
         var committed = await WriteTransactionAsync(
-                owner => StageQueuedAsync(owner, active, stage, scope, type, cancellationToken),
+                (owner, unitCancellationToken) => StageQueuedAsync(
+                    owner,
+                    active,
+                    stage,
+                    scope,
+                    type,
+                    unitCancellationToken),
                 session,
                 true,
                 scope,
@@ -445,7 +448,7 @@ public sealed partial class EfScimStore<TContext>
     private async Task<TResult> StageQueuedAsync<TResult>(
         ScimCreateSession owner,
         ScimAsyncExecution active,
-        Func<ScimCreateSession, Task<TResult>> stage,
+        Func<ScimCreateSession, CancellationToken, Task<TResult>> stage,
         ScimProvisioningScope scope,
         ScimResourceTypeDefinition? type,
         CancellationToken cancellationToken
@@ -465,7 +468,7 @@ public sealed partial class EfScimStore<TContext>
                 "The original asynchronous collection binding has changed.");
         }
 
-        var result = await stage(owner)
+        var result = await stage(owner, cancellationToken)
             .ConfigureAwait(false);
 
         var snapshot = result as ScimResourceSnapshot;

@@ -15,9 +15,10 @@ internal sealed partial class ScimSearchRateAttempt
             : [];
 
         var ticket = queue.Find(item => item.Id == _id) ?? _debit ?? new ScimSearchRateTicket(_id, 0);
-        queue.RemoveAll(item => item.Deadline <= now);
+        var timestamp = _clock.GetTimestamp();
+        _watch.RemoveEnded(_queue, queue, _clock, timestamp);
         var recorded = queue.Exists(item => item.Id == _id);
-        if (_queued && (!recorded || now >= ticket.Deadline))
+        if (_queued && (!recorded || Remaining(ticket) <= TimeSpan.Zero))
         {
             return Finish(state, queue, ScimSearchRateDecision.Exhausted, ticket);
         }
@@ -42,7 +43,9 @@ internal sealed partial class ScimSearchRateAttempt
 
         if (!recorded)
         {
-            ticket = ticket with { Deadline = checked(now + _options.MaximumWait.Ticks) };
+            ticket = ticket with { Wait = _options.MaximumWait.Ticks };
+            _entered = timestamp;
+            _watch.Entered(_queue, _id, timestamp);
             queue.Add(ticket);
         }
         else

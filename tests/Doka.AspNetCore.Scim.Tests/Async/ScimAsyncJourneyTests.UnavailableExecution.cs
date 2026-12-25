@@ -21,7 +21,7 @@ public sealed partial class ScimAsyncJourneyTests
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
-        using var cryptography = new HeldCryptography();
+        using var cryptography = new HeldCryptography(cancellationToken);
         var log = await RestartWithFailureAsync(
             services => services.AddSingleton<IScimPasswordCryptography>(cryptography),
             TimeSpan.FromHours(1),
@@ -67,7 +67,7 @@ public sealed partial class ScimAsyncJourneyTests
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
-        using var cryptography = new HeldCryptography();
+        using var cryptography = new HeldCryptography(cancellationToken);
         var log = await RestartWithFailureAsync(
             services => services.AddSingleton<IScimPasswordCryptography>(cryptography),
             TimeSpan.FromHours(1),
@@ -367,8 +367,16 @@ public sealed partial class ScimAsyncJourneyTests
     /// <summary>Holds the first derivation, and with it the only slot of the host, until the case ends it.</summary>
     private sealed class HeldCryptography : IScimPasswordCryptography, IDisposable
     {
+        private readonly CancellationToken _cancellationToken;
         private readonly TaskCompletionSource _entered = new(TaskCreationOptions.RunContinuationsAsynchronously);
         private readonly ManualResetEventSlim _released = new();
+
+        internal HeldCryptography(
+            CancellationToken cancellationToken
+        )
+        {
+            _cancellationToken = cancellationToken;
+        }
 
         internal Task Entered => _entered.Task;
 
@@ -384,7 +392,7 @@ public sealed partial class ScimAsyncJourneyTests
         )
         {
             _entered.TrySetResult();
-            _released.Wait(TimeSpan.FromSeconds(30));
+            _released.Wait(_cancellationToken);
             Rfc2898DeriveBytes.Pbkdf2(password, salt, tag, 1, HashAlgorithmName.SHA256);
         }
 

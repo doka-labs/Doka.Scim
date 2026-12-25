@@ -95,6 +95,74 @@ public sealed class ScimBodilessResponseTests
         Assert.Empty(content);
     }
 
+    [Theory]
+    [InlineData("", "GET,HEAD,OPTIONS")]
+    [InlineData("/.search", "OPTIONS,POST")]
+    public async Task Options_RootSearch_ReturnsExactlyTheSearchMethods(
+        string target,
+        string expected
+    )
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var host = await ScimProviderTestHost.StartAsync(new ScimProviderTestPolicy(), cancellationToken);
+
+        // Act
+        using var response = await host.ExchangeAsync(HttpMethod.Options, target, cancellationToken);
+
+        // Assert
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+        Assert.Equal(expected, AllowOf(response));
+    }
+
+    [Theory]
+    [InlineData("", "POST", "GET,HEAD,OPTIONS")]
+    [InlineData("", "PUT", "GET,HEAD,OPTIONS")]
+    [InlineData("", "PATCH", "GET,HEAD,OPTIONS")]
+    [InlineData("", "DELETE", "GET,HEAD,OPTIONS")]
+    [InlineData("/.search", "GET", "OPTIONS,POST")]
+    [InlineData("/.search", "PUT", "OPTIONS,POST")]
+    [InlineData("/.search", "PATCH", "OPTIONS,POST")]
+    [InlineData("/.search", "DELETE", "OPTIONS,POST")]
+    public async Task RootSearch_UnsupportedMethod_Returns405WithTheSearchMethods(
+        string target,
+        string method,
+        string expected
+    )
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var host = await ScimProviderTestHost.StartAsync(new ScimProviderTestPolicy(), cancellationToken);
+
+        // Act
+        using var response = await host.ExchangeAsync(new HttpMethod(method), target, cancellationToken);
+
+        // Assert
+        Assert.Equal(HttpStatusCode.MethodNotAllowed, response.StatusCode);
+        Assert.Equal(expected, AllowOf(response));
+    }
+
+    [Fact]
+    public async Task HeadUser_Existing_ReturnsTheHeadersOfGetWithoutABody()
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var host = await ScimProviderTestHost.StartAsync(new ScimProviderTestPolicy(), cancellationToken);
+        var path = "/Users/" + (await host.CreateUserAsync("existing", cancellationToken)).Id();
+        using var get = await host.ExchangeAsync(HttpMethod.Get, path, cancellationToken);
+
+        // Act
+        using var head = await host.ExchangeAsync(HttpMethod.Head, path, cancellationToken);
+        var content = await head.Content.ReadAsByteArrayAsync(cancellationToken);
+
+        // Assert
+        Assert.Equal(HttpStatusCode.OK, head.StatusCode);
+        Assert.Equal(get.Content.Headers.ContentType, head.Content.Headers.ContentType);
+        Assert.Equal(get.Content.Headers.ContentLength, head.Content.Headers.ContentLength);
+        Assert.Equal(get.Headers.ETag, head.Headers.ETag);
+        Assert.Empty(content);
+    }
+
     [Fact]
     public async Task PatchUser_HostWithoutNoContentPreference_Returns200WithTheNegotiatedContentType()
     {
@@ -112,4 +180,8 @@ public sealed class ScimBodilessResponseTests
         Assert.Equal("application/scim+json", response.Content.Headers.ContentType?.ToString());
         Assert.NotEmpty(content);
     }
+
+    private static string AllowOf(
+        HttpResponseMessage response
+    ) => string.Join(",", response.Content.Headers.Allow.Order(StringComparer.Ordinal));
 }

@@ -173,7 +173,7 @@ internal sealed partial class ScimIdentitySearchRun
         return new SearchCount(observedCount, evidence, false);
     }
 
-    /// <summary>Narrows the sorted rows to a bounded candidate set on MariaDB and MySQL where that is exact.</summary>
+    /// <summary>Narrows the sorted rows to a bounded candidate set where that is exact.</summary>
     private async Task<(IQueryable<ScimSearchRow> Rows, long Offset)> LimitPageRowsAsync(
         IQueryable<ScimSearchRow> rows,
         long offset,
@@ -230,6 +230,27 @@ internal sealed partial class ScimIdentitySearchRun
                 .ConfigureAwait(false);
         }
 
+        if (UsesTimeIndex(offset))
+        {
+            pageRows = await LimitTimesAsync(rows, cancellationToken)
+                .ConfigureAwait(false);
+        }
+
+        if (UsesTextIndex(offset))
+        {
+            pageRows = await ScimIdentitySearchOrder
+                .LimitTextsAsync(
+                    rows,
+                    _order,
+                    _request.Descending != _request.Backward,
+                    _request.Backward,
+                    _after,
+                    _request.Count,
+                    _collation,
+                    cancellationToken)
+                .ConfigureAwait(false);
+        }
+
         return (pageRows, pageOffset);
     }
 
@@ -261,8 +282,7 @@ internal sealed partial class ScimIdentitySearchRun
             else if (!observedCount.HasValue
                 || observedCount.Value > (long)result.Count + 1)
             {
-                opposite = await OppositeRows(rows, result)
-                    .AnyAsync(cancellationToken)
+                opposite = await HasOppositeRowsAsync(rows, result, cancellationToken)
                     .ConfigureAwait(false);
             }
         }
@@ -368,15 +388,18 @@ internal sealed partial class ScimIdentitySearchRun
         && _request.Count <= ScimDenseIdPage.MaximumPointKeys
         && (observedCount is null || observedCount > _request.Count + 1);
 
+    /// <summary>Reports whether every branch sorts by the same stored column of the resource.</summary>
+    private bool HasPlainSort() => _absentSort.Count == 0
+        && _typedTypes.Count == 0
+        && _metadata.Count == 0
+        && _constants.Count == 0
+        && _membershipSort.Count == 0;
+
     private bool UsesIdBuckets(
         long offset
     ) => _provider == "Doka.EntityFrameworkCore.MySql"
         && _order == ScimSearchField.Id
-        && _absentSort.Count == 0
-        && _typedTypes.Count == 0
-        && _metadata.Count == 0
-        && _constants.Count == 0
-        && _membershipSort.Count == 0
+        && HasPlainSort()
         && _request.Filter is null
         && offset == 0
         && _request.Count < int.MaxValue

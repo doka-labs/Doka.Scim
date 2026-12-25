@@ -41,18 +41,17 @@ flowchart LR
 Nothing is sent while the request runs. If the transaction rolls back, no
 message exists. If it commits, every message exists durably, and the workers
 pick it up after the commit, also after a restart. A committed message is not
-yet a delivered effect: the receiver can reject it for good, the outcome of an
+yet a delivered effect. The receiver can reject it for good. The outcome of an
 attempt can stay unknown, or the delivery can be blocked. Only the receiver's
 confirmation proves the effect.
 
 ## Build a publication
 
 For every feed the host subscribes through `IScimPublicationSubscriptions`, the
-committed-event preparer decides what to publish. Each feed serves one
-channel bound with `AddFeed`; the feed receives a change only when that
-channel may read a changed field, and only with the paths and fields the
-channel can read
-([D-056](../decisions/D-056-version-each-resource-per-channel.md)).
+committed-event preparer decides what to publish. Each feed serves one channel
+bound with `AddFeed`. The feed receives a change only when that channel may read
+a changed field. The change carries only the paths and fields the channel can
+read ([D-056](../decisions/D-056-version-each-resource-per-channel.md)).
 
 ```mermaid
 flowchart TB
@@ -81,19 +80,22 @@ flowchart TB
     block --> row
 ```
 
-A blocked publication keeps its place in the feed. When the host later agrees
-a corrected rule through `IScimPublicationCorrectionAuthority`, the
-`ScimPublicationRecoveryWorker` replaces it with a signed event that keeps the
-original creation time, stage, order and prerequisites.
+A blocked publication keeps its place in the feed. When the host later agrees a
+corrected rule through `IScimPublicationCorrectionAuthority`, the
+`ScimPublicationRecoveryWorker` replaces it with a signed event. That event
+keeps the original creation time, stage, order and prerequisites. It reads the
+grant of the feed again after the correction was approved. A feed whose recovery
+was withdrawn or whose disclosure changed in the meantime keeps its block. A
+feed that fails does not stop the other feeds of the run.
 
 ## Feed order
 
 Rows are stored without a dispatch order. The order is assigned in a separate
-sequencing step that locks the order row of the feed, numbers every committed
-row that has no order yet by creation time, stage and key, and keeps the
-revisions of each resource in revision order. Sequencing runs before a push
-lease is taken and when an order proof is applied; a row that commits later
-receives its order in the next run.
+sequencing step. The step locks the order row of the feed. It numbers the
+committed rows that have no order yet, in batches by creation time, stage and
+key. It keeps the revisions of each resource in revision order. Sequencing runs
+before a push lease is taken and when an order proof is applied. A row that
+commits later receives its order in the next run.
 
 ## Push delivery
 
@@ -118,7 +120,7 @@ sequenceDiagram
             W->>S: acknowledged
         else 429, 503 or 408
             W->>S: retry after Retry-After or backoff
-        else name resolution failed
+        else name resolution or connection failed
             W->>S: retry after backoff
         else 500, 502, 504, 202 with a body, timeout or lost connection
             W->>S: outcome unknown, retry only if replay is allowed
@@ -133,9 +135,9 @@ A row is eligible only when all of these hold:
 - it is committed, ordered, not acknowledged, not ended and not leased;
 - every prerequisite is satisfied, for example the created event of a member
   that a group event adds;
-- no earlier row of the same subject is still unacknowledged, or no earlier
-  row of the whole feed when the feed is serialized; a blocked publication
-  holds back the later rows of its subject.
+- no earlier row of the same subject is still unacknowledged. For a serialized
+  feed, no earlier row of the whole feed is unacknowledged. A blocked
+  publication holds back the later rows of its subject.
 
 Each receiver gets at most `ReceiverLimit` (default 4) parallel lanes, the
 installation at most `InstallationLimit` (default 32). A row held by a receiver
@@ -144,8 +146,8 @@ error stays held until an authorized recovery resumes it with repair evidence.
 ## Poll delivery
 
 Receivers can also fetch tokens with `POST /Events/{feedId}/Poll`. A poll
-request first applies the acknowledgements and errors it carries, then
-returns the next page, waiting up to `PollTimeout` (default 30 seconds) for new
+request first applies the acknowledgements and errors it carries and then
+returns the next page. It waits up to `PollTimeout` (default 30 seconds) for new
 tokens.
 
 ```mermaid
@@ -169,28 +171,28 @@ sequenceDiagram
 A poll page follows the same rules as a push lease. It numbers the committed
 rows first, hands out only eligible rows in dispatch order, and therefore keeps
 the per-resource revision order of the sequencing step. A poll feed is never
-serialized as a whole, so later rows wait only behind earlier rows of their
-own subject; a row without a subject waits behind every earlier open row. An
-event the poller has received but not yet acknowledged holds back the later
-events of its subject until the `ack` arrives. Only the events the receiver
-can see form its sequence: an event of an older disclosure revision, or one
-the receiver cannot open, is neither handed out nor holds later events of its
-subject back. A prerequisite holds as on
-push: a group event that adds a member waits for the acknowledged creation of
-that member in the same feed, so a feed without user events, such as a group
-notice feed, needs an order proof from the host (`ApplyOrderProofAsync`). A
-prerequisite that exists only outside the receiver's sequence, as an event of
-an older disclosure revision or one the receiver cannot open, can never be
-acknowledged by that receiver and holds nothing back; a prerequisite the
-receiver can see, or one not published yet, still holds.
+serialized as a whole, so later rows wait only behind earlier rows of their own
+subject. A row without a subject waits behind every earlier open row. An event
+the poller has received but not yet acknowledged holds back the later events of
+its subject until the `ack` arrives. Only the events the receiver can see form
+its sequence. An event of an older disclosure revision is not handed out, and
+neither is one the receiver cannot open. Such an event does not hold later
+events of its subject back. A prerequisite holds as on push. A group event that
+adds a member waits for the acknowledged creation of that member in the same
+feed. A feed without user events, such as a group notice feed, therefore needs
+an order proof from the host (`ApplyOrderProofAsync`). A prerequisite that
+exists only outside the receiver's sequence can never be acknowledged by that
+receiver, so it holds nothing back. Examples are an event of an older disclosure
+revision and one the receiver cannot open. A prerequisite the receiver can see,
+or one not published yet, still holds.
 
 `moreAvailable` is true only when a further eligible event exists beyond the
-`maxEvents` or byte limit of the page; held and unseen events do not count.
+`maxEvents` or byte limit of the page. Held and unseen events do not count.
 
-A token that a poller reported in `setErrs` counts as one more attempt and
-stays held, together with the later rows of its subject, until the host
-resumes it with repair evidence through `IScimSetStore.ResumeAsync`; the next
-poll then hands it out again.
+A token that a poller reported in `setErrs` counts as one more attempt. It stays
+held together with the later rows of its subject until the host resumes it with
+repair evidence through `IScimSetStore.ResumeAsync`. The next poll then hands it
+out again.
 
 ## States of a SET row
 
@@ -220,14 +222,14 @@ stateDiagram-v2
 ## Deliveries to target applications
 
 Account projections, device withdrawals and FDO voucher transfers share one
-delivery mechanism. Each target has ordered streams; a message is sent only
-after the previous message of its stream is confirmed and the streams it
-depends on have reached the required revision.
+delivery mechanism. Each target has ordered streams. A message is sent only
+after the previous message of its stream is confirmed and the streams it depends
+on have reached the required revision.
 
 ```mermaid
 sequenceDiagram
     accTitle: Delivery to a target application
-    accDescr: The delivery worker maintains the recoveries, claims the next message of a stream and calls the target receiver. A confirmation advances the stream, a temporary failure is repeated, and a block opens a recovery and can notify the incident sink.
+    accDescr: The delivery worker maintains the recoveries, claims the next message of a stream, calls the target receiver and then removes finished records. A confirmation advances the stream, a temporary failure is repeated, and a block opens a recovery and can notify the incident sink.
     autonumber
     participant W as ScimDeliveryWorker
     participant S as Delivery store
@@ -235,7 +237,7 @@ sequenceDiagram
     participant I as Host incident sink
 
     loop per registration, again at once after a confirmation, else every second
-        W->>S: maintain recovery: detect blocks, escalate, clean up
+        W->>S: maintain recovery: detect blocks, escalate
         W->>S: claim the next message of a stream (lease 30 s)
         W->>T: is authorized, then deliver
         alt confirmed
@@ -246,6 +248,7 @@ sequenceDiagram
             W->>S: blocked or unknown, open recovery
             W->>I: incident notice when access is affected
         end
+        W->>S: clean up finished records
     end
 ```
 
@@ -255,12 +258,38 @@ Whichever limit is reached first, or a permanent rejection, ends the attempts
 earlier. An expired claim is sent again only when the receiver
 declares that repeating an unknown outcome is safe.
 
+A timeout inside host code, for example of the `HttpClient` of a receiver, is an
+outcome like any other error. A delivery that times out ends as unknown. An
+authorization check that times out changed nothing at the target, so the message
+is only repeated. Only the cancellation of the worker itself leaves an attempt
+without a recorded outcome; its lease then expires.
+
+`InspectAsync` returns the state of a message and its `Transitions`: every state
+it reached, with the attempts, the reason and the time. They are removed together
+with the message.
+
+### Cleanup
+
+The cleanup removes payloads and records after their retention. It runs after the
+delivery step of a pass, and its failure neither changes the result of that pass
+nor stops the next claim. The log then contains event 1121 with the failed part
+and the target. `ReadCleanupBacklogAsync` counts the payloads and records that are
+due and still stored, so a repeated failure stays visible.
+
+### Profile values that waited during a detach
+
+A queued message can still assign a profile value although the link that
+maintained the field has ended in the meantime. The worker then leaves out this
+assignment when it sends or repairs the message. The application keeps the value
+it has. The rest of the message, such as a status or a withdrawn right, is
+delivered unchanged.
+
 ### States of a delivery message
 
 ```mermaid
 stateDiagram-v2
     accTitle: States of a delivery message
-    accDescr: A message is pending, claimed and confirmed. It can become blocked or unknown, and a repair of its range supersedes or cancels it.
+    accDescr: A message is pending, claimed and confirmed. It can become blocked or unknown, and a repair of its range supersedes or cancels it. A withdrawn effect that never reached the target is cancelled without a repair.
     [*] --> Pending: staged in the write
     Pending --> Claimed: worker claims it
     Claimed --> Confirmed: receiver confirms
@@ -270,10 +299,10 @@ stateDiagram-v2
     Pending --> Blocked: prerequisite blocked or maximum age
     Pending --> Unknown: limits reached after an uncertain attempt
     Pending --> Superseded: later message of a repaired range
-    Pending --> Cancelled: later message of a cancelled range
+    Pending --> Cancelled: later message of a cancelled range or source withdrew it
     Blocked --> Superseded: repair proved by reconcile or redelivery
     Unknown --> Superseded: repair proved
-    Blocked --> Cancelled: repair cancels
+    Blocked --> Cancelled: repair cancels or source withdrew it
     Unknown --> Cancelled: repair cancels
     Unknown --> Confirmed: host verifies it was applied
     Confirmed --> [*]
@@ -285,8 +314,8 @@ stateDiagram-v2
 
 A blocked message opens a recovery record for its stream. When the blocked
 message, or a later one in the same stream, deactivates, revokes or retires
-access, the record also opens an incident, because a person may keep access
-the source already withdrew.
+access, the record also opens an incident. A person may keep access the source
+already withdrew.
 
 ```mermaid
 stateDiagram-v2
@@ -307,7 +336,27 @@ stateDiagram-v2
 Repair of an incident runs automatically by default, preferring reconciliation
 over sending the stored payloads again. A block without an incident is repaired
 automatically only when the message reached its maximum age or an effect on
-access waits for it; otherwise it waits for an administrator. A host can
-require manual recovery or manual clearance. Notices go to `IScimIncidentSink`
-strictly in order per incident and are retried until the sink accepts them.
-Escalations and reminders are checked in each run of the delivery worker.
+access waits for it. Otherwise it waits for an administrator. A host can require
+manual recovery or manual clearance. Notices go to `IScimIncidentSink` strictly
+in order per incident and are retried until the sink accepts them. Each notice
+names the blocked message, its operation, target and mapping in `Affected`. A
+notice the sink does not accept is logged as event 1120. `ReadNoticesAsync`
+returns the notices of an incident with their attempts, their acceptance and the
+time of the next attempt. Escalations and reminders are checked in each run of
+the delivery worker.
+
+## Tests of the critical transitions
+
+Each row names one test of the normal case and one of the abort case, as class
+and method.
+
+| Transition | Normal case | Abort case |
+| --- | --- | --- |
+| Effects staged in the write | `ScimCrossDomainJourneyTests.Poll_NameChangedWhileNoticeAndTransferArePermitted_ReturnsOneSet` | `ScimStrictPublicationTests.PatchUser_ChangeTheStrictFeedCannotReceive_Returns409AndKeepsTheResource` |
+| Publication for a feed | `ScimSetDeliveryTests.Publish_PreSignedSubjectWithTheExactDisclosureOfTheFeed_KeepsTheOriginal` | `ScimSetDeliveryTests.Publish_PreSignedSubjectOutsideTheDisclosureOfTheFeed_Throws403` |
+| Push attempt | `ScimSetDeliveryTests.SendNext_ResumedEventAfterItsRetryTime_ConfirmsItOnTheSecondAttempt` | `ScimSetDeliveryTests.SendNext_ReceiverRejectsWithARecognizedCategory_ThrowsTheCategoryAndBlocksTheOriginal` |
+| Push without a clear outcome | `ScimSetDeliveryTests.SendNext_ItemPublishedInAnotherTrace_PushesItInThatTrace` | `ScimSetDeliveryTests.SendNext_AttemptTimeExpiresAtTheReceiver_ThrowsTimeoutAndRecordsAnUnknownOutcome` |
+| Poll and acknowledgment | `ScimPushOrderingSpecification.PollAsync_AfterTheEarlierEventOfTheSubjectIsAcknowledged_ReturnsTheLaterEvent` | `ScimPushOrderingSpecification.PollAsync_LaterEventOfAnUnacknowledgedSubject_WithholdsTheLaterEvent` |
+| Reported error of a SET | `ScimPushOrderingSpecification.PollAsync_AfterTheResumeOfAReportedError_ReturnsTheEventAgain` | `ScimPushOrderingSpecification.ResumeAsync_ReportedErrorWithoutRepairEvidence_KeepsTheEventHeld` |
+| Delivery to a target | `ScimTargetDeliverySpecification.DeliverAsync_AccountProjection_Confirms` | `ScimTargetDeliverySpecification.DispatchAsync_RecipientRefusesTheDeactivation_BlocksOpensAnIncidentAndKeepsTheAccountActive` |
+| Incident | `ScimTargetDeliverySpecification.DispatchAsync_RefusedDeactivationRepaired_IsIdleAndClearsTheIncident` | `ScimTargetDeliverySpecification.DispatchAsync_IncidentOutlastsTheNoticeDelays_EscalatesFiveMinutesAfterDetectionThenReminds` |

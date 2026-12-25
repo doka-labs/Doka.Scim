@@ -173,7 +173,7 @@ public sealed partial class ScimSetDeliveryTests
         // Act
         var sent = await host.Transport.SendNextAsync(host.Actor, "account", cancellationToken);
         var received = await host.Feeds.RecoverAsync(host.Actor, "account", true, jti, cancellationToken);
-        var claims = await ScimSetCodec.VerifyAsync(
+        var claims = ScimSetCodec.Verify(
             received ?? string.Empty,
             grant.Feed.Issuer,
             grant.Feed.Audience,
@@ -242,7 +242,7 @@ public sealed partial class ScimSetDeliveryTests
         // Act
         var collected = await host.Transport.CollectAsync(host.Actor, "account", true, cancellationToken);
         var received = await host.Feeds.RecoverAsync(host.Actor, "account", true, jti, cancellationToken);
-        var claims = await ScimSetCodec.VerifyAsync(
+        var claims = ScimSetCodec.Verify(
             received ?? string.Empty,
             grant.Feed.Issuer,
             grant.Feed.Audience,

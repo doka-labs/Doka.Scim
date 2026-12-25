@@ -88,6 +88,12 @@ public interface IScimAsyncStore
         CancellationToken cancellationToken
     );
 
+    /// <summary>Counts the stored operation data that is due for removal under the given lifetimes.</summary>
+    Task<ScimAsyncRetentionStatus> GetRetentionAsync(
+        ScimAsyncOptions options,
+        CancellationToken cancellationToken
+    );
+
     /// <summary>Looks up an operation under the original tenant, source and requester.</summary>
     Task<ScimAsyncRecord?> FindAsync(
         string transactionId,

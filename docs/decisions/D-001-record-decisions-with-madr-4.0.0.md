@@ -18,13 +18,13 @@ doka-profile-version: "1.0"
 
 ## Context and Problem Statement
 
-Doka.Scim already embodies many design decisions: where resources are
-persisted, how concurrent work is admitted, how client-specific conventions
-are enabled, how Bulk requests are executed and how RFC conformance is
-tracked. The reasons are spread over the guides in `docs/` and over `// WHY:`
-comments in the code. A reader who wants to know why the design looks the way
-it does, which alternatives were rejected and when a decision should be
-revisited has no single place to look. Where and in which format should these
+Doka.Scim already embodies many design decisions. They cover where resources are
+persisted, how concurrent work is admitted and how client-specific conventions
+are enabled. They also cover how Bulk requests are executed and how RFC
+conformance is tracked. The reasons are spread over the guides in `docs/` and
+over `// WHY:` comments in the code. A reader has no single place to look up why
+the design looks the way it does. The same holds for rejected alternatives and
+for the time to revisit a decision. Where and in which format should these
 decisions be recorded?
 
 ## Decision Drivers
@@ -47,9 +47,9 @@ decisions be recorded?
 ## Decision Outcome
 
 Chosen option: "MADR 4.0.0 records with the Doka profile in `docs/decisions/`",
-because it gives every decision a fixed structure with options, consequences
-and re-evaluation triggers, and keeps the metadata in one frontmatter block per
-record.
+because it has two advantages. It gives every decision a fixed structure with
+options, consequences and re-evaluation triggers. It also keeps the metadata in
+one frontmatter block per record.
 
 ### Consequences
 

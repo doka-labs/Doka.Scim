@@ -83,7 +83,7 @@ public sealed partial class ScimSetDeliveryTests
             cancellationToken);
 
         var published = await host.Feeds.RecoverAsync(host.Actor, "combined", false, id, cancellationToken);
-        var claims = await ClaimsAsync(published, host.Key);
+        var claims = Claims(published, host.Key);
 
         // Assert
         Assert.IsType<string>(published);

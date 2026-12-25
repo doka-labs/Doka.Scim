@@ -160,6 +160,7 @@ public sealed partial class SchemaDiscoveryTests
         using var body = await BodyAsync(response, cancellationToken);
 
         // Assert
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var user = Assert.Single(
             body
                 .RootElement

@@ -79,7 +79,7 @@ Checks performed by the conformance tests on 2026-12-21:
 - It checks that statements that do not apply give a reason and name no
   test.
 - It checks that every named test exists in the built test assemblies.
-- `ConformanceCatalogTests.CommittedView_MatchesTheCatalog` compares the
+- `ConformanceCatalogTests.Render_CommittedView_MatchesTheCatalog` compares the
   committed view with the view rendered from the catalog.
 
 ## Pros and Cons of the Options

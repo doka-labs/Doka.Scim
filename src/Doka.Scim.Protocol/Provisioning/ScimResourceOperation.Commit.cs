@@ -46,6 +46,7 @@ internal static partial class ScimResourceOperation
                     MeSubjectKey = _meSubjectKey,
                     CreationClaim = _request.CreationClaim,
                     KeptValues = _request.KeptValues,
+                    FileWrite = _request.FileWrite,
                     BindResponse = BindResponse,
                 }
                 .RunAsync(

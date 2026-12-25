@@ -149,7 +149,7 @@ internal static partial class ScimUnknownMemberNotice
         out bool found
     )
     {
-        var names = new List<string>();
+        List<string> names = [];
         var any = false;
         try
         {

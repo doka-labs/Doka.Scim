@@ -10,6 +10,8 @@ internal static class ScimLiveCursorValues
 
     internal static readonly string[] PatchSchema = ["urn:ietf:params:scim:api:messages:2.0:PatchOp"];
 
+    internal static readonly string[] InstanceNames = ["a1", "b2", "c3", "d4", "e5"];
+
     internal static class RetryLab
     {
         internal static readonly string[] UserSchema = [ScimIdentityResourceTypes.User.BaseSchema.Id];

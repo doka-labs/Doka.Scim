@@ -85,6 +85,9 @@ public abstract partial class ScimFileChannelSpecification<TServer>
         .Select(result => (result.Position, result.Outcome))
         .Where(result => result.Position is not null)
         .Select(result => (result.Position ?? 0, result.Outcome))
+
+        // WHY: The fluent chain stays an explicit materialization instead of a spread.
+        // ReSharper disable once UseCollectionExpression
         .ToArray();
 
     /// <summary>Lists the kind and outcome of every removal result, in report order.</summary>
@@ -94,6 +97,9 @@ public abstract partial class ScimFileChannelSpecification<TServer>
         .Results
         .Where(result => result.Position is null)
         .Select(result => (result.Kind, result.Outcome))
+
+        // WHY: The fluent chain stays an explicit materialization instead of a spread.
+        // ReSharper disable once UseCollectionExpression
         .ToArray();
 
     private static string Id(
@@ -141,6 +147,9 @@ public abstract partial class ScimFileChannelSpecification<TServer>
                     .GetString())
                 .OfType<string>()
                 .Order(StringComparer.Ordinal)
+
+                // WHY: The fluent chain stays an explicit materialization instead of a spread.
+                // ReSharper disable once UseCollectionExpression
                 .ToArray()
             : [];
     }

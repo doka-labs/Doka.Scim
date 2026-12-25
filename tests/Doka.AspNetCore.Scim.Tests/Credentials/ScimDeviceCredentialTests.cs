@@ -1,8 +1,8 @@
 using System.Collections.Immutable;
 using Doka.AspNetCore.Scim.Credentials;
+using Doka.AspNetCore.Scim.Tests.Hosting;
 using Doka.Scim.Protocol.Credentials;
 using Doka.Scim.Protocol.Patch;
-using Microsoft.AspNetCore.DataProtection;
 
 namespace Doka.AspNetCore.Scim.Tests.Credentials;
 
@@ -19,7 +19,7 @@ public sealed partial class ScimDeviceCredentialTests
     private static readonly ScimResourceTypeDefinition s_type = ScimDeviceResourceTypes.Device;
     private static readonly ScimProvisioningScope s_scope = new("tenant", "network", "operator");
 
-    private static ScimDeviceCredentialProtection Protection() => new(new EphemeralDataProtectionProvider());
+    private static ScimDeviceCredentialProtection Protection() => new(new ScimReplaceableKeyRing());
 
     private static EfScimStore<DbContext> Store(
         DbContext db,
@@ -40,7 +40,7 @@ public sealed partial class ScimDeviceCredentialTests
         TimeProvider.System,
         [],
         devices: credentials,
-        dataProtection: new EphemeralDataProtectionProvider());
+        dataProtection: new ScimReplaceableKeyRing());
 
     private static ScimResourceInput Body(
         string extension,

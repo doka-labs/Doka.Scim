@@ -20,6 +20,9 @@ public sealed partial class ScimResourceRecord
     /// <summary>Exact search key of the source identifier.</summary>
     public string? ExternalMatch { get; internal set; }
 
+    /// <summary>Index key of the source identifier within the inventory, null without a source identifier.</summary>
+    public string? ExternalKey { get; internal set; }
+
     /// <summary>Unicode sort key of the source identifier.</summary>
     public string? ExternalSort { get; internal set; }
 
@@ -28,6 +31,9 @@ public sealed partial class ScimResourceRecord
 
     /// <summary>Canonical caseless search key of the display name.</summary>
     public string? DisplayMatch { get; internal set; }
+
+    /// <summary>Index key of the caseless display name within the inventory, null without a display name.</summary>
+    public string? DisplayKey { get; internal set; }
 
     /// <summary>Unicode sort key for the normalized display name.</summary>
     public string? DisplaySort { get; internal set; }

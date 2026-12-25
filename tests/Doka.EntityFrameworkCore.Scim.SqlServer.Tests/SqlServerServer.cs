@@ -1,4 +1,5 @@
 using Doka.EntityFrameworkCore.Scim.SqlServer.Tests;
+using Xunit.Sdk;
 
 [assembly: AssemblyFixture(typeof(SqlServerServer))]
 
@@ -14,15 +15,30 @@ public sealed class SqlServerServer : IScimConcurrentWriteServer, IAsyncDisposab
     private const string DefaultTarget = "sqlserver2025";
     private const int Port = 1433;
     private readonly string _password = DatabaseContainer.NewPassword();
+    private readonly IMessageSink _reports;
 
     private readonly SemaphoreSlim _start = new(1, 1);
     private MsSqlContainer? _container;
+    private SqlServerStallWatch? _watch;
+
+    /// <param name="reports">Receives what the watch over the server reports while the cases run.</param>
+    public SqlServerServer(
+        IMessageSink reports
+    )
+    {
+        _reports = reports;
+    }
 
     /// <summary>Gets the test target of this run.</summary>
     internal static string Target { get; } = DatabaseImages.TargetFrom("DOKA_SCIM_SQLSERVER_TARGET", DefaultTarget);
 
     public async ValueTask DisposeAsync()
     {
+        if (_watch is not null)
+        {
+            await _watch.DisposeAsync();
+        }
+
         if (_container is not null)
         {
             await _container.DisposeAsync();
@@ -44,7 +60,7 @@ public sealed class SqlServerServer : IScimConcurrentWriteServer, IAsyncDisposab
             // WHY: The database level reaches up to the level the engine introduced, and Entity Framework never
             // generates SQL for a higher level than the database has.
             var max = Target switch { "sqlserver2019" => 150, "sqlserver2022" => 160, _ => 170 };
-            var lines = new List<(int DatabaseLevel, int EfLevel)>();
+            List<(int DatabaseLevel, int EfLevel)> lines = [];
             for (var databaseLevel = 150; databaseLevel <= max; databaseLevel += 10)
             {
                 for (var efLevel = 150; efLevel <= databaseLevel; efLevel += 10)
@@ -66,6 +82,9 @@ public sealed class SqlServerServer : IScimConcurrentWriteServer, IAsyncDisposab
             {
                 lines = lines
                     .Where(line => selected == FormattableString.Invariant($"{line.DatabaseLevel}/{line.EfLevel}"))
+
+                    // WHY: The fluent chain stays an explicit materialization instead of a spread.
+                    // ReSharper disable once UseCollectionExpression
                     .ToList();
 
                 if (lines.Count == 0)
@@ -153,16 +172,12 @@ public sealed class SqlServerServer : IScimConcurrentWriteServer, IAsyncDisposab
 
             await container.StartAsync(cancellationToken);
 
-            // WHY: Each readiness attempt needs a limit, because an attempt against a starting server may never be
-            // answered; the next attempt then finds the started server.
-            var attempt = new SqlConnectionStringBuilder(Connection(container, "master"))
-            {
-                ConnectTimeout = 15,
-            }.ConnectionString;
+            var master = Connection(container, "master");
+            await DatabaseContainer.WaitUntilReadyAsync(() => new SqlConnection(master), cancellationToken);
+            _container = container;
+            _watch = SqlServerStallWatch.Start(master, _reports);
 
-            await DatabaseContainer.WaitUntilReadyAsync(() => new SqlConnection(attempt), cancellationToken);
-
-            return _container = container;
+            return container;
         }
         finally
         {
@@ -190,9 +205,45 @@ public sealed class SqlServerServer : IScimConcurrentWriteServer, IAsyncDisposab
                 timestampsEnabled: false,
                 ct: CancellationToken.None);
 
+            var numbers = failure
+                .Errors
+                .Cast<SqlError>()
+                .Select(error => FormattableString.Invariant($"{error.Number} (state {error.State})"));
+
             throw new InvalidOperationException(
-                $"The server did not create {name}. Its log since the attempt:\n{output}\n{errors}",
+                $"The server did not create {name}. Errors: {string.Join(", ", numbers)}. "
+                + $"State: {await ReadStateAsync(container)}. Its log since the attempt:\n{output}\n{errors}",
                 failure);
+        }
+    }
+
+    // WHY: CREATE DATABASE copies model, so it fails while another session uses model or when the volume is full.
+    // https://learn.microsoft.com/sql/relational-databases/errors-events/mssqlserver-1807-database-engine-error
+    private async Task<string> ReadStateAsync(
+        MsSqlContainer container
+    )
+    {
+        try
+        {
+            await using var connection = new SqlConnection(Connection(container, "master"));
+            await connection.OpenAsync(CancellationToken.None);
+            await using var command = connection.CreateCommand();
+            command.CommandText = """
+            SELECT CONCAT(
+                (SELECT COUNT(*) FROM sys.databases), ' databases, ',
+                (SELECT COUNT(*) FROM sys.dm_tran_locks WHERE resource_type = 'DATABASE'
+                    AND resource_database_id = DB_ID('model')), ' locks on model, ',
+                (SELECT MIN(available_bytes) / 1048576 FROM sys.dm_os_volume_stats(DB_ID('master'), 1)),
+                ' MB free')
+            """;
+
+            var state = await command.ExecuteScalarAsync(CancellationToken.None);
+
+            return state as string ?? "unknown";
+        }
+        catch (SqlException error)
+        {
+            return FormattableString.Invariant($"not readable, error {error.Number}");
         }
     }
 
@@ -224,11 +275,12 @@ public sealed class SqlServerServer : IScimConcurrentWriteServer, IAsyncDisposab
         // server after the case ended.
         Pooling = false,
 
-        // WHY: SqlClient opens only as many unpooled connections at once as the host has processors and counts the
-        // wait for a free slot against the timeout, so parallel cases can exceed its default 15 seconds; zero waits
-        // without a limit.
-        // https://learn.microsoft.com/dotnet/api/microsoft.data.sqlclient.sqlconnectionstringbuilder.connecttimeout
-        ConnectTimeout = 0,
+        // WHY: SqlClient opens only as many unpooled connections at once as the host has processors. By default it
+        // repeats a failed login after ten seconds and keeps its slot meanwhile, even when the caller has cancelled
+        // the open. A worker that a case stops while it opens a connection to its dropped database would then block
+        // the opens of every other case for these seconds.
+        // https://learn.microsoft.com/dotnet/api/microsoft.data.sqlclient.sqlconnectionstringbuilder.connectretrycount
+        ConnectRetryCount = 0,
     }.ConnectionString;
 }
 

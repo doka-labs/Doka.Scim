@@ -1,6 +1,5 @@
 using System.Security.Cryptography;
 using System.Text;
-using System.Threading.Tasks;
 using Doka.Scim.Protocol.Async;
 using Microsoft.IdentityModel.Tokens;
 
@@ -18,18 +17,13 @@ public sealed class ScimSetEphemeralKeyTests
         TimeSpan.Zero);
 
     [Fact]
-    public async Task VerifyAsync_AgreedEphemeralKey_ReturnsTheEvents()
+    public void VerifyAsync_AgreedEphemeralKey_ReturnsTheEvents()
     {
         // Arrange
         using var set = new AgreedSet();
 
         // Act
-        var claims = await set.Binding.VerifyAsync(
-            set.Token,
-            "issuer",
-            "audience",
-            set.SigningKey,
-            eventPolicy: Policy());
+        var claims = set.Binding.Verify(set.Token, "issuer", "audience", set.SigningKey, eventPolicy: Policy());
 
         // Assert
         Assert.Equal(
@@ -70,7 +64,7 @@ public sealed class ScimSetEphemeralKeyTests
     [Theory]
     [InlineData("x")]
     [InlineData("y")]
-    public async Task VerifyAsync_NullEphemeralCoordinate_RejectsTheToken(
+    public void VerifyAsync_NullEphemeralCoordinate_RejectsTheToken(
         string coordinate
     )
     {
@@ -82,13 +76,14 @@ public sealed class ScimSetEphemeralKeyTests
             .IsType<JsonObject>(header["epk"])[coordinate] = null;
 
         parts[0] = Base64UrlEncoder.Encode(Encoding.UTF8.GetBytes(header.ToJsonString()));
+        var (binding, key) = (set.Binding, set.SigningKey);
 
         // Act
-        var error = await Record.ExceptionAsync(() => set.Binding.VerifyAsync(
+        var error = Record.Exception(() => binding.Verify(
             string.Join('.', parts),
             "issuer",
             "audience",
-            set.SigningKey,
+            key,
             eventPolicy: Policy()));
 
         // Assert

@@ -2,8 +2,9 @@ namespace Doka.EntityFrameworkCore.Scim;
 
 public sealed partial class EfScimDeliveryDispatcher<TContext>
 {
-    /// <summary>Returns authorized, value-free operational notices from the durable host inbox.</summary>
-    public async Task<IReadOnlyList<ScimIncidentNotice>> ReadNoticesAsync(
+    /// <summary>Returns authorized, value-free operational notices from the durable host inbox, each with the state of
+    /// its own delivery.</summary>
+    public async Task<IReadOnlyList<ScimNoticeDelivery>> ReadNoticesAsync(
         ScimProvisioningScope administrator,
         string incidentId,
         IScimTargetAdministration authority,
@@ -27,8 +28,14 @@ public sealed partial class EfScimDeliveryDispatcher<TContext>
             .ConfigureAwait(false);
 
         return rows
-            .Select(PublicNotice)
-            .Where(note => authority.CanInspect(administrator, note.Affected))
+            .Select(row => new ScimNoticeDelivery(
+                PublicNotice(row),
+                row.Attempts,
+                Time(row.Accepted),
+                row.Accepted.HasValue
+                    ? null
+                    : Time(row.Due)))
+            .Where(delivery => authority.CanInspect(administrator, delivery.Notice.Affected))
             .ToArray();
     }
 
@@ -51,12 +58,14 @@ public sealed partial class EfScimDeliveryDispatcher<TContext>
 
         return RunTargetMutationAsync(
             administrator,
-            async session =>
+            async (session, unitCancellationToken) =>
             {
                 var row = await Context
                     .Set<ScimNoticeRecord>()
                     .AsTracking()
-                    .SingleOrDefaultAsync(item => item.Pipeline == _pipeline && item.Id == noticeId, cancellationToken)
+                    .SingleOrDefaultAsync(
+                        item => item.Pipeline == _pipeline && item.Id == noticeId,
+                        unitCancellationToken)
                     .ConfigureAwait(false);
 
                 if (row is null
@@ -100,9 +109,9 @@ public sealed partial class EfScimDeliveryDispatcher<TContext>
 
         return RunTargetMutationAsync(
             administrator,
-            async session =>
+            async (session, unitCancellationToken) =>
             {
-                if (!await CurrentPolicyAsync(session, cancellationToken)
+                if (!await EnsureCurrentPolicyAsync(session, unitCancellationToken)
                     .ConfigureAwait(false))
                 {
                     return false;
@@ -113,7 +122,7 @@ public sealed partial class EfScimDeliveryDispatcher<TContext>
                     .AsTracking()
                     .SingleOrDefaultAsync(
                         row => row.Pipeline == _pipeline && row.IncidentId == incidentId,
-                        cancellationToken)
+                        unitCancellationToken)
                     .ConfigureAwait(false);
 
                 if (record?.Finished is null
@@ -124,7 +133,7 @@ public sealed partial class EfScimDeliveryDispatcher<TContext>
                 }
 
                 var message = await Message(record.ImpactMessage)
-                    .SingleAsync(cancellationToken)
+                    .SingleAsync(unitCancellationToken)
                     .ConfigureAwait(false);
 
                 if (!_recovery.CanManage(administrator, message.Operation()))
@@ -190,10 +199,7 @@ public sealed partial class EfScimDeliveryDispatcher<TContext>
             return;
         }
 
-        var notice = await RunTargetMutationAsync(
-                scope,
-                session => ClaimNoticeAsync(session, cancellationToken),
-                cancellationToken)
+        var notice = await RunTargetMutationAsync(scope, ClaimNoticeAsync, cancellationToken)
             .ConfigureAwait(false);
 
         if (notice is null)
@@ -208,14 +214,19 @@ public sealed partial class EfScimDeliveryDispatcher<TContext>
                 .NotifyAsync(notice.Message, cancellationToken)
                 .ConfigureAwait(false);
         }
-        catch (Exception ex) when (ex is not (OperationCanceledException or OutOfMemoryException))
+        catch (Exception ex) when (IsHostFailure(ex, cancellationToken))
         {
             accepted = false;
         }
 
+        if (!accepted)
+        {
+            ScimDeliveryLog.NoticeRefused(Context, notice.Message);
+        }
+
         await RunTargetMutationAsync(
                 scope,
-                session => RecordNoticeAsync(session, notice, accepted, cancellationToken),
+                (session, unitCancellationToken) => RecordNoticeAsync(session, notice, accepted, unitCancellationToken),
                 cancellationToken)
             .ConfigureAwait(false);
     }
@@ -225,7 +236,7 @@ public sealed partial class EfScimDeliveryDispatcher<TContext>
         CancellationToken cancellationToken
     )
     {
-        if (!await CurrentPolicyAsync(session, cancellationToken)
+        if (!await EnsureCurrentPolicyAsync(session, cancellationToken)
             .ConfigureAwait(false))
         {
             return null;
@@ -272,7 +283,7 @@ public sealed partial class EfScimDeliveryDispatcher<TContext>
         CancellationToken cancellationToken
     )
     {
-        if (!await CurrentPolicyAsync(session, cancellationToken)
+        if (!await EnsureCurrentPolicyAsync(session, cancellationToken)
             .ConfigureAwait(false))
         {
             return false;

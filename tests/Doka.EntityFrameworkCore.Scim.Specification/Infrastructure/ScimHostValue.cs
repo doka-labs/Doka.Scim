@@ -22,13 +22,11 @@ internal sealed class ScimHostValueMapping<T> : IScimResourceMapping<T>
     public Task StageAsync(
         T context,
         ScimProvisioningScope scope,
-        ScimResourceTypeDefinition type,
-        ScimResourceSnapshot? before,
-        ScimResourceSnapshot? after,
+        ScimResourceChange change,
         CancellationToken cancellationToken
     )
     {
-        var written = after ?? throw new InvalidOperationException("The mapping received no written resource.");
+        var written = change.After ?? throw new InvalidOperationException("The mapping received no written resource.");
         context.Add(
             new ScimHostValue
             {

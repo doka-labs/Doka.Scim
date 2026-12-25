@@ -4,60 +4,63 @@ namespace Doka.AspNetCore.Scim.Conditions;
 [PublicAPI]
 public static class ScimRepresentationWriter
 {
-    /// <summary>
-    ///     Writes the authorized representation. A successful PUT response carries its HTTP validators unless the host
-    ///     selected <see cref="ScimPutValidatorRule.Rfc9110UntransformedOnly" />.
-    /// </summary>
+    /// <summary>Writes a selected representation of a resource.</summary>
     /// <param name="representation">The selected representation.</param>
-    /// <param name="http">The request whose response receives the representation.</param>
-    /// <param name="lastModified">The last modification to report, or null.</param>
-    public static Task WriteAsync(
-        this ScimSelectedRepresentation representation,
-        HttpContext http,
-        DateTimeOffset? lastModified = null
-    ) => WriteCoreAsync(representation, http, lastModified, false);
-
-    /// <summary>
-    ///     Writes a successful PUT response after comparing the received, committed and selected representation data.
-    /// </summary>
-    /// <remarks>
-    ///     The store supplies the committed representation bytes. Under
-    /// <see cref="ScimPutValidatorRule.Rfc9110UntransformedOnly" /> only identical data qualifies for PUT validator
-    ///     headers.
-    /// </remarks>
-    /// <param name="representation">The selected representation.</param>
-    /// <param name="http">The PUT request whose response receives the representation.</param>
-    /// <param name="received">The received representation bytes.</param>
-    /// <param name="committed">The committed representation bytes the store supplies.</param>
-    /// <param name="lastModified">The last modification to report, or null.</param>
-    public static Task WritePutAsync(
-        this ScimSelectedRepresentation representation,
-        HttpContext http,
-        ReadOnlyMemory<byte> received,
-        ReadOnlyMemory<byte> committed,
-        DateTimeOffset? lastModified = null
+    extension(
+        ScimSelectedRepresentation representation
     )
     {
-        ArgumentNullException.ThrowIfNull(representation);
-        ArgumentNullException.ThrowIfNull(http);
-        if (http.Request.Method != ScimHttpMethods.Put)
+        /// <summary>
+        ///     Writes the authorized representation. A successful PUT response carries its HTTP validators unless the
+        ///     host selected <see cref="ScimPutValidatorRule.Rfc9110UntransformedOnly" />.
+        /// </summary>
+        /// <param name="http">The request whose response receives the representation.</param>
+        /// <param name="lastModified">The last modification to report, or null.</param>
+        public Task WriteAsync(
+            HttpContext http,
+            DateTimeOffset? lastModified = null
+        ) => WriteCoreAsync(representation, http, lastModified, false);
+
+        /// <summary>
+        ///     Writes a successful PUT response after comparing the received, committed and selected representation
+        ///     data.
+        /// </summary>
+        /// <remarks>
+        ///     The store supplies the committed representation bytes. Under
+        /// <see cref="ScimPutValidatorRule.Rfc9110UntransformedOnly" /> only identical data qualifies for PUT
+        ///     validator headers.
+        /// </remarks>
+        /// <param name="http">The PUT request whose response receives the representation.</param>
+        /// <param name="received">The received representation bytes.</param>
+        /// <param name="committed">The committed representation bytes the store supplies.</param>
+        /// <param name="lastModified">The last modification to report, or null.</param>
+        public Task WritePutAsync(
+            HttpContext http,
+            ReadOnlyMemory<byte> received,
+            ReadOnlyMemory<byte> committed,
+            DateTimeOffset? lastModified = null
+        )
         {
-            throw new InvalidOperationException("The selected method must be PUT.");
+            ArgumentNullException.ThrowIfNull(representation);
+            ArgumentNullException.ThrowIfNull(http);
+            if (http.Request.Method != ScimHttpMethods.Put)
+            {
+                throw new InvalidOperationException("The selected method must be PUT.");
+            }
+
+            return WriteCoreAsync(
+                representation,
+                http,
+                lastModified,
+                received.Span.SequenceEqual(committed.Span) && committed.Span.SequenceEqual(representation.Body));
         }
 
-        return WriteCoreAsync(
-            representation,
-            http,
-            lastModified,
-            received.Span.SequenceEqual(committed.Span) && committed.Span.SequenceEqual(representation.Body));
+        internal Task WriteReadAsync(
+            HttpContext http,
+            ScimPrivateResponseCache? cache,
+            DateTimeOffset? lastModified = null
+        ) => WriteCoreAsync(representation, http, lastModified, false, cache);
     }
-
-    internal static Task WriteReadAsync(
-        this ScimSelectedRepresentation representation,
-        HttpContext http,
-        ScimPrivateResponseCache? cache,
-        DateTimeOffset? lastModified = null
-    ) => WriteCoreAsync(representation, http, lastModified, false, cache);
 
     private static async Task WriteCoreAsync(
         ScimSelectedRepresentation representation,

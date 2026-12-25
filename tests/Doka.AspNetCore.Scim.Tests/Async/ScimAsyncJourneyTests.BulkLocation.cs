@@ -32,7 +32,7 @@ public sealed partial class ScimAsyncJourneyTests
             StringComparison.Ordinal);
 
         _authority.CanRun = true;
-        var completion = await ScimSetCodec.VerifyAsync(
+        var completion = ScimSetCodec.Verify(
             await ResultAsync(
                 Assert
                     .IsType<Uri>(accepted.Headers.Location)

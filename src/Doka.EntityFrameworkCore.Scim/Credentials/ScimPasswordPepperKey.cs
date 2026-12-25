@@ -4,7 +4,23 @@ namespace Doka.EntityFrameworkCore.Scim;
 [PublicAPI]
 public abstract class ScimPasswordPepperKey
 {
-    /// <summary>Binds a stable protection context and an immutable key version supplied by the host.</summary>
+    /// <summary>Binds an immutable key version to the tenant and source of each password.</summary>
+    /// <param name="versionedKeyReference">The nonsecret immutable reference to the exact key version.</param>
+    protected ScimPasswordPepperKey(
+        string versionedKeyReference
+    )
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(versionedKeyReference);
+        VersionedKeyReference = versionedKeyReference;
+    }
+
+    /// <summary>Binds an immutable key version to a context the host chose instead of the tenant and source.</summary>
+    /// <remarks>
+    ///     Verifiers of every source that shares the context share its key, so a compromised or lost key affects all
+    ///     of them.
+    /// </remarks>
+    /// <param name="contextId">The stable context, for example one per tenant or per installation.</param>
+    /// <param name="versionedKeyReference">The nonsecret immutable reference to the exact key version.</param>
     protected ScimPasswordPepperKey(
         string contextId,
         string versionedKeyReference
@@ -16,8 +32,10 @@ public abstract class ScimPasswordPepperKey
         VersionedKeyReference = versionedKeyReference;
     }
 
-    /// <summary>Gets the stable host-authorized protection context used in the authenticated message.</summary>
-    public string ContextId { get; }
+    /// <summary>
+    ///     Gets the context the host chose, or null when the key is bound to the tenant and source of each password.
+    /// </summary>
+    public string? ContextId { get; }
 
     /// <summary>Gets the nonsecret immutable reference to the exact key version.</summary>
     public string VersionedKeyReference { get; }
@@ -30,6 +48,11 @@ public abstract class ScimPasswordPepperKey
         ArgumentNullException.ThrowIfNull(scope);
         return ScimIdentityReservation.KeyFor("Doka.Scim.PasswordPepper.Scope.v1", scope.TenantId, scope.SourceId);
     }
+
+    /// <summary>Gets the context the authenticated message and the stored verifier name for this scope.</summary>
+    internal string ContextFor(
+        ScimProvisioningScope scope
+    ) => ContextId ?? SourceContext(scope);
 
     /// <summary>Computes the full 32-byte MAC over the complete versioned provider message.</summary>
     public abstract void ComputeMac(

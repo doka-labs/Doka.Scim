@@ -73,6 +73,8 @@ public abstract partial class ScimMembershipSpecification<TServer>
         {
             Volatile.Write(ref _recording, 0);
 
+            // WHY: The fluent chain stays an explicit materialization instead of a spread.
+            // ReSharper disable once UseCollectionExpression
             return _texts.ToArray();
         }
 

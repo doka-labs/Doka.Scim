@@ -156,3 +156,32 @@ public sealed class PostgreSqlScimChannelTypeValueTests : ScimChannelTypeValueSp
         PostgreSqlServer server
     ) : base(server) { }
 }
+
+public sealed class PostgreSqlScimStoreReadRetryTests : ScimStoreReadRetrySpecification<PostgreSqlServer>
+{
+    public PostgreSqlScimStoreReadRetryTests(
+        PostgreSqlServer server
+    ) : base(server) { }
+}
+
+public sealed class
+    PostgreSqlScimOperationBudgetTests : ScimOperationBudgetConcurrentWriteSpecification<PostgreSqlServer>
+{
+    public PostgreSqlScimOperationBudgetTests(
+        PostgreSqlServer server
+    ) : base(server) { }
+}
+
+public sealed class PostgreSqlScimStoreLayoutTests : ScimStoreLayoutSpecification<PostgreSqlServer>
+{
+    public PostgreSqlScimStoreLayoutTests(
+        PostgreSqlServer server
+    ) : base(server) { }
+}
+
+public sealed class PostgreSqlScimStoreSchemaTests : ScimStoreSchemaSpecification<PostgreSqlServer>
+{
+    public PostgreSqlScimStoreSchemaTests(
+        PostgreSqlServer server
+    ) : base(server) { }
+}

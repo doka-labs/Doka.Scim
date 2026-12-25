@@ -16,7 +16,7 @@ public static class ScimAttributeNames
     /// <summary>The resource metadata.</summary>
     public const string Meta = "meta";
 
-    /// <summary>The resource type name.</summary>
+    /// <summary>The name of the resource type in <c>meta</c>.</summary>
     public const string ResourceType = "resourceType";
 
     /// <summary>The creation time.</summary>
@@ -40,22 +40,22 @@ public static class ScimAttributeNames
     /// <summary>The full name or address formatted for display.</summary>
     public const string Formatted = "formatted";
 
-    /// <summary>The family name.</summary>
+    /// <summary>The last name, a part of <c>name</c>.</summary>
     public const string FamilyName = "familyName";
 
-    /// <summary>The given name.</summary>
+    /// <summary>The first name, a part of <c>name</c>.</summary>
     public const string GivenName = "givenName";
 
-    /// <summary>The middle name.</summary>
+    /// <summary>The middle names, a part of <c>name</c>.</summary>
     public const string MiddleName = "middleName";
 
-    /// <summary>The honorific prefix.</summary>
+    /// <summary>The prefix such as "Ms.", a part of <c>name</c>.</summary>
     public const string HonorificPrefix = "honorificPrefix";
 
-    /// <summary>The honorific suffix.</summary>
+    /// <summary>The suffix such as "III", a part of <c>name</c>.</summary>
     public const string HonorificSuffix = "honorificSuffix";
 
-    /// <summary>The name for display.</summary>
+    /// <summary>The name shown to end users.</summary>
     public const string DisplayName = "displayName";
 
     /// <summary>The casual name.</summary>
@@ -64,7 +64,7 @@ public static class ScimAttributeNames
     /// <summary>The online profile URL.</summary>
     public const string ProfileUrl = "profileUrl";
 
-    /// <summary>The title.</summary>
+    /// <summary>The job title of the user, such as "Vice President".</summary>
     public const string Title = "title";
 
     /// <summary>The relationship between the user and the organization.</summary>
@@ -82,13 +82,13 @@ public static class ScimAttributeNames
     /// <summary>The administrative status.</summary>
     public const string Active = "active";
 
-    /// <summary>The password.</summary>
+    /// <summary>The clear-text password a client assigns. No response returns it.</summary>
     public const string Password = "password";
 
     /// <summary>The email addresses.</summary>
     public const string Emails = "emails";
 
-    /// <summary>The phone numbers.</summary>
+    /// <summary>The phone numbers, each preferably an RFC 3966 <c>tel</c> URI.</summary>
     public const string PhoneNumbers = "phoneNumbers";
 
     /// <summary>The instant messaging addresses.</summary>
@@ -103,16 +103,16 @@ public static class ScimAttributeNames
     /// <summary>The groups the user belongs to.</summary>
     public const string Groups = "groups";
 
-    /// <summary>The entitlements.</summary>
+    /// <summary>The rights to a thing, object or service that the user has.</summary>
     public const string Entitlements = "entitlements";
 
-    /// <summary>The roles.</summary>
+    /// <summary>The roles that together describe who the user is, such as "Student".</summary>
     public const string Roles = "roles";
 
-    /// <summary>The X.509 certificates.</summary>
+    /// <summary>The X.509 certificates of the user, each as base64 of its DER form.</summary>
     public const string X509Certificates = "x509Certificates";
 
-    /// <summary>The street address.</summary>
+    /// <summary>The street, house number and further lines of an address.</summary>
     public const string StreetAddress = "streetAddress";
 
     /// <summary>The city or locality.</summary>
@@ -121,10 +121,10 @@ public static class ScimAttributeNames
     /// <summary>The state or region.</summary>
     public const string Region = "region";
 
-    /// <summary>The postal code.</summary>
+    /// <summary>The zip or postal code of an address.</summary>
     public const string PostalCode = "postalCode";
 
-    /// <summary>The country.</summary>
+    /// <summary>The country of an address as an ISO 3166-1 alpha-2 code.</summary>
     public const string Country = "country";
 
     /// <summary>The value of an entry.</summary>
@@ -145,19 +145,19 @@ public static class ScimAttributeNames
     /// <summary>The members of a group.</summary>
     public const string Members = "members";
 
-    /// <summary>The employee number.</summary>
+    /// <summary>The identifier an organization assigns to the person, often by order of hire.</summary>
     public const string EmployeeNumber = "employeeNumber";
 
-    /// <summary>The cost center.</summary>
+    /// <summary>The name of the cost center the user belongs to.</summary>
     public const string CostCenter = "costCenter";
 
-    /// <summary>The organization.</summary>
+    /// <summary>The name of the organization the user belongs to.</summary>
     public const string Organization = "organization";
 
-    /// <summary>The division.</summary>
+    /// <summary>The name of the division the user belongs to.</summary>
     public const string Division = "division";
 
-    /// <summary>The department.</summary>
+    /// <summary>The name of the department the user belongs to.</summary>
     public const string Department = "department";
 
     /// <summary>The manager of the user.</summary>
@@ -277,13 +277,13 @@ public static class ScimAttributeNames
     /// <summary>The manufacturer usage description URL.</summary>
     public const string MudUrl = "mudUrl";
 
-    /// <summary>The MAC address of a device.</summary>
+    /// <summary>The public 48-bit MAC address the manufacturer assigned to a device.</summary>
     public const string DeviceMacAddress = "deviceMacAddress";
 
     /// <summary>Whether the MAC address is random.</summary>
     public const string IsRandom = "isRandom";
 
-    /// <summary>The separate broadcast address.</summary>
+    /// <summary>The addresses a device uses only for broadcasts. They exclude an IRK.</summary>
     public const string SeparateBroadcastAddress = "separateBroadcastAddress";
 
     /// <summary>The identity resolving key.</summary>
@@ -292,7 +292,7 @@ public static class ScimAttributeNames
     /// <summary>The supported protocol versions.</summary>
     public const string VersionSupport = "versionSupport";
 
-    /// <summary>The pairing methods.</summary>
+    /// <summary>The schema URIs of the pairing method extensions of a Bluetooth LE device.</summary>
     public const string PairingMethods = "pairingMethods";
 
     /// <summary>The pairing key.</summary>
@@ -307,19 +307,19 @@ public static class ScimAttributeNames
     /// <summary>The Wi-Fi Easy Connect version.</summary>
     public const string DppVersion = "dppVersion";
 
-    /// <summary>The bootstrap key.</summary>
+    /// <summary>The base64-encoded ECDH public key of a device. It is write-only.</summary>
     public const string BootstrapKey = "bootstrapKey";
 
-    /// <summary>The bootstrapping methods.</summary>
+    /// <summary>The ways a device can be bootstrapped, such as QR or NFC.</summary>
     public const string BootstrappingMethod = "bootstrappingMethod";
 
-    /// <summary>The serial number.</summary>
+    /// <summary>The alphanumeric serial number of a device.</summary>
     public const string SerialNumber = "serialNumber";
 
     /// <summary>The global operating classes and channels.</summary>
     public const string ClassChannel = "classChannel";
 
-    /// <summary>The EUI-64 address of a device.</summary>
+    /// <summary>The 64-bit Extended Unique Identifier of a Zigbee device.</summary>
     public const string DeviceEui64Address = "deviceEui64Address";
 
     /// <summary>The FIDO Device Onboard voucher.</summary>
@@ -328,10 +328,10 @@ public static class ScimAttributeNames
     /// <summary>The EndpointApps a device is assigned to.</summary>
     public const string Applications = "applications";
 
-    /// <summary>The device control endpoint of the enterprise.</summary>
+    /// <summary>The read-only URL under which applications control devices through the enterprise.</summary>
     public const string DeviceControlEnterpriseEndpoint = "deviceControlEnterpriseEndpoint";
 
-    /// <summary>The telemetry endpoint of the enterprise.</summary>
+    /// <summary>The read-only URL under which applications receive telemetry through the enterprise.</summary>
     public const string TelemetryEnterpriseEndpoint = "telemetryEnterpriseEndpoint";
 
     /// <summary>The type of an EndpointApp.</summary>

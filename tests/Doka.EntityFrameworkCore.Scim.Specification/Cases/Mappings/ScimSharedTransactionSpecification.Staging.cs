@@ -1,3 +1,4 @@
+using System.Data;
 using Doka.Scim.Protocol.Mapping;
 
 namespace Doka.EntityFrameworkCore.Scim.Specification;
@@ -71,6 +72,77 @@ public abstract partial class ScimSharedTransactionSpecification<TServer>
 
         // Assert
         Assert.IsType<InvalidOperationException>(error);
+        Assert.Empty(await rig.ReadAccountsAsync());
+        Assert.Empty(
+            await rig
+                .Primary
+                .Set<ScimUser>()
+                .AsNoTracking()
+                .ToArrayAsync(TestCancellationToken));
+    }
+
+    [Theory]
+    [DatabaseLines]
+    public async Task CreateAsync_TargetContextOnItsOwnConnection_ThrowsAndStagesNothing(
+        int databaseLevel,
+        int efLevel
+    )
+    {
+        // Arrange
+        await using var rig = await StagingRig.StartAsync(
+            Server,
+            databaseLevel,
+            efLevel,
+            new Behavior(false, false),
+            false,
+            _ => { },
+            (database, options) => database.UseHost(options, database.CreateScimConnection()));
+
+        // Act
+        var error = await Record.ExceptionAsync(rig.CreateAliceAsync);
+
+        // Assert
+        Assert.Equal(
+            "Expected a fresh target context on the SCIM connection.",
+            Assert.IsType<InvalidOperationException>(error)
+                .Message);
+
+        await AssertNothingStagedAsync(rig);
+    }
+
+    [Theory]
+    [DatabaseLines]
+    public async Task CreateAsync_TargetContextUsesAnotherTransactionObject_ThrowsAndStagesNothing(
+        int databaseLevel,
+        int efLevel
+    )
+    {
+        // Arrange
+        await using var rig = await StagingRig.StartAsync(
+            Server,
+            databaseLevel,
+            efLevel,
+            new Behavior(false, false),
+            false,
+            _ => { },
+            (_, options) => options.AddInterceptors(new ReplacedTransaction()));
+
+        // Act
+        var error = await Record.ExceptionAsync(rig.CreateAliceAsync);
+
+        // Assert
+        Assert.Equal(
+            "The contexts must use the same physical transaction.",
+            Assert.IsType<InvalidOperationException>(error)
+                .Message);
+
+        await AssertNothingStagedAsync(rig);
+    }
+
+    private static async Task AssertNothingStagedAsync(
+        StagingRig rig
+    )
+    {
         Assert.Empty(await rig.ReadAccountsAsync());
         Assert.Empty(
             await rig
@@ -163,5 +235,36 @@ public abstract partial class ScimSharedTransactionSpecification<TServer>
                 type,
                 input,
                 TestCancellationToken));
+    }
+
+    /// <summary>Hands the context another object than the transaction it was asked to use.</summary>
+    private sealed class ReplacedTransaction : DbTransactionInterceptor
+    {
+        public override ValueTask<DbTransaction> TransactionUsedAsync(
+            DbConnection connection,
+            TransactionEventData eventData,
+            DbTransaction result,
+            CancellationToken cancellationToken = default
+        ) => ValueTask.FromResult<DbTransaction>(new Wrapper(result));
+
+        private sealed class Wrapper : DbTransaction
+        {
+            private readonly DbTransaction _inner;
+
+            internal Wrapper(
+                DbTransaction inner
+            )
+            {
+                _inner = inner;
+            }
+
+            public override IsolationLevel IsolationLevel => _inner.IsolationLevel;
+
+            protected override DbConnection? DbConnection => _inner.Connection;
+
+            public override void Commit() => _inner.Commit();
+
+            public override void Rollback() => _inner.Rollback();
+        }
     }
 }

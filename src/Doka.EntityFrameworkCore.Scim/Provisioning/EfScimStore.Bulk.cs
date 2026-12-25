@@ -58,7 +58,7 @@ public sealed partial class EfScimStore<TContext>
 
         return await RunUnitAsync<IReadOnlyList<ScimResourceSnapshot>>(
                 scope,
-                session => ApplyCycleAsync(cycle, session, cancellationToken),
+                (session, unitCancellationToken) => ApplyCycleAsync(cycle, session, unitCancellationToken),
                 true,
                 null,
                 true,
@@ -366,7 +366,7 @@ public sealed partial class EfScimStore<TContext>
                 _session.AsyncExecution = _cycle.Pending?[i];
                 Snapshots[i] = await _cycle
                     .Prepared[i]
-                    .Apply(_session, _subjects[i])
+                    .Apply(_session, _subjects[i], cancellationToken)
                     .ConfigureAwait(false);
 
                 RequireDistinctUserName(_session, _userNames);
@@ -416,7 +416,7 @@ public sealed partial class EfScimStore<TContext>
             var pending = _cycle.Pending;
             var reader = pending is null
                 ? item.Scope
-                : item.Scope.CompletionReadScope;
+                : item.Scope.CreateCompletionReadScope();
 
             var channelView = await ScimChannelState
                 .ViewAsync(_store._context, reader, Snapshots[i], cancellationToken)

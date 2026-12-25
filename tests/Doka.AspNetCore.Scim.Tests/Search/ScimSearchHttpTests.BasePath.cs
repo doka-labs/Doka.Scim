@@ -204,8 +204,8 @@ public sealed partial class ScimSearchHttpTests
     [InlineData("/scim", "/v3/Staff", true)]
     [InlineData("/scim/v2", "/v2/Staff", false)]
     [InlineData("/scim/v2", "/v2/Staff", true)]
-    [InlineData("/scim/v2", "/v2/T\u00e9ams", false)]
-    [InlineData("/scim/v2", "/v2/T\u00e9ams", true)]
+    [InlineData("/scim/v2", "/v2/T%C3%A9ams", false)]
+    [InlineData("/scim/v2", "/v2/T%C3%A9ams", true)]
     public async Task Search_MemberReferenceToAVersionShapedCollection_MatchesTheGroup(
         string mount,
         string endpoint,
@@ -245,7 +245,7 @@ public sealed partial class ScimSearchHttpTests
     [Theory]
     [InlineData("/scim", "/v3/Staff")]
     [InlineData("/scim/v2", "/v2/Staff")]
-    [InlineData("/scim/v2", "/v2/T\u00e9ams")]
+    [InlineData("/scim/v2", "/v2/T%C3%A9ams")]
     public async Task Search_MemberReferenceRelativeToAnotherCollection_MatchesNoGroup(
         string mount,
         string endpoint
@@ -529,7 +529,7 @@ public sealed partial class ScimSearchHttpTests
         var id = await SingleUserIdAsync(cancellationToken);
         await using var changed = new ScimSearchHttpTests();
         await changed.StartAsync(new SearchHostOptions { BasePath = "/scim/v2" }, cancellationToken);
-        _connection.BackupDatabase(changed._connection);
+        await Database.CopyToAsync(changed.Database, cancellationToken);
         var path = string.Format(CultureInfo.InvariantCulture, pathFormat, id);
 
         // Act
@@ -562,7 +562,7 @@ public sealed partial class ScimSearchHttpTests
         var moved = new ScimResourceTypeDefinition("User", "/Directory/People", ScimIdentitySchemas.User);
         await using var changed = new ScimSearchHttpTests();
         await changed.StartAsync(new SearchHostOptions { ResourceTypes = [moved] }, cancellationToken);
-        _connection.BackupDatabase(changed._connection);
+        await Database.CopyToAsync(changed.Database, cancellationToken);
         var path = string.Format(CultureInfo.InvariantCulture, pathFormat, id);
 
         // Act

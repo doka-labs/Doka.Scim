@@ -29,3 +29,32 @@ public sealed class
         PostgreSqlServer server
     ) : base(server) { }
 }
+
+public sealed class PostgreSqlScimAccountVariantRulesTests : ScimAccountVariantRulesSpecification<PostgreSqlServer>
+{
+    public PostgreSqlScimAccountVariantRulesTests(
+        PostgreSqlServer server
+    ) : base(server) { }
+}
+
+public sealed class PostgreSqlScimResourceChangeTests : ScimResourceChangeSpecification<PostgreSqlServer>
+{
+    public PostgreSqlScimResourceChangeTests(
+        PostgreSqlServer server
+    ) : base(server) { }
+}
+
+public sealed class
+    PostgreSqlScimAccountRulesConcurrentWriteTests : ScimAccountRulesConcurrentWriteSpecification<PostgreSqlServer>
+{
+    public PostgreSqlScimAccountRulesConcurrentWriteTests(
+        PostgreSqlServer server
+    ) : base(server) { }
+}
+
+public sealed class PostgreSqlScimAccountRuleTests : ScimAccountRuleSpecification<PostgreSqlServer>
+{
+    public PostgreSqlScimAccountRuleTests(
+        PostgreSqlServer server
+    ) : base(server) { }
+}

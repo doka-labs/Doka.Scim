@@ -1,5 +1,4 @@
 using Doka.AspNetCore.Scim.Tests.Admission;
-using Doka.AspNetCore.Scim.Tests.Hosting;
 using Doka.Scim.Protocol.Admission;
 using Doka.Scim.Protocol.Async;
 
@@ -50,21 +49,21 @@ public sealed partial class ScimAsyncJourneyTests
             .EvidenceAsync(txn, s_original, DateTimeOffset.MinValue, cancellationToken);
 
         // Assert
-        Assert.Equal(new ScimAdmissionSnapshot(2, 2, 0, 0, 0), waiting.Permits);
+        Assert.Equal(new ScimAdmissionSnapshot(2, 2, 0, 0, 0), ScimAdmissionCounts.Of(waiting.Permits));
         Assert.Equal(new ScimAsyncBacklog(1, 0, 0), waiting.Recent);
         Assert.Equal(new ScimAsyncBacklog(1, 0, 0), waiting.Aged);
         Assert.Null(waiting.Record.Started);
         Assert.Null(waiting.Record.Completed);
 
         // WHY: The request returned its permit at acceptance and the worker holds exactly one for the same work.
-        Assert.Equal(new ScimAdmissionSnapshot(2, 0, 1, 0, 0), active.Permits);
+        Assert.Equal(new ScimAdmissionSnapshot(2, 0, 1, 0, 0), ScimAdmissionCounts.Of(active.Permits));
         Assert.Equal(new ScimAsyncBacklog(0, 1, 0), active.Recent);
         Assert.Equal(new ScimAsyncBacklog(0, 0, 1), active.Aged);
         Assert.NotNull(active.Record.Started);
         Assert.Null(active.Record.Completed);
         Assert.Equal(HttpStatusCode.Accepted, pending.StatusCode);
         Assert.Equal(txn, Assert.Single(pending.Headers.GetValues("Set-Txn")));
-        Assert.Equal(new ScimAdmissionSnapshot(2, 2, 0, 0, 0), completed.Permits);
+        Assert.Equal(new ScimAdmissionSnapshot(2, 2, 0, 0, 0), ScimAdmissionCounts.Of(completed.Permits));
         Assert.Equal(new ScimAsyncBacklog(0, 0, 0), completed.Recent);
         Assert.Equal(new ScimAsyncBacklog(0, 0, 0), completed.Aged);
         Assert.NotNull(completed.Record.Completed);
@@ -150,7 +149,7 @@ public sealed partial class ScimAsyncJourneyTests
         // Act
         await holder.DisposeAsync();
         var token = await ResultAsync("AsyncResults/" + txn, cancellationToken);
-        var claims = await ScimSetCodec.VerifyAsync(token, Authority.Issuer, Authority.Audience, _authority.Key);
+        var claims = ScimSetCodec.Verify(token, Authority.Issuer, Authority.Audience, _authority.Key);
         var completed = await PhaseAsync(txn, cancellationToken);
         var users = await UserNamesAsync(cancellationToken);
 

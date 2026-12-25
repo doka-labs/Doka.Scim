@@ -7,7 +7,7 @@ using System.Security.Cryptography.X509Certificates;
 
 namespace Doka.EntityFrameworkCore.Scim.Tests.EndpointServices;
 
-public sealed class ScimEndpointAccessTests
+public sealed partial class ScimEndpointAccessTests
 {
     public enum CertificateDenial
     {
@@ -15,6 +15,8 @@ public sealed class ScimEndpointAccessTests
         ServerPurposeCertificate,
         MissingCertificate,
         OtherName,
+        ExpiredLeaf,
+        LeafNotYetValid,
     }
 
     public enum PtrDenial
@@ -26,6 +28,13 @@ public sealed class ScimEndpointAccessTests
         TemporaryFailureWithZeroTtl,
         InvalidOrigin,
         OtherAddress,
+        FreshNameError,
+        FreshNoData,
+        FreshIndeterminate,
+        ZeroTtlFromBeforeTheCheck,
+        OtherProbe,
+        OtherBinding,
+        EarlierPolicy,
     }
 
     public enum TlsDenial
@@ -128,13 +137,21 @@ public sealed class ScimEndpointAccessTests
     [InlineData(CertificateDenial.ServerPurposeCertificate)]
     [InlineData(CertificateDenial.MissingCertificate)]
     [InlineData(CertificateDenial.OtherName)]
+    [InlineData(CertificateDenial.ExpiredLeaf)]
+    [InlineData(CertificateDenial.LeafNotYetValid)]
     public async Task TryUseAsync_CertificateModeWithUnacceptableCertificate_DeniesWithoutUse(
         CertificateDenial denial
     )
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
-        using var keys = new Keys();
+        using var keys = denial switch
+        {
+            CertificateDenial.ExpiredLeaf => new Keys(leafUntil: Now.AddMinutes(-1)),
+            CertificateDenial.LeafNotYetValid => new Keys(leafFrom: Now.AddMinutes(1)),
+            _ => new Keys(),
+        };
+
         using var foreign = new Keys();
         var presented = denial switch
         {
@@ -483,6 +500,13 @@ public sealed class ScimEndpointAccessTests
     [InlineData(PtrDenial.TemporaryFailureWithZeroTtl)]
     [InlineData(PtrDenial.InvalidOrigin)]
     [InlineData(PtrDenial.OtherAddress)]
+    [InlineData(PtrDenial.FreshNameError)]
+    [InlineData(PtrDenial.FreshNoData)]
+    [InlineData(PtrDenial.FreshIndeterminate)]
+    [InlineData(PtrDenial.ZeroTtlFromBeforeTheCheck)]
+    [InlineData(PtrDenial.OtherProbe)]
+    [InlineData(PtrDenial.OtherBinding)]
+    [InlineData(PtrDenial.EarlierPolicy)]
     public async Task TryUseAsync_UnusableReverseDnsEvidence_Denies(
         PtrDenial denial
     )
@@ -565,15 +589,26 @@ public sealed class ScimEndpointAccessTests
         MaxStale = maxStale,
     };
 
-    private static Host ZeroTtlPtrHost(
+    /// <summary>Returns a host whose cached answer is unexpired and still carries the matching name.</summary>
+    private static Host FreshPtrHost(
         Keys keys,
         ScimPtrResult result
     ) => new(keys)
     {
         Mode = ScimEndpointAuthentication.Certificate,
         Result = result,
-        Obtained = Now,
-        Expires = Now,
+    };
+
+    private static Host ZeroTtlPtrHost(
+        Keys keys,
+        ScimPtrResult result,
+        DateTimeOffset? obtained = null
+    ) => new(keys)
+    {
+        Mode = ScimEndpointAuthentication.Certificate,
+        Result = result,
+        Obtained = obtained ?? Now,
+        Expires = obtained ?? Now,
         MaxStale = TimeSpan.FromHours(5),
     };
 
@@ -596,6 +631,13 @@ public sealed class ScimEndpointAccessTests
             PtrDenial.StaleNameError => StalePtrHost(keys, ScimPtrResult.NameError, TimeSpan.FromHours(5)),
             PtrDenial.TemporaryFailureWithZeroTtl => ZeroTtlPtrHost(keys, ScimPtrResult.TemporaryFailure),
             PtrDenial.InvalidOrigin or PtrDenial.OtherAddress => ZeroTtlPtrHost(keys, ScimPtrResult.Positive),
+            PtrDenial.FreshNameError => FreshPtrHost(keys, ScimPtrResult.NameError),
+            PtrDenial.FreshNoData => FreshPtrHost(keys, ScimPtrResult.NoData),
+            PtrDenial.FreshIndeterminate => FreshPtrHost(keys, ScimPtrResult.Indeterminate),
+            PtrDenial.ZeroTtlFromBeforeTheCheck => ZeroTtlPtrHost(keys, ScimPtrResult.Positive, Now.AddTicks(-1)),
+            PtrDenial.OtherProbe or PtrDenial.OtherBinding or PtrDenial.EarlierPolicy => FreshPtrHost(
+                keys,
+                ScimPtrResult.Positive),
             _ => throw new ArgumentOutOfRangeException(nameof(denial)),
         };
 
@@ -603,6 +645,14 @@ public sealed class ScimEndpointAccessTests
         host.Address = denial == PtrDenial.OtherAddress
             ? IPAddress.Loopback
             : null;
+
+        host.AlterEvidence = denial switch
+        {
+            PtrDenial.OtherProbe => evidence => evidence with { Probe = Guid.NewGuid() },
+            PtrDenial.OtherBinding => evidence => evidence with { Binding = Id with { EndpointApp = "app-2" } },
+            PtrDenial.EarlierPolicy => evidence => evidence with { PolicyRevision = "policy-0" },
+            _ => null,
+        };
 
         return host;
     }
@@ -724,6 +774,9 @@ public sealed class ScimEndpointAccessTests
         internal string Name { get; set; } = "peer.example";
         internal string PtrName { get; set; } = "PEER.example.";
         internal IPAddress? Address { get; set; }
+        internal Func<ScimPtrEvidence, ScimPtrEvidence>? AlterEvidence { get; set; }
+        internal string[] FirstPermissions { get; init; } = ["read"];
+        internal string[] SecondPermissions { get; init; } = ["read"];
         internal ScimEndpointAuthentication Mode { get; init; } = ScimEndpointAuthentication.Both;
         internal ScimPtrResult Result { get; init; } = ScimPtrResult.Positive;
         internal DateTimeOffset Obtained { get; init; } = Now.AddMinutes(-1);
@@ -740,7 +793,8 @@ public sealed class ScimEndpointAccessTests
         )
         {
             ScimEndpointGrant Grant(
-                ScimEndpointBindingId id
+                ScimEndpointBindingId id,
+                string[] permissions
             ) => new(
                 id,
                 Mode,
@@ -752,14 +806,14 @@ public sealed class ScimEndpointAccessTests
                             : this,
                     }
                     : null,
-                ["read"]);
+                permissions);
 
             return Task.FromResult<ScimEndpointSelection?>(
                 new ScimEndpointSelection(
                     "policy-1",
                     Second is null
-                        ? [Grant(Id)]
-                        : [Grant(Id), Grant(Second)])
+                        ? [Grant(Id, FirstPermissions)]
+                        : [Grant(Id, FirstPermissions), Grant(Second, SecondPermissions)])
                 {
                     Aggregate = Aggregate,
                     MaximumPtrStaleness = MaxStale,
@@ -816,18 +870,18 @@ public sealed class ScimEndpointAccessTests
         )
         {
             Lookups++;
+            var evidence = new ScimPtrEvidence(
+                probe,
+                Address ?? peer,
+                binding,
+                policyRevision,
+                Result,
+                [PtrName],
+                Obtained,
+                Expires,
+                ValidOrigin);
 
-            return Task.FromResult<ScimPtrEvidence?>(
-                new ScimPtrEvidence(
-                    probe,
-                    Address ?? peer,
-                    binding,
-                    policyRevision,
-                    Result,
-                    [PtrName],
-                    Obtained,
-                    Expires,
-                    ValidOrigin));
+            return Task.FromResult<ScimPtrEvidence?>(AlterEvidence?.Invoke(evidence) ?? evidence);
         }
 
         public Task<DateTimeOffset?> CheckAsync(
@@ -922,7 +976,10 @@ public sealed class ScimEndpointAccessTests
 
     private sealed class Keys : IDisposable
     {
-        public Keys()
+        public Keys(
+            DateTimeOffset? leafFrom = null,
+            DateTimeOffset? leafUntil = null
+        )
         {
             using var ca = ECDsa.Create();
             var issuer = new CertificateRequest("CN=Scoped root", ca, HashAlgorithmName.SHA256);
@@ -931,7 +988,7 @@ public sealed class ScimEndpointAccessTests
                 new X509KeyUsageExtension(X509KeyUsageFlags.KeyCertSign | X509KeyUsageFlags.CrlSign, true));
 
             Root = issuer.CreateSelfSigned(CertificatesFrom, CertificatesUntil);
-            Leaf = Issue("CN=Client, O=Operator", "1.3.6.1.5.5.7.3.2");
+            Leaf = Issue("CN=Client, O=Operator", "1.3.6.1.5.5.7.3.2", leafFrom, leafUntil);
             Server = Issue("CN=localhost", "1.3.6.1.5.5.7.3.1");
         }
 
@@ -948,7 +1005,9 @@ public sealed class ScimEndpointAccessTests
 
         private X509Certificate2 Issue(
             string subject,
-            string purpose
+            string purpose,
+            DateTimeOffset? from = null,
+            DateTimeOffset? until = null
         )
         {
             using var key = ECDsa.Create();
@@ -960,8 +1019,8 @@ public sealed class ScimEndpointAccessTests
             request.CertificateExtensions.Add(names.Build());
             using var issued = request.Create(
                 Root,
-                CertificatesFrom.AddDays(1),
-                CertificatesUntil.AddDays(-1),
+                from ?? CertificatesFrom.AddDays(1),
+                until ?? CertificatesUntil.AddDays(-1),
                 RandomNumberGenerator.GetBytes(16));
 
             return issued.CopyWithPrivateKey(key);

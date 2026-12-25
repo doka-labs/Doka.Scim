@@ -26,33 +26,29 @@ public sealed partial class EfScimStore<TContext>
             throw new InvalidOperationException("The configured endpoint reference disposition is invalid.");
         }
 
-        var schema = ScimDeviceCredentialStore.EnterpriseSchema;
-        var key = ScimIdentitySearchKeys.Match(ScimStringComparison.GetKey(endpoint.Id, false));
+        const string schema = ScimDeviceCredentialStore.EnterpriseSchema;
         var references = await (from attr in _context
                     .Set<ScimAttributeRecord>()
                     .AsNoTracking()
                 join device in _context
                     .Set<ScimResourceRecord>()
                     .AsNoTracking() on attr.StorageKey equals device.StorageKey
-                where device.InventoryDigest == endpoint.InventoryDigest
+                where attr.ManagerTargetKey == endpoint.StorageKey
+                    && device.InventoryDigest == endpoint.InventoryDigest
                     && device.BaseSchemaId == ScimDeviceSchemas.Device.Id
                     && attr.SchemaId == schema
                     && attr.AttributePath == ScimAttributePaths.ApplicationsValue
-                    && attr.ScalarMatchKey == key
                 select new
                 {
                     device.Id,
                     device.ResourceType,
-                    attr.FieldKey,
                     attr.TextValue,
                 })
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
 
         var targets = references
-            .Where(row => row.TextValue == endpoint.Id
-                && row.FieldKey
-                == ScimIdentityReservation.KeyFor(row.ResourceType, schema, ScimAttributePaths.ApplicationsValue))
+            .Where(row => row.TextValue == endpoint.Id)
             .Select(row => (row.Id, row.ResourceType))
             .Distinct()
             .OrderBy(row => row.Id, StringComparer.Ordinal);
@@ -80,6 +76,7 @@ public sealed partial class EfScimStore<TContext>
                     null,
                     "patch",
                     operations,
+                    null,
                     session,
                     cancellationToken)
                 .ConfigureAwait(false);
@@ -94,7 +91,7 @@ public sealed partial class EfScimStore<TContext>
         string resourceType
     )
     {
-        var schema = ScimDeviceCredentialStore.EnterpriseSchema;
+        const string schema = ScimDeviceCredentialStore.EnterpriseSchema;
         var grant = policy.AuthorizeCleanup(scope, endpoint.Id, id);
         if (grant is null
             || grant.TenantId != scope.TenantId
@@ -115,7 +112,10 @@ public sealed partial class EfScimStore<TContext>
                 null,
                 "The referenced Device collection is unavailable for cleanup.");
 
-        return (grant, type);
+        // WHY: The corrected Device keeps references to other applications, whose addresses need the service base.
+        return grant.ServiceBase is null && scope.ServiceBase is { } serviceBase
+            ? (grant.WithServiceBase(serviceBase), type)
+            : (grant, type);
     }
 
     /// <summary>Builds the patch that removes the deleted endpoint application from a Device that keeps another
@@ -126,7 +126,7 @@ public sealed partial class EfScimStore<TContext>
         ScimResourceTypeDefinition type
     )
     {
-        var schema = ScimDeviceCredentialStore.EnterpriseSchema;
+        const string schema = ScimDeviceCredentialStore.EnterpriseSchema;
         var applications = resource
             .GetProperty(schema)
             .GetProperty(ScimAttributeNames.Applications);

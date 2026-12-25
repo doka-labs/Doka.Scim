@@ -17,7 +17,7 @@ public abstract partial class ScimAdapterSpecification<TServer>
 
         await using var host = await ScimAdapterHost.StartAsync(
             database,
-            UseRetryingStrategy,
+            ScimRetryingExecutionStrategyFactory.Register,
             builder => builder.AddInterceptors(failure),
             cancellationToken);
 
@@ -57,7 +57,7 @@ public abstract partial class ScimAdapterSpecification<TServer>
         var failure = new ScimTransientCommitFailure(context => context is ScimAdapterContext) { Armed = false };
         await using var host = await ScimAdapterHost.StartAsync(
             database,
-            UseRetryingStrategy,
+            ScimRetryingExecutionStrategyFactory.Register,
             builder => builder.AddInterceptors(failure),
             cancellationToken);
 
@@ -92,8 +92,4 @@ public abstract partial class ScimAdapterSpecification<TServer>
             .TrimStart()
             .StartsWith("INSERT", StringComparison.OrdinalIgnoreCase)
         && command.Contains("ScimSearchRateState", StringComparison.Ordinal);
-
-    private static void UseRetryingStrategy(
-        IServiceCollection services
-    ) => services.AddScoped<IExecutionStrategyFactory, ScimRetryingExecutionStrategyFactory>();
 }

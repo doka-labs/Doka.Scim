@@ -112,7 +112,7 @@ public static partial class ScimResourceInputValidator
             }
 
             state.TryGetProperty(schema.Id, out var owner);
-            if (inspection.Missing(schema, schema.Attributes, owner, "/" + EscapeServerSegment(schema.Id), false))
+            if (inspection.Missing(schema, schema.Attributes, owner, "/" + ScimJsonPointer.Escape(schema.Id), false))
             {
                 return true;
             }
@@ -124,12 +124,6 @@ public static partial class ScimResourceInputValidator
     private static bool IsCustomSchema(
         ScimSchemaDefinition schema
     ) => !ScimStandardSchemas.Registry.TryResolveSchemaPrefix(schema.Id, out _);
-
-    private static string EscapeServerSegment(
-        string value
-    ) => value
-        .Replace("~", "~0", StringComparison.Ordinal)
-        .Replace("/", "~1", StringComparison.Ordinal);
 
     private static ScimProtocolException InvalidServerValues() => new(
         ScimHttpStatusCodes.ServiceUnavailable,

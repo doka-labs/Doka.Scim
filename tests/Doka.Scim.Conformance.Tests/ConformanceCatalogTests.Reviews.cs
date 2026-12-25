@@ -3,7 +3,7 @@ namespace Doka.Scim.Conformance.Tests;
 public sealed partial class ConformanceCatalogTests
 {
     [Fact]
-    public void ApplicableStatements_CarryAProofReviewWithVerdictAndDate()
+    public void Reviews_ApplicableStatements_CarryVerdictAndDate()
     {
         // Act
         var problems = s_documents
@@ -15,7 +15,7 @@ public sealed partial class ConformanceCatalogTests
     }
 
     [Fact]
-    public void ApplicableStatements_AreProven()
+    public void Reviews_ApplicableStatements_AreProven()
     {
         // Act
         var open = s_documents
@@ -24,6 +24,23 @@ public sealed partial class ConformanceCatalogTests
 
         // Assert
         Assert.Empty(open);
+    }
+
+    [Fact]
+    public void Reviews_ApplicableStatements_JudgedTheCurrentContent()
+    {
+        // Arrange
+        var sources = new TestSources(TestMethodInventory.Load());
+
+        // Act
+        var outdated = s_documents
+            .SelectMany(document => ConformanceReviewDigest.Outdated(document, sources.Content))
+            .ToArray();
+
+        // Assert
+        Assert.True(
+            outdated.Length == 0,
+            "Review these statements again, then record the date and this digest:\n" + string.Join('\n', outdated));
     }
 
     [Fact]

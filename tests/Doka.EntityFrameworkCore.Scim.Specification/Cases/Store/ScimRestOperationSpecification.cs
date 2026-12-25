@@ -85,7 +85,7 @@ public abstract partial class ScimRestOperationSpecification<TServer> : ScimData
 
     [Theory]
     [DatabaseLines]
-    public async Task ExecuteAsync_PostRetriedWithTheSameIdempotencyKey_ReplaysTheStoredAnswer(
+    public async Task ExecuteAsync_PostRetriedWithTheSameIdempotencyKey_ReplaysTheStatusWithTheRecord(
         int databaseLevel,
         int efLevel
     )
@@ -167,7 +167,7 @@ public abstract partial class ScimRestOperationSpecification<TServer> : ScimData
         // Assert
         var entry = Assert.IsType<ScimIdempotencyEntry>(held);
         Assert.Equal([1], entry.Fingerprint.ToArray());
-        Assert.Null(entry.Answer);
+        Assert.Null(entry.Receipt);
     }
 
     [Theory]

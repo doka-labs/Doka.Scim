@@ -18,13 +18,12 @@ doka-profile-version: "1.0"
 
 ## Context and Problem Statement
 
-RFC 7643 says `caseExact` decides whether string comparisons consider case,
-and RFC 7644 asks for lexicographic ordering and "Unicode alphabetic sort
-order" without naming an algorithm. RFC 7644 section 5 binds `userName` to the
-PRECIS rules of RFC 7613, which RFC 8265 obsoletes. RFC 7644 defines `co`,
-`sw` and `ew` for strings and leaves their meaning for binary values open.
-Database collations differ between engines and cannot be relied on for the
-same result everywhere.
+RFC 7643 says `caseExact` decides whether string comparisons consider case. RFC
+7644 asks for lexicographic ordering and "Unicode alphabetic sort order" without
+naming an algorithm. RFC 7644 section 5 binds `userName` to the PRECIS rules of
+RFC 7613, which RFC 8265 obsoletes. RFC 7644 defines `co`, `sw` and `ew` for
+strings and leaves their meaning for binary values open. Database collations
+differ between engines and cannot be relied on for the same result everywhere.
 
 Which comparison and ordering form does the provider use for strings,
 `userName` and binary values?
@@ -50,8 +49,9 @@ Which comparison and ordering form does the provider use for strings,
 ## Decision Outcome
 
 Chosen option: "Unicode canonical caseless matching, a provider-defined order
-and PRECIS UsernameCaseMapped computed by the provider", because the provider computes
-the comparison keys itself, so every engine stores and compares the same keys.
+and PRECIS UsernameCaseMapped computed by the provider", because the provider
+then computes the comparison keys itself. Every engine stores and compares the
+same keys.
 
 The provisions of this decision are:
 
@@ -76,20 +76,20 @@ The provisions of this decision are:
   UsernameCaseMapped profile of RFC 7613, which RFC 7644 section 5 names. A
   value that does not conform returns HTTP 400 `invalidValue`. The stored value
   keeps the submitted code points. UsernameCasePreserved is not offered.
-- The IdentifierClass rules apply to each userpart, because RFC 7613 section
-  3.1 defines a user name as a space-separated sequence of userparts that each
-  consist of IdentifierClass code points.
+- The IdentifierClass rules apply to each userpart. RFC 7613 section 3.1 defines
+  a user name as a space-separated sequence of userparts. They each consist of
+  IdentifierClass code points.
 - The case mapping uses the Unicode toLowerCase operation. RFC 7613 section
-  3.2.2 (lines 378-383) requires uppercase and titlecase characters to be
-  mapped to lowercase and only prefers Unicode Default Case Folding, and
-  RFC 8265, which obsoletes RFC 7613, prefers toLowerCase (appendix A, lines
-  1392-1410). Names such as "Strasse" with a sharp s and "strasse", or a word
-  with a final sigma and the same word with a medial sigma, therefore stay
-  distinct.
+  3.2.2 (lines 378-383) requires uppercase and titlecase characters to be mapped
+  to lowercase. It only prefers Unicode Default Case Folding. RFC 8265, which
+  obsoletes RFC 7613, prefers toLowerCase (appendix A, lines 1392-1410). Names
+  such as "Strasse" with a sharp s and "strasse" therefore stay distinct. The
+  same holds for a word with a final sigma and the same word with a medial
+  sigma.
 - A `co`, `sw` or `ew` filter on `userName` searches the prepared resource key
-  with a separately transformed fragment: width mapping, Unicode lower case
-  and NFC, without full name validation of the fragment, without trimming and
-  without a D145 fallback.
+  with a separately transformed fragment. The transformation applies width
+  mapping, Unicode lower case and NFC. It works without full name validation of
+  the fragment, without trimming and without a D145 fallback.
 - `co`, `sw` and `ew` on binary values compare the decoded contiguous byte
   sequence, byte prefix and byte suffix.
 
@@ -112,8 +112,8 @@ The provisions of this decision are:
 Checks already performed by the test suites:
 
 - `ScimStringComparisonTests` gives fold-equivalent texts the same key under
-  `caseExact: false` and different keys under `caseExact: true`, keeps
-  compatibility width and accent variants distinct, and orders canonically
+  `caseExact: false` and different keys under `caseExact: true`. It keeps
+  compatibility width and accent variants distinct and orders canonically
   equivalent texts by their original scalars.
 - `ScimTextOrderSpecification` sorts, filters and pages in both orders, rejects
   a host with another order and converts stored keys. It passed on SQLite,
@@ -123,9 +123,9 @@ Checks already performed by the test suites:
   and a conversion overlap and finds the keys of one order only.
 - `ScimStringSortTests` sorts case-exact values over HTTP in both orders.
 - `ScimFilterEvaluatorTests` applies the configured order to case-exact text
-  only. It matches a user name definition reused in an
-  extension by full case folding, does not match names that differ outside the
-  PRECIS case mapping, and matches a fragment including a space.
+  only. It matches a user name definition reused in an extension by full case
+  folding. It does not match names that differ outside the PRECIS case mapping.
+  It matches a fragment including a space.
 - `ScimUserNamePreparationTests` builds width-folded, lower-case, composed keys
   for valid names, rejects invalid names without echoing them, and builds
   fragment keys with independent context.
@@ -165,16 +165,16 @@ The case characteristics of the individual attributes are recorded in
 ### Decision History
 
 - 2026-12-15: Decision recorded with status accepted.
-- 2026-12-15: Accepted by Dominic Kalkbrenner as closed decisions of
-  the project specification: the binary substring rule on 2026-10-31, and the
-  string comparison, the `userName` profile and the fragment search on
+- 2026-12-15: Accepted by Dominic Kalkbrenner as closed decisions of the project
+  specification. The binary substring rule was accepted on 2026-10-31. The
+  string comparison, the `userName` profile and the fragment search followed on
   2026-11-03.
 - 2026-12-17: Status changed from accepted to implemented.
 - 2026-12-17: Implementation confirmed by the checks under Confirmation in the test suites run on 2026-12-17.
-- 2026-12-21: The basis on erratum 5479 is replaced, as D-058 requires: the
-  userpart rule follows from RFC 7613 section 3.1, and the toLowerCase case
-  mapping meets the MUST of RFC 7613 section 3.2.2, which only prefers Default
-  Case Folding. Behavior and tests are unchanged.
+- 2026-12-21: The basis on erratum 5479 is replaced, as D-058 requires. The
+  userpart rule follows from RFC 7613 section 3.1. The toLowerCase case mapping
+  meets the MUST of RFC 7613 section 3.2.2, which only prefers Default Case
+  Folding. Behavior and tests are unchanged.
 
 - 2026-12-22: Case-exact strings are ordered by code point by default. The
   Unicode Collation Algorithm, the only order before, becomes a host setting.

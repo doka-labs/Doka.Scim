@@ -10,12 +10,13 @@ public static partial class DirectoryExamples
     ///     Creates a custom resource, patches its registered extension and searches the typed SCIM store directly.
     /// </summary>
     public static async Task CustomAsync(
+        DemoEngine engine,
         string database,
         CancellationToken cancellationToken
     )
     {
         var type = CreateRoomType();
-        await using var host = Store(database)
+        await using var host = Store(engine, database)
             .BuildServiceProvider(
                 new ServiceProviderOptions
                 {
@@ -40,9 +41,10 @@ public static partial class DirectoryExamples
                 .ConfigureAwait(false);
 
             id = room
-                .Resource
-                .GetProperty("id")
-                .GetString()!;
+                    .Resource
+                    .GetProperty("id")
+                    .GetString()
+                ?? throw new InvalidOperationException("The created room has no id.");
         }
 
         const string path = RoomExtension + ":capacity";
@@ -151,8 +153,8 @@ public static partial class DirectoryExamples
         && page.Resources.Single()
             .Id
         == id
-        && page.Snapshots!
-            .Single()
+        && page.Snapshots is [var snapshot]
+        && snapshot
             .Resource
             .GetProperty(RoomExtension)
             .GetProperty("capacity")

@@ -1,11 +1,11 @@
 # Search and pagination
 
-This page explains how a list or search request runs through the provider:
-which checks it passes, how a page is read, and how a cursor carries a walk
-from one page to the next. The rules for counts, totals, cursor errors and
-permission changes are recorded in
-[D-036](../decisions/D-036-define-cursor-pagination-rules-left-open-by-rfc-9865.md),
-the choice of pagination methods in
+This page explains how a list or search request runs through the provider. It
+covers the checks, the reading of a page, and how a cursor carries a walk from
+one page to the next.
+[D-036](../decisions/D-036-define-cursor-pagination-rules-left-open-by-rfc-9865.md)
+records the rules for counts, totals, cursor errors and permission changes. The
+choice of pagination methods is recorded in
 [D-008](../decisions/D-008-keep-rfc-7644-index-pagination-next-to-cursors.md),
 and the search budgets in
 [D-030](../decisions/D-030-limit-searches-with-coordinated-token-buckets.md).
@@ -62,12 +62,12 @@ Points that are easy to miss:
   rejected with HTTP 400 before any charge. Once charged, the budget stays
   consumed, also when a later check rejects the request.
 - **A sensitive filter value in the URI**, other than a password, is rejected
-  with HTTP 403 after the search budget was charged; it belongs in the body of
-  a `POST /.search`.
+  with HTTP 403 after the search budget was charged. It belongs in the body of a
+  `POST /.search`.
 - **Password filters** go through the separate candidate admission of
   [D-032](../decisions/D-032-gate-password-equality-searches-by-grant-and-candidate-budgets.md)
-  before the ordinary charge. A password literal in the URI gets HTTP 403 and
-  a caller without the comparison grant gets HTTP 400 `invalidFilter`, both
+  before the ordinary charge. A password literal in the URI gets HTTP 403. A
+  caller without the comparison grant gets HTTP 400 `invalidFilter`. Both happen
   before any budget is charged. Otherwise each occurrence is charged to the
   search and candidate budgets. The comparison then also ends in HTTP 400
   `invalidFilter`, because the protected search state of
@@ -77,16 +77,16 @@ Points that are easy to miss:
   extension, are searchable only in a narrow form, shown in the table below.
 - **The release check** at the end compares grants, the cursor epoch and the
   device revision once more. A change during the request ends a continuation
-  with `invalidCursor` and a first page with HTTP 503, so no page is released
-  under rights the caller no longer has.
+  with `invalidCursor` and a first page with HTTP 503. No page is therefore
+  released under rights the caller no longer has.
 
 ### Pairing credential searches
 
 Every filter or sort on a field of a device pairing schema first needs read
-access to the BLE schema, the pairing schema and the field, in the grant and
-in the source scope, and for credential values also the device credential
-query permission; otherwise the search returns HTTP 403. The stored values are
-never compared in the database:
+access. The grant and the source scope must allow the BLE schema, the pairing
+schema and the field. Credential values also need the device credential query
+permission. Otherwise the search returns HTTP 403. The stored values are never
+compared in the database:
 
 | Operation on the field | Result |
 | --- | --- |
@@ -147,26 +147,26 @@ flowchart TB
     wire --> proof
 ```
 
-An inline cursor carries its whole position in the token. Issuing it still
-needs the store: the provider keeps a proof in `ScimCursorReferences` that this
-installation issued tokens with the current key, so that it can tell a
-token it issued and can no longer read from a forged one. With ASP.NET Core
+An inline cursor carries its whole position in the token. Issuing it still needs
+the store. The provider keeps a proof in `ScimCursorReferences` that this
+installation issued tokens with the current key. With it, the provider can tell
+a forged token from its own token that it can no longer read. With ASP.NET Core
 Data Protection keys the proof is shared per key and source and is only
-extended; with a protection provider whose key cannot be read from the
-payload, it is one row per token. Plan the store, its availability and its
-cleanup for every cursor walk. Large states, and grants that set
-`ReferenceOnly`, store the position itself as a reference. Saving a reference also
-removes expired references, so the table does not grow with old walks.
-Protection with Data Protection is recorded in
+extended. With a protection provider whose key cannot be read from the payload,
+it is one row per token. Plan the store, its availability and its cleanup for
+every cursor walk. Large states, and grants that set `ReferenceOnly`, store the
+position itself as a reference. Saving a reference also removes expired
+references, so the table does not grow with old walks. Protection with Data
+Protection is recorded in
 [D-034](../decisions/D-034-protect-cursor-state-and-temporary-secrets-with-data-protection.md).
 
 A count-only cursor request (`count=0` or a negative `count`) returns no rows
-but a `nextCursor` whenever matches exist. A continuation repeats the
-`count=0`, as RFC 9865 section 2 requires, and again returns only the total
-and a `nextCursor`. Without a host search grant the authorization
-revision includes the fields the caller may read, so a changed read right ends
-the cursors issued before it with `invalidCursor`; a withdrawn operation right
-ends the walk with the ordinary HTTP 403 or 404, as
+but a `nextCursor` whenever matches exist. A continuation repeats the `count=0`,
+as RFC 9865 section 2 requires, and again returns only the total and a
+`nextCursor`. Without a host search grant the authorization revision includes
+the fields the caller may read. A changed read right therefore ends the cursors
+issued before it with `invalidCursor`. A withdrawn operation right ends the walk
+with the ordinary HTTP 403 or 404, as
 [D-042](../decisions/D-042-search-the-whole-inventory-when-the-host-passes-no-search-grant.md)
 records.
 
@@ -208,18 +208,21 @@ The page query runs inside the authorized scope:
   by default the code point order.
 - A cursor continues with a keyset seek after the sort key of the previous
   page; an index page skips to its offset.
-- Over HTTP every page asks for the total, because the list response
-  carries `totalResults`. Without a `CursorEstimator` on the grant the store
-  counts all matches exactly, on deep cursor pages as well: the keyset seek
-  bounds the cost of reaching the page, not the cost of the count. With an
-  estimator a cursor page carries a qualified estimate or a qualified unknown
-  total instead, and `RequireCursorTotal` decides whether a missing total
-  fails the page with HTTP 503.
+- Over HTTP every page asks for the total, because the list response carries
+  `totalResults`. Without a `CursorEstimator` on the grant the store counts all
+  matches exactly, on deep cursor pages as well. The keyset seek bounds the cost
+  of reaching the page, not the cost of the count. With an estimator a cursor
+  page carries a qualified estimate or a qualified unknown total instead.
+  `RequireCursorTotal` decides whether a missing total fails the page with HTTP
+  503. A first cursor page without a next page holds every match, so it reports
+  the number of its rows.
+- An empty page behind a `previousCursor` carries a `nextCursor` to the first
+  match while matches remain.
 - A result set above the configured limit is rejected with `tooMany`.
 
 Before the response is written, the page is checked for duplicate or
-inconsistent rows and, on the first cursor page, for agreement with the exact
-total. A page that fails the check is not released.
+inconsistent rows. The first cursor page must also agree with the exact total. A
+page that fails the check is not released.
 
 ## Cursor reference states
 
@@ -235,3 +238,16 @@ stateDiagram-v2
 
 A stored reference is not deleted when it is used, because a client may repeat
 a continuation. It ends with its lifetime.
+
+## Tests of the critical transitions
+
+Each row names one test of the normal case and one of the abort case, as class
+and method.
+
+| Transition | Normal case | Abort case |
+| --- | --- | --- |
+| Search authorization | `ScimIdentityJourneyTests.GetUsers_ManagerDisplayFilter_CountsAndPagesOnlyGrantedTargets` | `ScimSearchHttpTests.List_ScopeRestrictedFilterOrSortOnAnUnreadableField_IsForbiddenWithoutATotal` |
+| Search budget | `ScimSearchRateTests.Search_RestartedHostAfterTheWeightIsEarnedAgain_Returns200` | `ScimSearchRateTests.Search_RequestBeyondTheClientBudget_Returns429` |
+| Cursor construction | `ScimSearchHttpTests.List_ReferenceCursorPageWithoutACondition_StoresANewCursorReference` | `ScimSearchHttpTests.RootSearch_GroupCursorBudgetBelowOneCursor_Returns503WithoutANextCursor` |
+| Cursor check | `ScimCursorSettingChangeTests.Search_CursorUnderAnEqualButNewGrant_ReturnsTheNextPage` | `ScimCursorSettingChangeTests.Search_CursorIssuedBeforeASettingChanged_Returns400InvalidCursor` |
+| Cursor lifetime | `ScimSearchCursorTests.ReadAsync_AcceptedRevisionExtension_ReturnsTheOriginalPosition` | `ScimSearchHttpTests.Search_ContinuationAfterTheCursorExpired_IsRejectedAsExpiredCursor` |

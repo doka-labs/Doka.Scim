@@ -1,5 +1,4 @@
 using System.Security.Cryptography;
-using System.Threading.Tasks;
 using Doka.Scim.Protocol.Async;
 using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Tokens;
@@ -50,7 +49,7 @@ public sealed class ScimCreateFullSubjectTests
     [Theory]
     [InlineData("record-A", "record-A", true)]
     [InlineData(null, "record-A", true)]
-    public async Task VerifyAsync_SubjectIdAbsentOrEqualSignedByTheCodec_ReturnsTheSubjectUri(
+    public void VerifyAsync_SubjectIdAbsentOrEqualSignedByTheCodec_ReturnsTheSubjectUri(
         string? subjectId,
         string createdId,
         bool mixedNames
@@ -63,7 +62,7 @@ public sealed class ScimCreateFullSubjectTests
         var token = Sign(Events(Data(createdId, mixedNames)), signing, subjectId);
 
         // Act
-        var claims = await ScimSetCodec.VerifyAsync(token, "issuer", "receiver", key);
+        var claims = ScimSetCodec.Verify(token, "issuer", "receiver", key);
 
         // Assert
         Assert.Equal(
@@ -77,7 +76,7 @@ public sealed class ScimCreateFullSubjectTests
     [Theory]
     [InlineData("record-A", "record-A", true)]
     [InlineData(null, "record-A", true)]
-    public async Task VerifyAsync_SubjectIdAbsentOrEqualSignedIndependently_ReturnsTheSubjectUri(
+    public void VerifyAsync_SubjectIdAbsentOrEqualSignedIndependently_ReturnsTheSubjectUri(
         string? subjectId,
         string createdId,
         bool mixedNames
@@ -90,7 +89,7 @@ public sealed class ScimCreateFullSubjectTests
         var independent = SignIndependently(Events(Data(createdId, mixedNames)), Subject(subjectId), signing);
 
         // Act
-        var claims = await ScimSetCodec.VerifyAsync(independent, "issuer", "receiver", key);
+        var claims = ScimSetCodec.Verify(independent, "issuer", "receiver", key);
 
         // Assert
         Assert.Equal(
@@ -124,7 +123,7 @@ public sealed class ScimCreateFullSubjectTests
 
     [Theory]
     [MemberData(nameof(VerifyAsyncSubjectIdDiffersFromTheCreatedIdCases))]
-    public async Task VerifyAsync_SubjectIdDiffersFromTheCreatedId_ThrowsWithoutEchoingTheCreatedId(
+    public void VerifyAsync_SubjectIdDiffersFromTheCreatedId_ThrowsWithoutEchoingTheCreatedId(
         string subjectId,
         string createdId,
         bool mixedNames
@@ -137,7 +136,7 @@ public sealed class ScimCreateFullSubjectTests
         var independent = SignIndependently(Events(Data(createdId, mixedNames)), Subject(subjectId), signing);
 
         // Act
-        var error = await Record.ExceptionAsync(() => ScimSetCodec.VerifyAsync(independent, "issuer", "receiver", key));
+        var error = Record.Exception(() => ScimSetCodec.Verify(independent, "issuer", "receiver", key));
 
         // Assert
         var inbound = Assert.IsType<ScimProtocolException>(error, exactMatch: false);
@@ -196,7 +195,7 @@ public sealed class ScimCreateFullSubjectTests
     [InlineData("Schemas")]
     [InlineData("relativeSchema")]
     [InlineData("duplicateSchema")]
-    public async Task VerifyAsync_InvalidSchemaOrAmbiguousAttribute_ThrowsScimProtocolException(
+    public void VerifyAsync_InvalidSchemaOrAmbiguousAttribute_ThrowsScimProtocolException(
         string alias
     )
     {
@@ -213,14 +212,14 @@ public sealed class ScimCreateFullSubjectTests
         var independent = SignIndependently(InvalidEvents(alias), subject, signing);
 
         // Act
-        var error = await Record.ExceptionAsync(() => ScimSetCodec.VerifyAsync(independent, "issuer", "receiver", key));
+        var error = Record.Exception(() => ScimSetCodec.Verify(independent, "issuer", "receiver", key));
 
         // Assert
         Assert.IsType<ScimProtocolException>(error, exactMatch: false);
     }
 
     [Fact]
-    public async Task VerifyAsync_AgreedAdditionalSubjectMember_DoesNotBecomeTheRegisteredId()
+    public void VerifyAsync_AgreedAdditionalSubjectMember_DoesNotBecomeTheRegisteredId()
     {
         // Arrange
         using var ecdsa = ECDsa.Create(ECCurve.NamedCurves.nistP256);
@@ -249,7 +248,7 @@ public sealed class ScimCreateFullSubjectTests
             agreement);
 
         // Act
-        var claims = await ScimSetCodec.VerifyAsync(wire, "issuer", "receiver", key, eventPolicy: agreement);
+        var claims = ScimSetCodec.Verify(wire, "issuer", "receiver", key, eventPolicy: agreement);
 
         // Assert
         Assert.False(

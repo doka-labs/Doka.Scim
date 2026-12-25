@@ -185,7 +185,7 @@ public sealed partial class ScimCrossDomainJourneyTests
                 .AsObject()
                 .Single();
 
-            var claims = await ScimSetCodec.VerifyAsync(
+            var claims = ScimSetCodec.Verify(
                 Assert
                     .IsType<JsonNode>(original.Value, exactMatch: false)
                     .GetValue<string>(),

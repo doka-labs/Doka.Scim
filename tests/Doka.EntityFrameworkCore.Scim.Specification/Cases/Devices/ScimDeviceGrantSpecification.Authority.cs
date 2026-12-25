@@ -1,4 +1,6 @@
+using Doka.AspNetCore.Scim.Events;
 using Doka.Scim.Protocol.Async;
+using Doka.Scim.Protocol.Events;
 using Microsoft.IdentityModel.Tokens;
 
 namespace Doka.EntityFrameworkCore.Scim.Specification;
@@ -13,16 +15,24 @@ public abstract partial class ScimDeviceGrantSpecification<TServer>
     }
 
     private sealed class Authority : IScimAsyncAuthority, IScimDeviceGrantAuthority,
-        IScimDeviceCreatorLifecycleAuthority, IScimProvisioningAccessResolver, IScimDiscoveryAccessResolver
+        IScimDeviceCreatorLifecycleAuthority, IScimProvisioningAccessResolver, IScimDiscoveryAccessResolver,
+        IScimPublicationSubscriptions
     {
         private readonly SecurityKey _key;
 
         public Authority(
-            SecurityKey key
+            SecurityKey key,
+            ScimResourceTypeDefinition type
         )
         {
             _key = key;
+            Type = type;
         }
+
+        internal ScimResourceTypeDefinition Type { get; }
+
+        /// <summary>Every resource change that was offered to the event feeds.</summary>
+        internal ConcurrentQueue<ScimPublicationChange> Changes { get; } = new();
 
         internal SecurityKey Key => _key;
         internal TaskCompletionSource WorkerWaiting { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -69,7 +79,7 @@ public abstract partial class ScimDeviceGrantSpecification<TServer>
                         Assert.IsType<IIdentity>(caller.Identity, exactMatch: false)
                             .Name,
                         exactMatch: false)),
-                ScimDeviceResourceTypes.Device,
+                Type,
                 "revision",
                 "issuer",
                 "idp",
@@ -104,7 +114,7 @@ public abstract partial class ScimDeviceGrantSpecification<TServer>
                 ScimDeviceGrantValues.Shared.Base,
                 _ => true,
                 (_, _) => true,
-                resourceTypes: [ScimDeviceResourceTypes.Device]));
+                resourceTypes: [Type]));
 
         public ValueTask<ScimProvisioningAccess?> ResolveAsync(
             ClaimsPrincipal caller,
@@ -126,5 +136,15 @@ public abstract partial class ScimDeviceGrantSpecification<TServer>
                 (_, _) => true,
                 (_, _) => true,
                 new ScimSearchGrant(null, "all", new ScimSearchOptions { RequireCursorTotal = true })));
+
+        public Task<IReadOnlyList<ScimPublicationTarget>> ResolveSubscriptionsAsync(
+            ScimPublicationChange change,
+            CancellationToken cancellationToken
+        )
+        {
+            Changes.Enqueue(change);
+
+            return Task.FromResult<IReadOnlyList<ScimPublicationTarget>>([]);
+        }
     }
 }

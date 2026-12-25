@@ -144,8 +144,9 @@ internal static partial class ScimAttributeRepository
             case ScimAttributeType.Text:
                 var text = value.GetRequiredString();
                 row.StoreText(text);
-                if (schema.Id == ScimIdentitySchemas.EnterpriseUser.Id
-                    && path == ScimAttributePaths.ManagerValue)
+                if ((schema.Id == ScimIdentitySchemas.EnterpriseUser.Id && path == ScimAttributePaths.ManagerValue)
+                    || (schema.Id == ScimSchemaUris.EndpointApplications
+                        && path == ScimAttributePaths.ApplicationsValue))
                 {
                     row.ManagerTargetKey = ScimIdentityReservation.KeyFor(resource.TenantId, resource.SourceId, text);
                 }

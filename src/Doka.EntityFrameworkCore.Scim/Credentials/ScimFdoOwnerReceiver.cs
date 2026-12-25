@@ -1,9 +1,10 @@
 namespace Doka.EntityFrameworkCore.Scim;
 
-internal sealed class ScimFdoOwnerReceiver<TContext> : IScimTargetReceiver
+internal sealed partial class ScimFdoOwnerReceiver<TContext> : IScimTargetReceiver
     where TContext : DbContext
 {
     private readonly IScimFdoOwner _owner;
+    private readonly string _pipeline;
     private readonly IScimFdoTransferProtection _protection;
     private readonly ScimFdoOwnerRoute _route;
     private readonly ScimProvisioningScope _system;
@@ -21,6 +22,13 @@ internal sealed class ScimFdoOwnerReceiver<TContext> : IScimTargetReceiver
         _owner = owner;
         _protection = protection;
         _route = route;
+        _pipeline = ScimIdentityReservation.KeyFor(
+            ScimDeliveryRoute
+                .From(route.Profile)
+                .DestinationKey(),
+            route.Profile.Mapping,
+            route.Profile.Type.Name);
+
         _system = new ScimProvisioningScope(route.Profile.Tenant, route.Profile.Source, "scim-fdo-delivery");
     }
 
@@ -66,23 +74,21 @@ internal sealed class ScimFdoOwnerReceiver<TContext> : IScimTargetReceiver
             return new ScimTargetResult(ScimTargetOutcome.Confirmed);
         }
 
-        var now = _writer.Clock.GetUtcNow();
-        if (transfer.Envelope is null
-            || transfer.ExpiresTicks <= now.UtcTicks)
+        if (await FindObstacleAsync(transfer, operation, cancellationToken)
+                .ConfigureAwait(false) is { } obstacle)
         {
-            return new ScimTargetResult(ScimTargetOutcome.Permanent);
+            return Undeliverable(obstacle);
         }
 
-        if (!await IsAuthorizedVoucherAsync(operation, cancellationToken)
-            .ConfigureAwait(false))
+        if (transfer.Envelope is not { } envelope)
         {
-            return new ScimTargetResult(ScimTargetOutcome.Permanent);
+            return Undeliverable(ScimFdoTransferReasons.Missing);
         }
 
         var remaining = new DateTimeOffset(transfer.ExpiresTicks, TimeSpan.Zero) - _writer.Clock.GetUtcNow();
         if (remaining <= TimeSpan.Zero)
         {
-            return new ScimTargetResult(ScimTargetOutcome.Permanent);
+            return Undeliverable(ScimFdoTransferReasons.Expired);
         }
 
         using var limit = new CancellationTokenSource(remaining, _writer.Clock);
@@ -90,11 +96,11 @@ internal sealed class ScimFdoOwnerReceiver<TContext> : IScimTargetReceiver
         byte[] pem;
         try
         {
-            pem = _protection.Unprotect(transfer.Binding(), transfer.Envelope);
+            pem = _protection.Unprotect(transfer.Binding(), envelope);
         }
         catch (CryptographicException)
         {
-            return new ScimTargetResult(ScimTargetOutcome.Permanent);
+            return Undeliverable(ScimFdoTransferReasons.Unreadable);
         }
 
         ScimFdoOwnerResult outcome;
@@ -121,9 +127,45 @@ internal sealed class ScimFdoOwnerReceiver<TContext> : IScimTargetReceiver
             .ConfigureAwait(false);
     }
 
-    /// <summary>Requires the voucher credential assigned by this operation and the owner's current
-    /// authorization.</summary>
-    private async Task<bool> IsAuthorizedVoucherAsync(
+    /// <summary>Returns why this transfer may not start now, or null when it may.</summary>
+    private async Task<string?> FindObstacleAsync(
+        ScimFdoTransferRecord transfer,
+        ScimTargetOperation operation,
+        CancellationToken cancellationToken
+    )
+    {
+        if (transfer.ErasureReason is not null)
+        {
+            return transfer.ErasureReason;
+        }
+
+        if (transfer.ExpiresTicks
+            <= _writer.Clock.GetUtcNow()
+                .UtcTicks)
+        {
+            return ScimFdoTransferReasons.Expired;
+        }
+
+        if (!await HoldsVoucherAsync(operation, cancellationToken)
+            .ConfigureAwait(false))
+        {
+            return ScimFdoTransferReasons.Withdrawn;
+        }
+
+        return await _owner
+            .IsAuthorizedAsync(operation, cancellationToken)
+            .ConfigureAwait(false)
+            ? null
+            : ScimFdoTransferReasons.Unauthorized;
+    }
+
+    /// <summary>Reports a transfer that cannot reach the owner in this form; repeating it cannot help.</summary>
+    private static ScimTargetResult Undeliverable(
+        string reason
+    ) => new(ScimTargetOutcome.Permanent) { Reason = reason };
+
+    /// <summary>Checks that the device still holds the voucher assigned by this operation.</summary>
+    private Task<bool> HoldsVoucherAsync(
         ScimTargetOperation operation,
         CancellationToken cancellationToken
     )
@@ -133,17 +175,13 @@ internal sealed class ScimFdoOwnerReceiver<TContext> : IScimTargetReceiver
             ScimSchemaUris.FidoDeviceOnboard,
             ScimAttributeNames.FdoVoucher);
 
-        return await _writer
-                .Context
-                .Set<ScimDeviceCredentialRecord>()
-                .AsNoTracking()
-                .AnyAsync(
-                    row => row.CredentialKey == credentialKey && row.AssignmentId == operation.OperationId,
-                    cancellationToken)
-                .ConfigureAwait(false)
-            && await _owner
-                .IsAuthorizedAsync(operation, cancellationToken)
-                .ConfigureAwait(false);
+        return _writer
+            .Context
+            .Set<ScimDeviceCredentialRecord>()
+            .AsNoTracking()
+            .AnyAsync(
+                row => row.CredentialKey == credentialKey && row.AssignmentId == operation.OperationId,
+                cancellationToken);
     }
 
     /// <summary>Records a confirmed import whose receipt matches the delivered message; any other outcome is
@@ -168,11 +206,16 @@ internal sealed class ScimFdoOwnerReceiver<TContext> : IScimTargetReceiver
             return new ScimTargetResult(ScimTargetOutcome.Unknown);
         }
 
+        // WHY: The cleanup of another worker can change the same row. The import already happened, so the confirmation
+        // runs again instead of leaving a proven outcome unknown.
         await _writer
-            .RunMutationAsync(
+            .RunReplayableMutationAsync(
                 _system,
-                session => ConfirmTransferAsync(session, operationId, receipt, cancellationToken),
-                null,
+                (session, unitCancellationToken) => ConfirmTransferAsync(
+                    session,
+                    operationId,
+                    receipt,
+                    unitCancellationToken),
                 cancellationToken)
             .ConfigureAwait(false);
 
@@ -200,6 +243,7 @@ internal sealed class ScimFdoOwnerReceiver<TContext> : IScimTargetReceiver
         var current = await _writer
             .Context
             .Set<ScimFdoTransferRecord>()
+            .AsTracking()
             .SingleAsync(row => row.OperationId == operationId, cancellationToken)
             .ConfigureAwait(false);
 
@@ -208,68 +252,15 @@ internal sealed class ScimFdoOwnerReceiver<TContext> : IScimTargetReceiver
             current.ConfirmedTicks = _writer.Clock.GetUtcNow()
                 .UtcTicks;
 
+            current.EndedTicks = current.ConfirmedTicks;
             current.EvidenceId = receipt.EvidenceId.ToString("N");
-            current.Envelope = null;
+            current.Erase(ScimFdoTransferReasons.Confirmed);
             current.Revision++;
             session.Approve(_writer.Context.Entry(current));
         }
 
         return true;
     }
-
-    internal Task<bool> CleanAsync(
-        CancellationToken cancellationToken
-    ) => _writer.RunMutationAsync(
-        _system,
-        async session =>
-        {
-            var now = _writer.Clock.GetUtcNow();
-            var cutoff = now.Subtract(_route.CompletedRetention)
-                .UtcTicks;
-
-            var entries = _writer
-                .Context
-                .Set<ScimFdoTransferRecord>()
-                .Where(row => row.Tenant == _route.Profile.Tenant
-                    && row.Source == _route.Profile.Source
-                    && row.Owner == _route.Profile.Target
-                    && row.Mapping == _route.Profile.Mapping);
-
-            var expired = await entries
-                .Where(row => row.Envelope != null && row.ExpiresTicks <= now.UtcTicks)
-                .OrderBy(row => row.ExpiresTicks)
-                .Take(100)
-                .ToListAsync(cancellationToken)
-                .ConfigureAwait(false);
-
-            foreach (var row in expired)
-            {
-                row.Envelope = null;
-                row.Revision++;
-                session.Approve(_writer.Context.Entry(row));
-            }
-
-            // WHY: Retain cross-operation evidence while an outbox message can still need it after crash recovery.
-            var obsolete = await entries
-                .Where(row => row.ConfirmedTicks <= cutoff
-                    && !_writer
-                        .Context
-                        .Set<ScimDeliveryMessage>()
-                        .Any(msg => msg.OperationId == row.OperationId && msg.State != ScimDeliveryState.Confirmed))
-                .OrderBy(row => row.ConfirmedTicks)
-                .Take(100)
-                .ToListAsync(cancellationToken)
-                .ConfigureAwait(false);
-
-            foreach (var row in obsolete)
-            {
-                session.Approve(_writer.Context.Remove(row));
-            }
-
-            return true;
-        },
-        null,
-        cancellationToken);
 
     private bool Matches(
         ScimTargetOperation op

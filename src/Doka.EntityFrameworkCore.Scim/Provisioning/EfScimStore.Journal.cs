@@ -66,6 +66,7 @@ public sealed partial class EfScimStore<TContext>
         }
 
         session.Approve(_context.Add(entry));
+        scope.FileWrite?.OperationId = entry.OperationId;
         if (memberships.Direct.Count != 0
             || memberships.Derived.Count != 0)
         {
@@ -78,12 +79,27 @@ public sealed partial class EfScimStore<TContext>
             }
         }
 
-        foreach (var mapping in _resourceMappings)
+        if (_resourceMappings.Length > 0)
         {
-            session.BeginHostMapping();
-            await mapping
-                .StageAsync(_context, scope, type, before, after, cancellationToken)
-                .ConfigureAwait(false);
+            var staged = ResourceChange(type, entry, capture.Paths, before, after);
+            var deleted = after is null
+                ? ScimOwnedDeletionRestriction.Deleted(_context)
+                : null;
+
+            foreach (var mapping in _resourceMappings)
+            {
+                session.BeginHostMapping();
+                await mapping
+                    .StageAsync(_context, scope, staged, cancellationToken)
+                    .ConfigureAwait(false);
+            }
+
+            if (deleted is not null)
+            {
+                // WHY: A local row can still depend on the application object of the deleted resource. The key
+                // that protects it refuses the unit, and the store needs these keys to prove that cause.
+                session.OwnedDeletionRestrictions.AddRange(ScimOwnedDeletionRestriction.Capture(_context, deleted));
+            }
         }
 
         if (_publishers.Length > 0)
@@ -132,6 +148,24 @@ public sealed partial class EfScimStore<TContext>
         LinkMappings(session, entry, row);
     }
 
+    private static ScimResourceChange ResourceChange(
+        ScimResourceTypeDefinition type,
+        ScimJournalEntry entry,
+        string paths,
+        ScimResourceSnapshot? before,
+        ScimResourceSnapshot? after
+    ) => new(
+        type,
+        entry.ResourceId,
+        entry.Operation,
+        entry.OperationId,
+        entry.PreviousRevision,
+        entry.Revision,
+        new DateTimeOffset(entry.ChangedUtcTicks, TimeSpan.Zero),
+        paths.Split(' ', StringSplitOptions.RemoveEmptyEntries),
+        before,
+        after);
+
     /// <summary>Links the delivery and account events staged by this write to its journal entry.</summary>
     private void LinkMappings(
         ScimCreateSession session,
@@ -162,7 +196,10 @@ public sealed partial class EfScimStore<TContext>
                         item.Entity.Id,
                         item.Entity.AccountId,
                         null,
-                        item.Entity.Generation)))
+                        item.Entity.Generation)
+                    {
+                        StatusOrigin = item.Entity.DesiredOrigin,
+                    }))
             .ToArray();
 
         session.LinkMappings(_context.Entry(entry), links);
@@ -210,6 +247,8 @@ public sealed partial class EfScimStore<TContext>
             ActorId = scope.ActorId,
             Operation = verb,
             OperationId = session.OperationId,
+            RunId = scope.FileWrite?.RunId,
+            RunPosition = scope.FileWrite?.Position,
             PreviousRevision = before?.Revision,
             Revision = revision,
             ChangedUtcTicks = after is null

@@ -254,7 +254,10 @@ public abstract partial class ScimFileChannelSpecification<TServer>
 
         var unread = await RunAsync(
             lab,
-            Snapshot([User(1, "1001", "user1001")]) with { UnreadUsers = 1 },
+            Snapshot([User(1, "1001", "user1001")]) with
+            {
+                UnreadUsers = [new ScimUnreadRecord(null, ScimUnreadRecord.Rejected)],
+            },
             ScimSourceSyncMode.Complete,
             cancellationToken);
 
@@ -267,11 +270,10 @@ public abstract partial class ScimFileChannelSpecification<TServer>
         Assert.True(missingKey.UserRemovalsWithheld);
         Assert.True(unread.UserRemovalsWithheld);
         Assert.Empty(Removals(missingKey));
-        Assert.Empty(Removals(unread));
+        Assert.Equal([(ScimSourceSyncKind.User, ScimSourceSyncOutcome.Unreadable)], Removals(unread));
         Assert.Equal(3, (await ReadAsync(lab, ScimIdentityResourceTypes.User, cancellationToken)).Count);
     }
 
-    /// <summary>Creates the rows of the Users 1001, 1002 and so on, each with the login user and its number.</summary>
     [Theory]
     [DatabaseLines]
     public async Task RunAsync_InventoryOfSeveralSearchPages_RemovesEveryUnlistedUser(
@@ -307,6 +309,63 @@ public abstract partial class ScimFileChannelSpecification<TServer>
 
     [Theory]
     [DatabaseLines]
+    public Task RunAsync_InventoryOfAHostThatOffersOnlyTheCursor_RemovesEveryUnlistedUser(
+        int databaseLevel,
+        int efLevel
+    ) => RemovesAcrossPagesAsync(lab => lab.OnlyPagination = ScimPaginationMethod.Cursor, databaseLevel, efLevel);
+
+    [Theory]
+    [DatabaseLines]
+    public Task RunAsync_InventoryOfAHostThatOffersOnlyTheIndex_RemovesEveryUnlistedUser(
+        int databaseLevel,
+        int efLevel
+    ) => RemovesAcrossPagesAsync(lab => lab.OnlyPagination = ScimPaginationMethod.Offset, databaseLevel, efLevel);
+
+    [Theory]
+    [DatabaseLines]
+    public Task RunAsync_InventoryUnderAnEstimatorThatCountsTooFew_RemovesEveryUnlistedUser(
+        int databaseLevel,
+        int efLevel
+    ) => RemovesAcrossPagesAsync(lab => lab.CursorEstimator = new FixedEstimator(1), databaseLevel, efLevel);
+
+    [Theory]
+    [DatabaseLines]
+    public Task RunAsync_InventoryOfAHostWithoutFilterAndSort_RemovesEveryUnlistedUser(
+        int databaseLevel,
+        int efLevel
+    ) => RemovesAcrossPagesAsync(lab => lab.OffersFilterAndSort = false, databaseLevel, efLevel);
+
+    private async Task RemovesAcrossPagesAsync(
+        Action<ScimFileLab> configure,
+        int databaseLevel,
+        int efLevel
+    )
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await Server.CreateAsync(databaseLevel, efLevel, cancellationToken);
+        await using var lab = await ScimFileLab.StartAsync(database, cancellationToken);
+        await RunAsync(lab, Snapshot(Users(5)), ScimSourceSyncMode.Complete, cancellationToken);
+        lab.SearchPageSize = 2;
+        configure(lab);
+
+        // Act
+        var report = await RunAsync(
+            lab,
+            Snapshot([User(1, "1001", "user1001")]),
+            ScimSourceSyncMode.Complete,
+            cancellationToken,
+            Definition(share: 1));
+
+        // Assert
+        Assert.Equal(4, report.PlannedUserRemovals);
+        Assert.Equal(
+            Enumerable.Repeat((ScimSourceSyncKind.User, ScimSourceSyncOutcome.Deactivated), 4),
+            Removals(report));
+    }
+
+    [Theory]
+    [DatabaseLines]
     public async Task RunAsync_RemovalsAboveTheSafeguardAcrossSearchPages_WritesNothingAndReportsBlocked(
         int databaseLevel,
         int efLevel
@@ -336,6 +395,7 @@ public abstract partial class ScimFileChannelSpecification<TServer>
         Assert.Equal(before, await ReadAsync(lab, null, cancellationToken));
     }
 
+    /// <summary>Creates the rows of the Users 1001, 1002 and so on, each with the login user and its number.</summary>
     private static ScimSourceRow[] Users(
         int count
     ) => Enumerable
@@ -345,4 +405,23 @@ public abstract partial class ScimFileChannelSpecification<TServer>
         // WHY: The fluent chain stays an explicit materialization instead of a spread.
         // ReSharper disable once UseCollectionExpression
         .ToArray();
+
+    private sealed class FixedEstimator : IScimSearchTotalEstimator
+    {
+        private readonly long _total;
+
+        internal FixedEstimator(
+            long total
+        )
+        {
+            _total = total;
+        }
+
+        public string ContractId => "fixed";
+
+        public Task<ScimSearchTotal> EstimateAsync(
+            IReadOnlyList<ScimIdentitySearchRequest> requests,
+            CancellationToken cancellationToken
+        ) => Task.FromResult(ScimSearchTotal.Estimated(_total, "fixture"));
+    }
 }

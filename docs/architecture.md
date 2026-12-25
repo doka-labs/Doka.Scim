@@ -1,10 +1,10 @@
 # Architecture
 
 This page explains how the parts of Doka.Scim fit together and what happens
-inside the provider when a request arrives. The RFCs describe the protocol;
-this page describes the implementation. SCIM over HTTP, the REST channel and
-file channels are adapters of one pipeline in `Doka.Scim.Protocol`, so every
-channel passes the same field rights, ranks, versions, validation,
+inside the provider when a request arrives. The RFCs describe the protocol; this
+page describes the implementation. SCIM over HTTP, the REST channel and file
+channels are adapters of one pipeline in `Doka.Scim.Protocol`. Every channel
+therefore passes the same field rights, ranks, versions, validation,
 preconditions and events
 ([D-057](decisions/D-057-run-every-channel-through-one-scim-pipeline-without-http.md)).
 
@@ -74,7 +74,7 @@ flowchart LR
 | Package | Responsibility |
 | --- | --- |
 | `Doka.Scim` | Schemas, resource types, resource descriptors and the string rules for comparison and credentials. |
-| `Doka.Scim.Protocol` | The pipeline of every channel: parsing, validation, grants, search, Bulk planning, asynchronous execution, file and REST channels, the Security Event Token codec, and the store contracts. |
+| `Doka.Scim.Protocol` | The pipeline of every channel: parsing, validation, grants, search, Bulk planning, asynchronous execution, and file and REST channels. It also holds the Security Event Token codec and the store contracts. |
 | `Doka.AspNetCore.Scim` | The HTTP endpoints, request limits, transport checks and background workers. |
 | `Doka.EntityFrameworkCore.Scim` | The store in the DbContext of the application: resources, journal, memberships, accounts, events, deliveries and device credentials. |
 | `Doka.EntityFrameworkCore.Scim.MySql` | Registration of the store on MariaDB and MySQL. |
@@ -120,7 +120,7 @@ flowchart TB
 | Concern | Host | Provider |
 | --- | --- | --- |
 | Identity of the caller | Authenticates the request and sets `HttpContext.User`. | Rejects unauthenticated resource, search, Bulk, result and event requests with the host's challenge and HTTP 401. `/ServiceProviderConfig` is public by default when the discovery resolver releases it; `/Schemas` and `/ResourceTypes` need authentication unless the host allows them anonymously ([D-046](decisions/D-046-publish-service-provider-config-anonymously-and-protect-schemas-and-resource-types.md)). |
-| Tenant and rights | Declares the channels with `AddScimChannels`: per channel the caller match, tenant, operations, field grants and ranks. An optional `IScimProvisioningAccessResolver` decides object access and may only narrow a channel's rights ([D-054](decisions/D-054-route-every-input-channel-through-scim-as-a-configured-client.md)). | Maps every request to exactly one channel, refuses an operation the channel does not list with 403, and authorizes before the write, again before the commit, and again before the response is released. |
+| Tenant and rights | Declares the channels with `AddScimChannels`: per channel the caller match, tenant, operations, field grants and ranks. An optional `IScimProvisioningAccessResolver` decides object access and may only narrow a channel's rights ([D-054](decisions/D-054-route-every-input-channel-through-scim-as-a-configured-client.md)). | Maps every request to exactly one channel, refuses an operation the channel does not list with 403. It authorizes before the write, again before the commit, and again before the response is released. |
 | Storage | Owns the DbContext, its migrations, connection and execution strategy. | Adds its tables to the host model and runs each change as one unit in that context. |
 | Transport | Terminates TLS or vouches for a proxy through `IScimProxyTransportAuthority`. | `UseScimTransportSecurity()` admits only TLS 1.2 or 1.3, or what the proxy authority confirms. |
 | Keys | Configures ASP.NET Core Data Protection. | Protects cursors, async results and other short-lived secrets with it. |
@@ -158,7 +158,7 @@ asynchronous requests off, the worker keeps completing accepted operations.
 | `ScimSetRetention` | `IScimPublicationSubscriptions` or `IScimSetFeedAuthority` is registered, also with security events switched off | Removes acknowledged and processed token content after the retention windows. |
 | `ScimAsyncWorker` | `IScimAsyncAuthority` is registered, also with asynchronous requests switched off | Executes accepted asynchronous requests and signs their completion events. |
 | `ScimJournalWorker` | always | Removes journal entries after their retention. |
-| `ScimAccountOverrideWorker` | an account projection is registered | Ends expired local status overrides and projects the account again. |
+| `ScimAccountMaintenanceWorker` | an account projection is registered | Ends expired local status overrides, projects the account again and removes account data after its configured retention. |
 
 The topic pages show the states these workers move their rows through.
 
@@ -196,7 +196,7 @@ erDiagram
 | Table | Content |
 | --- | --- |
 | `ScimJournalInventories` | One row per tenant and source inventory; every resource and membership belongs to one. |
-| `ScimIdentityReservations` | The identity claim of a scoped SCIM identifier; it outlives the resource after a DELETE, which is why a resource has at most one and a reservation may have none, and journal entries refer to it. |
+| `ScimIdentityReservations` | The identity claim of a scoped SCIM identifier. It outlives the resource after a DELETE. A resource therefore has at most one, and a reservation may have none. Journal entries refer to it. |
 | `ScimResources` | One row per SCIM resource with its identity, version and common attributes. |
 | `ScimAttributeValues` | Typed values of extension and custom attributes, as a tree per resource. |
 | `ScimGroupMembers` | Direct group memberships, the edges of the membership graph. |
@@ -290,7 +290,7 @@ sequenceDiagram
 | Method | Status | Body | Headers |
 | --- | --- | --- | --- |
 | POST | 201 | Resource | `Location`, `Content-Location`, `ETag` |
-| PUT | 200 | Resource | `Content-Location`; `ETag` and `Last-Modified` only when the stored representation equals the received one |
+| PUT | 200 | Resource | `Content-Location`; `ETag` and `Last-Modified` as [Validators after a PUT](reference/conditional-requests.md#validators-after-a-put) describes |
 | PATCH | 200, or 204 under `PreferNoContentForPatch` without `attributes` | Resource, none for 204 | `Content-Location`, `ETag` |
 | DELETE | 204 | None | No validator |
 
@@ -334,17 +334,17 @@ flowchart TB
    MySQL and PostgreSQL and `UPDLOCK, HOLDLOCK` on SQL Server; SQLite
    serializes writers through its immediate transaction
    ([D-011](decisions/D-011-run-mariadb-and-mysql-units-at-repeatable-read-with-explicit-locks.md)).
-2. It stages everything the change causes in the same transaction: the
-   resource, the journal entry, the membership edges, the account projection,
-   the delivery messages and the Security Event Token rows.
+2. It stages everything the change causes in the same transaction. This covers
+   the resource, the journal entry, the membership edges, the account
+   projection, the delivery messages and the Security Event Token rows.
 3. It commits. Nothing is sent before that, so a rollback never leaves a
    message that was already sent. Background workers pick the staged rows up
    once the commit is visible, which can be before the request has ended.
 4. A conflict can end the unit at any statement, not only at the commit; the
    unit is rolled back either way. Only stages that are idempotent and whose
-   host callbacks only read are repeated, at most four times after the first
-   attempt, each time as a new unit. A mapping of the host therefore never sees
-   the same transaction twice.
+   host callbacks only read are repeated. This happens at most four times after
+   the first attempt, each time as a new unit. A mapping of the host therefore
+   never sees the same transaction twice.
 5. When the execution strategy of the host retries failures itself, it repeats
    the whole unit and the local loop stays out of the way
    ([D-010](decisions/D-010-run-provider-units-through-the-host-execution-strategy.md)).
@@ -505,10 +505,10 @@ the rules for main and extra sources.
 ```mermaid
 flowchart LR
     accTitle: REST channel flow
-    accDescr: The REST endpoint runs ScimRestOperation, which resolves the customer key through ScimSearchOperation and changes the record through ScimResourceOperation. A POST also passes ScimRestIdempotency.
+    accDescr: The REST endpoint runs ScimRestOperation, which resolves the customer key through ScimSearchOperation and changes the record through ScimResourceOperation. A write with an Idempotency-Key also passes ScimRestIdempotency.
     endpoint["ScimRestEndpoints"] --> operation["ScimRestOperation"]
     operation -->|"resolve the key"| search["ScimSearchOperation"]
-    operation -->|POST| idempotency["ScimRestIdempotency"]
+    operation -->|"write with a key"| idempotency["ScimRestIdempotency"]
     idempotency --> keys["IScimIdempotencyStore"]
     operation --> resource["ScimResourceOperation"]
     resource --> store["EfScimStore"]
@@ -520,9 +520,10 @@ flowchart LR
 2. The method is authorized, then the content type and the conditions are
    checked before the body is read.
 3. A PUT runs as a SCIM PUT, a merge patch as a SCIM PATCH.
-4. A POST needs an `Idempotency-Key`. A retry receives the stored answer, and a
-   key reused for another request answers HTTP 422.
-5. Failures are answered as problem details.
+4. A POST needs an `Idempotency-Key`; PUT, PATCH and DELETE accept one. A retry
+   receives the recorded status with the current record, and a key reused for
+   another request answers HTTP 422. The stored receipt holds no record.
+5. Failures are answered as problem details with a stable `code`.
 
 [Serve customer records through the REST channel](guides/rest-channel.md)
 describes the configuration.
@@ -572,14 +573,37 @@ flowchart LR
 [Admit an EndpointApp connection](architecture/device-services.md#admit-an-endpointapp-connection)
 shows the checks.
 
+## Tests of the request flows
+
+Each row names one test of the normal case and one of the abort case, as class
+and method.
+
+| Transition | Normal case | Abort case |
+| --- | --- | --- |
+| Write request | `ReferenceHostTests.PostUsers_PasswordAssignment_Returns201WithoutThePassword` | `ReferenceHostTests.PostUsers_Anonymous_Returns401WithoutLocation` |
+| Store unit | `EfScimStoreSpecification.CreateGroupAsync_HostMapping_CommitsTheHostRowWithTheGroup` | `EfScimStoreSpecification.CreateGroupAsync_CommitConflict_Returns503WithAnUnknownOutcome` |
+| REST request | `ScimRestEndpointTests.Post_NewKeyWithAnIdempotencyKey_CreatesTheUser` | `ScimRestEndpointTests.Post_SameKeyWithADifferentBody_Returns422ProblemAndKeepsTheFirstUser` |
+| Discovery | `ReferenceHostTests.GetServiceProviderConfig_Anonymous_Returns200` | `ReferenceHostTests.GetServiceProviderConfig_ClientThatCannotReadIt_Returns404WithoutLocationOrETag` |
+
+These pages have the tables of the other flows: [Search and
+pagination](architecture/search-and-pagination.md#tests-of-the-critical-transitions),
+[Bulk and asynchronous
+requests](architecture/bulk-and-async.md#tests-of-the-critical-transitions),
+[Events and
+deliveries](architecture/events-and-deliveries.md#tests-of-the-critical-transitions),
+[Accounts, imports and file
+channels](architecture/accounts-and-file-channels.md#tests-of-the-critical-transitions)
+and [Device and EndpointApp
+services](architecture/device-services.md#tests-of-the-critical-transitions).
+
 ## Cross-cutting boundaries
 
 ### Security and privacy
 
-The host authenticates callers and declares their rights; the provider enforces
-them on every channel and protects cursors, results and stored secrets with the
-Data Protection keys of the host. The
-[security design](security/security-design.md) describes the boundaries.
+The host authenticates callers and declares their rights. The provider enforces
+them on every channel. It protects cursors, results and stored secrets with the
+Data Protection keys of the host. The [security
+design](security/security-design.md) describes the boundaries.
 
 ### Diagnostics
 
@@ -843,8 +867,8 @@ flowchart LR
 | `SearchRate` | [D-030](decisions/D-030-limit-searches-with-coordinated-token-buckets.md), [D-032](decisions/D-032-gate-password-equality-searches-by-grant-and-candidate-budgets.md) |
 
 It builds on `Doka.Scim`. Its areas refer to each other because one operation
-passes most of them; the operations of `Provisioning`, `Search`, `Bulk`,
-`Rest`, `Imports` and `Async` depend on no transport.
+passes most of them. The operations of `Provisioning`, `Search`, `Bulk`, `Rest`,
+`Imports` and `Async` depend on no transport.
 
 #### Doka.AspNetCore.Scim
 

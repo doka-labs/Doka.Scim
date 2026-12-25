@@ -94,13 +94,24 @@ public sealed class ScimFilterEvaluator
             return ScimScalarComparison.IsUnassigned(left) && ScimScalarComparison.IsUnassigned(right);
         }
 
-        return _scalars
-            .Bind(
-                target,
-                ScimFilterOperator.Equal,
-                right,
-                _references.IsVersionComparable(target),
-                standardUserName)(left);
+        try
+        {
+            return _scalars
+                .Bind(
+                    target,
+                    ScimFilterOperator.Equal,
+                    right,
+                    _references.IsVersionComparable(target),
+                    standardUserName)(left);
+        }
+        catch (ScimProtocolException error) when (error.ScimType == ScimErrorKeywords.InvalidFilter)
+        {
+            // WHY: Both values belong to a resource here, so the client sent an invalid value and no filter.
+            throw new ScimProtocolException(
+                ScimHttpStatusCodes.BadRequest,
+                ScimErrorKeywords.InvalidValue,
+                "A value of the resource is invalid for its attribute.");
+        }
     }
 
     internal bool SameInputElement(

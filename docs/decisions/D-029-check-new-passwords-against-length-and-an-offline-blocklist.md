@@ -1,7 +1,7 @@
 ---
 id: D-029
 status: implemented
-date: 2026-12-21
+date: 2026-12-24
 decision-makers: ["Dominic Kalkbrenner"]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
@@ -21,12 +21,11 @@ doka-profile-version: "1.0"
 RFC 7643 defines `User.password` as a write-only string and RFC 7644 asks for
 its preparation under the PRECIS OpaqueString profile. Neither defines which
 passwords a provider accepts. NIST SP 800-63B requires at least 15 characters
-for single-factor passwords, a check against a blocklist of commonly used,
-expected or compromised values, and no other composition rules or periodic
-changes. The printed schema in RFC 7643
-section 8.7.1 marks `password` `caseExact: false`. That section calls the
-schema an example whose values MAY change where permitted. Erratum 9190
-(reported) proposes true.
+for single-factor passwords and a check against a blocklist of commonly used,
+expected or compromised values. It allows no other composition rules or periodic
+changes. The printed schema in RFC 7643 section 8.7.1 marks `password`
+`caseExact: false`. That section calls the schema an example whose values MAY
+change where permitted. Erratum 9190 (reported) proposes true.
 
 Who decides which passwords are accepted, what does the provider check when
 the host decides nothing, and which case characteristic does `password` have?
@@ -52,7 +51,7 @@ the host decides nothing, and which case characteristic does `password` have?
 
 Chosen option: "Host policy with a replaceable offline baseline of length,
 blocklist and context values", because a host without its own policy gets the
-checks current guidance recommends, and a host with its own policy replaces or
+checks current guidance recommends. A host with its own policy replaces or
 extends the baseline through the same validator.
 
 The provisions of this decision are:
@@ -70,16 +69,17 @@ The provisions of this decision are:
 - The baseline rejects a password that, as a whole, matches an entry of the
   shipped versioned offline blocklist under Unicode canonical caseless
   matching (D145).
-- It also rejects whole-value matches of context values: the User's
-  `userName`, every assigned `emails.value` the policy is authorized to use for
-  this purpose, and explicitly configured host service names. For each
-  context value C it also rejects C followed by one to four ASCII digits D, by
-  exactly one of the 32 printable ASCII special characters S, or by D and S.
+- It also rejects whole-value matches of context values. The User's `userName`
+  is always compared and needs no release by the host. Assigned `emails.value`
+  entries and host service names are compared when the host releases them
+  through `IScimPasswordContextGrant`. For each context value C it also rejects
+  C followed by D, by S, or by D and S. D is one to four ASCII digits. S is
+  exactly one of the 32 printable ASCII special characters.
 - The baseline adds no character class requirement and no strength score.
 - The blocklist is derived from the Probable-Wordlists corpus as redistributed
   in a pinned snapshot of gchan/password_blocklist. The data is licensed under
-  CC BY-SA 4.0; its attribution and license ship in the package as
-  `licenses/Password-blocklist.txt` and are named in the package license
+  CC BY-SA 4.0. Its attribution and license ship in the package as
+  `licenses/Password-blocklist.txt`. They are named in the package license
   expression.
 
 ### Consequences
@@ -90,8 +90,9 @@ The provisions of this decision are:
   runtime.
 - Good, because a password made of the user's own login or email, possibly
   with a short suffix, is refused.
-- Bad, because the embedded blocklist adds about 20 MB of decoded data and is
-  loaded at first use.
+- Bad, because the embedded blocklist adds about 20 MB of decoded data. The
+  first password assignment loads it and waits for it; a host that never
+  receives a password does not load it.
 - Bad, because the blocklist data is CC BY-SA 4.0, which binds anyone who
   redistributes the data to attribution and share-alike; the code stays under
   AGPL-3.0-only.
@@ -104,14 +105,17 @@ Checks already performed by the test suites:
 
 - `ScimPasswordPreparationTests` accepts and rejects the length vectors after
   preparation.
-- `ScimPasswordBlocklistTests` rejects a whole caseless corpus value, accepts a
-  corpus value inside a longer passphrase, rejects a folded or canonically
-  equivalent context value with a whole-value suffix, accepts a context value
-  with another suffix or followed by other text, and refuses use before the
-  list is loaded or after a failed load.
+- `ScimPasswordBlocklistTests` rejects a whole caseless corpus value and accepts
+  a corpus value inside a longer passphrase. It rejects a folded or canonically
+  equivalent context value with a whole-value suffix. It accepts a context value
+  with another suffix or followed by other text. It refuses use before the list
+  is loaded or after a failed load.
 - `ScimCredentialTests` rejects a short password under the baseline without a
-  derivation, derives a verifier for the same password under a replaced
-  policy, rejects an authorized context value and ignores an unauthorized one.
+  derivation. It derives a verifier for the same password under a replaced
+  policy. It rejects an authorized context value and ignores an unauthorized
+  one.
+- `ScimCredentialPolicyTests` rejects a password equal to the `userName` without
+  a context grant.
 - `SchemaDiscoveryTests.Representations` publishes `password` with its
   characteristics.
 
@@ -154,9 +158,9 @@ the generator is described in
 ### Decision History
 
 - 2026-12-15: Decision recorded with status accepted.
-- 2026-12-15: Accepted by Dominic Kalkbrenner as closed decisions of
-  the project specification: the policy responsibility, baseline, lengths,
-  blocklist, context values and derivations before implementation, and the
+- 2026-12-15: Accepted by Dominic Kalkbrenner as closed decisions of the project
+  specification. The policy responsibility, baseline, lengths, blocklist,
+  context values and derivations were accepted before implementation, and the
   blocklist data basis including its license on 2026-10-30.
 - 2026-12-17: Status changed from accepted to implemented.
 - 2026-12-17: Implementation confirmed by the checks under Confirmation in the test suites run on 2026-12-17.
@@ -165,6 +169,9 @@ the generator is described in
   9190 is no longer its basis; behavior and tests are unchanged.
 - 2026-12-21: The project license changed from MIT to AGPL-3.0-only; the
   blocklist data keeps CC BY-SA 4.0.
+- 2026-12-24: The baseline compares the `userName` without a release by the
+  host, as this record already described. The list is loaded with the first
+  password assignment instead of with the policy object.
 
 ### Implementation References
 

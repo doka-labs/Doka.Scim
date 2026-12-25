@@ -5,15 +5,32 @@ namespace Doka.Scim;
 public sealed class ScimAttributeDefinition
 {
     private readonly ScimAttributeScope _children;
+    private readonly bool _declaresMutability;
 
     /// <summary>Builds an immutable descriptor with RFC 7643 defaults and registered children.</summary>
+    /// <param name="name">Local name of the attribute.</param>
+    /// <param name="type">SCIM data type.</param>
+    /// <param name="multiValued">Whether the attribute holds a list.</param>
+    /// <param name="required">Whether a value is required.</param>
+    /// <param name="caseExact">Case semantics; null takes the default of the type.</param>
+    /// <param name="mutability">
+    ///     Write policy. Null takes the default of RFC 7643: <see cref="ScimMutability.Immutable" /> for a "display"
+    ///     sub-attribute of a list, <see cref="ScimMutability.ReadWrite" /> for every other attribute.
+    /// </param>
+    /// <param name="returned">Return characteristic.</param>
+    /// <param name="uniqueness">Uniqueness characteristic.</param>
+    /// <param name="description">Human-readable description, or null to publish none.</param>
+    /// <param name="canonicalValues">Suggested canonical values.</param>
+    /// <param name="referenceTypes">Targets of a reference attribute.</param>
+    /// <param name="subAttributes">Sub-attributes of a complex attribute.</param>
+    /// <param name="requiresProtectedStorage">Whether values stay out of the ordinary attribute tables.</param>
     public ScimAttributeDefinition(
         string name,
         ScimAttributeType type,
         bool multiValued = false,
         bool required = false,
         bool? caseExact = null,
-        ScimMutability mutability = ScimMutability.ReadWrite,
+        ScimMutability? mutability = null,
         ScimReturned returned = ScimReturned.Default,
         ScimUniqueness uniqueness = ScimUniqueness.None,
         string? description = null,
@@ -24,26 +41,32 @@ public sealed class ScimAttributeDefinition
     )
     {
         ArgumentNullException.ThrowIfNull(name);
-        ValidateCharacteristics(type, mutability, returned, uniqueness);
+        var resolvedMutability = mutability ?? ScimMutability.ReadWrite;
+        ValidateCharacteristics(type, resolvedMutability, returned, uniqueness);
         Name = ResolveName(name, type);
         Type = type;
         MultiValued = multiValued;
         Required = required;
         CaseExact = ResolveCaseExact(type, caseExact);
         ValidateUniqueness(type, uniqueness);
-        Mutability = mutability;
+        Mutability = resolvedMutability;
+        _declaresMutability = mutability is not null;
         Returned = returned;
         Uniqueness = uniqueness;
         Description = description;
         RequiresProtectedStorage = requiresProtectedStorage
-            || mutability == ScimMutability.WriteOnly
+            || resolvedMutability == ScimMutability.WriteOnly
             || returned == ScimReturned.Never;
 
         CanonicalValues = ReadCanonicalValues(canonicalValues);
         ReferenceTypes = ReadReferenceTypes(referenceTypes, type);
         _children = subAttributes is null
             ? ScimAttributeScope.Empty
-            : new ScimAttributeScope(subAttributes, true);
+            : new ScimAttributeScope(
+                multiValued
+                    ? subAttributes.Select(WithListDefaults)
+                    : subAttributes,
+                true);
 
         if ((_children.Values.Length > 0) != (Type == ScimAttributeType.Complex))
         {
@@ -55,9 +78,31 @@ public sealed class ScimAttributeDefinition
         if (multiValued && _children.Values.Any(static child => !KeepsItsPredefinedMeaning(child)))
         {
             throw new ArgumentException(
-                "The sub-attributes primary, type and display of a list keep their single-valued meaning.",
+                "The sub-attributes primary, type, display and $ref of a list keep their single-valued meaning.",
                 nameof(subAttributes));
         }
+    }
+
+    /// <summary>Copies a primitive descriptor with another write policy.</summary>
+    private ScimAttributeDefinition(
+        ScimAttributeDefinition source,
+        ScimMutability mutability
+    )
+    {
+        Name = source.Name;
+        Type = source.Type;
+        MultiValued = source.MultiValued;
+        Required = source.Required;
+        CaseExact = source.CaseExact;
+        Mutability = mutability;
+        _declaresMutability = true;
+        Returned = source.Returned;
+        Uniqueness = source.Uniqueness;
+        Description = source.Description;
+        RequiresProtectedStorage = source.RequiresProtectedStorage;
+        CanonicalValues = source.CanonicalValues;
+        ReferenceTypes = source.ReferenceTypes;
+        _children = source._children;
     }
 
     /// <summary>Gets the canonical local name.</summary>
@@ -133,7 +178,8 @@ public sealed class ScimAttributeDefinition
     ) => _children.TryGet(name, out attribute);
 
     // WHY: RFC 7643 section 2.4 requires the predefined sub-attributes of a list to keep their meanings: primary is a
-    // single boolean, and type and display are single labels. A redefined primary would silently lose its preference.
+    // single boolean, type and display are single labels, and $ref is the URI of one target. A redefined primary would
+    // silently lose its preference.
     // https://www.rfc-editor.org/rfc/rfc7643#section-2.4
     private static bool KeepsItsPredefinedMeaning(
         ScimAttributeDefinition child
@@ -141,8 +187,19 @@ public sealed class ScimAttributeDefinition
     {
         "PRIMARY" => child is { Type: ScimAttributeType.Boolean, MultiValued: false },
         "TYPE" or "DISPLAY" => child is { Type: ScimAttributeType.Text, MultiValued: false },
+        "$REF" => child is { Type: ScimAttributeType.Reference, MultiValued: false },
         _ => true,
     };
+
+    // WHY: RFC 7643 section 2.4 gives the predefined display of a list the mutability immutable where the schema does
+    // not define another one. Only the list knows that its child is this predefined sub-attribute.
+    // https://www.rfc-editor.org/rfc/rfc7643#section-2.4
+    private static ScimAttributeDefinition WithListDefaults(
+        ScimAttributeDefinition child
+    ) => child is { Type: ScimAttributeType.Text, MultiValued: false, _declaresMutability: false }
+        && string.Equals(child.Name, ScimAttributeNames.Display, StringComparison.OrdinalIgnoreCase)
+            ? new ScimAttributeDefinition(child, ScimMutability.Immutable)
+            : child;
 
     private static void ValidateCharacteristics(
         ScimAttributeType type,

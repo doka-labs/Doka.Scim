@@ -320,7 +320,7 @@ public sealed partial class ScimSearchHttpTests
     }
 
     [Fact]
-    public async Task InspectAsync_InactiveEntraBindingOfGroups_ReportsGroupsAndRootMissingAndUsersActive()
+    public async Task InspectAsync_InactiveEntraBindingOfGroups_ReportsGroupsAndRootAwaitingApprovalAndUsersActive()
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
@@ -334,9 +334,9 @@ public sealed partial class ScimSearchHttpTests
         Assert.Contains(rows, row => row is { Feature: "search.collection.User", State: ScimFeatureState.Active });
         Assert.Contains(
             rows,
-            row => row is { Feature: "search.collection.Group", State: ScimFeatureState.MissingPrerequisite });
+            row => row is { Feature: "search.collection.Group", State: ScimFeatureState.ApprovalRequired });
 
-        Assert.Contains(rows, row => row is { Feature: "search.root", State: ScimFeatureState.MissingPrerequisite });
+        Assert.Contains(rows, row => row is { Feature: "search.root", State: ScimFeatureState.ApprovalRequired });
     }
 
     [Fact]

@@ -57,23 +57,24 @@ transactions with host data stay possible.
 - Good, because the provider repeats nothing itself under such a strategy, so
   attempts do not multiply.
 - Bad, because every owned unit has to reset its session and tracker state per
-  attempt, and host mappings run again on each attempt, so host effects outside
-  the database belong after the commit.
-- Bad, because a failure at or after the commit is never repeated and reaches
-  the caller as an unconfirmed outcome that the host reconciles, unless the
-  rollback of a creation on PostgreSQL is proven as described below.
+  attempt. Host mappings run again on each attempt. Therefore, host effects
+  outside the database belong after the commit.
+- Bad, because a failure at or after the commit is never repeated. It reaches
+  the caller as an unconfirmed outcome that the host reconciles. The exception
+  is a creation on PostgreSQL whose rollback is proven as described below.
 
 ### Confirmation
 
-- Performed 2026-12-14 on MariaDB, with counter-probes: create under a retrying
-  strategy, restart before the commit, commit failure without a second attempt
-  and search (16 cases; without the strategy 16 of 16 fail); observation
-  retries; search rate exchange; fenced delivery before and after the commit;
-  asynchronous execution; shared transaction with a host context.
-- Performed 2026-12-15: a membership unit of two new inventories under the
-  MySQL provider's `EnableRetryOnFailure` saves both groups after a deadlock
-  (MariaDB 10.11 and 12.3, MySQL 8.4, three runs each; without the strategy 8
-  of 9 runs end with HTTP 503).
+- Performed 2026-12-14 on MariaDB, with counter-probes. The cases cover create
+  under a retrying strategy, restart before the commit, commit failure without a
+  second attempt, and search (16 cases). Without the strategy 16 of 16 fail.
+  Further cases cover observation retries; search rate exchange; fenced delivery
+  before and after the commit; asynchronous execution; shared transaction with a
+  host context.
+- Performed 2026-12-15: a membership unit of two new inventories under the MySQL
+  provider's `EnableRetryOnFailure` saves both groups after a deadlock. The runs
+  used MariaDB 10.11 and 12.3 and MySQL 8.4, three runs each. Without the
+  strategy 8 of 9 runs end with HTTP 503.
 - Performed 2026-12-23: CI run 51197360004 of commit 59fd6609884f on Linux x64
   covered SQLite and all configured MariaDB, MySQL and PostgreSQL versions. It
   also covered SQL Server 2019, 2022 and 2025 in ten pairs of database and EF
@@ -106,28 +107,28 @@ transactions with host data stay possible.
 An owned unit runs through `CreateExecutionStrategy().ExecuteAsync(...)`. Each
 attempt starts a fresh session. A failure before the commit that the strategy
 classifies as transient starts the unit again; host mappings run again. A unit
-whose outcome is unknown, such as a failure at or after the commit, a failed
-rollback or a host mapping that ran while the host had already tracked
-entities, quarantines the session; `verifySucceeded` then rethrows the original
-failure instead of starting again.
+whose outcome is unknown quarantines the session: it accepts no further work.
+Examples are a failure at or after the commit, a failed rollback, and a host
+mapping that ran while the host had already tracked entities; `verifySucceeded`
+then rethrows the original failure instead of starting again.
 
-When the strategy retries on failure, the provider's own conflict loops stay
-out of the way. Without such a strategy the provider repeats a replayable unit
-up to four more times with a randomized backoff window that starts at 20
+When the strategy retries on failure, the provider's own conflict loops stay out
+of the way. Without such a strategy the provider repeats a replayable unit up to
+four more times. It waits with a randomized backoff window that starts at 20
 milliseconds and doubles per attempt.
 
 A unit that joins a transaction of the host never repeats work itself.
 
-On PostgreSQL a serialization failure (40001) or deadlock (40P01) that the
-COMMIT of a resource creation reports is a proven rollback once a fresh read
+On PostgreSQL the COMMIT of a resource creation can report a serialization
+failure (40001) or deadlock (40P01). This is a proven rollback once a fresh read
 finds none of the unit's own identity reservations. A reservation commits with
 its unit and outlives the removal of the resource, so its absence shows that
-nothing was stored. Such a unit is not quarantined: a retrying strategy starts
-it again, and without one the provider repeats the creation like a replayable
-unit, as it does on PostgreSQL for a creation rolled back by such a conflict
-before its commit. PostgreSQL's predicate locks cover whole index pages, so two creations
-without any common resource can end each other this way. Host mappings run
-again on each attempt. Any other commit failure, a failed fresh read or a
+nothing was stored. Such a unit is not quarantined. A retrying strategy starts
+it again. Without one the provider repeats the creation like a replayable unit.
+It does the same on PostgreSQL for a creation rolled back by such a conflict
+before its commit. PostgreSQL's predicate locks cover whole index pages, so two
+creations without any common resource can end each other this way. Host mappings
+run again on each attempt. Any other commit failure, a failed fresh read or a
 reservation that is found keeps the outcome unknown and quarantines the session.
 
 The host execution strategy always covers the complete host unit. No library
@@ -151,8 +152,8 @@ below the provider adds a retry of its own.
 - 2026-12-17: Status changed from proposed to accepted.
 - 2026-12-17: Accepted by Dominic Kalkbrenner in the review of the decision records.
 - 2026-12-21: A PostgreSQL serialization failure or deadlock at the commit of a
-  creation counts as a rollback when the unit's own reservations are absent;
-  the creation is repeated instead of reported as unconfirmed.
+  creation counts as a rollback when the unit's own reservations are absent. The
+  creation is repeated instead of reported as unconfirmed.
 - 2026-12-23: The CI matrix including SQL Server on Linux x64 confirms the
   decision; no check is pending.
 - 2026-12-23: Status changed from accepted to implemented.

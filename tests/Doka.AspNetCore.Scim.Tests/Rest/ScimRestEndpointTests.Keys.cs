@@ -18,6 +18,10 @@ public sealed partial class ScimRestEndpointTests
         // Assert
         Assert.Equal(HttpStatusCode.Conflict, answer.Status);
         Assert.Equal("application/problem+json", answer.MediaType);
+        Assert.Equal(
+            ("ambiguous-key", "The key matches several records."),
+            (Text(answer.Body, "code"), Text(answer.Body, "detail")));
+
         Assert.False(answer.Body.TryGetProperty("login", out _));
     }
 
@@ -119,7 +123,7 @@ public sealed partial class ScimRestEndpointTests
     }
 
     [Fact]
-    public async Task Put_GroupWithAMemberKeyOfNoUser_Returns400AndCreatesNoGroup()
+    public async Task Put_GroupWithAMemberKeyOfNoUser_Returns422AndCreatesNoGroup()
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
@@ -134,7 +138,7 @@ public sealed partial class ScimRestEndpointTests
             """{"title":"Team","members":["P-1","P-9"]}""");
 
         // Assert
-        Assert.Equal(HttpStatusCode.BadRequest, answer.Status);
+        Assert.Equal(HttpStatusCode.UnprocessableContent, answer.Status);
         Assert.Equal("application/problem+json", answer.MediaType);
         Assert.Equal(
             "A member key matches no user.",
@@ -143,6 +147,7 @@ public sealed partial class ScimRestEndpointTests
                 .GetProperty("detail")
                 .GetString());
 
+        Assert.Equal("missing-member", Text(answer.Body, "code"));
         var page = await host.ReadScimAsync("/Groups", cancellationToken);
         Assert.Equal(
             0,

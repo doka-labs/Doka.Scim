@@ -1,5 +1,4 @@
 using System.Security.Cryptography;
-using System.Threading.Tasks;
 using Doka.Scim.Protocol.Async;
 using Microsoft.IdentityModel.Tokens;
 
@@ -8,7 +7,7 @@ namespace Doka.Scim.Protocol.Tests.Events;
 public sealed partial class ScimSetNumericDateTests
 {
     [Fact]
-    public async Task VerifyAsync_StructuredSubjectUnderItsAgreement_ReturnsTheRecipientBoundIdentifiers()
+    public void VerifyAsync_StructuredSubjectUnderItsAgreement_ReturnsTheRecipientBoundIdentifiers()
     {
         // Arrange
         using var ecdsa = ECDsa.Create(ECCurve.NamedCurves.nistP256);
@@ -17,7 +16,7 @@ public sealed partial class ScimSetNumericDateTests
         var rich = SignFor("/Users/1", ScimSecurityEvents.Transition(ScimEventUris.FeedAdd), key, policy);
 
         // Act
-        var accepted = await ScimSetCodec.VerifyAsync(rich, "issuer", "audience", key, eventPolicy: policy);
+        var accepted = ScimSetCodec.Verify(rich, "issuer", "audience", key, eventPolicy: policy);
 
         // Assert
         Assert.Equal(
@@ -43,7 +42,7 @@ public sealed partial class ScimSetNumericDateTests
     }
 
     [Fact]
-    public async Task VerifyAsync_StructuredSubjectWithoutItsAgreement_ThrowsScimProtocolException()
+    public void VerifyAsync_StructuredSubjectWithoutItsAgreement_ThrowsScimProtocolException()
     {
         // Arrange
         using var ecdsa = ECDsa.Create(ECCurve.NamedCurves.nistP256);
@@ -55,14 +54,14 @@ public sealed partial class ScimSetNumericDateTests
             SubjectPolicy(Identifiers()));
 
         // Act
-        var error = await Record.ExceptionAsync(() => ScimSetCodec.VerifyAsync(rich, "issuer", "audience", key));
+        var error = Record.Exception(() => ScimSetCodec.Verify(rich, "issuer", "audience", key));
 
         // Assert
         Assert.IsType<ScimProtocolException>(error);
     }
 
     [Fact]
-    public async Task VerifyAsync_SubjectOfAnotherRecipient_CarriesNoExternalId()
+    public void VerifyAsync_SubjectOfAnotherRecipient_CarriesNoExternalId()
     {
         // Arrange
         using var ecdsa = ECDsa.Create(ECCurve.NamedCurves.nistP256);
@@ -74,7 +73,7 @@ public sealed partial class ScimSetNumericDateTests
             SubjectPolicy(Identifiers()));
 
         // Act
-        var minimal = await ScimSetCodec.VerifyAsync(token, "issuer", "audience", key);
+        var minimal = ScimSetCodec.Verify(token, "issuer", "audience", key);
 
         // Assert
         Assert.False(

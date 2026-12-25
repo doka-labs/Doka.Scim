@@ -113,7 +113,7 @@ public sealed partial class ScimAsyncJourneyTests
         var statuses = new string?[2];
         for (var index = 0; index < statuses.Length; index++)
         {
-            var claims = await ScimSetCodec.VerifyAsync(
+            var claims = ScimSetCodec.Verify(
                 await ResultAsync($"AsyncResults/{directory}/{index}", cancellationToken),
                 Authority.Issuer,
                 Authority.Audience,

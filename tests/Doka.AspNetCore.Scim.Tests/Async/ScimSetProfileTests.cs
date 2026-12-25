@@ -26,7 +26,7 @@ public sealed class ScimSetProfileTests
 
     [Theory]
     [MemberData(nameof(KnownEvents))]
-    public async Task VerifyAsync_KnownEventSigned_AcceptsTheEvent(
+    public void VerifyAsync_KnownEventSigned_AcceptsTheEvent(
         string suffix
     )
     {
@@ -36,7 +36,7 @@ public sealed class ScimSetProfileTests
         var token = Sign(KnownEvent(suffix), key);
 
         // Act
-        var accepted = await ScimSetCodec.VerifyAsync(token, "iss", "aud", key, eventPolicy: s_receiver);
+        var accepted = ScimSetCodec.Verify(token, "iss", "aud", key, eventPolicy: s_receiver);
 
         // Assert
         Assert.True(
@@ -47,7 +47,7 @@ public sealed class ScimSetProfileTests
 
     [Theory]
     [MemberData(nameof(KnownEvents))]
-    public async Task VerifyAsync_SupplementWithoutAgreement_Rejects(
+    public void VerifyAsync_SupplementWithoutAgreement_Rejects(
         string suffix
     )
     {
@@ -59,12 +59,7 @@ public sealed class ScimSetProfileTests
         var mixed = Sign(events, key);
 
         // Act
-        var error = await Record.ExceptionAsync(() => ScimSetCodec.VerifyAsync(
-            mixed,
-            "iss",
-            "aud",
-            key,
-            eventPolicy: s_receiver));
+        var error = Record.Exception(() => ScimSetCodec.Verify(mixed, "iss", "aud", key, eventPolicy: s_receiver));
 
         // Assert
         Assert.IsType<ScimProtocolException>(error, exactMatch: false);
@@ -72,7 +67,7 @@ public sealed class ScimSetProfileTests
 
     [Theory]
     [MemberData(nameof(KnownEvents))]
-    public async Task VerifyAsync_SupplementWithAgreement_AcceptsTheKnownEvent(
+    public void VerifyAsync_SupplementWithAgreement_AcceptsTheKnownEvent(
         string suffix
     )
     {
@@ -84,7 +79,7 @@ public sealed class ScimSetProfileTests
         var mixed = Sign(events, key);
 
         // Act
-        var accepted = await ScimSetCodec.VerifyAsync(mixed, "iss", "aud", key, eventPolicy: s_agreement);
+        var accepted = ScimSetCodec.Verify(mixed, "iss", "aud", key, eventPolicy: s_agreement);
 
         // Assert
         Assert.True(
@@ -116,7 +111,7 @@ public sealed class ScimSetProfileTests
 
     [Theory]
     [MemberData(nameof(KnownEvents))]
-    public async Task VerifyAsync_ForgedKnownEventWithSubjectIdentifier_RejectsDespiteTheAgreement(
+    public void VerifyAsync_ForgedKnownEventWithSubjectIdentifier_RejectsDespiteTheAgreement(
         string suffix
     )
     {
@@ -141,7 +136,7 @@ public sealed class ScimSetProfileTests
             signer.SignData(Encoding.ASCII.GetBytes(parts[0] + "." + parts[1]), HashAlgorithmName.SHA256));
 
         // Act
-        var error = await Record.ExceptionAsync(() => ScimSetCodec.VerifyAsync(
+        var error = Record.Exception(() => ScimSetCodec.Verify(
             string.Join('.', parts),
             "iss",
             "aud",
@@ -156,7 +151,7 @@ public sealed class ScimSetProfileTests
     [InlineData(ScimSetEncryptionProfile.RsaCbc)]
     [InlineData(ScimSetEncryptionProfile.RsaGcm)]
     [InlineData(ScimSetEncryptionProfile.EcdhGcm)]
-    public async Task VerifyAsync_EncryptedSetWithTheTrustedInnerKey_ReturnsTheEvents(
+    public void VerifyAsync_EncryptedSetWithTheTrustedInnerKey_ReturnsTheEvents(
         ScimSetEncryptionProfile profile
     )
     {
@@ -164,12 +159,7 @@ public sealed class ScimSetProfileTests
         using var set = new EncryptedSet(profile);
 
         // Act
-        var verified = await set.Binding.VerifyAsync(
-            set.Token,
-            "issuer",
-            "audience",
-            set.SigningKey,
-            eventPolicy: s_receiver);
+        var verified = set.Binding.Verify(set.Token, "issuer", "audience", set.SigningKey, eventPolicy: s_receiver);
 
         // Assert
         Assert.Equal(
@@ -184,20 +174,22 @@ public sealed class ScimSetProfileTests
     [InlineData(ScimSetEncryptionProfile.RsaCbc)]
     [InlineData(ScimSetEncryptionProfile.RsaGcm)]
     [InlineData(ScimSetEncryptionProfile.EcdhGcm)]
-    public async Task VerifyAsync_EncryptedSetWithAnUntrustedInnerKey_Rejects(
+    public void VerifyAsync_EncryptedSetWithAnUntrustedInnerKey_Rejects(
         ScimSetEncryptionProfile profile
     )
     {
         // Arrange
         using var set = new EncryptedSet(profile);
         using var unrelated = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        var (binding, token) = (set.Binding, set.Token);
+        var untrusted = new ECDsaSecurityKey(unrelated);
 
         // Act
-        var error = await Record.ExceptionAsync(() => set.Binding.VerifyAsync(
-            set.Token,
+        var error = Record.Exception(() => binding.Verify(
+            token,
             "issuer",
             "audience",
-            new ECDsaSecurityKey(unrelated),
+            untrusted,
             eventPolicy: s_receiver));
 
         // Assert
@@ -208,19 +200,20 @@ public sealed class ScimSetProfileTests
     [InlineData(ScimSetEncryptionProfile.RsaCbc)]
     [InlineData(ScimSetEncryptionProfile.RsaGcm)]
     [InlineData(ScimSetEncryptionProfile.EcdhGcm)]
-    public async Task VerifyAsync_EncryptedSetForAnotherAudience_Rejects(
+    public void VerifyAsync_EncryptedSetForAnotherAudience_Rejects(
         ScimSetEncryptionProfile profile
     )
     {
         // Arrange
         using var set = new EncryptedSet(profile);
+        var (binding, token, key) = (set.Binding, set.Token, set.SigningKey);
 
         // Act
-        var error = await Record.ExceptionAsync(() => set.Binding.VerifyAsync(
-            set.Token,
+        var error = Record.Exception(() => binding.Verify(
+            token,
             "issuer",
             "another audience",
-            set.SigningKey,
+            key,
             eventPolicy: s_receiver));
 
         // Assert
@@ -231,7 +224,7 @@ public sealed class ScimSetProfileTests
     [InlineData(ScimSetEncryptionProfile.RsaCbc)]
     [InlineData(ScimSetEncryptionProfile.RsaGcm)]
     [InlineData(ScimSetEncryptionProfile.EcdhGcm)]
-    public async Task VerifyAsync_TamperedAuthenticationTag_Rejects(
+    public void VerifyAsync_TamperedAuthenticationTag_Rejects(
         ScimSetEncryptionProfile profile
     )
     {
@@ -241,13 +234,14 @@ public sealed class ScimSetProfileTests
         var original = Base64UrlEncoder.DecodeBytes(pieces[4]);
         original[0] ^= 1;
         pieces[4] = Base64UrlEncoder.Encode(original);
+        var (binding, key) = (set.Binding, set.SigningKey);
 
         // Act
-        var error = await Record.ExceptionAsync(() => set.Binding.VerifyAsync(
+        var error = Record.Exception(() => binding.Verify(
             string.Join('.', pieces),
             "issuer",
             "audience",
-            set.SigningKey,
+            key,
             eventPolicy: s_receiver));
 
         // Assert

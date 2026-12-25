@@ -3,6 +3,7 @@ namespace Doka.EntityFrameworkCore.Scim;
 internal sealed partial class EfScimCursorStateStore<TContext>
 {
     private const string ActorFence = "cursor-auth:actor";
+    private const int UpdateAttempts = 10;
 
     public async Task InvalidateAsync(
         ScimProvisioningScope scope,
@@ -73,8 +74,15 @@ internal sealed partial class EfScimCursorStateStore<TContext>
     {
         EnsureIndependentCommit();
         var storage = StorageKey(scope, key);
-        while (true)
+        for (var attempt = 0; attempt < UpdateAttempts; attempt++)
         {
+            if (attempt > 0)
+            {
+                await ScimConflictBackoff
+                    .DelaySharedRowAsync(attempt - 1, cancellationToken)
+                    .ConfigureAwait(false);
+            }
+
             cancellationToken.ThrowIfCancellationRequested();
             var bytes = await ReadAsync(scope, key, cancellationToken)
                 .ConfigureAwait(false);
@@ -128,6 +136,8 @@ internal sealed partial class EfScimCursorStateStore<TContext>
                 }
             }
         }
+
+        throw Unavailable();
     }
 
     private static string NewEpoch() => Guid

@@ -232,7 +232,7 @@ public sealed partial class ScimIdentityJourneyTests
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
-        var body = $$$"""
+        const string body = $$$"""
             {"schemas":["urn:ietf:params:scim:schemas:core:2.0:Device","{{{Bluetooth}}}"],"active":true,
              "{{{Bluetooth}}}":{"deviceMacAddress":"{{{SixOctetBleAddress}}}","versionSupport":["5.4"],
              "pairingMethods":["{{{JustWorks}}}"],"{{{JustWorks}}}":{"key":null} }}

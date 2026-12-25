@@ -276,15 +276,31 @@ internal static partial class ScimIdentitySearchOrder
         // bucket.
         if (!OrdersByBucketAlone(field))
         {
+            // WHY: The bucket of a sort row is a CASE expression, which no index serves, so every row would be compared
+            // with all others. A stored bucket column lets each row read only its own bucket.
+            var stored = all.Select(other => new
+            {
+                other.Sort,
+                Bucket = other.Row.UsesTypedSort
+                    ? other.Row.TypedBucket
+                    : field == ScimSearchField.ExternalId
+                        ? other.Row.Resource.ExternalBucket
+                        : field == ScimSearchField.DisplayName
+                            ? other.Row.Resource.DisplayBucket
+                            : field == ScimSearchField.UserName
+                                ? other.Row.UserNameBucket
+                                : other.Row.Resource.IdBucket,
+            });
+
             order = reversePrimary
-                ? order.ThenByDescending(row => all.LongCount(other => other.Bucket == row.Bucket
+                ? order.ThenByDescending(row => stored.LongCount(other => other.Bucket == row.Bucket
                     && other.Sort != null
                     && EF
                         .Functions
                         .Collate(other.Sort, collation)
                         .CompareTo(EF.Functions.Collate(row.Sort, collation))
                     < 0))
-                : order.ThenBy(row => all.LongCount(other => other.Bucket == row.Bucket
+                : order.ThenBy(row => stored.LongCount(other => other.Bucket == row.Bucket
                     && other.Sort != null
                     && EF
                         .Functions

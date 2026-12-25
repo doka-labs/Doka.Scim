@@ -1,7 +1,11 @@
 using Doka.AspNetCore.Scim;
 using Doka.AspNetCore.Scim.Async;
 using Doka.AspNetCore.Scim.Bulk;
+using Doka.AspNetCore.Scim.Credentials;
+using Doka.AspNetCore.Scim.Events;
+using Doka.EntityFrameworkCore.Scim.Specification.Infrastructure;
 using Doka.Scim.Protocol.Async;
+using Doka.Scim.Protocol.Credentials;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.IdentityModel.Tokens;
 
@@ -16,9 +20,11 @@ public abstract partial class ScimDeviceGrantSpecification<TServer>
     private async Task<GrantHost> StartGrantHostAsync(
         int databaseLevel,
         int efLevel,
-        CancellationToken cancellationToken
+        CancellationToken cancellationToken,
+        ScimResourceTypeDefinition? type = null
     )
     {
+        type ??= ScimDeviceResourceTypes.Device;
         var database = await Server.CreateAsync(databaseLevel, efLevel, cancellationToken);
         var builder = WebApplication.CreateBuilder();
         ScimChallengeAuthentication.Register(builder.Services);
@@ -29,7 +35,7 @@ public abstract partial class ScimDeviceGrantSpecification<TServer>
             .UseUrls("http://127.0.0.1:0");
 
         var ecdsa = ECDsa.Create(ECCurve.NamedCurves.nistP256);
-        var authority = new Authority(new ECDsaSecurityKey(ecdsa));
+        var authority = new Authority(new ECDsaSecurityKey(ecdsa), type);
         builder.Services.AddSingleton<IScimAsyncAuthority>(authority);
         builder.Services.AddScimProvider();
         builder.Services.AddSingleton(new ScimAsyncOptions { WorkerInterval = TimeSpan.FromMilliseconds(20) });
@@ -38,8 +44,14 @@ public abstract partial class ScimDeviceGrantSpecification<TServer>
         builder.Services.AddSingleton<IScimDeviceCreatorLifecycleAuthority>(authority);
         builder.Services.AddSingleton<IScimProvisioningAccessResolver>(authority);
         builder.Services.AddSingleton<IScimDiscoveryAccessResolver>(authority);
-        builder.Services.AddScimTestChannels(new ScimResourceCatalog([ScimDeviceResourceTypes.Device]), "tenant");
-        builder.Services.AddSingleton<IDataProtectionProvider>(new EphemeralDataProtectionProvider());
+        builder.Services.AddScimTestChannels(new ScimResourceCatalog([type]), "tenant");
+        builder.Services.AddSingleton<IScimPublicationSubscriptions>(authority);
+        if (type.Name == ScimDeviceResourceTypes.EndpointApp.Name)
+        {
+            AddEnrollment(builder.Services);
+        }
+
+        builder.Services.AddSingleton<IDataProtectionProvider>(new ScimRetainedKeyRing());
 
         // WHY: The options callback runs only while the provider built from these services is alive, and the host
         // disposes that provider before the database.
@@ -52,12 +64,18 @@ public abstract partial class ScimDeviceGrantSpecification<TServer>
         var app = builder.Build();
         app.Use(async (http, next) =>
         {
-            http.User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.Name, "peer")], "fixture"));
+            var actor = http
+                    .Request
+                    .Headers["X-Actor"]
+                    .FirstOrDefault()
+                ?? "peer";
+
+            http.User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.Name, actor)], "fixture"));
             await next();
         });
 
         var routes = app.MapGroup("/scim");
-        routes.MapScimIdentities(resourceTypes: [ScimDeviceResourceTypes.Device]);
+        routes.MapScimIdentities(resourceTypes: [type]);
         routes.MapScimBulk();
         routes.MapScimAsyncResults();
         var host = new GrantHost(database, ecdsa, authority, app);
@@ -69,7 +87,7 @@ public abstract partial class ScimDeviceGrantSpecification<TServer>
         await host.CreateDelegatedDevicesAsync(cancellationToken);
         await app.StartAsync(cancellationToken);
         host.Client.BaseAddress = new Uri(app.Urls.Single() + "/scim/");
-        var first = await host.ReadAsync("Devices?count=1&attributes=id,active", cancellationToken);
+        var first = await host.ReadAsync(host.Collection + "?count=1", cancellationToken);
         RequireOutcome(HttpStatusCode.OK, first.Status);
         host.Cursor = first
                 .Body
@@ -80,13 +98,25 @@ public abstract partial class ScimDeviceGrantSpecification<TServer>
         return host;
     }
 
+    private static void AddEnrollment(
+        IServiceCollection services
+    )
+    {
+        var enrollment = new ScimDeviceStorageLab.Enrollment();
+        services.AddSingleton<IScimDeviceCredentialProtection, ScimDeviceCredentialProtection>();
+        services.AddSingleton<IScimDeviceCredentialDisclosure>(enrollment);
+        services.AddSingleton<IScimEndpointEnrollmentAuthority>(enrollment);
+        services.AddSingleton<IScimEndpointAuthenticationPolicy, ScimEndpointEnrollmentPolicy>();
+    }
+
     private async Task<GrantHost> RetireCreatorAsync(
         int databaseLevel,
         int efLevel,
-        CancellationToken cancellationToken
+        CancellationToken cancellationToken,
+        ScimResourceTypeDefinition? type = null
     )
     {
-        var host = await StartGrantHostAsync(databaseLevel, efLevel, cancellationToken);
+        var host = await StartGrantHostAsync(databaseLevel, efLevel, cancellationToken, type);
         await host.QueuePatchesAsync(cancellationToken);
         await host.ApplyRetirementTwiceAsync(cancellationToken);
 
@@ -200,6 +230,15 @@ public abstract partial class ScimDeviceGrantSpecification<TServer>
 
         internal List<string> Ids { get; } = [];
 
+        private ScimResourceTypeDefinition Type => Authority.Type;
+
+        internal string Collection => Type.Endpoint.TrimStart('/');
+
+        /// <summary>A patch that changes one field of the resource type.</summary>
+        private string Patch => Type.Name == ScimDeviceResourceTypes.Device.Name
+            ? DeactivatePatch
+            : RenamePatch;
+
         internal string Cursor { get; set; } = string.Empty;
 
         internal ScimDeviceCreatorDecision CorrectedDecision { get; set; } = ScimDeviceGrantValues.Retirement;
@@ -217,8 +256,8 @@ public abstract partial class ScimDeviceGrantSpecification<TServer>
                     new
                     {
                         method = "PATCH",
-                        path = "/Devices/" + Ids[0],
-                        data = JsonSerializer.Deserialize<JsonElement>(DeactivatePatch),
+                        path = Type.Endpoint + "/" + Ids[0],
+                        data = JsonSerializer.Deserialize<JsonElement>(Patch),
                     },
                 },
             });
@@ -237,15 +276,23 @@ public abstract partial class ScimDeviceGrantSpecification<TServer>
             CancellationToken cancellationToken
         )
         {
-            var type = ScimDeviceResourceTypes.Device;
+            var type = Type;
             var store = _setup.ServiceProvider.GetRequiredService<IScimResourceService>();
             var data = ScimResourceInputValidator.Parse(
-                JsonSerializer.SerializeToUtf8Bytes(
-                    new
-                    {
-                        schemas = new[] { type.BaseSchema.Id },
-                        active = true,
-                    }),
+                type.Name == ScimDeviceResourceTypes.Device.Name
+                    ? JsonSerializer.SerializeToUtf8Bytes(
+                        new
+                        {
+                            schemas = new[] { type.BaseSchema.Id },
+                            active = true,
+                        })
+                    : JsonSerializer.SerializeToUtf8Bytes(
+                        new
+                        {
+                            schemas = new[] { type.BaseSchema.Id },
+                            applicationName = "collector",
+                            applicationType = "telemetry",
+                        }),
                 type);
 
             long revision = 0;
@@ -272,12 +319,44 @@ public abstract partial class ScimDeviceGrantSpecification<TServer>
             }
         }
 
+        /// <summary>Pauses or resumes the read grant of the peer on the first resource.</summary>
+        internal Task<long> ChangeGrantAsync(
+            long revision,
+            bool paused,
+            CancellationToken cancellationToken
+        ) => Grants.ChangeAsync(
+            ScimDeviceGrantValues.Owner,
+            Type,
+            Ids[0],
+            ScimDeviceGrantValues.Peer.ActorId,
+            ScimDeviceDelegatedOperations.Read,
+            paused,
+            revision,
+            "ticket",
+            "v1",
+            cancellationToken);
+
         internal async Task<GrantReply> ReadAsync(
             string path,
             CancellationToken cancellationToken
+        ) => await SendAsAsync("peer", HttpMethod.Get, path, null, cancellationToken);
+
+        internal async Task<GrantReply> SendAsAsync(
+            string actor,
+            HttpMethod method,
+            string path,
+            string? body,
+            CancellationToken cancellationToken
         )
         {
-            using var reply = await Client.GetAsync(new Uri(path, UriKind.Relative), cancellationToken);
+            using var request = new HttpRequestMessage(method, new Uri(path, UriKind.Relative));
+            request.Headers.Add("X-Actor", actor);
+            if (body is not null)
+            {
+                request.Content = new StringContent(body, Encoding.UTF8, "application/scim+json");
+            }
+
+            using var reply = await Client.SendAsync(request, cancellationToken);
 
             return new GrantReply(
                 reply.StatusCode,
@@ -291,7 +370,7 @@ public abstract partial class ScimDeviceGrantSpecification<TServer>
             CancellationToken cancellationToken
         )
         {
-            PendingOne = await SubmitAsync(HttpMethod.Patch, "Devices/" + Ids[0], DeactivatePatch, cancellationToken);
+            PendingOne = await SubmitAsync(HttpMethod.Patch, Collection + "/" + Ids[0], Patch, cancellationToken);
             PendingBulk = await SubmitAsync(HttpMethod.Post, "Bulk", BulkBody, cancellationToken);
             await Authority.WorkerWaiting.Task.WaitAsync(cancellationToken);
         }
@@ -356,12 +435,8 @@ public abstract partial class ScimDeviceGrantSpecification<TServer>
             request.Content = new StringContent(body, Encoding.UTF8, "application/scim+json");
             request.Headers.Add("Prefer", "respond-async");
             using var queued = await Client.SendAsync(request, cancellationToken);
-            RequireOutcome(HttpStatusCode.Accepted, queued.StatusCode);
 
-            return queued
-                .Headers
-                .GetValues("Set-Txn")
-                .Single();
+            return await ScimAsyncAnswers.AcceptedTransactionAsync(queued, cancellationToken);
         }
     }
 }

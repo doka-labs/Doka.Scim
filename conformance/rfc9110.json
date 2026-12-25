@@ -324,8 +324,30 @@
           "role": "reader",
           "statement": "Covers Requirements Notation.",
           "applies": false,
-          "reason": "Outside this catalog: it records only the RFC 9110 sections behind the REST channel's validators and conditional requests and the HEAD, PUT, OPTIONS, partial PUT, 304, 405, 409 and 412 rules the channel applies with them.",
+          "reason": "The provider duties of this section stand as statements of their own; the rest defines terms, addresses other roles or optional features the provider does not offer, or is met by the HTTP server of the host.",
           "tests": []
+        },
+        {
+          "id": "rfc9110-2.2-02",
+          "lines": [
+            572,
+            577
+          ],
+          "strength": "MUST NOT",
+          "role": "provider",
+          "statement": "A sender generates no protocol element that does not match its ABNF grammar, and none that only participants in other roles may generate.",
+          "applies": true,
+          "note": "The provider writes Location percent-encoded, dates and entity tags through typed headers, and Allow and Vary as joined tokens. The HTTP server of the host refuses invalid characters in response headers.",
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.PostUser_OpaqueId_ReturnsTheEscapedItemLocation",
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Options_KeyOfOneUser_Returns204WithTheGrantedMethodsAndAcceptPatch",
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Send_ModificationTimeAfterAClockAheadOfTheWallClock_SendsLastModifiedEqualToTheDate"
+          ],
+          "review": {
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "793f3261502d31bc"
+          }
         }
       ]
     },
@@ -349,8 +371,29 @@
           "role": "reader",
           "statement": "Covers Length Requirements.",
           "applies": false,
-          "reason": "Outside this catalog: it records only the RFC 9110 sections behind the REST channel's validators and conditional requests and the HEAD, PUT, OPTIONS, partial PUT, 304, 405, 409 and 412 rules the channel applies with them.",
+          "reason": "The provider duties of this section stand as statements of their own; the rest defines terms, addresses other roles or optional features the provider does not offer, or is met by the HTTP server of the host.",
           "tests": []
+        },
+        {
+          "id": "rfc9110-2.3-02",
+          "lines": [
+            615,
+            620
+          ],
+          "strength": "MUST",
+          "role": "provider",
+          "statement": "A recipient parses and processes protocol element lengths that are at least as long as the values it generates for the same elements.",
+          "applies": true,
+          "note": "The cursor is the one value the provider generates for a later request target. It is sized against the limit of the target; when it would not fit, the answer is 503 instead of a cursor the client could not send back.",
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.RootSearch_GroupCursorBudgetBelowOneCursor_Returns503WithoutANextCursor",
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.List_PageWithACount_ContinuesWithTheNextCursorUntilTheLastPage"
+          ],
+          "review": {
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "86e96d48132478d8"
+          }
         }
       ]
     },
@@ -697,10 +740,31 @@
           ],
           "strength": "context",
           "role": "reader",
-          "statement": "Lists the referenced documents.",
+          "statement": "Adopts the URI terms of the generic syntax, defines absolute-path and partial-URI, and says that references are parsed relative to the target URI unless otherwise indicated.",
           "applies": false,
-          "reason": "Bibliographic context without an obligation to execute.",
+          "reason": "The provider duties of this section stand as statements of their own; the rest defines terms, addresses other roles or optional features the provider does not offer, or is met by the HTTP server of the host.",
           "tests": []
+        },
+        {
+          "id": "rfc9110-4.1-02",
+          "lines": [
+            1059,
+            1063
+          ],
+          "strength": "SHOULD",
+          "role": "provider",
+          "statement": "Senders and recipients are recommended to support URIs of at least 8000 octets in protocol elements.",
+          "applies": true,
+          "note": "The default limit of a request target is 8000 bytes. A host can lower it; a longer target receives 414.",
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Hosting.ScimRequestTargetLimitTests.Send_TargetOfExactlyTheDefaultLimit_IsProcessed",
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.List_RequestTargetOverTheLimit_Returns414Problem"
+          ],
+          "review": {
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "9f4289042f09ccd7"
+          }
         }
       ]
     },
@@ -799,8 +863,30 @@
           "role": "reader",
           "statement": "Covers http(s) Normalization and Comparison.",
           "applies": false,
-          "reason": "Outside this catalog: it records only the RFC 9110 sections behind the REST channel's validators and conditional requests and the HEAD, PUT, OPTIONS, partial PUT, 304, 405, 409 and 412 rules the channel applies with them.",
+          "reason": "The provider duties of this section stand as statements of their own; the rest defines terms, addresses other roles or optional features the provider does not offer, or is met by the HTTP server of the host.",
           "tests": []
+        },
+        {
+          "id": "rfc9110-4.2.3-02",
+          "lines": [
+            1193,
+            1197
+          ],
+          "strength": "SHOULD NOT",
+          "role": "provider",
+          "statement": "Distinct resources are not identified by HTTP URIs that are equivalent after normalization.",
+          "applies": true,
+          "note": "Ids that normalization would change are refused, and other ids are percent-encoded. The version segment and /Me are further names of the same resource.",
+          "tests": [
+            "Doka.Scim.Protocol.Tests.Resources.ScimResourceIdAllocatorTests.Allocate_InvalidHostValue_ThrowsServerErrorBeforePersistence",
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.PostUser_OpaqueId_ReturnsTheEscapedItemLocation",
+            "Doka.AspNetCore.Scim.Tests.Hosting.ScimUnknownEndpointTests.Get_UserWithAndWithoutTheVersionSegment_ReturnsTheSameUserAsVersion2"
+          ],
+          "review": {
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "92af70235208f8e7"
+          }
         }
       ]
     },
@@ -824,8 +910,49 @@
           "role": "reader",
           "statement": "Covers Deprecation of userinfo in http(s) URIs.",
           "applies": false,
-          "reason": "Outside this catalog: it records only the RFC 9110 sections behind the REST channel's validators and conditional requests and the HEAD, PUT, OPTIONS, partial PUT, 304, 405, 409 and 412 rules the channel applies with them.",
+          "reason": "The provider duties of this section stand as statements of their own; the rest defines terms, addresses other roles or optional features the provider does not offer, or is met by the HTTP server of the host.",
           "tests": []
+        },
+        {
+          "id": "rfc9110-4.2.4-02",
+          "lines": [
+            1211,
+            1213
+          ],
+          "strength": "MUST NOT",
+          "role": "provider",
+          "statement": "A sender generates no userinfo subcomponent, and no \"@\" delimiter, in an http or https URI reference within a message.",
+          "applies": true,
+          "note": "The provider builds every URI it sends from the service base, and it refuses a service base with userinfo.",
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Hosting.ScimServiceBaseTests.CreateProvisioningAccess_ServiceBaseWithUserInformation_ThrowsArgumentExceptionNamingServiceBase",
+            "Doka.AspNetCore.Scim.Tests.Hosting.ScimServiceBaseTests.CreateDiscoveryAccess_ServiceBaseWithUserInformation_ThrowsArgumentExceptionNamingServiceBase"
+          ],
+          "review": {
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "316643e2bf84d12f"
+          }
+        },
+        {
+          "id": "rfc9110-4.2.4-03",
+          "lines": [
+            1215,
+            1218
+          ],
+          "strength": "SHOULD",
+          "role": "provider",
+          "statement": "Before a recipient uses an http or https URI reference from an untrusted source, it parses for userinfo and treats its presence as an error.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Provisioning.ScimResourceTargetTests.PostGroup_MemberReferenceWithUserInfo_Returns400InvalidValueWithoutEffect",
+            "Doka.Scim.Protocol.Tests.Filters.ScimFilterEvaluatorTests.GetAssignedKey_ReferenceWithEmptyUserInfoOrUnescapedReservedCharacter_ThrowsScimProtocolException"
+          ],
+          "review": {
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "d9a8e7aaa33dfd71"
+          }
         }
       ]
     },
@@ -1049,8 +1176,28 @@
           "role": "reader",
           "statement": "Covers Field Names.",
           "applies": false,
-          "reason": "Outside this catalog: it records only the RFC 9110 sections behind the REST channel's validators and conditional requests and the HEAD, PUT, OPTIONS, partial PUT, 304, 405, 409 and 412 rules the channel applies with them.",
+          "reason": "The provider duties of this section stand as statements of their own; the rest defines terms, addresses other roles or optional features the provider does not offer, or is met by the HTTP server of the host.",
           "tests": []
+        },
+        {
+          "id": "rfc9110-5.1-02",
+          "lines": [
+            1487,
+            1490
+          ],
+          "strength": "SHOULD",
+          "role": "provider",
+          "statement": "A recipient that is no proxy ignores unrecognized header and trailer fields.",
+          "applies": true,
+          "note": "Every surface reads only the fields it names, for every method; the named test proves it for a REST PUT.",
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Put_WithUnrecognizedHeaderFields_StoresOnlyTheRecord"
+          ],
+          "review": {
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "c7c6f91d195307aa"
+          }
         }
       ]
     },
@@ -1099,8 +1246,30 @@
           "role": "reader",
           "statement": "Covers Field Order.",
           "applies": false,
-          "reason": "Outside this catalog: it records only the RFC 9110 sections behind the REST channel's validators and conditional requests and the HEAD, PUT, OPTIONS, partial PUT, 304, 405, 409 and 412 rules the channel applies with them.",
+          "reason": "The provider duties of this section stand as statements of their own; the rest defines terms, addresses other roles or optional features the provider does not offer, or is met by the HTTP server of the host.",
           "tests": []
+        },
+        {
+          "id": "rfc9110-5.3-02",
+          "lines": [
+            1529,
+            1536
+          ],
+          "strength": "MUST NOT",
+          "role": "provider",
+          "statement": "A sender generates no second field line of the same name, unless the definition of the field allows its values to be combined as a comma-separated list.",
+          "applies": true,
+          "note": "Fields with one value are assigned, and list fields are joined into one line.",
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetMethodTests.Send_WrongMethodOnEventRoute_Returns405WithAllowAndScimError",
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Options_KeyOfOneUser_Returns204WithTheGrantedMethodsAndAcceptPatch",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.Request_AcceptHeader_NegotiatesAMediaTypeWithoutParametersAndVariesByAccept"
+          ],
+          "review": {
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "351fb7030efca910"
+          }
         }
       ]
     },
@@ -1224,8 +1393,30 @@
           "role": "reader",
           "statement": "Covers Sender Requirements.",
           "applies": false,
-          "reason": "Outside this catalog: it records only the RFC 9110 sections behind the REST channel's validators and conditional requests and the HEAD, PUT, OPTIONS, partial PUT, 304, 405, 409 and 412 rules the channel applies with them.",
+          "reason": "The provider duties of this section stand as statements of their own; the rest defines terms, addresses other roles or optional features the provider does not offer, or is met by the HTTP server of the host.",
           "tests": []
+        },
+        {
+          "id": "rfc9110-5.6.1.1-02",
+          "lines": [
+            1676,
+            1688
+          ],
+          "strength": "MUST NOT",
+          "role": "provider",
+          "statement": "A sender generates no empty list element.",
+          "applies": true,
+          "note": "The tests compare the complete values of Accept, Accept-Patch, Accept-Encoding and Allow.",
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Hosting.ScimRequestMediaTypeTests.Send_BodyOfAnUnsupportedMediaType_Returns415WithoutEffect",
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Options_KeyOfOneUser_Returns204WithTheGrantedMethodsAndAcceptPatch",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.PostSet_UnsupportedContentCoding_Returns415WithTheAcceptedCodings"
+          ],
+          "review": {
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "ed623519c2adb8ed"
+          }
         }
       ]
     },
@@ -1249,8 +1440,28 @@
           "role": "reader",
           "statement": "Covers Recipient Requirements.",
           "applies": false,
-          "reason": "Outside this catalog: it records only the RFC 9110 sections behind the REST channel's validators and conditional requests and the HEAD, PUT, OPTIONS, partial PUT, 304, 405, 409 and 412 rules the channel applies with them.",
+          "reason": "The provider duties of this section stand as statements of their own; the rest defines terms, addresses other roles or optional features the provider does not offer, or is met by the HTTP server of the host.",
           "tests": []
+        },
+        {
+          "id": "rfc9110-5.6.1.2-02",
+          "lines": [
+            1695,
+            1702
+          ],
+          "strength": "MUST",
+          "role": "provider",
+          "statement": "A recipient parses and ignores a reasonable number of empty list elements, which do not count as elements, but not so many that they could serve a denial of service.",
+          "applies": true,
+          "note": "The entity tag lists of If-Match and If-None-Match skip empty elements; the header size limit of the HTTP server bounds their number. The other list fields are read by the parsers of the framework.",
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Conditions.ScimConditionTests.ParseHeader_EntityTagList_ComparesOpaqueTagsWithExpectedStrength"
+          ],
+          "review": {
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "a43af41344ce4569"
+          }
         }
       ]
     },
@@ -1299,8 +1510,29 @@
           "role": "reader",
           "statement": "Covers Whitespace.",
           "applies": false,
-          "reason": "Outside this catalog: it records only the RFC 9110 sections behind the REST channel's validators and conditional requests and the HEAD, PUT, OPTIONS, partial PUT, 304, 405, 409 and 412 rules the channel applies with them.",
+          "reason": "The provider duties of this section stand as statements of their own; the rest defines terms, addresses other roles or optional features the provider does not offer, or is met by the HTTP server of the host.",
           "tests": []
+        },
+        {
+          "id": "rfc9110-5.6.3-02",
+          "lines": [
+            1751,
+            1756
+          ],
+          "strength": "SHOULD",
+          "role": "provider",
+          "statement": "Where optional whitespace improves readability, a sender generates it as a single SP; otherwise it SHOULD NOT generate optional whitespace.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.PostSet_UnsupportedContentCoding_Returns415WithTheAcceptedCodings",
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Options_KeyOfOneUser_Returns204WithTheGrantedMethodsAndAcceptPatch",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetMethodTests.Send_WrongMethodOnEventRoute_Returns405WithAllowAndScimError"
+          ],
+          "review": {
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "8a12ce7c7aab3ab8"
+          }
         }
       ]
     },
@@ -1399,8 +1631,66 @@
           "role": "reader",
           "statement": "Covers Date/Time Formats.",
           "applies": false,
-          "reason": "Outside this catalog: it records only the RFC 9110 sections behind the REST channel's validators and conditional requests and the HEAD, PUT, OPTIONS, partial PUT, 304, 405, 409 and 412 rules the channel applies with them.",
+          "reason": "The provider duties of this section stand as statements of their own; the rest defines terms, addresses other roles or optional features the provider does not offer, or is met by the HTTP server of the host.",
           "tests": []
+        },
+        {
+          "id": "rfc9110-5.6.7-02",
+          "lines": [
+            1855,
+            1858
+          ],
+          "strength": "MUST",
+          "role": "provider",
+          "statement": "A recipient of a timestamp in an HTTP field accepts all three HTTP-date formats, and a sender generates HTTP-date values in the IMF-fixdate format.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Conditions.ScimConditionTests.Evaluate_IfModifiedSinceInHttpDateGrammar_Returns304",
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Send_ModificationTimeAfterAClockAheadOfTheWallClock_SendsLastModifiedEqualToTheDate"
+          ],
+          "review": {
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "cf6b18751f1eac2d"
+          }
+        },
+        {
+          "id": "rfc9110-5.6.7-03",
+          "lines": [
+            1917,
+            1921
+          ],
+          "strength": "MUST NOT",
+          "role": "provider",
+          "statement": "A sender generates no whitespace in an HTTP-date beyond the SP of the grammar.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Send_ModificationTimeAfterAClockAheadOfTheWallClock_SendsLastModifiedEqualToTheDate"
+          ],
+          "review": {
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "2efcc4982a4b9c0e"
+          }
+        },
+        {
+          "id": "rfc9110-5.6.7-04",
+          "lines": [
+            1923,
+            1926
+          ],
+          "strength": "MUST",
+          "role": "provider",
+          "statement": "A recipient of an rfc850-date interprets a two-digit year that appears to be more than 50 years in the future as the most recent year in the past with the same last two digits.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Conditions.ScimConditionTests.Evaluate_IfModifiedSinceInHttpDateGrammar_Returns304"
+          ],
+          "review": {
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "84b8fb40c8cf7ff1"
+          }
         }
       ]
     },
@@ -1699,8 +1989,29 @@
           "role": "reader",
           "statement": "Covers Date.",
           "applies": false,
-          "reason": "Outside this catalog: it records only the RFC 9110 sections behind the REST channel's validators and conditional requests and the HEAD, PUT, OPTIONS, partial PUT, 304, 405, 409 and 412 rules the channel applies with them.",
+          "reason": "The provider duties of this section stand as statements of their own; the rest defines terms, addresses other roles or optional features the provider does not offer, or is met by the HTTP server of the host.",
           "tests": []
+        },
+        {
+          "id": "rfc9110-6.6.1-02",
+          "lines": [
+            2306,
+            2311
+          ],
+          "strength": "SHOULD",
+          "role": "provider",
+          "statement": "A sender that generates a Date header field uses the best available approximation of the time of message generation.",
+          "applies": true,
+          "note": "An answer with Last-Modified takes Date from the same reading of the clock; in every other answer the HTTP server of the host sets it.",
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Provisioning.ScimRepresentationDateTests.Get_ModificationTimeAfterAClockAheadOfTheWallClock_SendsLastModifiedEqualToTheDate",
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Send_ModificationTimeAfterAClockAheadOfTheWallClock_SendsLastModifiedEqualToTheDate"
+          ],
+          "review": {
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "4c4c1adadb710b5e"
+          }
         }
       ]
     },
@@ -1924,8 +2235,30 @@
           "role": "reader",
           "statement": "Covers Rejecting Misdirected Requests.",
           "applies": false,
-          "reason": "Outside this catalog: it records only the RFC 9110 sections behind the REST channel's validators and conditional requests and the HEAD, PUT, OPTIONS, partial PUT, 304, 405, 409 and 412 rules the channel applies with them.",
+          "reason": "The provider duties of this section stand as statements of their own; the rest defines terms, addresses other roles or optional features the provider does not offer, or is met by the HTTP server of the host.",
           "tests": []
+        },
+        {
+          "id": "rfc9110-7.4-02",
+          "lines": [
+            2510,
+            2515
+          ],
+          "strength": "MUST",
+          "role": "provider",
+          "statement": "Unless the connection comes from a trusted gateway, an origin server rejects a request that does not meet the scheme-specific requirements of the target URI, in particular a request for an https resource over a connection that is not secured with a certificate valid for the origin.",
+          "applies": true,
+          "note": "The provider requires a TLS 1.2 or 1.3 connection or the confirmation of a trusted proxy by the host. The client validates the certificate in the handshake with the HTTP server or the proxy.",
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Hosting.ScimTransportSecurityTests.Send_PlainHttpToHostWithTransportSecurity_Returns403WithScimErrorBeforeAuthentication",
+            "Doka.AspNetCore.Scim.Tests.Hosting.ScimTransportSecurityTests.Send_TlsHandshakeBelowVersion12_Returns403WithScimError",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetMethodTests.Send_AnyMethodOverUnqualifiedTransport_Returns404BeforeTheMethodIsJudged"
+          ],
+          "review": {
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "0e0b2b39a99dd505"
+          }
         }
       ]
     },
@@ -2199,8 +2532,30 @@
           "role": "reader",
           "statement": "Covers Content-Type.",
           "applies": false,
-          "reason": "Outside this catalog: it records only the RFC 9110 sections behind the REST channel's validators and conditional requests and the HEAD, PUT, OPTIONS, partial PUT, 304, 405, 409 and 412 rules the channel applies with them.",
+          "reason": "The provider duties of this section stand as statements of their own; the rest defines terms, addresses other roles or optional features the provider does not offer, or is met by the HTTP server of the host.",
           "tests": []
+        },
+        {
+          "id": "rfc9110-8.3-02",
+          "lines": [
+            2944,
+            2946
+          ],
+          "strength": "SHOULD",
+          "role": "provider",
+          "statement": "A sender that generates content also generates a Content-Type header field, unless it does not know the media type.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.Request_AcceptHeader_NegotiatesAMediaTypeWithoutParametersAndVariesByAccept",
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Get_KeyOfNoUser_AnswersAProblemDetailOfRfc9457",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetMethodTests.Send_WrongMethodOnEventRoute_Returns405WithAllowAndScimError",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetMethodTests.Post_PollWithImmediateReturn_Returns200WithSets"
+          ],
+          "review": {
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "b34defafcb77e650"
+          }
         }
       ]
     },
@@ -2299,8 +2654,28 @@
           "role": "reader",
           "statement": "Covers Content-Encoding.",
           "applies": false,
-          "reason": "Outside this catalog: it records only the RFC 9110 sections behind the REST channel's validators and conditional requests and the HEAD, PUT, OPTIONS, partial PUT, 304, 405, 409 and 412 rules the channel applies with them.",
+          "reason": "The provider duties of this section stand as statements of their own; the rest defines terms, addresses other roles or optional features the provider does not offer, or is met by the HTTP server of the host.",
           "tests": []
+        },
+        {
+          "id": "rfc9110-8.4-02",
+          "lines": [
+            3059,
+            3064
+          ],
+          "strength": "MUST",
+          "role": "provider",
+          "statement": "A sender that applied encodings to a representation lists them in Content-Encoding in the order in which they were applied, and SHOULD NOT include the coding identity.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Conditions.ScimRepresentationTests.Get_GzipRepresentation_IsEncodedOnceWithItsOwnEntityTag",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.Get_JsonWithoutCompression_SendsTheIdentityEncodingWithTheBodyLength"
+          ],
+          "review": {
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "6977c2562afe67ee"
+          }
         }
       ]
     },
@@ -2399,8 +2774,27 @@
           "role": "reader",
           "statement": "Covers Gzip Coding.",
           "applies": false,
-          "reason": "Outside this catalog: it records only the RFC 9110 sections behind the REST channel's validators and conditional requests and the HEAD, PUT, OPTIONS, partial PUT, 304, 405, 409 and 412 rules the channel applies with them.",
+          "reason": "The provider duties of this section stand as statements of their own; the rest defines terms, addresses other roles or optional features the provider does not offer, or is met by the HTTP server of the host.",
           "tests": []
+        },
+        {
+          "id": "rfc9110-8.4.1.3-02",
+          "lines": [
+            3132,
+            3133
+          ],
+          "strength": "SHOULD",
+          "role": "provider",
+          "statement": "A recipient considers \"x-gzip\" equivalent to \"gzip\".",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Bulk.ScimBulkJourneyTests.PostBulk_CompleteCompressedRepresentation_CreatesTheUser"
+          ],
+          "review": {
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "7a457a219aa6ff5b"
+          }
         }
       ]
     },
@@ -2474,8 +2868,49 @@
           "role": "reader",
           "statement": "Covers Content-Length.",
           "applies": false,
-          "reason": "Outside this catalog: it records only the RFC 9110 sections behind the REST channel's validators and conditional requests and the HEAD, PUT, OPTIONS, partial PUT, 304, 405, 409 and 412 rules the channel applies with them.",
+          "reason": "The provider duties of this section stand as statements of their own; the rest defines terms, addresses other roles or optional features the provider does not offer, or is met by the HTTP server of the host.",
           "tests": []
+        },
+        {
+          "id": "rfc9110-8.6-02",
+          "lines": [
+            3226,
+            3230
+          ],
+          "strength": "MUST NOT",
+          "role": "provider",
+          "statement": "A server MAY send Content-Length in a response to HEAD, and does not send a value other than the number of octets a GET would have sent as content.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.Head_NegotiatedJson_ReportsTheStatusTypeEncodingAndLengthOfTheGet",
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Head_KeyOfOneUser_ReturnsTheFieldsOfGetWithoutABody"
+          ],
+          "review": {
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "3028370b6568b69c"
+          }
+        },
+        {
+          "id": "rfc9110-8.6-03",
+          "lines": [
+            3243,
+            3248
+          ],
+          "strength": "SHOULD",
+          "role": "provider",
+          "statement": "In the absence of Transfer-Encoding, an origin server sends Content-Length when it knows the content size before the complete header section is sent.",
+          "applies": true,
+          "note": "SCIM and REST answers take the length from the finished body. The SET endpoints write their JSON directly to the response, so its size is not known before the header section.",
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.Get_JsonWithoutCompression_SendsTheIdentityEncodingWithTheBodyLength",
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Head_KeyOfOneUser_ReturnsTheFieldsOfGetWithoutABody"
+          ],
+          "review": {
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "07c59150bb67cc44"
+          }
         }
       ]
     },
@@ -2499,8 +2934,28 @@
           "role": "reader",
           "statement": "Covers Content-Location.",
           "applies": false,
-          "reason": "Outside this catalog: it records only the RFC 9110 sections behind the REST channel's validators and conditional requests and the HEAD, PUT, OPTIONS, partial PUT, 304, 405, 409 and 412 rules the channel applies with them.",
+          "reason": "The provider duties of this section stand as statements of their own; the rest defines terms, addresses other roles or optional features the provider does not offer, or is met by the HTTP server of the host.",
           "tests": []
+        },
+        {
+          "id": "rfc9110-8.7-02",
+          "lines": [
+            3345,
+            3351
+          ],
+          "strength": "MUST",
+          "role": "provider",
+          "statement": "An origin server treats Content-Location of a request as transitory request context, does not store it as part of the representation and MUST NOT let it alter the request semantics.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Put_ForeignContentLocation_ChangesOnlyTheAddressedRecord",
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.PutScim_ForeignContentLocation_KeepsTheLocationOfTheAddressedUser"
+          ],
+          "review": {
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "ce9d901879967695"
+          }
         }
       ]
     },
@@ -2544,7 +2999,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "ab4623dbb4b63602"
           }
         },
         {
@@ -2602,7 +3058,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "4f57da60833a769e"
           }
         },
         {
@@ -2621,7 +3078,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "4ce05f2796b019f3"
           }
         },
         {
@@ -2653,7 +3111,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "0db3c5702f99b73b"
           }
         }
       ]
@@ -2683,7 +3142,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "0226bbfeb4536e4d"
           }
         }
       ]
@@ -2716,7 +3176,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "1e9b003e24ef6936"
           },
           "note": "A group record carries no Last-Modified: no modification time of the group covers its member keys. A REST channel PUT answer carries none, as section 9.3.4 requires; for a SCIM PUT see D-037."
         },
@@ -2748,7 +3209,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "1e7484c919f70e94"
           }
         },
         {
@@ -2768,7 +3230,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "2c2971e85780f189"
           },
           "note": "An answer with Last-Modified sends its own Date from the same reading of the clock that caps the modification time."
         },
@@ -2834,11 +3297,13 @@
           "applies": true,
           "tests": [
             "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Get_KeyOfOneUser_ReturnsTheEntityTag",
-            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Head_KeyOfOneUser_ReturnsTheFieldsOfGetWithoutABody"
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Head_KeyOfOneUser_ReturnsTheFieldsOfGetWithoutABody",
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Delete_StaleIfMatch_Returns412AndKeepsTheUser"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "0fcd22305f92aea3"
           }
         },
         {
@@ -2871,7 +3336,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "c58990f710147f77"
           }
         },
         {
@@ -2930,7 +3396,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "f8d40043a89b442b"
           },
           "note": "A REST channel PUT answer carries no ETag, because section 9.3.4 forbids a validator for a transformed PUT. A SCIM PUT answer carries one by default, as RFC 7644 section 3.14 requires; the two RFCs contradict each other there and ScimPutValidatorOptions selects this rule instead (D-037, D-058)."
         }
@@ -2962,7 +3429,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "17fa9b4d7095a7e4"
           }
         }
       ]
@@ -3058,7 +3526,8 @@
           ],
           "review": {
             "date": "2026-12-23",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "1ea531f03f31d021"
           }
         },
         {
@@ -3082,14 +3551,18 @@
           ],
           "strength": "MUST",
           "role": "provider",
-          "statement": "A general-purpose server supports GET and HEAD.",
+          "statement": "A general-purpose server supports GET and HEAD; all other methods are OPTIONAL.",
           "applies": true,
+          "note": "SCIM and REST serve GET and HEAD for resources, lists and discovery. The search and event endpoints are resources that allow only POST and OPTIONS and answer 405 with Allow.",
           "tests": [
-            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Head_KeyOfOneUser_ReturnsTheFieldsOfGetWithoutABody"
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Head_KeyOfOneUser_ReturnsTheFieldsOfGetWithoutABody",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.Head_NegotiatedJson_ReportsTheStatusTypeEncodingAndLengthOfTheGet",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetMethodTests.Head_EventRoute_Returns405WithAllow"
           ],
           "review": {
-            "date": "2026-12-23",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "5c0580e70d2a25aa"
           }
         },
         {
@@ -3102,17 +3575,21 @@
           "role": "provider",
           "statement": "An origin server answers an unrecognized or not implemented method with 501, and a recognized and implemented method that the target does not allow with 405.",
           "applies": true,
+          "note": "TRACE and CONNECT, which the provider knows but no resource supports, receive 405 (section 15.5.6).",
           "tests": [
             "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.SendRequest_UnknownMethod_Returns501ProblemWithoutAllow",
             "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.SendRequest_MethodNotInUppercaseOnTheWire_Returns501ProblemAndKeepsTheUser",
             "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.List_MethodTheCollectionDoesNotServe_Returns405WithAllowAndChangesNothing",
-            "Doka.AspNetCore.Scim.Tests.Events.ScimSetMethodTests.Send_UnknownMethodOnEventRoute_Returns501WithScimError"
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetMethodTests.Send_UnknownMethodOnEventRoute_Returns501WithScimError",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetMethodTests.Send_WrongMethodOnEventRoute_Returns405WithAllowAndScimError",
+            "Doka.AspNetCore.Scim.Tests.SchemaDiscoveryTests.MutateDiscovery_Collection_Returns405ErrorWithTheReadMethods",
+            "Doka.AspNetCore.Scim.Tests.Provisioning.ScimIdentityJourneyTests.TraceItem_AnyCaller_Returns405WithTheSameAllowAsOptions"
           ],
           "review": {
-            "date": "2026-12-23",
-            "verdict": "proven"
-          },
-          "note": "CONNECT and TRACE are recognized and allowed on no target, so they answer 405."
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "cb80268d7d459ba6"
+          }
         },
         {
           "id": "rfc9110-9.1-06",
@@ -3274,8 +3751,28 @@
           "role": "reader",
           "statement": "Covers GET.",
           "applies": false,
-          "reason": "Outside this catalog: it records only the RFC 9110 sections behind the REST channel's validators and conditional requests and the HEAD, PUT, OPTIONS, partial PUT, 304, 405, 409 and 412 rules the channel applies with them.",
+          "reason": "The provider duties of this section stand as statements of their own; the rest defines terms, addresses other roles or optional features the provider does not offer, or is met by the HTTP server of the host.",
           "tests": []
+        },
+        {
+          "id": "rfc9110-9.3.1-02",
+          "lines": [
+            3965,
+            3968
+          ],
+          "strength": "SHOULD NOT",
+          "role": "provider",
+          "statement": "An origin server does not rely on private agreements to receive content in a GET request.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Hosting.ScimIgnoredRequestBodyTests.Send_BodyOnAReadingMethod_AnswersLikeTheSameRequestWithoutBody",
+            "Doka.AspNetCore.Scim.Tests.Hosting.ScimIgnoredRequestBodyTests.GetUser_BodyOfAnUnsupportedMediaType_ReturnsTheUnchangedResource"
+          ],
+          "review": {
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "3b5c52c7e66490e5"
+          }
         }
       ]
     },
@@ -3300,13 +3797,13 @@
           "statement": "HEAD is identical to GET except that the server sends no content in the response.",
           "applies": true,
           "tests": [
-            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Head_KeyOfOneUser_WritesNoBodyBytesToTheResponse",
             "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Head_KeyOfOneUser_ReturnsTheFieldsOfGetWithoutABody",
             "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Head_KeyOfNoUser_Returns404WithoutABody"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "6df9be8760f9eff5"
           }
         },
         {
@@ -3324,21 +3821,22 @@
             "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Get_UserWithAModificationTime_ReturnsItAsLastModified"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "2640b8498bfb00ce"
           }
         },
         {
           "id": "rfc9110-9.3.2-03",
           "lines": [
             4006,
-            4017
+            4014
           ],
           "strength": "SHOULD NOT",
           "role": "reader",
           "statement": "Content in a HEAD request has no defined semantics, and clients do not send it.",
           "applies": false,
-          "reason": "Client guidance; the channel reads no body for HEAD.",
+          "reason": "Client guidance; the duty of the origin server in this passage stands in 9.3.2-05.",
           "tests": []
         },
         {
@@ -3353,6 +3851,25 @@
           "applies": false,
           "reason": "Cache context; the channel answers with Cache-Control: no-store.",
           "tests": []
+        },
+        {
+          "id": "rfc9110-9.3.2-05",
+          "lines": [
+            4014,
+            4017
+          ],
+          "strength": "SHOULD NOT",
+          "role": "provider",
+          "statement": "An origin server does not rely on private agreements to receive content in a HEAD request.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Hosting.ScimIgnoredRequestBodyTests.Send_BodyOnAReadingMethod_AnswersLikeTheSameRequestWithoutBody"
+          ],
+          "review": {
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "9e466bfa4309e0d7"
+          }
         }
       ]
     },
@@ -3376,8 +3893,30 @@
           "role": "reader",
           "statement": "Covers POST.",
           "applies": false,
-          "reason": "Outside this catalog: it records only the RFC 9110 sections behind the REST channel's validators and conditional requests and the HEAD, PUT, OPTIONS, partial PUT, 304, 405, 409 and 412 rules the channel applies with them.",
+          "reason": "The provider duties of this section stand as statements of their own; the rest defines terms, addresses other roles or optional features the provider does not offer, or is met by the HTTP server of the host.",
           "tests": []
+        },
+        {
+          "id": "rfc9110-9.3.3-02",
+          "lines": [
+            4050,
+            4055
+          ],
+          "strength": "SHOULD",
+          "role": "provider",
+          "statement": "A POST that created one or more resources is answered with 201, a Location header field that identifies the primary resource created and a representation that describes the status of the request and refers to the new resources.",
+          "applies": true,
+          "note": "Other profiles define other answers: Bulk 200 (RFC 7644 section 3.7), asynchronous creation 202 (RFC 9967 section 2.5.1.1) and an accepted SET 202 (RFC 8935 section 2.2). When rendering the first REST answer failed after the commit, the retry receives 201 with Location and without a representation.",
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Provisioning.ScimIdentityJourneyTests.Post_NewUser_ReturnsCreatedWithItsLocationAndSubmittedActiveState",
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Post_NewKeyWithAnIdempotencyKey_CreatesTheUser",
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Post_GroupWhoseAnswerFailedAfterTheCreation_AnswersTheRetryAsCreated"
+          ],
+          "review": {
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "029d19ce48498333"
+          }
         }
       ]
     },
@@ -3407,7 +3946,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "e50ff69f837032e6"
           }
         },
         {
@@ -3426,7 +3966,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "16128370d9d62c5e"
           }
         },
         {
@@ -3440,13 +3981,14 @@
           "statement": "The origin server verifies that the PUT representation is consistent with its constraints for the target resource, and makes them consistent or answers with an error that explains why the representation is unsuitable.",
           "applies": true,
           "tests": [
-            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Put_KeyFieldNamingAnotherKey_Returns400AndKeepsTheUser",
-            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Put_RecordThatFailsTheScimSchema_Returns400ProblemWithTheScimType",
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Put_KeyFieldNamingAnotherKey_Returns422AndKeepsTheUser",
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Put_RecordThatFailsTheScimSchema_Returns422ProblemWithTheScimType",
             "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Put_ScimJsonMediaType_Returns415ProblemAndCreatesNothing"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "fc3c05b1e49b6976"
           }
         },
         {
@@ -3477,7 +4019,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "f01883d131637972"
           }
         },
         {
@@ -3497,7 +4040,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "d91f7915b72c50f8"
           },
           "note": "The REST channel follows this rule. A SCIM PUT follows RFC 7644 section 3.14 by default, which requires the ETag header; the host selects this rule with ScimPutValidatorOptions, proven by ScimPutValidatorTests (D-037)."
         },
@@ -3524,7 +4068,7 @@
           "role": "provider",
           "statement": "A service that selects the URI on behalf of the client uses POST rather than PUT.",
           "applies": false,
-          "reason": "The channel selects no URI for the client; PUT and POST create the record under the key of the request URI.",
+          "reason": "No channel selects the URI of a PUT: SCIM assigns ids only on POST, and REST PUT and POST use the key the client chose.",
           "tests": []
         },
         {
@@ -3535,10 +4079,18 @@
           ],
           "strength": "MUST",
           "role": "provider",
-          "statement": "An origin server that applies a PUT to another resource answers with a 3xx response.",
-          "applies": false,
-          "reason": "The channel applies a PUT only to the record its key addresses.",
-          "tests": []
+          "statement": "An origin server that does not make the state change of a PUT to the target resource and wishes to have it applied to a different resource answers with an appropriate 3xx response; the user agent MAY then decide whether to follow it.",
+          "applies": true,
+          "note": "Only /Me of a subject that the host redirects has such a target. The REST channel applies a PUT to the record its key addresses.",
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Provisioning.ScimIdentityJourneyTests.SendMe_RedirectingSubject_Returns308AndLeavesEveryStoredRowAsItWas",
+            "Doka.AspNetCore.Scim.Tests.Provisioning.ScimIdentityJourneyTests.PutMe_RedirectingSubjectSendingAnUnsupportedMediaType_Returns308WithoutReadingTheBody"
+          ],
+          "review": {
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "e35d38dc8b0f6c3e"
+          }
         },
         {
           "id": "rfc9110-9.3.4-10",
@@ -3575,8 +4127,49 @@
           "role": "reader",
           "statement": "Covers DELETE.",
           "applies": false,
-          "reason": "Outside this catalog: it records only the RFC 9110 sections behind the REST channel's validators and conditional requests and the HEAD, PUT, OPTIONS, partial PUT, 304, 405, 409 and 412 rules the channel applies with them.",
+          "reason": "The provider duties of this section stand as statements of their own; the rest defines terms, addresses other roles or optional features the provider does not offer, or is met by the HTTP server of the host.",
           "tests": []
+        },
+        {
+          "id": "rfc9110-9.3.5-02",
+          "lines": [
+            4229,
+            4239
+          ],
+          "strength": "SHOULD",
+          "role": "provider",
+          "statement": "A successfully applied DELETE is answered with 202 when the action will likely succeed but is not yet enacted, 204 when it is enacted and no further information is supplied, or 200 when it is enacted and the response carries a representation of the status.",
+          "applies": true,
+          "note": "The provider answers 204, and 202 for an accepted asynchronous DELETE.",
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Provisioning.ScimIdentityJourneyTests.Delete_BoundMe_Returns204WithThePermanentLocation",
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Delete_KeyOfOneUser_RemovesTheUser",
+            "Doka.EntityFrameworkCore.Scim.Specification.ScimDeviceDeleteTransportSpecification.Delete_DeviceAsynchronously_Returns202AndASignedCompletionOf204"
+          ],
+          "review": {
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "bdfbfd25645cd907"
+          }
+        },
+        {
+          "id": "rfc9110-9.3.5-03",
+          "lines": [
+            4249,
+            4252
+          ],
+          "strength": "SHOULD NOT",
+          "role": "provider",
+          "statement": "An origin server does not rely on private agreements to receive content in a DELETE request.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Hosting.ScimIgnoredRequestBodyTests.DeleteUser_MalformedBodyOfAnyMediaType_StillDeletesTheResource"
+          ],
+          "review": {
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "317821b11b47ccfd"
+          }
         }
       ]
     },
@@ -3643,7 +4236,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "f5e33a7c7dd97744"
           }
         },
         {
@@ -3906,8 +4500,30 @@
           "role": "reader",
           "statement": "Covers Allow.",
           "applies": false,
-          "reason": "Outside this catalog: it records only the RFC 9110 sections behind the REST channel's validators and conditional requests and the HEAD, PUT, OPTIONS, partial PUT, 304, 405, 409 and 412 rules the channel applies with them.",
+          "reason": "The provider duties of this section stand as statements of their own; the rest defines terms, addresses other roles or optional features the provider does not offer, or is met by the HTTP server of the host.",
           "tests": []
+        },
+        {
+          "id": "rfc9110-10.2.1-02",
+          "lines": [
+            4723,
+            4728
+          ],
+          "strength": "MUST",
+          "role": "provider",
+          "statement": "An origin server generates an Allow header field with the currently allowed methods in a 405 response, and MAY do so in any other response.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetMethodTests.Send_WrongMethodOnEventRoute_Returns405WithAllowAndScimError",
+            "Doka.AspNetCore.Scim.Tests.SchemaDiscoveryTests.MutateDiscovery_Collection_Returns405ErrorWithTheReadMethods",
+            "Doka.AspNetCore.Scim.Tests.Hosting.ScimUnknownEndpointTests.Put_BulkEndpoint_KeepsScimMethodNotAllowedWithAllow",
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Options_KeyOfOneUser_Returns204WithTheGrantedMethodsAndAcceptPatch"
+          ],
+          "review": {
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "d2f45598de0ae2e0"
+          }
         }
       ]
     },
@@ -4106,8 +4722,30 @@
           "role": "reader",
           "statement": "Covers Credentials.",
           "applies": false,
-          "reason": "Outside this catalog: it records only the RFC 9110 sections behind the REST channel's validators and conditional requests and the HEAD, PUT, OPTIONS, partial PUT, 304, 405, 409 and 412 rules the channel applies with them.",
+          "reason": "The provider duties of this section stand as statements of their own; the rest defines terms, addresses other roles or optional features the provider does not offer, or is met by the HTTP server of the host.",
           "tests": []
+        },
+        {
+          "id": "rfc9110-11.4-02",
+          "lines": [
+            4952,
+            4958
+          ],
+          "strength": "SHOULD",
+          "role": "provider",
+          "statement": "A request for a protected resource without credentials, with invalid or with partial credentials is answered with 401 and a WWW-Authenticate header field with at least one applicable challenge.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.SchemaDiscoveryTests.GetSchemas_AnonymousCallerWithFilter_Returns401ChallengeBeforeFilterProcessing",
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Get_WithoutAuthentication_Returns401ProblemWithAWwwAuthenticateChallenge",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetMethodTests.Send_AnyMethodWithoutCredentials_Returns401BeforeTheMethodIsJudged",
+            "Doka.AspNetCore.Scim.Tests.Hosting.ScimCallerCredentialsTests.GetUsers_BasicCredentials_Returns401"
+          ],
+          "review": {
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "5aa5e440df699162"
+          }
         }
       ]
     },
@@ -4181,8 +4819,31 @@
           "role": "reader",
           "statement": "Covers WWW-Authenticate.",
           "applies": false,
-          "reason": "Outside this catalog: it records only the RFC 9110 sections behind the REST channel's validators and conditional requests and the HEAD, PUT, OPTIONS, partial PUT, 304, 405, 409 and 412 rules the channel applies with them.",
+          "reason": "The provider duties of this section stand as statements of their own; the rest defines terms, addresses other roles or optional features the provider does not offer, or is met by the HTTP server of the host.",
           "tests": []
+        },
+        {
+          "id": "rfc9110-11.6.1-02",
+          "lines": [
+            5026,
+            5030
+          ],
+          "strength": "MUST",
+          "role": "provider",
+          "statement": "A server that generates a 401 response sends WWW-Authenticate with at least one challenge, and MAY send the field in other responses.",
+          "applies": true,
+          "note": "The authentication scheme of the host writes the challenge. The provider does not start when that scheme does not answer 401 with WWW-Authenticate.",
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Hosting.ScimHostAuthenticationTests.MapScimProvider_ChallengeWithoutStatus401AndWwwAuthenticate_ThrowsMissingPrerequisite",
+            "Doka.AspNetCore.Scim.Tests.Hosting.ScimHostAuthenticationTests.GetUsers_AnonymousCallerOfHostWithAnHttpChallenge_Returns401WithWwwAuthenticate",
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Get_WithoutAuthentication_Returns401ProblemWithAWwwAuthenticateChallenge",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetMethodTests.Send_AnyMethodWithoutCredentials_Returns401BeforeTheMethodIsJudged"
+          ],
+          "review": {
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "a69c1b5ec65ce748"
+          }
         }
       ]
     },
@@ -4649,7 +5310,8 @@
           ],
           "review": {
             "date": "2026-12-23",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "c0023c0717febf25"
           }
         },
         {
@@ -4663,11 +5325,14 @@
           "statement": "A 415 for a reason unrelated to content codings does not include the Accept-Encoding header field.",
           "applies": true,
           "tests": [
-            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Patch_ScimJsonMediaType_Returns415ProblemWithAcceptPatchAndKeepsTheUser"
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Patch_ScimJsonMediaType_Returns415ProblemWithAcceptPatchAndKeepsTheUser",
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Put_ScimJsonMediaType_Returns415ProblemAndCreatesNothing",
+            "Doka.AspNetCore.Scim.Tests.Hosting.ScimRequestMediaTypeTests.Send_BodyOfAnUnsupportedMediaType_Returns415WithoutEffect"
           ],
           "review": {
-            "date": "2026-12-23",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "08b9690a91aacf7d"
           }
         },
         {
@@ -4730,8 +5395,29 @@
           "role": "reader",
           "statement": "Covers Vary.",
           "applies": false,
-          "reason": "Outside this catalog: it records only the RFC 9110 sections behind the REST channel's validators and conditional requests and the HEAD, PUT, OPTIONS, partial PUT, 304, 405, 409 and 412 rules the channel applies with them.",
+          "reason": "The provider duties of this section stand as statements of their own; the rest defines terms, addresses other roles or optional features the provider does not offer, or is met by the HTTP server of the host.",
           "tests": []
+        },
+        {
+          "id": "rfc9110-12.5.5-02",
+          "lines": [
+            5714,
+            5720
+          ],
+          "strength": "SHOULD",
+          "role": "provider",
+          "statement": "An origin server generates Vary on a cacheable response that is to be reused selectively for later requests, generally when its content was tailored to the preferences of the selecting header fields.",
+          "applies": true,
+          "note": "SCIM answers vary by Accept and Accept-Encoding. REST and SET answers are not negotiated and carry Cache-Control: no-store.",
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.Request_AcceptHeader_NegotiatesAMediaTypeWithoutParametersAndVariesByAccept",
+            "Doka.AspNetCore.Scim.Tests.Provisioning.ScimIdentityJourneyTests.GetUser_ReducedReadGrantUnderTheSameRevision_ReturnsTheReducedBody"
+          ],
+          "review": {
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "df9d5ec9766afdf6"
+          }
         }
       ]
     },
@@ -4811,7 +5497,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "c74006e4103167e2"
           }
         },
         {
@@ -4829,7 +5516,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "8993149bcc8e5b2b"
           }
         },
         {
@@ -4863,7 +5551,8 @@
           ],
           "review": {
             "date": "2026-12-23",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "b25f475521897257"
           }
         },
         {
@@ -4887,7 +5576,8 @@
           ],
           "review": {
             "date": "2026-12-23",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "32c2556426c4b74b"
           }
         },
         {
@@ -4908,7 +5598,8 @@
           ],
           "review": {
             "date": "2026-12-23",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "33ff4beb85491ab3"
           }
         },
         {
@@ -4952,7 +5643,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "625c315ce38106e3"
           }
         },
         {
@@ -4970,7 +5662,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "ef5e0dc882d11c13"
           }
         },
         {
@@ -5003,7 +5696,8 @@
           ],
           "review": {
             "date": "2026-12-23",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "0b64f0efb3b0fb08"
           }
         },
         {
@@ -5026,7 +5720,8 @@
           ],
           "review": {
             "date": "2026-12-23",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "b35cd1ec5c1c1e72"
           }
         },
         {
@@ -5048,7 +5743,8 @@
           ],
           "review": {
             "date": "2026-12-23",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "52b8f40d9c1fb470"
           }
         },
         {
@@ -5092,7 +5788,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "ae1a1f418ec5ebb2"
           }
         },
         {
@@ -5110,7 +5807,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "09c74262bc224e7e"
           }
         },
         {
@@ -5130,7 +5828,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "af9d1a2b60e925a3"
           }
         },
         {
@@ -5148,7 +5847,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "f2b7c2b6ec7bb66f"
           }
         },
         {
@@ -5167,7 +5867,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "edc33b88c246f186"
           }
         },
         {
@@ -5198,7 +5899,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "7f2a76002915ceb1"
           }
         },
         {
@@ -5220,7 +5922,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "1933d92c66d27d45"
           }
         },
         {
@@ -5264,7 +5967,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "4f68f499629d561f"
           }
         },
         {
@@ -5282,7 +5986,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "9f248dc9ccbedcf9"
           }
         },
         {
@@ -5300,7 +6005,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "5ad5ca290f9f0f32"
           }
         },
         {
@@ -5318,7 +6024,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "144224b084c5e7f4"
           }
         },
         {
@@ -5337,7 +6044,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "765e925c3f55d0d3"
           }
         },
         {
@@ -5368,7 +6076,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "8dfd59e67443cd29"
           }
         },
         {
@@ -5383,11 +6092,13 @@
           "applies": true,
           "tests": [
             "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Patch_IfUnmodifiedSinceBeforeTheChange_Returns412AndKeepsTheUser",
-            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Patch_IfUnmodifiedSinceAfterTheChange_ChangesTheUser"
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Patch_IfUnmodifiedSinceAfterTheChange_ChangesTheUser",
+            "Doka.AspNetCore.Scim.Tests.Provisioning.ScimDatePreconditionTests.Put_IfUnmodifiedSinceEqualToTheLastChange_AppliesTheChange"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "c2ebe48fcaa8e8a5"
           }
         },
         {
@@ -5425,8 +6136,28 @@
           "role": "reader",
           "statement": "Covers If-Range.",
           "applies": false,
-          "reason": "Outside this catalog: it records only the RFC 9110 sections behind the REST channel's validators and conditional requests and the HEAD, PUT, OPTIONS, partial PUT, 304, 405, 409 and 412 rules the channel applies with them.",
+          "reason": "The provider duties of this section stand as statements of their own; the rest defines terms, addresses other roles or optional features the provider does not offer, or is met by the HTTP server of the host.",
           "tests": []
+        },
+        {
+          "id": "rfc9110-13.1.5-02",
+          "lines": [
+            6137,
+            6141
+          ],
+          "strength": "MUST",
+          "role": "provider",
+          "statement": "A server ignores If-Range in a request without Range, and an origin server ignores it for a target resource that does not support Range requests.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Get_RangeFields_ReturnTheWholeRecordWith200",
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.GetScim_RangeFields_ReturnTheWholeResourceWith200"
+          ],
+          "review": {
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "ce50fc9308a542ff"
+          }
         }
       ]
     },
@@ -5476,7 +6207,8 @@
           ],
           "review": {
             "date": "2026-12-23",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "6f7ec4eac822101a"
           }
         },
         {
@@ -5508,7 +6240,8 @@
           ],
           "review": {
             "date": "2026-12-23",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "a0faf06081876cd3"
           }
         },
         {
@@ -5568,7 +6301,8 @@
           ],
           "review": {
             "date": "2026-12-23",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "2590dac8d55abfab"
           },
           "note": "The channel serves no ranges, so the If-Range step does not arise."
         },
@@ -5707,8 +6441,48 @@
           "role": "reader",
           "statement": "Covers Range.",
           "applies": false,
-          "reason": "Outside this catalog: it records only the RFC 9110 sections behind the REST channel's validators and conditional requests and the HEAD, PUT, OPTIONS, partial PUT, 304, 405, 409 and 412 rules the channel applies with them.",
+          "reason": "The provider duties of this section stand as statements of their own; the rest defines terms, addresses other roles or optional features the provider does not offer, or is met by the HTTP server of the host.",
           "tests": []
+        },
+        {
+          "id": "rfc9110-14.2-02",
+          "lines": [
+            6481,
+            6484
+          ],
+          "strength": "MUST",
+          "role": "provider",
+          "statement": "A server ignores Range with a request method that is unrecognized or has no defined range handling; only GET has one.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Patch_WithRange_AppliesTheWholePatch",
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.PutScim_WithRange_ReplacesTheWholeUser"
+          ],
+          "review": {
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "40acd809166ca8de"
+          }
+        },
+        {
+          "id": "rfc9110-14.2-03",
+          "lines": [
+            6486,
+            6487
+          ],
+          "strength": "MUST",
+          "role": "provider",
+          "statement": "An origin server ignores Range with a range unit it does not understand.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Get_RangeFields_ReturnTheWholeRecordWith200",
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.GetScim_RangeFields_ReturnTheWholeResourceWith200"
+          ],
+          "review": {
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "57ea2d177df08223"
+          }
         }
       ]
     },
@@ -5776,7 +6550,8 @@
           ],
           "review": {
             "date": "2026-12-23",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "ab03483307e06470"
           }
         },
         {
@@ -5833,7 +6608,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "aa1db6767fafa480"
           }
         },
         {
@@ -6046,8 +6822,30 @@
           "role": "reader",
           "statement": "Covers 200 OK.",
           "applies": false,
-          "reason": "Outside this catalog: it records only the RFC 9110 sections behind the REST channel's validators and conditional requests and the HEAD, PUT, OPTIONS, partial PUT, 304, 405, 409 and 412 rules the channel applies with them.",
+          "reason": "The provider duties of this section stand as statements of their own; the rest defines terms, addresses other roles or optional features the provider does not offer, or is met by the HTTP server of the host.",
           "tests": []
+        },
+        {
+          "id": "rfc9110-15.3.1-02",
+          "lines": [
+            6957,
+            6960
+          ],
+          "strength": "SHOULD",
+          "role": "provider",
+          "statement": "A 200 response to GET or HEAD sends the available validator fields of the selected representation, preferably a strong entity tag and a Last-Modified date.",
+          "applies": true,
+          "note": "Resources and records carry a strong entity tag, and Last-Modified when the host supplies the time. A list has no validator.",
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Conditions.ScimRepresentationTests.Get_Resource_EntityTagEqualsMetaVersion",
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Get_KeyOfOneUser_ReturnsTheEntityTag",
+            "Doka.AspNetCore.Scim.Tests.Provisioning.ScimRepresentationDateTests.Get_ModificationTimeAfterAClockAheadOfTheWallClock_SendsLastModifiedEqualToTheDate"
+          ],
+          "review": {
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "d505028a2e691f94"
+          }
         }
       ]
     },
@@ -6427,7 +7225,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "e6d37fc48b169d6e"
           }
         },
         {
@@ -6445,7 +7244,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "4bb287882d3a96b2"
           }
         },
         {
@@ -6463,7 +7263,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "a9c77ad8389dbc83"
           }
         },
         {
@@ -6494,7 +7295,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "73686c0f72110f5a"
           }
         }
       ]
@@ -6594,8 +7396,27 @@
           "role": "reader",
           "statement": "Covers 308 Permanent Redirect.",
           "applies": false,
-          "reason": "Outside this catalog: it records only the RFC 9110 sections behind the REST channel's validators and conditional requests and the HEAD, PUT, OPTIONS, partial PUT, 304, 405, 409 and 412 rules the channel applies with them.",
+          "reason": "The provider duties of this section stand as statements of their own; the rest defines terms, addresses other roles or optional features the provider does not offer, or is met by the HTTP server of the host.",
           "tests": []
+        },
+        {
+          "id": "rfc9110-15.4.9-02",
+          "lines": [
+            7518,
+            7519
+          ],
+          "strength": "SHOULD",
+          "role": "provider",
+          "statement": "A 308 response carries a Location header field with a preferred URI reference for the new permanent URI.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Provisioning.ScimIdentityJourneyTests.SendToMe_RedirectingSubjectFromAnUntrustedHost_RedirectsPermanentlyToTheTrustedTarget"
+          ],
+          "review": {
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "dab14da4de62a941"
+          }
         }
       ]
     },
@@ -6619,8 +7440,30 @@
           "role": "reader",
           "statement": "Covers Client Error 4xx.",
           "applies": false,
-          "reason": "Outside this catalog: it records only the RFC 9110 sections behind the REST channel's validators and conditional requests and the HEAD, PUT, OPTIONS, partial PUT, 304, 405, 409 and 412 rules the channel applies with them.",
+          "reason": "The provider duties of this section stand as statements of their own; the rest defines terms, addresses other roles or optional features the provider does not offer, or is met by the HTTP server of the host.",
           "tests": []
+        },
+        {
+          "id": "rfc9110-15.5-02",
+          "lines": [
+            7535,
+            7538
+          ],
+          "strength": "SHOULD",
+          "role": "provider",
+          "statement": "Except for HEAD, a server answers a 4xx error with a representation that explains the error situation and whether it is a temporary or permanent condition.",
+          "applies": true,
+          "note": "A SCIM error or a problem detail explains the error, except where RFC 8935 section 2.3 prescribes err and description. Its text marks a condition as temporary only where a repeated request can succeed, and does not state for the others that they are permanent.",
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Get_KeyOfNoUser_AnswersAProblemDetailOfRfc9457",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.PostPoll_PollDocumentWithAnyDefect_Returns400WithAScimError",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetMethodTests.Send_AnyMethodOverUnqualifiedTransport_Returns404BeforeTheMethodIsJudged"
+          ],
+          "review": {
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "d1baa4d062c4ce86"
+          }
         }
       ]
     },
@@ -6669,8 +7512,29 @@
           "role": "reader",
           "statement": "Covers 401 Unauthorized.",
           "applies": false,
-          "reason": "Outside this catalog: it records only the RFC 9110 sections behind the REST channel's validators and conditional requests and the HEAD, PUT, OPTIONS, partial PUT, 304, 405, 409 and 412 rules the channel applies with them.",
+          "reason": "The provider duties of this section stand as statements of their own; the rest defines terms, addresses other roles or optional features the provider does not offer, or is met by the HTTP server of the host.",
           "tests": []
+        },
+        {
+          "id": "rfc9110-15.5.2-02",
+          "lines": [
+            7552,
+            7554
+          ],
+          "strength": "MUST",
+          "role": "provider",
+          "statement": "A server that generates a 401 response sends WWW-Authenticate with at least one challenge that applies to the target resource.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Hosting.ScimHostAuthenticationTests.GetUsers_AnonymousCallerOfHostWithAnHttpChallenge_Returns401WithWwwAuthenticate",
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Get_WithoutAuthentication_Returns401ProblemWithAWwwAuthenticateChallenge",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetMethodTests.Send_AnyMethodWithoutCredentials_Returns401BeforeTheMethodIsJudged"
+          ],
+          "review": {
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "86543f0d6e682221"
+          }
         }
       ]
     },
@@ -6776,7 +7640,8 @@
           ],
           "review": {
             "date": "2026-12-23",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "ed47ae6399f5c473"
           }
         },
         {
@@ -6892,11 +7757,13 @@
           "tests": [
             "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Post_KeyOfAnExistingUser_Returns409AndKeepsTheUser",
             "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Get_KeyThatMatchesSeveralUsers_Returns409ProblemWithoutARecord",
-            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Post_RetryWhileTheFirstRequestRuns_Returns409Outstanding"
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Post_RetryWhileTheFirstRequestRuns_Returns409Outstanding",
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Put_WhileAnUnmappedAttributeChangesWithoutAPrecondition_Returns409AndKeepsTheChange"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "e3218af2361d0c97"
           }
         },
         {
@@ -6990,7 +7857,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "e99cb4248eec4351"
           }
         }
       ]
@@ -7240,8 +8108,29 @@
           "role": "reader",
           "statement": "Covers Server Error 5xx.",
           "applies": false,
-          "reason": "Outside this catalog: it records only the RFC 9110 sections behind the REST channel's validators and conditional requests and the HEAD, PUT, OPTIONS, partial PUT, 304, 405, 409 and 412 rules the channel applies with them.",
+          "reason": "The provider duties of this section stand as statements of their own; the rest defines terms, addresses other roles or optional features the provider does not offer, or is met by the HTTP server of the host.",
           "tests": []
+        },
+        {
+          "id": "rfc9110-15.6-02",
+          "lines": [
+            7856,
+            7859
+          ],
+          "strength": "SHOULD",
+          "role": "provider",
+          "statement": "Except for HEAD, a server answers a 5xx error with a representation that explains the error situation and whether it is a temporary or permanent condition.",
+          "applies": true,
+          "note": "A SCIM error or a problem detail explains the error, except where RFC 8935 section 2.3 prescribes err and description. Its text marks a condition as temporary only where a repeated request can succeed, and does not state for the others that they are permanent.",
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Hosting.ScimUnhandledFailureTests.Send_HostCodeThrows_AdvisesTheNextStepAndNamesTheLoggedCorrelationId",
+            "Doka.EntityFrameworkCore.Scim.Specification.ScimSharedAdmissionSpecification.PostUser_CoordinationStoreUnreachable_Returns503AndCreatesNothing"
+          ],
+          "review": {
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "4fe8e4bc0af754d1"
+          }
         }
       ]
     },
@@ -7295,7 +8184,8 @@
           ],
           "review": {
             "date": "2026-12-23",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "ee8b233d83325006"
           }
         },
         {

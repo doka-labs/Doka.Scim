@@ -71,19 +71,19 @@ internal sealed class ScimCommittedEventPreparer : IScimPublicationPreparer
                 (view, recipientState, target) = channel;
             }
 
-            await AddAsync(view, recipientState, target, results)
-                .ConfigureAwait(false);
+            Add(view, recipientState, target, results, cancellationToken);
         }
 
         return results;
     }
 
     /// <summary>Adds the lifecycle and provisioning publications of one target to the results.</summary>
-    private async Task AddAsync(
+    private void Add(
         ScimPublicationChange change,
         ScimPublicationState state,
         ScimPublicationTarget target,
-        List<ScimPreparedPublication> results
+        List<ScimPreparedPublication> results,
+        CancellationToken cancellationToken
     )
     {
         var grant = target.Grant;
@@ -102,21 +102,20 @@ internal sealed class ScimCommittedEventPreparer : IScimPublicationPreparer
                     : ScimEventUris.Deactivate);
 
             results.Add(
-                await ScimPublicationSeal
-                        .SealAsync(
-                            grant,
-                            target.Agreement,
-                            [],
-                            change.Transaction,
-                            target.ConfirmedLifecycle is null
-                                ? change.Occurred
-                                : null,
-                            subject,
-                            transition,
-                            _protection,
-                            _clock,
-                            subjectPolicy)
-                        .ConfigureAwait(false) with
+                ScimPublicationSeal.Seal(
+                        grant,
+                        target.Agreement,
+                        [],
+                        change.Transaction,
+                        target.ConfirmedLifecycle is null
+                            ? change.Occurred
+                            : null,
+                        subject,
+                        transition,
+                        _protection,
+                        _clock,
+                        subjectPolicy,
+                        cancellationToken) with
                     {
                         Prerequisites = target.Prerequisites,
                         LifecycleEffect = target.ConfirmedLifecycle is { } effect
@@ -134,19 +133,18 @@ internal sealed class ScimCommittedEventPreparer : IScimPublicationPreparer
         }
 
         results.Add(
-            await ScimPublicationSeal
-                    .SealAsync(
-                        grant,
-                        target.Agreement,
-                        paths,
-                        change.Transaction,
-                        change.Occurred,
-                        subject,
-                        events,
-                        _protection,
-                        _clock,
-                        subjectPolicy)
-                    .ConfigureAwait(false) with
+            ScimPublicationSeal.Seal(
+                    grant,
+                    target.Agreement,
+                    paths,
+                    change.Transaction,
+                    change.Occurred,
+                    subject,
+                    events,
+                    _protection,
+                    _clock,
+                    subjectPolicy,
+                    cancellationToken) with
                 {
                     Prerequisites = target.Prerequisites,
                     CreatedResource = change.Method == ScimHttpMethods.Post

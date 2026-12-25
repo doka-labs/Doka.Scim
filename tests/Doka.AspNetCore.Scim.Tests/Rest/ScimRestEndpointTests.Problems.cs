@@ -78,6 +78,22 @@ public sealed partial class ScimRestEndpointTests
     }
 
     [Fact]
+    public async Task Get_WithoutAuthenticationWhileAScimChannelAcceptsBasic_DoesNotNameBasic()
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var host = await ScimRestTestHost.StartAsync(
+            cancellationToken,
+            ScimCallerCredentialsTests.OktaBasicPolicy());
+
+        // Act
+        var answer = await host.SendAsync(HttpMethod.Get, "/users/P-1", cancellationToken, authenticated: false);
+
+        // Assert
+        Assert.Equal("Bearer", answer.Headers.GetValueOrDefault("WWW-Authenticate"));
+    }
+
+    [Fact]
     public async Task Trace_Record_Returns405ProblemNamingTheAllowedMethods()
     {
         // Arrange
@@ -112,11 +128,12 @@ public sealed partial class ScimRestEndpointTests
         // Assert
         Assert.Equal(HttpStatusCode.BadRequest, answer.Status);
         Assert.Equal("application/problem+json", answer.MediaType);
+        Assert.Equal("malformed-body", Text(answer.Body, "code"));
         Assert.Equal(0, await host.CountScimUsersAsync(cancellationToken));
     }
 
     [Fact]
-    public async Task Put_RecordThatFailsTheScimSchema_Returns400ProblemWithTheScimType()
+    public async Task Put_RecordThatFailsTheScimSchema_Returns422ProblemWithTheScimType()
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
@@ -126,16 +143,13 @@ public sealed partial class ScimRestEndpointTests
         var answer = await host.SendAsync(HttpMethod.Put, "/users/P-7", cancellationToken, """{"login":7}""");
 
         // Assert
-        Assert.Equal(HttpStatusCode.BadRequest, answer.Status);
+        Assert.Equal(HttpStatusCode.UnprocessableContent, answer.Status);
         Assert.Equal("application/problem+json", answer.MediaType);
         Assert.Equal(
-            "Bad Request",
-            answer
-                .Body
-                .GetProperty("title")
-                .GetString());
+            ("invalid-row", "invalidValue", "The record is invalid"),
+            (Text(answer.Body, "code"), Text(answer.Body, "scimType"), Text(answer.Body, "title")));
 
-        Assert.True(answer.Body.TryGetProperty("scimType", out _));
+        Assert.Equal("The resource does not satisfy its schema.", Text(answer.Body, "detail"));
         Assert.Equal(0, await host.CountScimUsersAsync(cancellationToken));
     }
 
@@ -181,12 +195,14 @@ public sealed partial class ScimRestEndpointTests
 
         // Assert
         Assert.Equal(HttpStatusCode.UnsupportedMediaType, answer.Status);
+        Assert.False(answer.Headers.ContainsKey("Accept-Encoding"));
         Assert.Equal("application/problem+json", answer.MediaType);
+        Assert.Equal("The request media type is unsupported.", Text(answer.Body, "detail"));
         Assert.Equal(0, await host.CountScimUsersAsync(cancellationToken));
     }
 
     [Fact]
-    public async Task Patch_KeyFieldSetToNull_Returns400AndKeepsTheKey()
+    public async Task Patch_KeyFieldSetToNull_Returns422AndKeepsTheKey()
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
@@ -201,7 +217,11 @@ public sealed partial class ScimRestEndpointTests
             """{"personnelNumber":null}""");
 
         // Assert
-        Assert.Equal(HttpStatusCode.BadRequest, answer.Status);
+        Assert.Equal(HttpStatusCode.UnprocessableContent, answer.Status);
+        Assert.Equal(
+            ("missing-key", GuideType + "missing-key"),
+            (Text(answer.Body, "code"), Text(answer.Body, "type")));
+
         var read = await host.SendAsync(HttpMethod.Get, "/users/P-1", cancellationToken);
         Assert.Equal(HttpStatusCode.OK, read.Status);
     }

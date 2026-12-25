@@ -5,6 +5,8 @@ namespace Doka.EntityFrameworkCore.Scim.Specification;
 internal static class ScimIdAllocationValues
 {
     internal const string Extension = ScimSchemaUris.EndpointApplications;
+    internal const string CollidingId = "7df55332-b5e2-4c98-b01b-1e76d85e1cfc";
+
     internal static readonly ScimResourceTypeDefinition App = ScimDeviceResourceTypes.EndpointApp;
 
     internal static readonly ScimResourceTypeDefinition Device = ScimDeviceResourceTypes.Device;

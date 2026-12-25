@@ -1,5 +1,4 @@
 using System.Security.Cryptography;
-using System.Threading.Tasks;
 using Doka.Scim.Protocol.Async;
 using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Tokens;
@@ -50,7 +49,7 @@ public sealed class ScimFullChangeTests
         """[{"Op":"ADD","VaLuE":{"custom":"x"}},"""
         + """{"op":"replace","path":"urn:example:schema:entries[value eq \"a\"].title","value":false},"""
         + """{"op":"remove","path":"extra"}]""")]
-    public async Task VerifyAsync_ValidProcessedChangeSignedByTheCodec_KeepsTheEnvelope(
+    public void VerifyAsync_ValidProcessedChangeSignedByTheCodec_KeepsTheEnvelope(
         string method,
         string body
     )
@@ -63,7 +62,7 @@ public sealed class ScimFullChangeTests
         var token = Sign(Events(method, data), signing);
 
         // Act
-        var verified = await ScimSetCodec.VerifyAsync(token, "issuer", "receiver", key);
+        var verified = ScimSetCodec.Verify(token, "issuer", "receiver", key);
 
         // Assert
         Assert.True(
@@ -84,7 +83,7 @@ public sealed class ScimFullChangeTests
         """[{"Op":"ADD","VaLuE":{"custom":"x"}},"""
         + """{"op":"replace","path":"urn:example:schema:entries[value eq \"a\"].title","value":false},"""
         + """{"op":"remove","path":"extra"}]""")]
-    public async Task VerifyAsync_ValidProcessedChangeSignedIndependently_KeepsTheEnvelope(
+    public void VerifyAsync_ValidProcessedChangeSignedIndependently_KeepsTheEnvelope(
         string method,
         string body
     )
@@ -97,7 +96,7 @@ public sealed class ScimFullChangeTests
         var token = SignIndependently(Events(method, data), signing);
 
         // Act
-        var verified = await ScimSetCodec.VerifyAsync(token, "issuer", "receiver", key);
+        var verified = ScimSetCodec.Verify(token, "issuer", "receiver", key);
 
         // Assert
         Assert.True(
@@ -178,7 +177,7 @@ public sealed class ScimFullChangeTests
     [InlineData("PATCH", """[{"op":"add","value":false}]""")]
     [InlineData("PATCH", """[{"op":"remove","path":"items["}]""")]
     [InlineData("PATCH", """[{"op":"remove","OP":"replace","path":"custom","value":"x"}]""")]
-    public async Task VerifyAsync_InvalidProcessedChangeSignedIndependently_ThrowsWithoutEchoingTheValue(
+    public void VerifyAsync_InvalidProcessedChangeSignedIndependently_ThrowsWithoutEchoingTheValue(
         string method,
         string body
     )
@@ -190,7 +189,7 @@ public sealed class ScimFullChangeTests
         var independent = SignIndependently(Events(method, Data(method, body, false)), signing);
 
         // Act
-        var error = await Record.ExceptionAsync(() => ScimSetCodec.VerifyAsync(independent, "issuer", "receiver", key));
+        var error = Record.Exception(() => ScimSetCodec.Verify(independent, "issuer", "receiver", key));
 
         // Assert
         var failure = Assert.IsType<ScimProtocolException>(error, exactMatch: false);

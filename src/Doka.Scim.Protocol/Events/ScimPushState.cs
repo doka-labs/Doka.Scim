@@ -22,6 +22,12 @@ public sealed record ScimPushState(
     /// <summary>Durable diagnostic for the last observed malformed Retry-After value.</summary>
     public bool InvalidRetryAfter { get; init; }
 
+    /// <summary>
+    ///     Why the last attempt ended without an answer. Null when the receiver answered, and after the recovery of an
+    ///     attempt whose host stopped.
+    /// </summary>
+    public ScimPushFailure? Failure { get; init; }
+
     /// <summary>Whether this delivery still lacks an ordering or predecessor proof.</summary>
     public bool WaitingForPrerequisite { get; init; }
 }

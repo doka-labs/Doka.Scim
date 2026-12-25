@@ -23,36 +23,10 @@ Doka.AspNetCore.Scim.Events.IScimPublicationSubscriptions
 Doka.AspNetCore.Scim.Events.ScimSetEndpoints
 Doka.AspNetCore.Scim.Events.ScimSetTransport
 Doka.AspNetCore.Scim.Events.ScimSetTransport.CollectAsync(System.Security.Claims.ClaimsPrincipal! caller, string! feedId, bool returnImmediately, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<int>!
+Doka.AspNetCore.Scim.Events.ScimSetTransport.ScimSetTransport(System.Net.Http.IHttpClientFactory! clients, Doka.Scim.Protocol.Events.ScimSetFeedService! service, Doka.Scim.Protocol.Events.IScimPushStore! pushes, Doka.Scim.Protocol.Events.ScimSetTransportOptions! options, System.TimeProvider! clock, Doka.Scim.Protocol.Auditing.IScimAccessAudit? audit = null, Microsoft.Extensions.Logging.ILoggerFactory? loggers = null) -> void
 Doka.AspNetCore.Scim.Events.ScimSetTransport.SendNextAsync(System.Security.Claims.ClaimsPrincipal! caller, string! feedId, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<bool>!
-Doka.AspNetCore.Scim.Hosting.IScimAccessAudit
-Doka.AspNetCore.Scim.Hosting.IScimAccessAudit.RecordAsync(Doka.AspNetCore.Scim.Hosting.ScimAccessObservation! observation, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
 Doka.AspNetCore.Scim.Hosting.IScimProxyTransportAuthority
 Doka.AspNetCore.Scim.Hosting.IScimProxyTransportAuthority.AcceptAsync(Microsoft.AspNetCore.Http.HttpContext! context, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<bool>!
-Doka.AspNetCore.Scim.Hosting.ScimAccessObservation
-Doka.AspNetCore.Scim.Hosting.ScimAccessObservation.<Clone>$() -> Doka.AspNetCore.Scim.Hosting.ScimAccessObservation!
-Doka.AspNetCore.Scim.Hosting.ScimAccessObservation.Actor.get -> string?
-Doka.AspNetCore.Scim.Hosting.ScimAccessObservation.Actor.init -> void
-Doka.AspNetCore.Scim.Hosting.ScimAccessObservation.Authenticated.get -> bool
-Doka.AspNetCore.Scim.Hosting.ScimAccessObservation.Authenticated.init -> void
-Doka.AspNetCore.Scim.Hosting.ScimAccessObservation.CorrelationId.get -> System.Guid
-Doka.AspNetCore.Scim.Hosting.ScimAccessObservation.CorrelationId.init -> void
-Doka.AspNetCore.Scim.Hosting.ScimAccessObservation.Deconstruct(out System.Guid CorrelationId, out System.DateTimeOffset ObservedAt, out string! Operation, out string! Outcome, out int? HttpStatus, out bool Authenticated, out string? Tenant, out string? Source, out string? Actor, out string? ResourceEffect) -> void
-Doka.AspNetCore.Scim.Hosting.ScimAccessObservation.Equals(Doka.AspNetCore.Scim.Hosting.ScimAccessObservation? other) -> bool
-Doka.AspNetCore.Scim.Hosting.ScimAccessObservation.HttpStatus.get -> int?
-Doka.AspNetCore.Scim.Hosting.ScimAccessObservation.HttpStatus.init -> void
-Doka.AspNetCore.Scim.Hosting.ScimAccessObservation.ObservedAt.get -> System.DateTimeOffset
-Doka.AspNetCore.Scim.Hosting.ScimAccessObservation.ObservedAt.init -> void
-Doka.AspNetCore.Scim.Hosting.ScimAccessObservation.Operation.get -> string!
-Doka.AspNetCore.Scim.Hosting.ScimAccessObservation.Operation.init -> void
-Doka.AspNetCore.Scim.Hosting.ScimAccessObservation.Outcome.get -> string!
-Doka.AspNetCore.Scim.Hosting.ScimAccessObservation.Outcome.init -> void
-Doka.AspNetCore.Scim.Hosting.ScimAccessObservation.ResourceEffect.get -> string?
-Doka.AspNetCore.Scim.Hosting.ScimAccessObservation.ResourceEffect.init -> void
-Doka.AspNetCore.Scim.Hosting.ScimAccessObservation.ScimAccessObservation(System.Guid CorrelationId, System.DateTimeOffset ObservedAt, string! Operation, string! Outcome, int? HttpStatus, bool Authenticated, string? Tenant, string? Source, string? Actor, string? ResourceEffect) -> void
-Doka.AspNetCore.Scim.Hosting.ScimAccessObservation.Source.get -> string?
-Doka.AspNetCore.Scim.Hosting.ScimAccessObservation.Source.init -> void
-Doka.AspNetCore.Scim.Hosting.ScimAccessObservation.Tenant.get -> string?
-Doka.AspNetCore.Scim.Hosting.ScimAccessObservation.Tenant.init -> void
 Doka.AspNetCore.Scim.Hosting.ScimFeatureDiagnostic
 Doka.AspNetCore.Scim.Hosting.ScimFeatureDiagnostic.<Clone>$() -> Doka.AspNetCore.Scim.Hosting.ScimFeatureDiagnostic!
 Doka.AspNetCore.Scim.Hosting.ScimFeatureDiagnostic.Deconstruct(out string! Feature, out Doka.AspNetCore.Scim.Hosting.ScimFeatureState State, out string! Reason, out string? Remedy) -> void
@@ -114,9 +88,6 @@ Doka.AspNetCore.Scim.ScimDiscoveryEndpointExtensions
 Doka.AspNetCore.Scim.ScimProviderExtensions
 Doka.AspNetCore.Scim.Search.ScimSearchEndpoints
 Doka.AspNetCore.Scim.Search.ScimSearchRateHosting
-override Doka.AspNetCore.Scim.Hosting.ScimAccessObservation.Equals(object? obj) -> bool
-override Doka.AspNetCore.Scim.Hosting.ScimAccessObservation.GetHashCode() -> int
-override Doka.AspNetCore.Scim.Hosting.ScimAccessObservation.ToString() -> string!
 override Doka.AspNetCore.Scim.Hosting.ScimFeatureDiagnostic.Equals(object? obj) -> bool
 override Doka.AspNetCore.Scim.Hosting.ScimFeatureDiagnostic.GetHashCode() -> int
 override Doka.AspNetCore.Scim.Hosting.ScimFeatureDiagnostic.ToString() -> string!
@@ -129,14 +100,13 @@ override Doka.AspNetCore.Scim.Hosting.ScimRequestCorrelation.ToString() -> strin
 static Doka.AspNetCore.Scim.Admission.ScimAdmission.EnterAsync(Microsoft.AspNetCore.Http.HttpContext! http, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<Doka.Scim.Protocol.Admission.IScimAdmissionLease!>
 static Doka.AspNetCore.Scim.Admission.ScimAdmission.GetSnapshot(System.IServiceProvider! services) -> Doka.Scim.Protocol.Admission.ScimAdmissionSnapshot?
 static Doka.AspNetCore.Scim.Delivery.ScimDeliveryHosting.AddScimDeliveryWorker(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, System.TimeSpan? idleInterval = null) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
-static Doka.AspNetCore.Scim.Hosting.ScimAccessObservation.operator !=(Doka.AspNetCore.Scim.Hosting.ScimAccessObservation? left, Doka.AspNetCore.Scim.Hosting.ScimAccessObservation? right) -> bool
-static Doka.AspNetCore.Scim.Hosting.ScimAccessObservation.operator ==(Doka.AspNetCore.Scim.Hosting.ScimAccessObservation? left, Doka.AspNetCore.Scim.Hosting.ScimAccessObservation? right) -> bool
 static Doka.AspNetCore.Scim.Hosting.ScimFeatureDiagnostic.operator !=(Doka.AspNetCore.Scim.Hosting.ScimFeatureDiagnostic? left, Doka.AspNetCore.Scim.Hosting.ScimFeatureDiagnostic? right) -> bool
 static Doka.AspNetCore.Scim.Hosting.ScimFeatureDiagnostic.operator ==(Doka.AspNetCore.Scim.Hosting.ScimFeatureDiagnostic? left, Doka.AspNetCore.Scim.Hosting.ScimFeatureDiagnostic? right) -> bool
 static Doka.AspNetCore.Scim.Hosting.ScimHostingLimits.UseScimKestrelHosting(this Microsoft.AspNetCore.Hosting.IWebHostBuilder! builder, System.Action<Microsoft.AspNetCore.Server.Kestrel.Core.KestrelServerLimits!>? configure = null) -> Microsoft.AspNetCore.Hosting.IWebHostBuilder!
 static Doka.AspNetCore.Scim.Hosting.ScimHostingLimits.WithScimRequestTargetLimit(this Microsoft.AspNetCore.Routing.RouteGroupBuilder! endpoints) -> Microsoft.AspNetCore.Routing.RouteGroupBuilder!
 static Doka.AspNetCore.Scim.Hosting.ScimKestrelLimits.operator !=(Doka.AspNetCore.Scim.Hosting.ScimKestrelLimits? left, Doka.AspNetCore.Scim.Hosting.ScimKestrelLimits? right) -> bool
 static Doka.AspNetCore.Scim.Hosting.ScimKestrelLimits.operator ==(Doka.AspNetCore.Scim.Hosting.ScimKestrelLimits? left, Doka.AspNetCore.Scim.Hosting.ScimKestrelLimits? right) -> bool
+static Doka.AspNetCore.Scim.Hosting.ScimProviderDiagnostics.InspectPublication(System.IServiceProvider! services, Doka.Scim.Protocol.Events.ScimPublicationTarget! target, Doka.Scim.ScimResourceTypeDefinition! type) -> Doka.AspNetCore.Scim.Hosting.ScimFeatureDiagnostic!
 static Doka.AspNetCore.Scim.Hosting.ScimProviderDiagnostics.Inspect(System.IServiceProvider! services) -> System.Collections.Generic.IReadOnlyList<Doka.AspNetCore.Scim.Hosting.ScimFeatureDiagnostic!>!
 static Doka.AspNetCore.Scim.Hosting.ScimRequestCorrelation.operator !=(Doka.AspNetCore.Scim.Hosting.ScimRequestCorrelation? left, Doka.AspNetCore.Scim.Hosting.ScimRequestCorrelation? right) -> bool
 static Doka.AspNetCore.Scim.Hosting.ScimRequestCorrelation.operator ==(Doka.AspNetCore.Scim.Hosting.ScimRequestCorrelation? left, Doka.AspNetCore.Scim.Hosting.ScimRequestCorrelation? right) -> bool
@@ -167,6 +137,9 @@ Doka.AspNetCore.Scim.Conditions.ScimPutValidatorRule
 Doka.AspNetCore.Scim.Conditions.ScimPutValidatorRule.Rfc7644EntityTagHeader = 0 -> Doka.AspNetCore.Scim.Conditions.ScimPutValidatorRule
 Doka.AspNetCore.Scim.Conditions.ScimPutValidatorRule.Rfc9110UntransformedOnly = 1 -> Doka.AspNetCore.Scim.Conditions.ScimPutValidatorRule
 Doka.AspNetCore.Scim.Conditions.ScimRepresentationWriter
+Doka.AspNetCore.Scim.Conditions.ScimRepresentationWriter.extension(Doka.Scim.Protocol.Conditions.ScimSelectedRepresentation!)
+Doka.AspNetCore.Scim.Conditions.ScimRepresentationWriter.extension(Doka.Scim.Protocol.Conditions.ScimSelectedRepresentation!).WriteAsync(Microsoft.AspNetCore.Http.HttpContext! http, System.DateTimeOffset? lastModified = null) -> System.Threading.Tasks.Task!
+Doka.AspNetCore.Scim.Conditions.ScimRepresentationWriter.extension(Doka.Scim.Protocol.Conditions.ScimSelectedRepresentation!).WritePutAsync(Microsoft.AspNetCore.Http.HttpContext! http, System.ReadOnlyMemory<byte> received, System.ReadOnlyMemory<byte> committed, System.DateTimeOffset? lastModified = null) -> System.Threading.Tasks.Task!
 Doka.AspNetCore.Scim.Conditions.ScimRequestConditions
 static Doka.AspNetCore.Scim.Conditions.ScimRepresentationWriter.WriteAsync(this Doka.Scim.Protocol.Conditions.ScimSelectedRepresentation! representation, Microsoft.AspNetCore.Http.HttpContext! http, System.DateTimeOffset? lastModified = null) -> System.Threading.Tasks.Task!
 static Doka.AspNetCore.Scim.Conditions.ScimRepresentationWriter.WritePutAsync(this Doka.Scim.Protocol.Conditions.ScimSelectedRepresentation! representation, Microsoft.AspNetCore.Http.HttpContext! http, System.ReadOnlyMemory<byte> received, System.ReadOnlyMemory<byte> committed, System.DateTimeOffset? lastModified = null) -> System.Threading.Tasks.Task!
@@ -176,7 +149,6 @@ Doka.AspNetCore.Scim.Search.ScimSearchRateHosting.extension(Microsoft.Extensions
 static Doka.AspNetCore.Scim.ScimOperationContextExtensions.GetHttpContext(this Doka.Scim.Protocol.Provisioning.ScimOperationContext! context) -> Microsoft.AspNetCore.Http.HttpContext?
 static Doka.AspNetCore.Scim.Search.ScimSearchRateHosting.AddScimSearchRate(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, Doka.Scim.Protocol.Search.ScimSearchRateOptions! options) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
 Doka.AspNetCore.Scim.Events.IScimPublicationSubscriptions.ResolveSubscriptionsAsync(Doka.Scim.Protocol.Events.ScimPublicationChange! change, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<Doka.Scim.Protocol.Events.ScimPublicationTarget!>!>!
-Doka.AspNetCore.Scim.Events.ScimSetTransport.ScimSetTransport(System.Net.Http.IHttpClientFactory! clients, Doka.Scim.Protocol.Events.ScimSetFeedService! service, Doka.Scim.Protocol.Events.IScimPushStore! pushes, Doka.Scim.Protocol.Events.ScimSetTransportOptions! options, System.TimeProvider! clock) -> void
 Doka.AspNetCore.Scim.Rest.ScimRestEndpoints
 static Doka.AspNetCore.Scim.Rest.ScimRestEndpoints.MapScimRest(this Microsoft.AspNetCore.Routing.IEndpointRouteBuilder! endpoints, Doka.Scim.Protocol.Rest.ScimRestChannelOptions! channel, int maxBodyBytes = 1048576) -> void
 static Doka.AspNetCore.Scim.Async.ScimAsyncEndpoints.MapScimAsyncResults(this Microsoft.AspNetCore.Routing.IEndpointRouteBuilder! endpoints) -> void

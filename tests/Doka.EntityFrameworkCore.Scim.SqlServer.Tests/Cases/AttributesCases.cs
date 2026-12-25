@@ -20,3 +20,10 @@ public sealed class SqlServerScimCustomAttributeTests : ScimCustomAttributeConcu
         SqlServerServer server
     ) : base(server) { }
 }
+
+public sealed class SqlServerScimMemberCarrierTests : ScimMemberCarrierSpecification<SqlServerServer>
+{
+    public SqlServerScimMemberCarrierTests(
+        SqlServerServer server
+    ) : base(server) { }
+}

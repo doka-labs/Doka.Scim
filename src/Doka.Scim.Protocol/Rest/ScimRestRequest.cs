@@ -6,6 +6,11 @@ namespace Doka.Scim.Protocol.Rest;
 /// </summary>
 internal sealed class ScimRestRequest
 {
+    private ReadOnlyMemory<byte>? _body;
+    private ScimAccessEvidence _evidence = new();
+    private Write? _write;
+    private bool _written;
+
     /// <summary>Gets the channel that serves the request.</summary>
     internal required ScimRestChannelOptions Channel { get; init; }
 
@@ -42,7 +47,7 @@ internal sealed class ScimRestRequest
     /// </summary>
     internal required Action CheckContent { get; init; }
 
-    /// <summary>Reads the customer body; called once, after the request conditions held.</summary>
+    /// <summary>Reads the customer body from the transport; use <see cref="BodyAsync" />.</summary>
     internal required Func<CancellationToken, Task<ReadOnlyMemory<byte>>> ReadBodyAsync { get; init; }
 
     /// <summary>Creates the context of one SCIM operation that runs for the request.</summary>
@@ -76,9 +81,60 @@ internal sealed class ScimRestRequest
     {
         var context = CreateContext(method);
         context.Input = ScimChannelKind.Rest;
+        if (context.Get<ScimAccessEvidence>() is { } evidence)
+        {
+            _evidence = evidence;
+        }
+        else
+        {
+            context.Set(_evidence);
+        }
 
         return context;
     }
+
+    /// <summary>Returns the customer body, which the transport delivers once.</summary>
+    internal async Task<ReadOnlyMemory<byte>> BodyAsync(
+        CancellationToken cancellationToken
+    ) => _body ??= await ReadBodyAsync(cancellationToken)
+        .ConfigureAwait(false);
+
+    /// <summary>Remembers the SCIM write the request is about to run.</summary>
+    internal void BeginWrite(
+        string method,
+        string? id
+    )
+    {
+        _written = false;
+        _write = new Write(
+            method switch
+            {
+                ScimHttpMethods.Post => ScimHttpStatusCodes.Created,
+                ScimHttpMethods.Delete => ScimHttpStatusCodes.NoContent,
+                _ => ScimHttpStatusCodes.Ok,
+            },
+            id);
+    }
+
+    /// <summary>Remembers that the write took effect on the resource with the given id.</summary>
+    internal void CompleteWrite(
+        string? id
+    )
+    {
+        _written = true;
+        _write = _write is { } write
+            ? write with { ResourceId = id ?? write.ResourceId }
+            : null;
+    }
+
+    /// <summary>Gets the write that took effect, or null when the request changed nothing.</summary>
+    /// <remarks>
+    ///     WHY: The store confirms its commit before the SCIM operation releases the representation, so a request
+    ///     that fails in between still knows of its write.
+    /// </remarks>
+    internal Write? CommittedWrite() => _written || _evidence.Transaction.Outcome == ScimTransactionOutcome.Committed
+        ? _write
+        : null;
 
     /// <summary>Gets what the SCIM operations behind the request need from the host.</summary>
     internal ScimChannelCalls Calls()
@@ -88,4 +144,10 @@ internal sealed class ScimRestRequest
             Logger = Logger,
             IsKeyRevoked = IsKeyRevoked,
         };
+
+    /// <summary>The status a write answers with and the SCIM id of its resource, or null for an unknown id.</summary>
+    internal sealed record Write(
+        int Status,
+        string? ResourceId
+    );
 }

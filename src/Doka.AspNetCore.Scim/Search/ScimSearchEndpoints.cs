@@ -106,7 +106,7 @@ public static class ScimSearchEndpoints
     {
         http.Response.Headers.CacheControl = "no-store";
         if (!await ScimMethodResponse
-            .IsAuthenticatedAsync(http)
+            .ChallengeUnlessAuthenticatedAsync(http)
             .ConfigureAwait(false))
         {
             return;

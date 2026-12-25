@@ -45,7 +45,7 @@ public sealed class ScimComplexSortPathTests
         await using var host = await ScimProviderTestHost.StartAsync(new ScimProviderTestPolicy(), cancellationToken);
         await CreateAsync(host, cancellationToken);
         var journal = await host.CountAsync<ScimJournalEntry>(cancellationToken);
-        var body = $$"""{"schemas":["{{ScimTestExchange.SearchSchema}}"],"sortBy":"name"}""";
+        const string body = $$"""{"schemas":["{{ScimTestExchange.SearchSchema}}"],"sortBy":"name"}""";
 
         // Act
         using var response = await host.SendAsync(HttpMethod.Post, target, cancellationToken, body);

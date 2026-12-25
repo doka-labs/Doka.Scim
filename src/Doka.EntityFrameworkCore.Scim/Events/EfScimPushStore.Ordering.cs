@@ -20,14 +20,14 @@ internal sealed partial class EfScimPushStore<TContext>
         return await _owner
             .RunMutationAsync(
                 feed.Scope,
-                session => ApplyOrderProofInSessionAsync(
+                (session, unitCancellationToken) => ApplyOrderProofInSessionAsync(
                     session,
                     feed,
                     eventId,
                     scope,
                     key,
                     verify,
-                    cancellationToken),
+                    unitCancellationToken),
                 null,
                 cancellationToken)
             .ConfigureAwait(false);
@@ -73,11 +73,11 @@ internal sealed partial class EfScimPushStore<TContext>
 
         return _owner.RunMutationAsync(
             feed.Scope,
-            async session =>
+            async (session, unitCancellationToken) =>
             {
                 var row = await EfScimSetStore<TContext>
                     .LockedDeliveries(_db, item => item.Key == key && item.Feed == binding)
-                    .SingleOrDefaultAsync(cancellationToken)
+                    .SingleOrDefaultAsync(unitCancellationToken)
                     .ConfigureAwait(false);
 
                 if (row is null
@@ -92,7 +92,7 @@ internal sealed partial class EfScimPushStore<TContext>
                     return false;
                 }
 
-                var proof = await verify(cancellationToken)
+                var proof = await verify(unitCancellationToken)
                     .ConfigureAwait(false);
 
                 if (proof is not { } id
@@ -102,7 +102,7 @@ internal sealed partial class EfScimPushStore<TContext>
                             row,
                             "repair-" + row.Attempt.ToString(CultureInfo.InvariantCulture),
                             id,
-                            cancellationToken)
+                            unitCancellationToken)
                         .ConfigureAwait(false))
                 {
                     return false;

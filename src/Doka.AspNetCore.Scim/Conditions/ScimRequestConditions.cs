@@ -38,6 +38,9 @@ public static class ScimRequestConditions
         IHeaderDictionary headers,
         string name
     ) => headers.TryGetValue(name, out var values)
+
+        // WHY: The fluent chain stays an explicit materialization instead of a spread.
+        // ReSharper disable once UseCollectionExpression
         ? values.ToArray()
         : null;
 }

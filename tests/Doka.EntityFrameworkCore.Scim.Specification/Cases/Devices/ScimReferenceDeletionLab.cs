@@ -1,4 +1,5 @@
 using System.Text.Json.Nodes;
+using Doka.EntityFrameworkCore.Scim.Specification.Infrastructure;
 using Microsoft.AspNetCore.DataProtection;
 using static Doka.EntityFrameworkCore.Scim.Specification.ScimEnterpriseRouting;
 
@@ -10,7 +11,7 @@ namespace Doka.EntityFrameworkCore.Scim.Specification;
 /// </summary>
 internal sealed class ScimReferenceDeletionLab : IAsyncDisposable
 {
-    private static readonly string s_extension = ScimSchemaUris.EndpointApplications;
+    private const string Extension = ScimSchemaUris.EndpointApplications;
     private readonly CancellationToken _cancellationToken;
 
     private readonly ServiceProvider _provider;
@@ -96,7 +97,7 @@ internal sealed class ScimReferenceDeletionLab : IAsyncDisposable
         var routing = new Routing();
         var provider = new ServiceCollection()
             .AddDbContext<Host>(configure)
-            .AddSingleton<IDataProtectionProvider>(new EphemeralDataProtectionProvider())
+            .AddSingleton<IDataProtectionProvider>(new ScimRetainedKeyRing())
             .AddScimResourceStore<Host>()
             .AddSingleton<IScimEndpointAuthenticationPolicy>(routing)
             .AddSingleton<IScimEnterpriseEndpointResolver>(routing)
@@ -178,7 +179,7 @@ internal sealed class ScimReferenceDeletionLab : IAsyncDisposable
         ScimResourceSnapshot device
     ) => device
         .Resource
-        .GetProperty(s_extension)
+        .GetProperty(Extension)
         .GetProperty("applications")
         .EnumerateArray()
         .Select(entry => entry
@@ -194,7 +195,7 @@ internal sealed class ScimReferenceDeletionLab : IAsyncDisposable
         ScimResourceSnapshot device
     ) => device
         .Resource
-        .GetProperty(s_extension)
+        .GetProperty(Extension)
         .GetProperty("applications")
         .EnumerateArray()
         .Select(entry => entry
@@ -298,9 +299,9 @@ internal sealed class ScimReferenceDeletionLab : IAsyncDisposable
 
         var body = new JsonObject
         {
-            ["schemas"] = new JsonArray(Standard.BaseSchema.Id, s_extension),
+            ["schemas"] = new JsonArray(Standard.BaseSchema.Id, Extension),
             ["active"] = true,
-            [s_extension] = new JsonObject { ["applications"] = members },
+            [Extension] = new JsonObject { ["applications"] = members },
         };
 
         return ScimResourceInputValidator.Parse(JsonSerializer.SerializeToUtf8Bytes(body), collection);

@@ -25,7 +25,7 @@ internal static class ScimSearchDiscovery
             return null;
         }
 
-        var grants = new List<(ScimResourceTypeDefinition, ScimSearchGrant)>();
+        List<(ScimResourceTypeDefinition, ScimSearchGrant)> grants = [];
         var resourceTypes = discovery.ResourceTypes;
 
         // WHY: The indexable collection is walked by index; the body leaves it unchanged.

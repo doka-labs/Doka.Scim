@@ -193,6 +193,34 @@ public sealed partial class ScimIdentityJourneyTests
                 .GetString());
     }
 
+    [Fact]
+    public async Task PatchUser_RemoveASubAttributeOfTheFilteredEmails_LeavesItUnassignedAndKeepsTheRecords()
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var path = await CreateMailRemovalUserAsync(cancellationToken);
+
+        // Act
+        using var narrowed = await RemovePathsAsync(path, ["""emails[type eq "work"].type"""], cancellationToken);
+
+        // Assert
+        Assert.Equal(HttpStatusCode.OK, narrowed.StatusCode);
+        using var changed = await ReadAsync(narrowed, cancellationToken);
+        var emails = changed
+            .RootElement
+            .GetProperty("emails")
+            .EnumerateArray()
+            .ToArray();
+
+        Assert.Equal(3, emails.Length);
+        Assert.Equal(
+            KeptEmail,
+            Assert
+                .Single(emails, email => email.TryGetProperty("type", out _))
+                .GetProperty("value")
+                .GetString());
+    }
+
     private async Task<MemberSwap> CreateMemberSwapAsync(
         CancellationToken cancellationToken
     )

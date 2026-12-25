@@ -287,7 +287,7 @@ public abstract partial class ScimTargetDeliverySpecification<TServer>
                 AccountProjection: true);
 
             var key = ScimIdentityReservation.KeyFor(route.Target, Account.Key, Account.Incarnation);
-            Stream = ScimDeliveryProfile.StreamKey(route.Destination, route.Mapping, route.Kind, key);
+            Stream = ScimDeliveryProfile.StreamKey(route.DestinationKey(), route.Mapping, route.Kind, key);
             Operation = new ScimTargetOperation(
                 Guid
                     .NewGuid()

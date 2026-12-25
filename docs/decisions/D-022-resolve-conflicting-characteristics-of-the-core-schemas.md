@@ -25,17 +25,24 @@ against them. In several places RFC 7643 contradicts itself or leaves a gap:
 - Section 2.3.7 calls references case exact. The schema listing of section
   8.7 marks nine reference attributes `caseExact: false`; erratum 6001
   (held for document update) proposes true for three of them.
+- The listing of section 8.7.2 marks the three URLs of the
+  ServiceProviderConfig schema `caseExact: false`. No erratum covers them.
 - Section 8.7.1 lists seven `display` sub-attributes of the User with
   `mutability: readWrite` and describes them as READ-ONLY; erratum 8358 (held
   for document update) proposes removing READ-ONLY.
 - `Group.members.display` appears in the text but has no schema definition.
+  Erratum 6011 (reported) proposes a `readOnly` string for it.
 - Section 2.3.6 defines binary values as case exact, while the listing marks
   `x509Certificates.value` `caseExact: false`; erratum 6000 (reported)
   proposes true.
 - Section 6 calls `schemaExtensions` optional with two required
   sub-attributes, and the listing in section 8.7.2 differs.
 - Section 2.1 requires attribute names to start with ALPHA, while sections
-  2.3.7 and 2.4 and the standard schemas use `$ref`.
+  2.3.7 and 2.4 and the standard schemas use `$ref`. Erratum 8924 (held for
+  document update) proposes a rule that allows a leading `$` in every name.
+- Section 1.1 uses REQUIRED without saying whether support, a value or the
+  characteristic `required` is meant. Errata 8280 and 8281 (held for document
+  update) propose clearer definitions.
 - Section 2.1 allows `$` inside an attribute name. The `nameChar` rule of the
   filter grammar in RFC 7644 section 3.4.2.2 does not contain `$`.
 
@@ -46,8 +53,8 @@ Which characteristics does the provider publish and enforce in these places?
 - Discovery, validation, filtering, PATCH and storage use one central
   definition of each attribute, so a published characteristic is the one the
   provider enforces.
-- Where the RFC contradicts itself, the reading that follows the general rule
-  of the RFC and the direction of its errata is chosen, without claiming an
+- Where the RFC contradicts itself, one reading is chosen. It follows the
+  general rule of the RFC and the direction of its errata, and claims no
   official correction.
 - No reading invents data or widens what clients may send beyond what the
   standard schemas need.
@@ -72,17 +79,23 @@ The provisions of this decision are:
   `authenticationSchemes.documentationUri` and `ResourceType.endpoint` are
   `caseExact: true`. This does not make every URL byte-exact; the `$ref` rules
   of section 2.4, including RFC 3986 canonicalization, still apply.
+- The three ServiceProviderConfig URLs can also be read as deliberate
+  exceptions: the listing prints `caseExact: false` for each, and no erratum
+  objects. This record does not choose that reading. Section 2.3.7 calls every
+  reference case exact, and no text of section 5 or 8.7.2 names an exception.
 - `emails.display`, `phoneNumbers.display`, `ims.display`, `photos.display`,
   `entitlements.display`, `roles.display` and `x509Certificates.display` are
-  `readWrite`. Other `display` sub-attributes keep the immutable default of
-  section 2.4.
+  `readWrite`. `User.groups.display` is `readOnly`, as section 8.7.1 lists it.
+  Other `display` sub-attributes keep the immutable default of section 2.4. The provider applies this default to a `display` of a host
+  schema's multi-valued attribute that states no mutability. A stated
+  mutability stays as given.
 - `Group.members.display` is an optional single-valued string with
   `caseExact: false`, `mutability: immutable`, `returned: default` and
   `uniqueness: none`.
 - `User.x509Certificates.value` is binary and `caseExact: true`. Each value is
-  standard Base64 of exactly one complete DER X.509 certificate; equality
-  compares the decoded octets, so padding variants are the same value, and
-  ordering operators return `invalidFilter`.
+  standard Base64 of exactly one complete DER X.509 certificate. Equality
+  compares the decoded octets, so padding variants are the same value. Ordering
+  operators return `invalidFilter`.
 - `ResourceType.schemaExtensions` is an optional, multi-valued, read-only list
   returned by default. A present entry needs a `schema` URI that equals a
   Schema id and a real boolean `required`; `required: false` is a value, not
@@ -93,24 +106,30 @@ The provisions of this decision are:
   `ResourceType.endpoint` `caseExact: true` and `uniqueness: server`. This
   agrees with section 3.1, which makes `meta.resourceType` case exact.
 - The published User and Group schemas list the common attributes `id`,
-  `externalId` and `meta`, which RFC 7643 section 3.1 allows existing schema
-  definitions to list with MAY. They carry the characteristics of section
-  3.1, which take precedence: `id` is `caseExact`, `readOnly`, returned
-  `always` and server-unique; `externalId` is `caseExact` and `readWrite`;
-  `meta` and its sub-attributes are `readOnly` and returned by default, with
-  `resourceType` and `version` case exact. The section 8.7 listing, which
-  omits them, does not contradict this. `id` and `meta` are listed for every
-  caller who may read the schema, `externalId` only under its field grant.
+  `externalId` and `meta`. RFC 7643 section 3.1 allows existing schema
+  definitions to list them with MAY. They carry the characteristics of section
+  3.1, which take precedence: `id` is `caseExact`, `readOnly`, returned `always`
+  and server-unique; `externalId` is `caseExact` and `readWrite`; `meta` and its
+  sub-attributes are `readOnly` and returned by default, with `resourceType` and
+  `version` case exact. The section 8.7 listing, which omits them, does not
+  contradict this. `id` and `meta` are listed for every caller who may read the
+  schema, `externalId` only under its field grant.
 - Schema descriptions under `/Schemas` carry every metadata member their
   context requires, including `required: false`, `mutability: readWrite`,
   `returned: default` and `uniqueness: none`.
 - Ordinary attribute names follow section 2.1, including an inner `$` such as
   `a$b`. The standardized name `$ref` is accepted only where the registered
-  schema defines it, and names compare case-insensitively.
+  schema defines it, and names compare case-insensitively. Erratum 8924 is a
+  held proposal and does not widen this rule.
 - Filter and PATCH paths accept the same names, including `$`. RFC 7643
   section 2.1 defines the names, and the filter grammar of RFC 7644 section
   3.4.2.2 omits `$`. This record chooses RFC 7643, so every valid name stays
   addressable.
+- REQUIRED in an attribute description means here that the attribute has a
+  value, as erratum 8280 proposes. The characteristic `required` names the
+  attributes a PUT request must specify, as RFC 7644 section 3.5.1 and erratum
+  8281 say. Both errata are held for document update. They support this reading
+  and do not correct the RFC.
 - Section 7 makes every attribute of a Schema resource REQUIRED unless
   otherwise specified, returns its `id` always and calls its `name`
   OPTIONAL. The section 8.7.2 listing prints `required: false` for
@@ -147,12 +166,15 @@ Checks already performed by the test suites:
 - `ScimReplacementTests.Lists` keeps each member's `display` by member id and
   rejects a replacement that changes the immutable `display` of a continuing
   member.
-- `ScimBinaryValueTests.Certificates` and `ScimFilterEvaluatorTests` accept
-  an unpadded DER certificate, reject the URL alphabet and non-certificate
-  values, treat values with and without padding as equal, and refuse to
-  release two concatenated certificates.
+- `ScimBinaryValueTests.Certificates` and `ScimFilterEvaluatorTests` accept an
+  unpadded DER certificate, reject the URL alphabet and non-certificate values.
+  They treat values with and without padding as equal. They refuse to release
+  two concatenated certificates.
 - `ScimDiscoverySchemasTests` checks that `schemaExtensions` is an optional
   list whose entries require both members.
+- `ScimSchemaRegistryTests.Complex` gives a list's `display` without a
+  mutability the value immutable and keeps a stated one.
+  `ScimSchemaDocumentTests` publishes it.
 - `ScimAttributeNameTests` rejects names outside the rule of section 2.1.
 - The RFC conformance view in [docs/conformance](../conformance) lists the
   statements of RFC 7643 sections 2, 6, 7 and 8.7 with their tests. Whether
@@ -178,7 +200,7 @@ Checks already performed by the test suites:
 
 - Good, because discovery would match the RFC text literally.
 - Bad, because the provider would publish characteristics that contradict the
-  general rules it enforces, such as case-insensitive binary values or
+  general rules it enforces. Examples are case-insensitive binary values or
   read-only `display` attributes that are `readWrite`.
 - Bad, because `Group.members.display` would stay undefined although the text
   uses it.
@@ -218,15 +240,28 @@ with the password and user name decisions.
   and unique within the server. The provider publishes `uniqueness: server`
   again; the earlier reading that no passage supports it is withdrawn.
 - 2026-12-21: The record names the contradiction between section 7 and the
-  section 8.7.2 listing for the requiredness of Schema attributes, the
-  returned characteristic of Schema.id and the chosen side.
+  section 8.7.2 listing for the requiredness of Schema attributes. It also names
+  the returned characteristic of Schema.id and the chosen side.
 - 2026-12-22: The User and Group schemas list the common attributes `id`,
-  `externalId` and `meta` with the characteristics of RFC 7643 section 3.1,
-  as Dominic Kalkbrenner decided; the earlier listing followed section 8.7,
-  which omits them.
+  `externalId` and `meta` with the characteristics of RFC 7643 section 3.1, as
+  Dominic Kalkbrenner decided. The earlier listing followed section 8.7, which
+  omits them.
 - 2026-12-24: The confirmation names `uniqueness: server` for
   ResourceType.endpoint, as the decision and its test do. The case rule of
   ResourceType.name rests on verified erratum 8475 alone.
+- 2026-12-24: A `display` of a host schema now takes the immutable default
+  this record states. The code had published readWrite.
+- 2026-12-24: The record names erratum 8924, held for document update on
+  2026-10-12. The chosen reading stays. HTTP tests cover a custom attribute
+  with an inner `$`.
+- 2026-12-24: The record names erratum 6011. Its `readOnly` proposal is only
+  reported, so `Group.members.display` keeps the immutable default of section
+  2.4.
+- 2026-12-24: The record names errata 8280 and 8281 on the meaning of REQUIRED.
+  It also names the counter-reading for the three ServiceProviderConfig URLs and
+  why it is not chosen. Behavior is unchanged.
+- 2026-12-24: The record names `User.groups.display` as `readOnly`. The code
+  already published it so.
 
 ### Implementation References
 
@@ -243,4 +278,8 @@ with the password and user name decisions.
 
 - [RFC 7643, System for Cross-domain Identity Management: Core Schema](https://www.rfc-editor.org/rfc/rfc7643.html) (primary source; retrieved 2026-10-24). Sections 2.1, 2.3.6, 2.3.7, 2.4, 6, 7 and 8.7.
 - [RFC Errata for RFC 7643](https://www.rfc-editor.org/errata/rfc7643) (primary source; retrieved 2026-10-25). Errata 6000, 6001 and 8358 and their status.
+- [RFC 7643 Erratum 6011](https://www.rfc-editor.org/errata/eid6011) (primary source; retrieved 2026-12-24). Reported 2020-03-09, not verified; `Group.members.display` as a read-only string.
 - [RFC 7643 Erratum 8475](https://www.rfc-editor.org/errata/eid8475) (primary source; retrieved 2026-12-21). Verified 2025-10-28; ResourceType name and endpoint case exact with uniqueness server.
+- [RFC 7643 Erratum 8924](https://www.rfc-editor.org/errata/eid8924) (primary source; retrieved 2026-12-24). Held for document update 2026-10-12; a leading "$" in attribute names.
+- [RFC 7643 Erratum 8280](https://www.rfc-editor.org/errata/eid8280) (primary source; retrieved 2026-12-24). Held for document update 2025-12-28; REQUIRED means that an attribute has a value.
+- [RFC 7643 Erratum 8281](https://www.rfc-editor.org/errata/eid8281) (primary source; retrieved 2026-12-24). Held for document update 2025-12-28; `required` names the attributes a PUT request must specify.

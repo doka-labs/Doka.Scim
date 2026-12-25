@@ -1,3 +1,6 @@
+using System.IO;
+using System.Net.Sockets;
+
 namespace Doka.AspNetCore.Scim.Tests.Hosting;
 
 public sealed class ScimRequestTargetLimitTests
@@ -132,6 +135,56 @@ public sealed class ScimRequestTargetLimitTests
         // Assert
         Assert.Equal(DefaultTargetBytes, Encoding.ASCII.GetByteCount(ScimProviderTestHost.BasePath + target));
         Assert.Equal(expected, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Send_AbsoluteFormTargetOneByteOverTheDefaultLimit_Returns414()
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var host = await ScimProviderTestHost.StartAsync(new ScimProviderTestPolicy(), cancellationToken);
+
+        // Act
+        var status = await SendAbsoluteFormAsync(host, DefaultTargetBytes + 1, cancellationToken);
+
+        // Assert
+        Assert.StartsWith("HTTP/1.1 414 ", status, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Send_AbsoluteFormTargetOfExactlyTheDefaultLimit_IsProcessed()
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var host = await ScimProviderTestHost.StartAsync(new ScimProviderTestPolicy(), cancellationToken);
+
+        // Act
+        var status = await SendAbsoluteFormAsync(host, DefaultTargetBytes, cancellationToken);
+
+        // Assert
+        Assert.StartsWith("HTTP/1.1 200 ", status, StringComparison.Ordinal);
+    }
+
+    // WHY: HttpClient sends the absolute form only to a proxy, so the request line is written to the socket.
+    private static async Task<string?> SendAbsoluteFormAsync(
+        ScimProviderTestHost host,
+        int totalBytes,
+        CancellationToken cancellationToken
+    )
+    {
+        const string authority = "http://local";
+        var target = authority + ScimProviderTestHost.BasePath + Target("/Users", totalBytes - authority.Length);
+        using var tcp = new TcpClient();
+        await tcp.ConnectAsync(host.Address.Host, host.Address.Port, cancellationToken);
+        await using var stream = tcp.GetStream();
+        await stream.WriteAsync(
+            Encoding.ASCII.GetBytes(
+                $"GET {target} HTTP/1.1\r\nHost: local\r\nAuthorization: Bearer client\r\nConnection: close\r\n\r\n"),
+            cancellationToken);
+
+        using var reader = new StreamReader(stream, Encoding.ASCII);
+
+        return await reader.ReadLineAsync(cancellationToken);
     }
 
     private static string? Body(

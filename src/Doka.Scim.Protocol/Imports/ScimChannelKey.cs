@@ -140,22 +140,16 @@ internal sealed class ScimChannelKey
     {
         var container = Schema == type.BaseSchema
             ? resource
-            : Member(resource, Schema.Id) as JsonObject;
+            : resource.MemberIgnoringCase(Schema.Id) as JsonObject;
 
-        var value = Member(container, Attribute.Name);
+        var value = container.MemberIgnoringCase(Attribute.Name);
         if (Child is { } child)
         {
-            value = Member(value as JsonObject, child.Name);
+            value = (value as JsonObject).MemberIgnoringCase(child.Name);
         }
 
         return value?.GetValueKind() == JsonValueKind.String
             ? value.GetValue<string>()
             : null;
     }
-
-    private static JsonNode? Member(
-        JsonObject? container,
-        string name
-    ) => container?.FirstOrDefault(member => string.Equals(member.Key, name, StringComparison.OrdinalIgnoreCase))
-        .Value;
 }

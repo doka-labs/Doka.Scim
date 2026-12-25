@@ -72,26 +72,28 @@ internal sealed partial class EfScimSetStore<TContext>
                 && prior.DispatchOrder < row.DispatchOrder));
     }
 
-    /// <summary>Numbers the committed items of the feed in a unit of its own.</summary>
+    /// <summary>Numbers the committed items of the feed, one unit of its own per batch.</summary>
     /// <remarks>
     /// The numbering reads the feed, so it runs before the unit that reads the feed order; that unit then still takes
     /// its locks before its first ordinary read. The numbering only fills missing orders, so a run that loses a
     /// serialization conflict to a concurrent change of an item runs again.
     /// </remarks>
-    internal static Task<bool> SequenceFeedAsync(
+    internal static async Task SequenceFeedAsync(
         EfScimStore<TContext> owner,
         TContext db,
         ScimSetFeed feed,
         string binding,
         CancellationToken cancellationToken
-    ) => owner.RunReplayableMutationAsync(
-        feed.Scope,
-        async _ =>
+    )
+    {
+        while (await owner
+            .RunReplayableMutationAsync(
+                feed.Scope,
+                (_, unitCancellationToken) => SequenceAsync(db, binding, SequenceBatch, unitCancellationToken),
+                cancellationToken)
+            .ConfigureAwait(false))
         {
-            await SequenceAsync(db, binding, cancellationToken)
-                .ConfigureAwait(false);
-
-            return true;
-        },
-        cancellationToken);
+            // WHY: Each run numbers the next batch and reports whether another one may follow.
+        }
+    }
 }

@@ -334,4 +334,28 @@ public sealed class ScimFilterParserTests
         Assert.True(succeeded);
         Assert.IsType<ScimAttributeFilter>(parsed);
     }
+
+    [Theory]
+    [InlineData(0, 1, 1, "maximumDepth")]
+    [InlineData(-1, 1, 1, "maximumDepth")]
+    [InlineData(1, 0, 1, "maximumConditions")]
+    [InlineData(1, -1, 1, "maximumConditions")]
+    [InlineData(1, 1, 0, "maximumUtf8Bytes")]
+    [InlineData(1, 1, -1, "maximumUtf8Bytes")]
+    public void ScimFilterLimits_LimitBelowOne_Throws(
+        int depth,
+        int conditions,
+        int bytes,
+        string parameter
+    )
+    {
+        // Act
+        var error = Record.Exception(() => new ScimFilterLimits(depth, conditions, bytes));
+
+        // Assert
+        Assert.Equal(
+            parameter,
+            Assert.IsType<ArgumentOutOfRangeException>(error)
+                .ParamName);
+    }
 }

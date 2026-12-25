@@ -19,15 +19,14 @@ doka-profile-version: "1.0"
 ## Context and Problem Statement
 
 RFC 7644 section 3.11 lets a client use `/Me` as an alias for the resource of
-the authenticated subject. A provider may answer HTTP 501, redirect with
-HTTP 308 to the resource, or process the request directly. Then "in any
-response" the `Location` header MUST be the permanent location of the aliased
-resource. RFC 7644 section 3.7.3 also says that a Bulk operation result with
-a status outside the 200 range MUST include its `response` body. For
-a create through `/Me`, the resource type is at the provider's discretion.
-Which resource belongs to the subject is not something a request can tell the
-provider safely: a user name, email or first search hit could point to
-another person's resource.
+the authenticated subject. A provider may answer HTTP 501, redirect with HTTP
+308 to the resource, or process the request directly. Then "in any response" the
+`Location` header MUST be the permanent location of the aliased resource. RFC
+7644 section 3.7.3 also says that a Bulk operation result with a status outside
+the 200 range MUST include its `response` body. For a create through `/Me`, the
+resource type is at the provider's discretion. Which resource belongs to the
+subject is not something a request can tell the provider safely. A user name,
+email or first search hit could point to another person's resource.
 
 How does the provider answer `/Me` requests, and how is the subject's
 resource determined?
@@ -50,9 +49,8 @@ resource determined?
 ## Decision Outcome
 
 Chosen option: "Direct processing by default, with an explicit 308 profile",
-because clients get a complete answer in one request through the same
-pipeline as the resource route, while hosts that prefer redirects can choose
-them.
+because clients get a complete answer in one request through the same pipeline
+as the resource route. Hosts that prefer redirects can choose them.
 
 The provisions of this decision are:
 
@@ -60,13 +58,13 @@ The provisions of this decision are:
   ordinary resource pipeline. This needs an `IScimMeResolver` of the host.
   Without one, or with the alias switched off, `/Me` answers HTTP 501. The host
   binds the authenticated subject to one authorized resource in its tenant and
-  source; provisioning rights, a client-supplied user name or email, or the
+  source. Provisioning rights, a client-supplied user name or email and the
   first search result never replace that binding. A POST through `/Me` needs an
   explicitly released create binding of the subject.
-- Every successful direct response, including bodyless ones and an
-  asynchronous HTTP 202, carries the permanent location of the aliased
-  resource as `Location`, and representations keep that resource's identity.
-  `/Me` adds no resource type and no second stored user.
+- Every successful direct response, including bodyless ones and an asynchronous
+  HTTP 202, carries the permanent location of the aliased resource as
+  `Location`. Representations keep that resource's identity. `/Me` adds no
+  resource type and no second stored user.
 - Every other response to an authenticated subject bound to a resource also
   carries that location. This covers client errors, early input errors,
   HTTP 429 and server errors. Only a response without such a resource
@@ -98,11 +96,11 @@ The provisions of this decision are:
 
 Checks already performed by the test suites:
 
-- `ScimIdentityJourneyTests.MeRedirect` returns the user's location in
-  headers and `meta` for representations and bodyless responses, creates a new
-  subject through POST at its location, answers a conditional read with
-  HTTP 304 at the user location, removes the bound user on DELETE, and returns
-  HTTP 404 without location for another tenant.
+- `ScimIdentityJourneyTests.MeRedirect` returns the user's location in headers
+  and `meta` for representations and bodyless responses. It creates a new
+  subject through POST at its location. It answers a conditional read with HTTP
+  304 at the user location. It removes the bound user on DELETE and returns HTTP
+  404 without location for another tenant.
 - `ScimIdentityJourneyTests.MeRedirect.Device` and `.MeRedirect.Redirect`
   cover device subjects and the 308 profile.
 - `ScimIdentityJourneyTests.MeRedirectEffects` leaves every stored row

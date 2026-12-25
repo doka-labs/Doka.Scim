@@ -240,6 +240,33 @@ public abstract partial class ScimTextOrderSpecification<TServer>
 
     [Theory]
     [DatabaseLines]
+    public async Task RebuildTextOrderAsync_TransientFailureUnderARetryingStrategy_StartsAgainAndRewritesEveryKey(
+        int databaseLevel,
+        int efLevel
+    )
+    {
+        // Arrange
+        await using var database = await Server.CreateAsync(databaseLevel, efLevel, TestCancellationToken);
+        await using var lab = await ScimTextOrderLab.StartRetryingAsync(database, TestCancellationToken);
+        var before = lab.Open(ScimTextOrder.CodePoint);
+        await before.CreateLabelsAsync(TestCancellationToken);
+        var failure = new ScimFirstCommandFailure(
+            command => ScimDecisionGate.IsStatement(command, "UPDATE", "Org_ScimResources"),
+            () => new ScimTransientFailure());
+
+        var host = lab.Open(ScimTextOrder.UnicodeCollation, failure);
+
+        // Act
+        var rewritten = await host.RebuildAsync(TestCancellationToken);
+
+        // Assert
+        Assert.Equal(ScimTextOrderValues.Codes.Length, rewritten);
+        Assert.True(failure.Matches > ScimTextOrderValues.Codes.Length);
+        await host.AssertIdKeysAsync(ScimTextOrder.UnicodeCollation, TestCancellationToken);
+    }
+
+    [Theory]
+    [DatabaseLines]
     public async Task RebuildTextOrderAsync_StoredOrderAlreadyMatches_ReturnsZero(
         int databaseLevel,
         int efLevel

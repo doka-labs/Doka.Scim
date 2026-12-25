@@ -54,11 +54,11 @@ public sealed partial class ScimSetDeliveryTests
 
         // Act
         var page = await ScimSetFeedDrain.DeliverAllAsync(host.Sets, both.Feed, cancellationToken);
-        var delivered = new List<(string Id, JsonElement Claims)>();
+        List<(string Id, JsonElement Claims)> delivered = [];
         foreach (var item in page)
         {
             var original = await host.OriginalAsync("combined", item.Id, cancellationToken);
-            delivered.Add((item.Id, await ClaimsAsync(original, both.VerificationKey)));
+            delivered.Add((item.Id, Claims(original, both.VerificationKey)));
         }
 
         // Assert
@@ -244,7 +244,7 @@ public sealed partial class ScimSetDeliveryTests
         foreach (var original in resumes)
         {
             var bytes = await host.OriginalAsync("full-only", original.Id, cancellationToken);
-            var claims = await ClaimsAsync(bytes, fullFeed.VerificationKey);
+            var claims = Claims(bytes, fullFeed.VerificationKey);
             if (claims
                 .GetProperty("events")
                 .TryGetProperty("urn:ietf:params:scim:event:prov:patch:notice", out _))

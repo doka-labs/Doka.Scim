@@ -6,6 +6,12 @@ namespace Doka.Scim.Protocol.Importing;
 public sealed record ScimSourceSyncReport(ImmutableArray<ScimSourceSyncResult> Results)
 {
     /// <summary>
+    ///     Gets the id of the run, which every journal entry of the run carries; see
+    /// <see cref="ScimFileRunHost.RunId" />.
+    /// </summary>
+    public string RunId { get; init; } = string.Empty;
+
+    /// <summary>
     ///     Gets whether the planned removals exceeded the safeguard of the source; a blocked run writes nothing.
     /// </summary>
     public bool Blocked { get; init; }

@@ -2,7 +2,7 @@ namespace Doka.EntityFrameworkCore.Scim;
 
 internal static class ScimVersionOrder
 {
-    private const string Digits = "0123456789abcdef";
+    private const string DigitCharacters = "0123456789abcdef";
     private static readonly SearchValues<char> s_fragmentCharacters = SearchValues.Create("\".0123456789abcdef");
     private static readonly string s_minimum = ScimResourceVersion.Tag(new string('0', 64), new string('0', 64));
 
@@ -80,17 +80,17 @@ internal static class ScimVersionOrder
                 var digit = Array.BinarySearch(alphabet.Digits, weight);
                 if (digit >= 0)
                 {
-                    candidate[index] = Digits[digit];
+                    candidate[index] = DigitCharacters[digit];
                     continue;
                 }
 
                 var next = ~digit;
-                if (next == Digits.Length)
+                if (next == DigitCharacters.Length)
                 {
                     return Successor(candidate, index - 1);
                 }
 
-                candidate[index] = Digits[next];
+                candidate[index] = DigitCharacters[next];
 
                 return new string(candidate);
             }
@@ -115,8 +115,8 @@ internal static class ScimVersionOrder
         var tag = new string(candidate);
 
         return ScimStringComparison.CompareKeys(tag, literal, order) >= 0
-                ? tag
-                : Successor(candidate, candidate.Length - 1);
+            ? tag
+            : Successor(candidate, candidate.Length - 1);
     }
 
     /// <summary>Gets the leading weights of a literal, one per version tag character; zero marks its end.</summary>
@@ -160,19 +160,19 @@ internal static class ScimVersionOrder
     {
         for (; index >= 0; index--)
         {
-            var value = Digits.IndexOf(candidate[index], StringComparison.Ordinal);
+            var value = DigitCharacters.IndexOf(candidate[index], StringComparison.Ordinal);
             if (value < 0)
             {
                 continue;
             }
 
-            if (value == Digits.Length - 1)
+            if (value == DigitCharacters.Length - 1)
             {
                 candidate[index] = '0';
                 continue;
             }
 
-            candidate[index] = Digits[value + 1];
+            candidate[index] = DigitCharacters[value + 1];
 
             return new string(candidate);
         }
@@ -205,8 +205,7 @@ internal static class ScimVersionOrder
         internal static Weights Of(
             Func<char, int> weigh
         ) => new(
-            ScimVersionOrder
-                .Digits
+            DigitCharacters
                 .Select(weigh)
 
                 // WHY: The fluent chain stays an explicit materialization instead of a spread.

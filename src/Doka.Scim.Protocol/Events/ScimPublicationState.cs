@@ -12,9 +12,12 @@ public sealed partial class ScimPublicationState
     private readonly IReadOnlyList<string> _protectedChanges;
     private readonly ScimTextOrder _textOrder;
 
-    /// <summary>
-    ///     Evaluates whether the processed method has a complete, authorized Full representation for this recipient.
-    /// </summary>
+    /// <summary>Creates the state from one committed change.</summary>
+    /// <param name="before">The resource before the change; null for a creation.</param>
+    /// <param name="after">The resource after the change; null for a deletion.</param>
+    /// <param name="patch">The operations of a PATCH; empty for other methods.</param>
+    /// <param name="protectedChanges">The changed paths whose values an event must not contain.</param>
+    /// <param name="textOrder">The order in which case-exact strings compare.</param>
     public ScimPublicationState(
         ScimResourceSnapshot? before,
         ScimResourceSnapshot? after,
@@ -85,7 +88,10 @@ public sealed partial class ScimPublicationState
                 kept.Add(
                     new ScimPatchOperation(
                         operation.Action,
-                        ImmutableArray.Create(assignments),
+
+                        // WHY: The fluent chain stays an explicit materialization instead of a spread.
+                        // ReSharper disable once UseCollectionExpression
+                        assignments.ToImmutableArray(),
                         operation.PathLimits,
                         operation.MemberIds,
                         operation.AgreedElement));
@@ -205,6 +211,19 @@ public sealed partial class ScimPublicationState
         return publication.Patch(_before, visible);
     }
 
+    /// <summary>Gets whether a failed replay means that the recipient cannot apply the change itself.</summary>
+    /// <remarks>
+    ///     WHY: The replay runs the ordinary PATCH and PUT rules on the recipient's view. They refuse a value or path
+    ///     with 400, an attribute the replay has no grant for with 403, and a change that depends on a stored private
+    ///     value with 503. All three are expected and lead to another event form. Any other status is a defect of the
+    ///     publisher and surfaces instead of silently changing the published events.
+    /// </remarks>
+    internal static bool IsReplayRefusal(
+        ScimProtocolException error
+    ) => error.Status is ScimHttpStatusCodes.BadRequest
+        or ScimHttpStatusCodes.Forbidden
+        or ScimHttpStatusCodes.ServiceUnavailable;
+
     private static bool Identifies(
         JsonElement resource,
         string subjectId
@@ -240,7 +259,7 @@ public sealed partial class ScimPublicationState
         return found;
     }
 
-    private static bool CanDisclose(
+    internal static bool CanDisclose(
         ScimAttributeDefinition field
     ) => !field.RequiresProtectedStorage
         && field.Returned != ScimReturned.Never

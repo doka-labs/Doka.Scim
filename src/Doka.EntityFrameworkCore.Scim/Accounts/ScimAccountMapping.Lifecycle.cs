@@ -3,7 +3,7 @@ namespace Doka.EntityFrameworkCore.Scim;
 public sealed partial class ScimAccountMapping<TContext>
 {
     internal string TargetScopeKey
-        => ScimIdentityReservation.KeyFor(Policy.Tenant, Policy.Target, "account-projection");
+        => field ??= ScimIdentityReservation.KeyFor(Policy.Tenant, Policy.Target, "account-projection");
 
     internal string AccountId(
         ScimAccountIdentity identity
@@ -13,10 +13,7 @@ public sealed partial class ScimAccountMapping<TContext>
         ArgumentException.ThrowIfNullOrWhiteSpace(identity.Key);
         ArgumentException.ThrowIfNullOrWhiteSpace(identity.Incarnation);
 
-        return ScimIdentityReservation.KeyFor(
-            Policy.Tenant,
-            Policy.Target,
-            ScimIdentityReservation.KeyFor(identity.Key, identity.Incarnation, ""));
+        return ScimAccountRecord.KeyFor(Policy.Tenant, Policy.Target, identity);
     }
 
     internal async Task AttachAsync(
@@ -26,10 +23,11 @@ public sealed partial class ScimAccountMapping<TContext>
         ScimAccountIdentity identity,
         string operation,
         ScimResourceSnapshot? incoming,
+        bool takeover,
         CancellationToken cancellationToken
     )
     {
-        EnsureGeneration(link.Generation);
+        EnsureGeneration(link.Generation, link.PolicyFingerprint);
         var id = AccountId(identity);
         if (Bound(link))
         {
@@ -50,20 +48,23 @@ public sealed partial class ScimAccountMapping<TContext>
             .ReadAsync(db, scope, Policy.Target, identity, cancellationToken)
             .ConfigureAwait(false);
 
-        var account = await FindOrAddAccountAsync(db, id, identity, state, cancellationToken)
+        var (account, added) = await FindOrAddAccountAsync(db, id, identity, state, cancellationToken)
             .ConfigureAwait(false);
 
-        EnsureGeneration(account.Generation);
+        EnsureGeneration(account.Generation, account.PolicyFingerprint);
         await RefuseSecondLinkAsync(db, link, id, cancellationToken)
             .ConfigureAwait(false);
 
         if (IsLeader(link))
         {
-            await LeadAsync(db, link, account, state, cancellationToken)
+            await RequireSingleLeaderAsync(db, link, account.Id, cancellationToken)
                 .ConfigureAwait(false);
+
+            Lead(link, account, state, added, takeover);
         }
 
         link.Detached = false;
+        link.EndedUtcTicks = null;
         link.AccountId = id;
         link.Revision = checked(link.Revision + 1);
         link.LastActor = scope.ActorId;
@@ -84,7 +85,7 @@ public sealed partial class ScimAccountMapping<TContext>
             .ConfigureAwait(false);
     }
 
-    private async Task<ScimAccountRecord> FindOrAddAccountAsync(
+    private async Task<(ScimAccountRecord Account, bool Added)> FindOrAddAccountAsync(
         TContext db,
         string id,
         ScimAccountIdentity identity,
@@ -97,7 +98,7 @@ public sealed partial class ScimAccountMapping<TContext>
 
         if (account is not null)
         {
-            return account;
+            return (account, false);
         }
 
         account = new ScimAccountRecord(
@@ -109,18 +110,22 @@ public sealed partial class ScimAccountMapping<TContext>
             incarnation: identity.Incarnation)
         {
             Generation = Policy.Generation,
+            PolicyFingerprint = Policy.Fingerprint,
             StatusManaged = Policy.LeadingSource is not null || Policy.AggregateStatus is not null,
-            Desired = Policy.LeadingSource switch
-            {
-                null => null,
-                _ when state.NewlyCreated => Policy.NewAccountActive,
-                _ => Policy.ExistingAccountActive ?? state.AdministrativeActive,
-            },
         };
+
+        if (Policy.LeadingSource is not null)
+        {
+            var (desired, origin) = state.NewlyCreated
+                ? (Policy.NewAccountActive, ScimAccountStatusOrigin.NewAccountRule)
+                : ExistingStatus(state);
+
+            account.Desire(desired, origin, null);
+        }
 
         Add(db, account);
 
-        return account;
+        return (account, true);
     }
 
     /// <summary>
@@ -152,24 +157,21 @@ public sealed partial class ScimAccountMapping<TContext>
         {
             throw new ScimProtocolException(
                 ScimHttpStatusCodes.Conflict,
-                null,
+                ScimErrorKeywords.Uniqueness,
                 $"The account is already linked to user '{other.UserId}' of tenant '{other.Tenant}'. A tenant "
                 + "links one SCIM User per person to an account; end that link in the same operation to take the "
                 + "account over.");
         }
     }
 
-    /// <summary>Makes the attached leader link the account's only active status leader and takes its desired
-    /// status.</summary>
-    private async Task LeadAsync(
+    /// <summary>Refuses an attached leader link while another live link leads the status of the account.</summary>
+    private async Task RequireSingleLeaderAsync(
         TContext db,
         ScimAccountLink link,
-        ScimAccountRecord account,
-        ScimLocalAccount state,
+        string id,
         CancellationToken cancellationToken
     )
     {
-        var id = account.Id;
         await db
             .Set<ScimAccountLink>()
             .AsTracking()
@@ -182,13 +184,12 @@ public sealed partial class ScimAccountMapping<TContext>
             .Local
             .Any(l => l.AccountId == id && l.Id != link.Id && IsLeader(l) && Bound(l)))
         {
-            throw new InvalidOperationException("The account already has an active status leader.");
+            throw new ScimProtocolException(
+                ScimHttpStatusCodes.Conflict,
+                null,
+                "The account already has an active status leader. Name one leading tenant when several tenants use "
+                + "the same source name.");
         }
-
-        account.Desired = link.Active
-            ?? (state.NewlyCreated
-                ? Policy.NewAccountActive
-                : Policy.ExistingAccountActive ?? state.AdministrativeActive);
     }
 
     internal async Task DisconnectAsync(
@@ -200,7 +201,7 @@ public sealed partial class ScimAccountMapping<TContext>
         CancellationToken cancellationToken
     )
     {
-        EnsureGeneration(link.Generation);
+        EnsureGeneration(link.Generation, link.PolicyFingerprint);
         if (link.Deleted
             || (link.Detached && deletion is null))
         {
@@ -211,6 +212,10 @@ public sealed partial class ScimAccountMapping<TContext>
         var deleted = deletion is not null;
         link.Detached = !deleted;
         link.Deleted = deleted;
+        link.EndedUtcTicks = deletion?.ChangedUtcTicks
+            ?? _clock.GetUtcNow()
+                .UtcTicks;
+
         link.LastActor = scope.ActorId;
         link.LastOperation = operation;
         link.Revision = checked(link.Revision + 1);
@@ -231,7 +236,7 @@ public sealed partial class ScimAccountMapping<TContext>
 
         if (IsLeader(link))
         {
-            account.Desired = Policy.LostLeaderStatus ?? account.Desired;
+            LoseLeader(account, link);
         }
 
         await ProjectAsync(
@@ -261,8 +266,17 @@ public sealed partial class ScimAccountMapping<TContext>
             desired.Add(RightKey(link.Id, item.Rule), (item.Rule, item.Direct));
         }
 
-        foreach (var row in await RowsAsync(db, link, cancellationToken)
-            .ConfigureAwait(false))
+        var rows = await RowsAsync(db, link, cancellationToken)
+            .ConfigureAwait(false);
+
+        var retained = await RetainedRightsAsync(
+                db,
+                [link],
+                rows.Where(row => !desired.ContainsKey(row.Id)),
+                cancellationToken)
+            .ConfigureAwait(false);
+
+        foreach (var row in rows)
         {
             if (desired.Remove(row.Id, out var item))
             {
@@ -271,7 +285,7 @@ public sealed partial class ScimAccountMapping<TContext>
                 row.LinkRevision = link.Revision;
                 Approve(db, row);
             }
-            else
+            else if (!retained.Contains(row.Id))
             {
                 Remove(db, row);
             }
@@ -281,46 +295,6 @@ public sealed partial class ScimAccountMapping<TContext>
         {
             AddRight(db, id, link, item.rule, item.Direct);
         }
-    }
-
-    internal (bool? Desired, bool? Handover, bool Managed) GenerationStatus(
-        ScimAccountRecord account,
-        List<ScimAccountLink> links,
-        ScimLocalAccount state
-    )
-    {
-        if (Policy.AggregateStatus is not null)
-        {
-            return (account.Desired, null, true);
-        }
-
-        if (Policy.LeadingSource is null)
-        {
-            if (!account.StatusManaged)
-            {
-                return (null, null, false);
-            }
-
-            var handover = Policy.HandoverStatus is { } decide
-                ? decide(account.Desired, state)
-                : account.Desired;
-
-            if (Policy.HandoverStatus is null
-                && handover is null)
-            {
-                throw new InvalidOperationException(
-                    "The released status mapping has no proven administrative baseline.");
-            }
-
-            return (null, handover, false);
-        }
-
-        var leader = links.SingleOrDefault(l => Bound(l) && l.Source == Policy.LeadingSource);
-        var desired = leader is null
-            ? Policy.LostLeaderStatus ?? account.Desired
-            : leader.Active ?? account.Desired ?? Policy.ExistingAccountActive ?? state.AdministrativeActive;
-
-        return (desired, null, true);
     }
 
     internal static ImmutableArray<ScimAccountContribution> Ordered(

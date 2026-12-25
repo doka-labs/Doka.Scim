@@ -179,7 +179,7 @@ public sealed partial class ScimAsyncJourneyTests
         var compact = await ResultAsync(route, cancellationToken);
 
         // Assert
-        var claims = await ScimSetCodec.VerifyAsync(compact, Authority.Issuer, Authority.Audience, _authority.Key);
+        var claims = ScimSetCodec.Verify(compact, Authority.Issuer, Authority.Audience, _authority.Key);
         var completion = claims
             .GetProperty("events")
             .GetProperty(ScimEventUris.AsyncResponse);
@@ -239,7 +239,7 @@ public sealed partial class ScimAsyncJourneyTests
         var set = Assert.Single(delivery.Sets);
         Assert.Equal(0, delivery.RemainingAfterAck);
         Assert.Equal("full", set.Feed);
-        var patched = await VerifyImportEventAsync(scenario, set);
+        var patched = VerifyImportEvent(scenario, set);
         AssertImportEventEnvelope(scenario, patched, "urn:ietf:params:scim:event:prov:patch:full");
         var operation = Assert.Single(
             patched
@@ -283,7 +283,7 @@ public sealed partial class ScimAsyncJourneyTests
         var set = Assert.Single(delivery.Sets);
         Assert.Equal(0, delivery.RemainingAfterAck);
         Assert.Equal("notice", set.Feed);
-        var notice = await VerifyImportEventAsync(scenario, set);
+        var notice = VerifyImportEvent(scenario, set);
         AssertImportEventEnvelope(scenario, notice, "urn:ietf:params:scim:event:prov:patch:notice");
         AssertNoticeAttributes(notice, "displayName");
         using var response = await SendAsync(
@@ -421,7 +421,7 @@ public sealed partial class ScimAsyncJourneyTests
 
         var route = await AcceptDeferredImportWriteAsync(scenario, write, cancellationToken);
         var compact = await ResultAsync(route, cancellationToken);
-        var claims = await ScimSetCodec.VerifyAsync(compact, Authority.Issuer, Authority.Audience, _authority.Key);
+        var claims = ScimSetCodec.Verify(compact, Authority.Issuer, Authority.Audience, _authority.Key);
         scenario.Observed.Add(
             claims
                 .GetProperty("events")

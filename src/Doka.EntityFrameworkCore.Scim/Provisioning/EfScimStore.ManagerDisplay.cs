@@ -19,7 +19,7 @@ public sealed partial class EfScimStore<TContext>
             : _devices.ForCaller(scope, type, snapshot);
 
         var reader = forCompletion
-            ? scope.CompletionReadScope
+            ? scope.CreateCompletionReadScope()
             : scope;
 
         var visible = await WithManagerDisplayAsync(reader, type, selected, cancellationToken)

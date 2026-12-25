@@ -1,7 +1,7 @@
 ---
 id: D-054
 status: implemented
-date: 2026-12-24
+date: 2026-12-25
 decision-makers: ["Dominic Kalkbrenner"]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
@@ -60,7 +60,10 @@ The provisions of this decision are:
   receives 403 and a log entry.
 - The configuration lists the fields a channel may read and the fields it may
   write. A field the configuration does not list does not exist for the
-  channel. Writing without reading is allowed, for example for a file.
+  channel. The attributes `id`, `schemas` and `meta` are the exception: a channel
+  always reads them on a resource of a granted type. RFC 7643 section 3.1
+  makes `id` and `meta` common attributes of every resource, and section 3
+  requires `schemas`. Writing without reading is allowed, for example for a file.
 - A schema extension that the resource type marks `required` is always part
   of a representation a channel reads, with its required attributes. RFC 7643
   section 6 says that such a resource MUST include the extension and those
@@ -123,13 +126,44 @@ The provisions of this decision are:
 - A complete file of an extra source is the state of the channel's own
   fields. A field a record lacks or leaves empty is cleared only where this
   channel wrote its value. A changes file leaves a lacking field unchanged.
+- A file run has an id. Its report and each journal entry it causes carry that
+  id, and the entry names the number of the record. The latest entry that names
+  a field leads from its origin to the file record.
+- The report of a file run lists each record the reader could not read, with its
+  number and an error code. It never contains a value of the file.
+- A complete run lists the inventory by keyset over the SCIM id. A concurrent
+  creation or deletion then skips and repeats no resource.
 - A 5xx answer of a search or a write ends a file run with that error,
   because it would fail every later record alike.
 - The REST channel serves `/{prefix}/users/{key}` and `/{prefix}/groups/{key}`
-  in the customer format of its mapping. PATCH takes a merge patch, errors
-  are problem details, and POST requires an idempotency key.
+  in the customer format of its mapping. PATCH takes a merge patch, and errors
+  are problem details.
+- A REST problem that says more than its status carries a stable `code`. Its
+  `type` is a base URL followed by the code. The base URL defaults to the
+  published guide, and a host can replace it. Other problems use `about:blank`,
+  as RFC 9457 section 4.2.1 defines it.
+- A well-formed record the channel cannot store receives 422. This covers an
+  invalid row, a missing key and a missing member. A record that names a member
+  twice is an invalid row. A body that is no JSON object receives 400, and a
+  wrong media type 415.
+- POST requires an idempotency key; PUT, PATCH and DELETE accept one. The
+  fingerprint covers the method, the target and the body.
+- The stored receipt of a key holds the status, the resource id and the problem
+  code. It holds no record and no text of the answer. A retry receives the first
+  status with the current record, or without a body after the record was deleted.
+- A finished write always settles its key, even when the client disconnected. A
+  committed write never releases it.
+- The entity tag of a REST record is a hash of the record bytes. RFC 9110 section
+  8.8.1 accepts a collision-resistant hash as a strong validator. The channel
+  version of [D-056](D-056-version-each-resource-per-channel.md) cannot serve,
+  because it stays the same when a changed field mapping changes the record.
 - The start fails for an unknown field path, a write grant on a `readOnly`
-  attribute, or an ambiguous caller mapping.
+  attribute, or an ambiguous caller mapping. It also fails for an undefined
+  kind, operation or profile.
+- A channel that may create resources needs write grants on the required
+  attributes of at least one type it writes. The start fails otherwise. The
+  provider diagnostics name every other written type it cannot create, because
+  operations apply to all types of a channel.
 - Account links remain for separate inventories, such as one person in two
   tenants. They do not join several users of one tenant.
 - The account policy names the home tenant, which keeps the account
@@ -138,16 +172,16 @@ The provisions of this decision are:
   live user to an account; a second link of that tenant receives 409.
 - Concurrent group writes of two tenants that change the same linked account
   keep one winner. The other write is rolled back and receives 503 "The
-  provisioning inventory is busy."; it retries with a fresh context, and the
-  account mapping then recomputes the rights from the current contributions.
-  Letting both writes succeed at once would need a lock on the account across
-  tenants, which this record does not provide. SQL Server runs such writes one
-  after another, so both succeed and no write is lost.
-- A configured takeover links a user that was never linked to the account
-  of a user with the same key in a listed inventory and ends the old link in
-  the same operation. The key resolves through the normal search with `eq`,
-  the writing user excluded; several matches receive 409. It works across
-  tenants and within one tenant.
+  provisioning inventory is busy." It retries with a fresh context. The account
+  mapping then recomputes the rights from the current contributions. Letting
+  both writes succeed at once would need a lock on the account across tenants,
+  which this record does not provide. SQL Server runs such writes one after
+  another, so both succeed and no write is lost.
+- A configured takeover links a user that was never linked to the account of a
+  user with the same key in a listed inventory. It ends the old link in the same
+  operation. The key resolves through the normal search with `eq`, the writing
+  user excluded; several matches receive 409. It works across tenants and within
+  one tenant.
 - A takeover is not the loss of the leading link: the new link continues
   it, and the account keeps its desired status. The default for a lost
   leader of D-019 does not apply.
@@ -182,6 +216,14 @@ Checks performed by the test suites:
 - `ScimChannelOperationSpecification` reads and writes granted fields of a
   SCIM channel. `ScimRestEndpointTests` covers the REST channel with an
   extension field.
+- `ScimRestProblemTests` checks the code, the type and the title of each problem,
+  and the configured base URL.
+- `ScimRestEndpointTests.Receipts` repeats each write method after later changes,
+  after a deletion and after a disconnect behind the commit. It also moves the
+  clock over the end of the retention.
+- `ScimRestOperationSpecification.Receipts` reads the stored receipt on each
+  database engine and finds no value of the record. It also bounds the removal of
+  expired keys.
 - `ScimFileChannelSpecification` covers the file channel with standard,
   extension and custom schema attributes, including a custom key.
 - `ScimRequiredExtensionHttpTests` refuses a grant that hides a required
@@ -192,8 +234,8 @@ Checks performed by the test suites:
 - `ScimChannelOperationSpecification.Fields` accepts an equal value and keeps
   an invisible field on PUT.
 - `ScimRestEndpointTests.Hidden` refuses a merge patch that sets an invisible
-  field, sub-attribute, element type or member list and compares the answer
-  with the one for an unmapped member.
+  field, sub-attribute, element type or member list. It compares the answer with
+  the one for an unmapped member.
 - `ScimRestEndpointTests.WriteOnly` keeps attributes, list elements and nested
   groups that the channel may write but not read.
   `ScimFileChannelSpecification.ChangeMembers` does the same for a change file.
@@ -210,7 +252,11 @@ Checks performed by the test suites:
   of another kind with 403 and a log entry.
 - `ScimFileChannelSpecification.Guards` and `.Concurrency` cover the search
   budget, the key without read grant, the 5xx end and concurrent creations.
-
+- `ScimFileChannelSpecification.Runs` compares the run id, the record number and
+  the operation id of the report with the journal. It finds no value of a
+  refused record in the report. It also deletes a User between two pages.
+- `ScimFileChannelSpecification.Recovery` repeats a record after a lost commit
+  confirmation, and restarts the host without the channel.
 - `ScimAccountProjectionSpecification.Takeover` refuses a second live link
   of one tenant with 409
   (`LinkAsync_SecondUserOfTheSameTenant_Returns409AndKeepsTheFirstLink`) and
@@ -220,11 +266,11 @@ Checks performed by the test suites:
   link per tenant when two Users of that tenant link at the same time
   (`PostUser_ConcurrentUsersOfOneTenantForOneAccount_KeepsOneLiveLinkOfTheTenant`).
 - `ScimAccountProjectionHostConcurrentWriteSpecification` races group
-  replacements of the tenants `tenant` and `partner` on one linked account:
-  one succeeds (`PutGroup_ConcurrentReplacementsFromTwoSources_LetOneSucceed`),
-  the other receives 503
-  (`PutGroup_ConcurrentReplacementsFromTwoSources_AnswerTheOtherWithARetryableScimError`),
-  and its retry succeeds and records both rights
+  replacements of the tenants `tenant` and `partner` on one linked account. One
+  succeeds (`PutGroup_ConcurrentReplacementsFromTwoSources_LetOneSucceed`). The
+  other receives 503
+  (`PutGroup_ConcurrentReplacementsFromTwoSources_AnswerTheOtherWithARetryableScimError`).
+  Its retry succeeds and records both rights
   (`PutGroup_RetriedLoser_RecordsBothRightsAndGrantsTheReader`). The class is
   part of the MariaDB, MySQL, PostgreSQL and SQL Server suites.
 - `ScimAccountProjectionSpecification.Takeover` hands an account to a new
@@ -282,9 +328,9 @@ supplement model and its code are removed.
 
 - 2026-12-20: Decision recorded with status proposed.
 - 2026-12-20: Status changed from proposed to accepted.
-- 2026-12-20: Acceptance given by Dominic Kalkbrenner after review of the draft,
-  with JSON files as one format of the file channel, equality by the
-  attribute characteristics, and field grants per type value.
+- 2026-12-20: Acceptance given by Dominic Kalkbrenner after review of the draft.
+  The acceptance covers JSON files as one format of the file channel, equality
+  by the attribute characteristics, and field grants per type value.
 - 2026-12-20: This record amends D-019, whose account links remain only for
   separate inventories.
 - 2026-12-20: A required schema extension and its required attributes are always
@@ -298,9 +344,9 @@ supplement model and its code are removed.
   configuration error.
 - 2026-12-21: The pending confirmation of the account link rule moves here
   from D-019, which keeps only the reference to this amendment.
-- 2026-12-21: The confirmation names the tests of the account link rule, of a
-  takeover across tenants and within one tenant, and of two channels changing
-  one User.
+- 2026-12-21: The confirmation names the tests of the account link rule and of a
+  takeover across tenants and within one tenant. It also names the tests of two
+  channels changing one User.
 - 2026-12-21: The record adds the tenants of an account policy, the takeover
   of an account by a new user, and the leading status during a takeover. It
   amends D-019 here: a takeover is not the loss of the leading link.
@@ -313,7 +359,7 @@ supplement model and its code are removed.
   reading of RFC 7644 section 4 and names its tests.
 - 2026-12-21: The scope names the discovery each channel sees.
 - 2026-12-21: The owner kept one winner for concurrent group writes of two
-  tenants on one linked account; the record states the 503 for the other write
+  tenants on one linked account. The record states the 503 for the other write
   as a deliberate limit and names its tests.
 - 2026-12-22: SQL Server runs concurrent group writes of two tenants one after
   another, so both succeed; the record states this engine behavior.
@@ -323,6 +369,22 @@ supplement model and its code are removed.
   that the channel may write but not read. Such a write removed them before.
 - 2026-12-24: The REST and file channels remove a stored `$ref` together with
   the identifier the customer changes. Such a change was refused before.
+- 2026-12-24: REST problems carry a code and a configurable type. An invalid row,
+  a missing key and a missing member receive 422 instead of 400.
+- 2026-12-24: PUT, PATCH and DELETE accept an idempotency key. A receipt without
+  personal data replaces the stored answer.
+- 2026-12-24: The record states why the entity tag of a REST record is a hash of
+  its bytes and not the channel version.
+- 2026-12-24: A file run has an id that its journal entries carry. Its report
+  names each unread record with a code; it only counted them before.
+- 2026-12-24: A complete file run pages by the SCIM id. It paged by an index
+  before, which a concurrent write could shift.
+- 2026-12-24: The REST channel refuses a record that names a member twice. The
+  last value won before.
+- 2026-12-24: The start refuses undefined channel values and a creating
+  channel that cannot supply the required attributes of any type. Before, only
+  the first request showed both.
+- 2026-12-25: The record names the attributes that every channel reads.
 
 ### Implementation References
 
@@ -332,6 +394,9 @@ supplement model and its code are removed.
 - [src/Doka.Scim.Protocol/Channels/ScimChannelAccessResolver.cs](../../src/Doka.Scim.Protocol/Channels/ScimChannelAccessResolver.cs)
 - [src/Doka.Scim.Protocol/Imports/ScimFileChannel.cs](../../src/Doka.Scim.Protocol/Imports/ScimFileChannel.cs)
 - [src/Doka.Scim.Protocol/Rest/ScimRestOperation.cs](../../src/Doka.Scim.Protocol/Rest/ScimRestOperation.cs)
+- [src/Doka.Scim.Protocol/Rest/ScimRestIdempotency.cs](../../src/Doka.Scim.Protocol/Rest/ScimRestIdempotency.cs)
+- [src/Doka.Scim.Protocol/Rest/ScimRestProblem.cs](../../src/Doka.Scim.Protocol/Rest/ScimRestProblem.cs)
+- [src/Doka.EntityFrameworkCore.Scim/Rest/EfScimIdempotencyStore.cs](../../src/Doka.EntityFrameworkCore.Scim/Rest/EfScimIdempotencyStore.cs)
 - [src/Doka.EntityFrameworkCore.Scim/Provisioning/EfScimFieldOriginLookup.cs](../../src/Doka.EntityFrameworkCore.Scim/Provisioning/EfScimFieldOriginLookup.cs)
 - [src/Doka.EntityFrameworkCore.Scim/Accounts/ScimAccountMapping.Takeover.cs](../../src/Doka.EntityFrameworkCore.Scim/Accounts/ScimAccountMapping.Takeover.cs)
 - [src/Doka.EntityFrameworkCore.Scim/Accounts/ScimAccountRegistrations.cs](../../src/Doka.EntityFrameworkCore.Scim/Accounts/ScimAccountRegistrations.cs)
@@ -349,6 +414,7 @@ supplement model and its code are removed.
 
 ### Sources
 
+- [RFC 7643 section 3](https://www.rfc-editor.org/rfc/rfc7643#section-3) (primary source; retrieved 2026-12-25). `schemas` is a required attribute of every representation.
 - [RFC 7643 section 3.1](https://www.rfc-editor.org/rfc/rfc7643#section-3.1) (primary source; retrieved 2026-12-19). `externalId` is issued by the provisioning client and scoped to its domain.
 - [RFC 7643 section 6](https://www.rfc-editor.org/rfc/rfc7643#section-6) (primary source; retrieved 2026-10-24). A resource MUST include a required schema extension and its required attributes.
 - [RFC 7644 section 3.12](https://www.rfc-editor.org/rfc/rfc7644#section-3.12) (primary source; retrieved 2026-12-19). 403 means the operation is not permitted based on the supplied authorization.
@@ -361,5 +427,7 @@ supplement model and its code are removed.
 - [Microsoft identity platform access token claims](https://learn.microsoft.com/entra/identity-platform/access-token-claims-reference) (primary source; retrieved 2026-12-19). `appid` in v1.0 and `azp` in v2.0 tokens.
 - [RFC 5789 section 2](https://www.rfc-editor.org/rfc/rfc5789#section-2) (primary source; retrieved 2026-12-24). A server applies none of the changes when the entire patch cannot be applied.
 - [RFC 7396](https://www.rfc-editor.org/rfc/rfc7396) (primary source; retrieved 2026-12-18). Merge patch semantics.
-- [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) (primary source; retrieved 2026-12-18). Problem details.
-- [The Idempotency-Key HTTP Header Field, draft 09](https://datatracker.ietf.org/doc/draft-ietf-httpapi-idempotency-key-header/09/) (primary source; retrieved 2026-12-18). An Internet-Draft, not an RFC.
+- [RFC 9110 section 8.8.1](https://www.rfc-editor.org/rfc/rfc9110#section-8.8.1) (primary source; retrieved 2026-12-24). A collision-resistant hash of the representation is sufficient for a strong validator.
+- [RFC 9110 section 15.5.21](https://www.rfc-editor.org/rfc/rfc9110#section-15.5.21) (primary source; retrieved 2026-12-24). 422 answers content that is well-formed but cannot be processed.
+- [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) (primary source; retrieved 2026-12-24). Problem details. Section 4.2.1 gives `about:blank` no meaning beyond the status.
+- [The Idempotency-Key HTTP Header Field, draft 09](https://datatracker.ietf.org/doc/draft-ietf-httpapi-idempotency-key-header/09/) (primary source; retrieved 2026-12-24). An Internet-Draft, not an RFC.

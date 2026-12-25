@@ -122,7 +122,31 @@ internal static class ScimChannelHarness
     )
     {
         await using var operation = host.Provider.CreateAsyncScope();
-        var context = new ScimOperationContext(Caller(), new Services(operation.ServiceProvider, scope), method)
+
+        return await ExecuteAsync(
+            new Services(operation.ServiceProvider, scope),
+            scope,
+            method,
+            id,
+            body,
+            conditions,
+            cancellationToken);
+    }
+
+    /// <summary>
+    ///     Runs one single-resource operation of the channel with services that also configure its channels.
+    /// </summary>
+    internal static async Task<ScimResourceOperationOutcome> ExecuteAsync(
+        IServiceProvider services,
+        ScimProvisioningScope scope,
+        string method,
+        string id,
+        string body,
+        ScimConditionFields conditions,
+        CancellationToken cancellationToken
+    )
+    {
+        var context = new ScimOperationContext(Caller(), services, method)
         {
             Catalog = new ScimResourceCatalog([ScimIdentityResourceTypes.User]),
             ChannelId = scope.ChannelId,
@@ -162,6 +186,9 @@ internal static class ScimChannelHarness
                     .GetProperty(ScimAttributeNames.Id)
                     .GetString()
                 ?? string.Empty)
+
+            // WHY: The fluent chain stays an explicit materialization instead of a spread.
+            // ReSharper disable once UseCollectionExpression
             .ToArray();
     }
 
@@ -181,6 +208,9 @@ internal static class ScimChannelHarness
                     .GetProperty(ScimAttributeNames.Version)
                     .GetString()
                 ?? string.Empty)
+
+            // WHY: The fluent chain stays an explicit materialization instead of a spread.
+            // ReSharper disable once UseCollectionExpression
             .ToArray();
     }
 
@@ -240,6 +270,9 @@ internal static class ScimChannelHarness
             .GetProperty("Resources")
             .EnumerateArray()
             .Select(user => user.Clone())
+
+            // WHY: The fluent chain stays an explicit materialization instead of a spread.
+            // ReSharper disable once UseCollectionExpression
             .ToArray();
     }
 
@@ -262,6 +295,9 @@ internal static class ScimChannelHarness
 
         return rows
             .Order(StringComparer.Ordinal)
+
+            // WHY: The fluent chain stays an explicit materialization instead of a spread.
+            // ReSharper disable once UseCollectionExpression
             .ToArray();
     }
 

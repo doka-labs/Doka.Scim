@@ -37,13 +37,38 @@ public sealed partial class ScimAsyncJourneyTests
     private static readonly ScimResourceCatalog s_membershipCatalog = new(
         [s_workerSite, new ScimResourceTypeDefinition("Group", "/nested/Teams", ScimIdentitySchemas.Group)]);
 
+    [Fact]
+    public async Task GetBulkChild_SitePatchResumedWithEveryFieldGranted_Completes()
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var queued = await QueueSiteRenameAndRestartAsync(null, cancellationToken);
+
+        // Act
+        var signed = await ResultAsync("AsyncResults/" + queued.Transaction + "/0", cancellationToken);
+
+        // Assert
+        var claims = ScimSetCodec.Verify(signed, Authority.Issuer, Authority.Audience, _authority.Key);
+        Assert.Equal(
+            ScimSecurityEvents.BulkTransaction(queued.Transaction, 0),
+            claims
+                .GetProperty("txn")
+                .GetString());
+
+        Assert.Equal(
+            "200",
+            claims
+                .GetProperty("events")
+                .GetProperty(ScimEventUris.AsyncResponse)
+                .GetProperty("status")
+                .GetString());
+    }
+
     [Theory]
-    [InlineData("displayName", "403")]
-    [InlineData("tags", "403")]
-    [InlineData(null, "200")]
-    public async Task GetBulkChild_SitePatchResumedAfterARestart_CompletesOnlyWhenEveryChangedFieldIsStillGranted(
-        string? revokedField,
-        string status
+    [InlineData("displayName")]
+    [InlineData("tags")]
+    public async Task GetBulkChild_SitePatchResumedAfterAFieldWasRevoked_CompletesWith403(
+        string? revokedField
     )
     {
         // Arrange
@@ -54,7 +79,7 @@ public sealed partial class ScimAsyncJourneyTests
         var signed = await ResultAsync("AsyncResults/" + queued.Transaction + "/0", cancellationToken);
 
         // Assert
-        var claims = await ScimSetCodec.VerifyAsync(signed, Authority.Issuer, Authority.Audience, _authority.Key);
+        var claims = ScimSetCodec.Verify(signed, Authority.Issuer, Authority.Audience, _authority.Key);
         Assert.Equal(
             ScimSecurityEvents.BulkTransaction(queued.Transaction, 0),
             claims
@@ -62,7 +87,7 @@ public sealed partial class ScimAsyncJourneyTests
                 .GetString());
 
         Assert.Equal(
-            status,
+            "403",
             claims
                 .GetProperty("events")
                 .GetProperty(ScimEventUris.AsyncResponse)
@@ -171,7 +196,7 @@ public sealed partial class ScimAsyncJourneyTests
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         var queued = await QueueSiteWithNestedTeamAsync(cancellationToken);
-        var claims = await ScimSetCodec.VerifyAsync(
+        var claims = ScimSetCodec.Verify(
             await ResultAsync(queued.Route, cancellationToken),
             Authority.Issuer,
             Authority.Audience,
@@ -455,7 +480,7 @@ public sealed partial class ScimAsyncJourneyTests
                 FormattableString.Invariant($"AsyncResults/{transaction}/{index}"),
                 cancellationToken);
 
-            claims[index] = await ScimSetCodec.VerifyAsync(jwt, Authority.Issuer, Authority.Audience, _authority.Key);
+            claims[index] = ScimSetCodec.Verify(jwt, Authority.Issuer, Authority.Audience, _authority.Key);
         }
 
         return claims;

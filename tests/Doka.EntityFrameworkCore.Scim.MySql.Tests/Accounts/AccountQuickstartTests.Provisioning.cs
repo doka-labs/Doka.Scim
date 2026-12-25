@@ -445,9 +445,7 @@ public sealed partial class AccountQuickstartTests
         public Task StageAsync(
             AccountContext context,
             ScimProvisioningScope scope,
-            ScimResourceTypeDefinition type,
-            ScimResourceSnapshot? before,
-            ScimResourceSnapshot? after,
+            ScimResourceChange change,
             CancellationToken cancellationToken
         )
         {

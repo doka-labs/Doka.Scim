@@ -2,7 +2,6 @@ using Doka.AspNetCore.Scim.Bulk;
 using Doka.AspNetCore.Scim.Search;
 using Doka.AspNetCore.Scim.Tests.Hosting;
 using Doka.Scim.Discovery;
-using Microsoft.AspNetCore.Http;
 
 namespace Doka.AspNetCore.Scim.Tests;
 

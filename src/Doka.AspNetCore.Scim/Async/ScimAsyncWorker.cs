@@ -77,6 +77,9 @@ internal sealed partial class ScimAsyncWorker : BackgroundService
                     ?.HttpMethods is not { Count: > 0 } methods
                 || methods.Contains(method, StringComparer.OrdinalIgnoreCase)))
         .Select(endpoint => endpoint.Metadata.GetMetadata<ScimResourceCatalog>())
+
+        // WHY: The fluent chain stays an explicit materialization instead of a spread.
+        // ReSharper disable once UseCollectionExpression
         .ToArray();
 
     [LoggerMessage(

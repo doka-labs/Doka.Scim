@@ -217,14 +217,12 @@ public sealed class ScimPutPolicyHttpTests
     }
 
     [Theory]
-    [InlineData("PUT", ""","displayName":"Supplied","title":"Supplied" """, 200)]
-    [InlineData("PUT", ""","displayName":null,"title":null""", 200)]
-    [InlineData("PUT", ""","displayName":7""", 400)]
-    [InlineData("PATCH", "", 200)]
+    [InlineData("PUT", ""","displayName":"Supplied","title":"Supplied" """)]
+    [InlineData("PUT", ""","displayName":null,"title":null""")]
+    [InlineData("PATCH", "")]
     public async Task SendUser_NoRuleSuppliesACommittedValue_LogsNoRuleUse(
         string method,
-        string members,
-        int status
+        string members
     )
     {
         // Arrange
@@ -247,7 +245,31 @@ public sealed class ScimPutPolicyHttpTests
         using var response = await host.SendAsync(new HttpMethod(method), "/Users/" + user, cancellationToken, body);
 
         // Assert
-        Assert.Equal(status, (int)response.StatusCode);
+        Assert.Equal(200, (int)response.StatusCode);
+        Assert.DoesNotContain(log.Entries, entry => entry.EventId == RuleUse);
+    }
+
+    [Fact]
+    public async Task SendUser_RequestIsRefused_LogsNoRuleUse()
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var log = new ScimTestLog();
+        var policy = Rules(
+            "client-a-v1",
+            log,
+            new ScimPutRule(UserSchema, "displayName"),
+            new ScimPutRule(UserSchema, "title", Default("\"Staff\"")));
+
+        await using var host = await ScimProviderTestHost.StartAsync(policy, cancellationToken);
+        var user = await CreateAsync(host, cancellationToken);
+        const string body = $$"""{"schemas":["{{UserSchema}}"],"userName":"full","displayName":7}""";
+
+        // Act
+        using var response = await host.SendAsync(HttpMethod.Put, "/Users/" + user, cancellationToken, body);
+
+        // Assert
+        Assert.Equal(400, (int)response.StatusCode);
         Assert.DoesNotContain(log.Entries, entry => entry.EventId == RuleUse);
     }
 

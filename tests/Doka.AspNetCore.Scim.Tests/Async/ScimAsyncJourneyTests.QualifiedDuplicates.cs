@@ -228,7 +228,8 @@ public sealed partial class ScimAsyncJourneyTests
             cancellationToken);
 
         // Assert
-        var completion = (await ScimSetCodec.VerifyAsync(signed, Authority.Issuer, Authority.Audience, _authority.Key))
+        var completion = ScimSetCodec
+            .Verify(signed, Authority.Issuer, Authority.Audience, _authority.Key)
             .GetProperty("events")
             .GetProperty(ScimEventUris.AsyncResponse);
 
@@ -275,7 +276,7 @@ public sealed partial class ScimAsyncJourneyTests
             cancellationToken);
 
         // Assert
-        var claims = await ScimSetCodec.VerifyAsync(denied, Authority.Issuer, Authority.Audience, _authority.Key);
+        var claims = ScimSetCodec.Verify(denied, Authority.Issuer, Authority.Audience, _authority.Key);
         Assert.Equal(
             "403",
             claims
@@ -325,7 +326,7 @@ public sealed partial class ScimAsyncJourneyTests
             cancellationToken);
 
         // Assert
-        var entry = await ScimSetCodec.VerifyAsync(token, Authority.Issuer, Authority.Audience, _authority.Key);
+        var entry = ScimSetCodec.Verify(token, Authority.Issuer, Authority.Audience, _authority.Key);
         Assert.Equal(
             status,
             entry

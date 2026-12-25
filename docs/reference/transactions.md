@@ -14,10 +14,10 @@ Host code that runs inside such a unit, such as resource, membership and create
 mappings and `BeforeCommit` checks, reads at the same isolation. On MariaDB and
 MySQL its ordinary reads return the snapshot the unit took at its first ordinary
 read. They do not keep other writers away until the commit. A host check whose
-answer must still hold at the commit locks the host rows it depends on, for
-example with `ForUpdate()` or `ForShare()` of the
-`Doka.EntityFrameworkCore.MySql` provider. Alternatively it writes a row that
-the competing host operation writes as well.
+answer must still hold at the commit locks the host rows it depends on. With the
+`Doka.EntityFrameworkCore.MySql` provider it can use `ForUpdate()` or
+`ForShare()`. Alternatively it writes a row that the competing host operation
+writes as well.
 
 `innodb_snapshot_isolation` is on by default in MariaDB 11.8 and 12.3. A locking
 read of a row that another transaction changed after the snapshot then ends the
@@ -33,13 +33,14 @@ The SCIM context can use a retrying execution strategy, such as one enabled with
 `EnableRetryOnFailure`. Every provider unit that opens its own transaction runs
 as a whole through that strategy. This covers resource writes, reads that need a
 serializable snapshot, searches, fenced deliveries and repairs, and search rate
-exchanges.
+exchanges. Fenced means that the target refuses an operation older than the
+newest one it has applied.
 
 After a failure the strategy classifies as transient, the unit starts again from
 the beginning. Host mappings then run again, so effects outside the database
 belong after the commit. When the host context already tracked entities and a
 mapping ran, the provider cannot prove that the tracked graph returned to its
-prior state; it does not start again, and the context requires a new instance.
+prior state. It does not start again, and the context requires a new instance.
 
 A fenced delivery or repair that starts again after its commit finds its stored
 proof and confirms instead of applying twice. [Connection

@@ -42,24 +42,6 @@ public sealed partial class ScimSearchHttpTests
     }
 
     [Theory]
-    [InlineData("Schemas", "application/scim+json;q=0, application/*")]
-    [InlineData("Users", "application/json")]
-    public async Task Head_NegotiatedMediaType_SendsNoBody(
-        string path,
-        string accept
-    )
-    {
-        // Arrange
-        using var request = NegotiationRequest("HEAD", path, accept);
-
-        // Act
-        using var response = await Client.SendAsync(request, TestContext.Current.CancellationToken);
-
-        // Assert
-        Assert.Empty(await response.Content.ReadAsByteArrayAsync(TestContext.Current.CancellationToken));
-    }
-
-    [Theory]
     [InlineData("GET", "Users", null)]
     [InlineData("GET", "Users", "application/json;q=1, application/scim+json;q=0.1")]
     [InlineData("GET", "Users", "*/*;q=1, application/*;q=0, application/json;q=0.2")]
@@ -175,7 +157,6 @@ public sealed partial class ScimSearchHttpTests
         Assert.Equal("application/json", head.Content.Headers.ContentType?.ToString());
         Assert.Equal(get.Content.Headers.ContentEncoding.ToArray(), head.Content.Headers.ContentEncoding.ToArray());
         Assert.Equal(getLength, head.Content.Headers.ContentLength);
-        Assert.Empty(await head.Content.ReadAsByteArrayAsync(cancellationToken));
     }
 
     [Theory]

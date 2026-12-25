@@ -5,6 +5,7 @@
     <ProjectReference Include="../../samples/Doka.Scim.Accounts/Doka.Scim.Accounts.csproj" />
     <ProjectReference Include="../../samples/Doka.Scim.ReferenceHost/Doka.Scim.ReferenceHost.csproj" />
     <ProjectReference Include="../../src/Doka.EntityFrameworkCore.Scim/Doka.EntityFrameworkCore.Scim.csproj" />
+    <ProjectReference Include="../../src/Doka.EntityFrameworkCore.Scim.Sqlite/Doka.EntityFrameworkCore.Scim.Sqlite.csproj" />
   </ItemGroup>
 
   <ItemGroup Label="Package references">

@@ -22,6 +22,11 @@ this check before counts, ordering and pagination. Host-supplied alternative
 views and count estimators receive the same field variants and must implement
 their restrictions.
 
+A resource whose visibility a policy denies answers HTTP 404 on GET, PUT, PATCH
+and DELETE, exactly like an unknown one. With `discloseObjectDenial: true` on the
+scope the answer is HTTP 403. [Resources the caller may not
+read](../reference/errors.md#resources-the-caller-may-not-read)
+
 ## Allow filters on manager names
 
 Enterprise User searches can filter and sort by `manager.displayName`. On the

@@ -7,7 +7,10 @@ public sealed class ScimFdoTransferProtection : IScimFdoTransferProtection
 {
     private readonly IDataProtectionProvider _provider;
 
-    /// <summary>Uses the qualified host key ring and the original absolute voucher-transfer deadline.</summary>
+    /// <summary>Creates the protection on the key ring of the host.</summary>
+    /// <param name="provider">
+    ///     The key ring that seals the voucher copies. The delivery worker needs the ring of the writing host.
+    /// </param>
     public ScimFdoTransferProtection(
         IDataProtectionProvider provider
     )
@@ -57,7 +60,7 @@ public sealed class ScimFdoTransferProtection : IScimFdoTransferProtection
         ArgumentNullException.ThrowIfNull(binding);
 
         return _provider
-            .CreateProtector(
+            .CreateRetainedProtector(
                 "Doka.Scim.FdoOwnerTransfer.v1",
                 binding.Tenant,
                 binding.Source,

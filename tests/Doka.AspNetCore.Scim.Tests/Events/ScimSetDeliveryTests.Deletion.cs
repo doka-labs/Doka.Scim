@@ -103,7 +103,7 @@ public sealed partial class ScimSetDeliveryTests
 
         // Assert
         var original = await host.Feeds.RecoverAsync(host.Actor, "combined", false, jti, cancellationToken);
-        var claims = await ClaimsAsync(original, host.Key);
+        var claims = Claims(original, host.Key);
         Assert.Equal("/Users/" + remaining, SubjectUri(claims));
         Assert.Equal(
             ScimEventUris.FeedRemove,

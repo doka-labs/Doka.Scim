@@ -17,6 +17,7 @@ internal static class ScimPasswordVectors
         yield return ("supplementary_length_15", string.Concat(Enumerable.Repeat("\ud83d\ude00", 15)),
             string.Concat(Enumerable.Repeat("\ud83d\ude00", 15)), true);
 
+        yield return ("ascii_length_1023", new string((char)113, 1023), new string((char)113, 1023), true);
         yield return ("ascii_length_1024", new string((char)113, 1024), new string((char)113, 1024), true);
         yield return ("supplementary_length_1024", string.Concat(Enumerable.Repeat("\ud83d\ude00", 1024)),
             string.Concat(Enumerable.Repeat("\ud83d\ude00", 1024)), true);

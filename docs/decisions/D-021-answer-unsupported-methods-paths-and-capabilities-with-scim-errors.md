@@ -18,15 +18,15 @@ doka-profile-version: "1.0"
 
 ## Context and Problem Statement
 
-RFC 7644 defines the SCIM endpoints, their methods and the error body of
-section 3.12, and lets a provider declare optional features such as filter,
-sort or Bulk as unsupported in `/ServiceProviderConfig`. It does not define
-which status a provider returns for a known HTTP method an endpoint does not
-offer, for an unknown method, for a path below the provider that no endpoint
-serves, for a switched-off feature that a request still uses, or for query
-parameters on discovery endpoints beyond RFC 7644 section 4, which says that
-filtering, sorting and pagination there SHALL be ignored and that a filter
-SHOULD receive HTTP 403.
+RFC 7644 defines the SCIM endpoints, their methods and the error body of section
+3.12. It lets a provider declare optional features such as filter, sort or Bulk
+as unsupported in `/ServiceProviderConfig`. It does not define which status a
+provider returns in several cases. These are a known HTTP method an endpoint
+does not offer, an unknown method, and a path below the provider that no
+endpoint serves. A switched-off feature that a request still uses is another
+case. For discovery endpoints, RFC 7644 section 4 says that filtering, sorting
+and pagination SHALL be ignored and that a filter SHOULD receive HTTP 403. It
+does not define the answer to other query parameters.
 
 Which response does each of these cases receive?
 
@@ -47,9 +47,9 @@ Which response does each of these cases receive?
 
 ## Decision Outcome
 
-Chosen option: "Distinct statuses with a SCIM error body for each case",
-because a client receives a parseable SCIM error that names the kind of
-problem, while host routes keep their own framework behavior.
+Chosen option: "Distinct statuses with a SCIM error body for each case", because
+a client receives a parseable SCIM error that names the kind of problem. Host
+routes keep their own framework behavior.
 
 The provisions of this decision are:
 
@@ -60,22 +60,28 @@ The provisions of this decision are:
   without a body. An unknown method returns HTTP 501 with a SCIM error. HEAD
   and OPTIONS are supported; OPTIONS returns HTTP 204 with `Allow`.
 - The push and poll endpoints for security events follow the same method
-  rules. A body-less framework HTTP 405 stays limited to method-restricted
+  rules. Their other failures carry a SCIM error body too. Only the HTTP 400 of
+  a refused SET keeps the `err` and `description` body of RFC 8935 section 2.3.
+- The detail of every HTTP 500 names the failed step, the next step for the
+  client and a correlation ID. RFC 7644 section 3.12 asks for debugging advice
+  with SHOULD. The cause stays in the log of the host.
+- A body-less framework HTTP 405 stays limited to method-restricted
   routes of the host inside the provider group.
-- A path below the mounted provider group that neither the provider nor the
-  host serves returns HTTP 404 with a SCIM error, after the same
-  authentication as an unknown resource: an anonymous caller receives the
+- A path below the mounted provider group that neither the provider nor the host
+  serves returns HTTP 404 with a SCIM error. This follows the same
+  authentication as an unknown resource. An anonymous caller receives the
   authentication challenge. Host routes and host fallbacks in the group take
-  precedence. A provider mounted at the application root answers every
-  otherwise unserved path of the application, so the guide recommends a base
-  path of its own.
+  precedence. A provider mounted at the application root answers every otherwise
+  unserved path of the application, so the guide recommends a base path of its
+  own.
 - A `filter` parameter on a discovery endpoint returns HTTP 403 without
   `scimType`, in any letter case and when repeated. RFC 7644 section 4 says
   that the query parameters of section 3.4.2 SHALL be ignored there. This
   covers sort, pagination, `attributes` and `excludedAttributes`, alone or
   together; they never change the discovery response and never cause an
   error. Unknown parameters on resource endpoints are ignored.
-- `filter.maxResults` equals the effective maximum page size.
+- `filter.maxResults` equals the effective maximum page size. When the
+  searchable types have different maximums, it is the largest of them.
 - Only protocol version 2.0 exists. RFC 7644 section 3.13 lets the base URL
   carry a version segment. `MapScimProvider` serves a request with the segment
   `v2` before the resource endpoint. A host that maps endpoints one by one
@@ -101,21 +107,27 @@ Checks already performed by the test suites:
 
 - `ScimCapabilityOptOutTests`: a filter or sort on a collection whose feature
   is switched off returns HTTP 501.
-- `ScimSetMethodTests`: on the event routes a wrong method returns HTTP 405
-  with `Allow` and a SCIM error, HEAD returns HTTP 405 with `Allow` and no
-  body, OPTIONS returns HTTP 204 with `Allow`, an unknown method returns
-  HTTP 501 with a SCIM error, and authentication, transport and feed checks
-  come before the method is judged.
+- `ScimSetMethodTests`: on the event routes a wrong method returns HTTP 405 with
+  `Allow` and a SCIM error. HEAD returns HTTP 405 with `Allow` and no body, and
+  OPTIONS returns HTTP 204 with `Allow`. An unknown method returns HTTP 501 with
+  a SCIM error. Authentication, transport and feed checks come before the method
+  is judged.
+- `ScimSetMethodTests` and `ScimSetDeliveryTests` read a SCIM error from HTTP
+  400, 401, 403, 404 and 415 of the event routes.
+- `ScimUnhandledFailureTests` and `ScimDatabaseFailureTests` read the advice of
+  HTTP 500 and find its correlation ID in the log.
 - `ScimAsyncJourneyTests.ItemRoutes`: a DELETE on a completion location
   returns HTTP 405 with the `Allow` header of OPTIONS.
 - `ScimUnknownEndpointTests`: an unknown path returns the body of an unknown
-  resource, an anonymous caller receives HTTP 401 like for an unknown
-  resource, HEAD returns HTTP 404 without body, and a host route restricted to
-  POST keeps the framework HTTP 405.
+  resource. An anonymous caller receives HTTP 401 like for an unknown resource.
+  HEAD returns HTTP 404 without body. A host route restricted to POST keeps the
+  framework HTTP 405.
 - `SchemaDiscoveryTests.Schemas`: a `filter` on discovery returns HTTP 403
   without `scimType`, also when repeated.
 - `ScimDefaultCapabilitiesTests`: without a searchable collection the service
   maximum is published as `filter.maxResults`.
+- `ScimSearchHttpTests.DefaultPaginationDiscovery`: with different limits per
+  type, the largest maximum is published as `filter.maxResults`.
 - `ScimSearchHttpTests.BasePath`: repeated unknown parameters return the stored
   user. Endpoints that a host maps one by one answer HTTP 404 on a version path
   the host did not map.
@@ -161,9 +173,9 @@ The media types of all these responses follow
 ### Decision History
 
 - 2026-12-15: Decision recorded with status accepted.
-- 2026-12-15: Accepted by Dominic Kalkbrenner as closed decisions of
-  the project specification: on 2026-11-03 for the method matrix, disabled
-  capabilities and discovery parameters, and on 2026-12-06 for the default
+- 2026-12-15: Accepted by Dominic Kalkbrenner as closed decisions of the project
+  specification. On 2026-11-03 this covered the method matrix, disabled
+  capabilities and discovery parameters. On 2026-12-06 it covered the default
   catalog, unknown paths and the event endpoints.
 - 2026-12-17: Status changed from accepted to implemented.
 - 2026-12-17: Implementation confirmed by the checks under Confirmation in the test suites run on 2026-12-17.
@@ -178,6 +190,11 @@ The media types of all these responses follow
 - 2026-12-24: The default catalog moved to
   [D-062](D-062-publish-the-mounted-endpoints-as-default-catalog.md). The
   version rule names `MapScimProvider`. Behavior is unchanged.
+- 2026-12-24: HTTP 500 carries advice and a correlation ID, and the event
+  routes explain their failures in a SCIM error. Before, HTTP 500 named only
+  the failed step and most event failures had no body.
+- 2026-12-24: The record states `filter.maxResults` for types with different
+  maximums. Behavior is unchanged.
 
 ### Implementation References
 
@@ -192,6 +209,7 @@ The media types of all these responses follow
 
 ### Sources
 
+- [RFC 8935, section 2.3, Failure Response](https://www.rfc-editor.org/rfc/rfc8935.html#section-2.3) (primary source; retrieved 2026-12-24). The `err` and `description` members of a refused SET.
 - [RFC 7644, section 3.12, HTTP Status and Error Response Handling](https://www.rfc-editor.org/rfc/rfc7644.html#section-3.12) (primary source; retrieved 2026-10-24). The SCIM error body and its status codes.
 - [RFC 7644, section 4, Service Provider Configuration Endpoints](https://www.rfc-editor.org/rfc/rfc7644.html#section-4) (primary source; retrieved 2026-10-24). Query parameters on discovery SHALL be ignored, a filter SHOULD receive HTTP 403.
 - [RFC 7644, section 3.13, SCIM Protocol Versioning](https://www.rfc-editor.org/rfc/rfc7644.html#section-3.13) (primary source; retrieved 2026-10-24). Without a version segment the provider SHOULD use the most recent version.

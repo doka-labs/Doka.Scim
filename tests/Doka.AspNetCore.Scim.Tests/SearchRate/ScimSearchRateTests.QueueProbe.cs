@@ -38,6 +38,20 @@ public sealed partial class ScimSearchRateTests
             }
         }
 
+        /// <summary>Waits until a host commits another exchange, such as the next look of a waiter.</summary>
+        internal async Task NextExchangeAsync(
+            CancellationToken cancellationToken
+        )
+        {
+            Task changed;
+            lock (_gate)
+            {
+                changed = _changed.Task;
+            }
+
+            await changed.WaitAsync(cancellationToken);
+        }
+
         private void Publish(
             long stamp,
             Dictionary<string, string?> committed

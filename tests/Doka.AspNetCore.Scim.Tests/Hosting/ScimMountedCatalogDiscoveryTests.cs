@@ -178,10 +178,11 @@ public sealed class ScimMountedCatalogDiscoveryTests
     }
 
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
+    [InlineData(false, new string[0])]
+    [InlineData(true, new[] { "Group" })]
     public async Task GetSchemas_HostPassesNoCatalog_NamesGroupsAsTargetOnlyWhenMapped(
-        bool mapsGroups
+        bool mapsGroups,
+        string[] expected
     )
     {
         // Arrange
@@ -203,15 +204,14 @@ public sealed class ScimMountedCatalogDiscoveryTests
         var user = Named(list.GetProperty("Resources"), "id", ScimIdentitySchemas.User.Id);
         var groups = Named(user.GetProperty("attributes"), "name", "groups");
         var reference = Named(groups.GetProperty("subAttributes"), "name", "$ref");
-        Assert.Equal(mapsGroups, reference.TryGetProperty("referenceTypes", out var targets));
-        if (mapsGroups)
-        {
-            Assert.Equal(
-                "Group",
-                Assert
-                    .Single(targets.EnumerateArray())
-                    .GetString());
-        }
+        var targets = reference.TryGetProperty("referenceTypes", out var types)
+            ? types
+                .EnumerateArray()
+                .Select(type => type.GetString())
+                .ToArray()
+            : [];
+
+        Assert.Equal(expected, targets);
     }
 
     [Fact]

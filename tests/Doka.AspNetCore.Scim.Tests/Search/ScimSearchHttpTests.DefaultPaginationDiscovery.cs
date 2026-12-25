@@ -23,6 +23,35 @@ public sealed partial class ScimSearchHttpTests
     }
 
     [Fact]
+    public async Task List_StandaloneDefaultsWithMoreUsersThanAPage_ReturnsOneHundredAndANextCursor()
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await ArrangeStandaloneDefaultsAsync(cancellationToken);
+        await CreateUsersAsync(
+            cancellationToken,
+            Enumerable
+                .Range(0, 99)
+                .Select(number => FormattableString.Invariant($"user-{number}"))
+                .ToArray());
+
+        // Act
+        using var response = await SendAsync("Users", PaginationCaller, cancellationToken);
+
+        // Assert
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var page = await BodyAsync(response, cancellationToken);
+        Assert.Equal(
+            100,
+            Assert
+                .IsType<JsonNode>(page["Resources"], exactMatch: false)
+                .AsArray()
+                .Count);
+
+        Assert.False(string.IsNullOrEmpty((string?)page["nextCursor"]));
+    }
+
+    [Fact]
     public async Task List_NoPaginationParametersWithAPageSizeOfOne_ReturnsOneResourceAndANextCursor()
     {
         // Arrange
@@ -163,6 +192,23 @@ public sealed partial class ScimSearchHttpTests
         Assert.Null(pagination["maxPageSize"]);
         Assert.Null(pagination["defaultPageSize"]);
         Assert.Null(pagination["cursorTimeout"]);
+    }
+
+    [Fact]
+    public async Task ServiceProviderConfig_DivergingTypeLimits_PublishesTheLargestLimitAsFilterMaximum()
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var policy = await ArrangeStandaloneDefaultsAsync(cancellationToken);
+        ApplyUniformTypeLimits(policy);
+        policy.GroupMaximumPageSize = 7;
+
+        // Act
+        using var response = await SendAsync("ServiceProviderConfig", PaginationCaller, cancellationToken);
+        var configuration = await BodyAsync(response, cancellationToken);
+
+        // Assert
+        Assert.Equal(7, (int?)configuration["filter"]?["maxResults"]);
     }
 
     [Fact]

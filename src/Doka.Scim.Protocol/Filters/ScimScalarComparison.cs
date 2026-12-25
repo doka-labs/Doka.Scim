@@ -110,27 +110,25 @@ internal sealed class ScimScalarComparison
         bool useUserNamePreparation
     )
     {
-        string Key(
+        bool TryKey(
             string value,
-            bool isFragment
+            bool isFragment,
+            [NotNullWhen(true)] out string? key
         )
         {
             if (!useUserNamePreparation)
             {
-                return ScimStringComparison.GetKey(value, attribute.CaseExact == true);
+                key = ScimStringComparison.GetKey(value, attribute.CaseExact == true);
+
+                return true;
             }
 
             return isFragment
-                ? _userNames.GetFragmentComparisonKey(value)
-                : _userNames.GetComparisonKey(value);
+                ? _userNames.TryGetFragmentComparisonKey(value, out key)
+                : _userNames.TryGetComparisonKey(value, out key);
         }
 
-        string expected;
-        try
-        {
-            expected = Key(literal.GetRequiredString(), substring);
-        }
-        catch (ArgumentException)
+        if (!TryKey(literal.GetRequiredString(), substring, out var expected))
         {
             throw new ScimProtocolException(
                 ScimHttpStatusCodes.BadRequest,
@@ -142,7 +140,9 @@ internal sealed class ScimScalarComparison
             ? _textOrder
             : ScimTextOrder.UnicodeCollation;
 
-        return value => CompareText(operation, Key(value.GetRequiredString(), false), expected, order);
+        return value => TryKey(value.GetRequiredString(), false, out var actual)
+            ? CompareText(operation, actual, expected, order)
+            : throw new InvalidOperationException("The compared userName has no comparison key.");
     }
 
     private Func<JsonElement, bool> BindReference(

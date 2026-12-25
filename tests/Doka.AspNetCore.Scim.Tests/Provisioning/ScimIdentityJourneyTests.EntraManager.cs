@@ -162,14 +162,45 @@ public sealed partial class ScimIdentityJourneyTests
         Assert.Contains("/Users/" + stored, text, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public async Task PatchUser_EntraManagerIdentifierWithoutAStoredReference_ChangesTheManager()
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await UseProfileAsync(ScimCompatibilityProfile.Entra, cancellationToken);
+        var first = await CreateWithoutEmailAsync("/lifecycle/", "first-boss", cancellationToken);
+        var second = await CreateWithoutEmailAsync("/lifecycle/", "second-boss", cancellationToken);
+        var user = await CreateWithoutEmailAsync("/lifecycle/", "managed", cancellationToken);
+
+        var assigned = await PatchManagerAsync(
+            "PATCH",
+            user,
+            EnterpriseUrn + ":manager",
+            $$"""{"value":"{{first}}"}""",
+            cancellationToken);
+
+        RequireOutcome(HttpStatusCode.OK, assigned.Status);
+        var grants = App.Services.GetRequiredService<Access>();
+        grants.DeniedWritePath = "manager.$ref";
+
+        // Act
+        var changed = await PatchManagerAsync("PATCH", user, "manager", $"\"{second}\"", cancellationToken);
+
+        // Assert
+        Assert.True(changed.Status == HttpStatusCode.OK, changed.Text);
+        Assert.Equal(
+            second,
+            (await ReadManagerAsync(user, cancellationToken))
+            .GetProperty("value")
+            .GetString());
+    }
+
     [Theory]
-    [InlineData(false, false, HttpStatusCode.OK)]
-    [InlineData(true, false, HttpStatusCode.Forbidden)]
-    [InlineData(false, true, HttpStatusCode.Forbidden)]
-    public async Task PatchUser_EntraManagerIdentifierWithoutTheRightToWriteTheReference_ChangesNoStoredReference(
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    public async Task PatchUser_EntraManagerIdentifierWithoutTheRightToWriteTheReference_KeepsTheManager(
         bool storesReference,
-        bool hidesReference,
-        HttpStatusCode expected
+        bool hidesReference
     )
     {
         // Arrange
@@ -200,11 +231,9 @@ public sealed partial class ScimIdentityJourneyTests
 
         // Assert
         grants.HideManagerReferences = false;
-        Assert.True(changed.Status == expected, changed.Text);
+        Assert.True(changed.Status == HttpStatusCode.Forbidden, changed.Text);
         Assert.Equal(
-            expected == HttpStatusCode.OK
-                ? second
-                : first,
+            first,
             (await ReadManagerAsync(user, cancellationToken))
             .GetProperty("value")
             .GetString());

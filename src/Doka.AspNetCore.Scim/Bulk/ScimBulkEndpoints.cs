@@ -42,16 +42,9 @@ public static class ScimBulkEndpoints
         http.Response.Headers.CacheControl = "no-store";
         if (http.User.Identities.All(identity => !identity.IsAuthenticated))
         {
-            await http
-                .ChallengeAsync()
+            await ScimChallenge
+                .AnswerAsync(http)
                 .ConfigureAwait(false);
-
-            if (http.Response is { HasStarted: false, StatusCode: ScimHttpStatusCodes.Unauthorized })
-            {
-                await ScimHttpResponse
-                    .ErrorAsync(http, ScimHttpStatusCodes.Unauthorized, "Authentication required.")
-                    .ConfigureAwait(false);
-            }
 
             return;
         }
@@ -67,7 +60,7 @@ public static class ScimBulkEndpoints
                 (limit, bodyCancellationToken)
                     => ScimIdentityBody.ReadAsync(http.Request, limit, bodyCancellationToken),
             ResponseStarted = () => http.Response.HasStarted,
-            TransportQualifiedAsync = () => ScimTransportSecurity.AcceptAsync(http),
+            TransportQualifiedAsync = cancellationToken => ScimTransportSecurity.AcceptAsync(http, cancellationToken),
             Async = ScimAsyncResponse.Channel(http, () => ScimAsyncReceptionFilter.Capture(http)),
         };
 

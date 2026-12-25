@@ -159,7 +159,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "d8a7b2e0a5f63d96"
           }
         },
         {
@@ -200,8 +201,9 @@
             "Doka.Scim.Tests.Devices.ScimDeviceSchemasTests.EndpointApp_CertificateInfo_IsOneOptionalObjectWithOptionalCaseInsensitiveSubject"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "47c7940ba44e7905"
           }
         },
         {
@@ -239,7 +241,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "f4772289ae201ca5"
           }
         }
       ]
@@ -284,7 +287,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "7f2be06bb10a09a2"
           }
         }
       ]
@@ -312,7 +316,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "00089ad1d1b284b9"
           }
         },
         {
@@ -330,7 +335,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "7a0e1b52df4295a0"
           }
         },
         {
@@ -348,7 +354,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "13a6edab29adf99f"
           }
         },
         {
@@ -360,11 +367,13 @@
           "applies": true,
           "tests": [
             "Doka.AspNetCore.Scim.Tests.Provisioning.ScimIdentityJourneyTests.PostDeviceResource_ClientSuppliedIdAndMeta_AssignsServerIdentityAndMeta",
-            "Doka.AspNetCore.Scim.Tests.Provisioning.ScimIdentityJourneyTests.PutDevice_ClientMetaAndInactiveState_KeepsIdentityTypeAndServerDefault"
+            "Doka.AspNetCore.Scim.Tests.Provisioning.ScimIdentityJourneyTests.PutDevice_ClientMetaAndInactiveState_KeepsIdentityTypeAndServerDefault",
+            "Doka.AspNetCore.Scim.Tests.Provisioning.ScimIdentityJourneyTests.GetDeviceResources_MetaFilter_MatchesOnlyTheStoredSpelling"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "144b8d6eaa6a90e4"
           }
         },
         {
@@ -380,7 +389,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "c848bdf5f8abe887"
           }
         },
         {
@@ -396,7 +406,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "463969c06403c2d1"
           }
         },
         {
@@ -414,7 +425,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "cea94b66f47c5d06"
           }
         },
         {
@@ -427,11 +439,13 @@
           "tests": [
             "Doka.AspNetCore.Scim.Tests.Provisioning.ScimIdentityJourneyTests.PostDeviceResource_ClientSuppliedIdAndMeta_AssignsServerIdentityAndMeta",
             "Doka.AspNetCore.Scim.Tests.Provisioning.ScimIdentityJourneyTests.PostDeviceResource_NewResource_PublishesVersionAndLocationWithoutExternalId",
-            "Doka.AspNetCore.Scim.Tests.Provisioning.ScimIdentityJourneyTests.PatchDeviceResource_ExternalIdChanged_KeepsServerIdentityAndRenewsTheVersion"
+            "Doka.AspNetCore.Scim.Tests.Provisioning.ScimIdentityJourneyTests.PatchDeviceResource_ExternalIdChanged_KeepsServerIdentityAndRenewsTheVersion",
+            "Doka.AspNetCore.Scim.Tests.Provisioning.ScimIdentityJourneyTests.GetDeviceResources_MetaFilter_MatchesOnlyTheStoredSpelling"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "5e0e12d34e79276f"
           }
         }
       ]
@@ -459,7 +473,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "271064c658a1784b"
           }
         }
       ]
@@ -486,7 +501,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "9af1a5a8d10aa2b6"
           }
         },
         {
@@ -504,7 +520,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "e07c997d6c69b738"
           }
         },
         {
@@ -522,8 +539,9 @@
             "Doka.Scim.Tests.Devices.ScimDeviceValueValidatorTests.FindInvalidPath_MudUrlWithoutHttpsScheme_ReturnsMudUrlPath"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "a1b89809cdc4e0fd"
           }
         },
         {
@@ -542,7 +560,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "56b0d7beac1e38d1"
           }
         },
         {
@@ -568,7 +587,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "bddf14f20f21e0c3"
           }
         },
         {
@@ -584,7 +604,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "2986d19d9ef5360d"
           }
         },
         {
@@ -600,7 +621,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "f29957a8b9ac1c93"
           }
         },
         {
@@ -617,7 +639,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "3b4973f779009d41"
           },
           "note": "RFC 7643 section 7 gives caseExact and uniqueness to simple attributes only, so the complex groups descriptor omits both; its sub-attributes carry their own caseExact."
         },
@@ -636,7 +659,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "986f6b0ca82612d5"
           },
           "note": "RFC 9944 gives groups precisely the form of User.groups, and RFC 7643 section 8.7.1 prints groups.value with caseExact=false; the provider publishes and compares it with caseExact=true like the id it holds (D-050)."
         },
@@ -655,7 +679,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "252d8f92e8b07df8"
           }
         },
         {
@@ -672,7 +697,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "40b153773ca67e10"
           }
         },
         {
@@ -690,7 +716,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "2f14bee9ed116fc0"
           }
         }
       ]
@@ -716,7 +743,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "83a8426868700e36"
           }
         }
       ]
@@ -742,7 +770,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "a13c688c004268f6"
           }
         }
       ]
@@ -770,7 +799,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "8e286976b5953153"
           }
         }
       ]
@@ -798,7 +828,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "aa37b41692cddba9"
           }
         },
         {
@@ -816,7 +847,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "cb8acbf7806d0caf"
           }
         },
         {
@@ -833,7 +865,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "1bef8388e7eeebd1"
           }
         },
         {
@@ -844,11 +877,13 @@
           "statement": "EndpointApp.meta.resourceType is a readOnly, caseExact string set by the provider to \"EndpointApp\" and returned by default.",
           "applies": true,
           "tests": [
-            "Doka.AspNetCore.Scim.Tests.Provisioning.ScimIdentityJourneyTests.PostDeviceResource_ClientSuppliedIdAndMeta_AssignsServerIdentityAndMeta"
+            "Doka.AspNetCore.Scim.Tests.Provisioning.ScimIdentityJourneyTests.PostDeviceResource_ClientSuppliedIdAndMeta_AssignsServerIdentityAndMeta",
+            "Doka.AspNetCore.Scim.Tests.Provisioning.ScimIdentityJourneyTests.GetDeviceResources_MetaFilter_MatchesOnlyTheStoredSpelling"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "5f063c5196dcbb55"
           }
         },
         {
@@ -864,7 +899,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "352d65a6c21a8813"
           }
         },
         {
@@ -880,7 +916,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "ad112d42645d7fd1"
           }
         },
         {
@@ -898,7 +935,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "65c232d27e18c9b5"
           }
         },
         {
@@ -911,11 +949,13 @@
           "tests": [
             "Doka.AspNetCore.Scim.Tests.Provisioning.ScimIdentityJourneyTests.PostDeviceResource_ClientSuppliedIdAndMeta_AssignsServerIdentityAndMeta",
             "Doka.AspNetCore.Scim.Tests.Provisioning.ScimIdentityJourneyTests.PostDeviceResource_NewResource_PublishesVersionAndLocationWithoutExternalId",
-            "Doka.AspNetCore.Scim.Tests.Provisioning.ScimIdentityJourneyTests.PatchDeviceResource_ExternalIdChanged_KeepsServerIdentityAndRenewsTheVersion"
+            "Doka.AspNetCore.Scim.Tests.Provisioning.ScimIdentityJourneyTests.PatchDeviceResource_ExternalIdChanged_KeepsServerIdentityAndRenewsTheVersion",
+            "Doka.AspNetCore.Scim.Tests.Provisioning.ScimIdentityJourneyTests.GetDeviceResources_MetaFilter_MatchesOnlyTheStoredSpelling"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "c132f82e1a29d8cb"
           }
         }
       ]
@@ -946,7 +986,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "bff0584274c29429"
           }
         },
         {
@@ -965,7 +1006,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "3a6d8b9d03cc97fa"
           }
         },
         {
@@ -986,7 +1028,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "c09fe888dd493e2a"
           }
         },
         {
@@ -1004,7 +1047,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "113a7670a6e834c7"
           }
         },
         {
@@ -1022,7 +1066,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "14ba2d222db082c2"
           },
           "note": "RFC 9944 gives groups precisely the form of User.groups, and RFC 7643 section 8.7.1 prints groups.value with caseExact=false; the provider publishes and compares it with caseExact=true like the id it holds (D-050)."
         },
@@ -1041,7 +1086,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "7707df159d6136d1"
           }
         },
         {
@@ -1058,7 +1104,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "9ddb5094686e4228"
           }
         },
         {
@@ -1076,7 +1123,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "0447edd75b3b56ef"
           }
         }
       ]
@@ -1114,7 +1162,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "4487e5d555819649"
           }
         },
         {
@@ -1137,7 +1186,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "228d36354da6173a"
           }
         },
         {
@@ -1155,11 +1205,13 @@
             "Doka.Scim.Tests.Devices.ScimDeviceValueValidatorTests.FindInvalidPath_CertificateInfoThatIsNoValidObject_ReturnsAPath",
             "Doka.Scim.Tests.Devices.ScimCertificateDirectoryTests.MatchesDistinguishedName_CommonNameVariant_FollowsStoredValuePreparation",
             "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.PostEndpointApp_CertificateInfoWithoutSubjectName_CreatesTheAppWithTheTrustAnchor",
-            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.PostEndpointApp_CertificateInfoWithASubjectNameThatIsNoName_Returns400"
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.PostEndpointApp_CertificateInfoWithASubjectNameThatIsNoName_Returns400",
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.PostEndpointApp_NullSubjectName_CreatesTheApp"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "18cd9a03d3f3cd28"
           }
         },
         {
@@ -1179,8 +1231,9 @@
             "Doka.EntityFrameworkCore.Scim.Tests.EndpointServices.ScimEndpointAccessTests.TryUseAsync_PositivePtrWithZeroTtl_AdmitsAndObservesCurrentProbeOnly"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "5f9ea2a2057be927"
           }
         },
         {
@@ -1199,7 +1252,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "5c1ff50fdf8f9c66"
           }
         },
         {
@@ -1219,7 +1273,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "e48a42ce4b7b404a"
           }
         },
         {
@@ -1237,7 +1292,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "10f20c8b4e829ed7"
           }
         },
         {
@@ -1265,7 +1321,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "6a484f1fa40008fc"
           }
         },
         {
@@ -1280,7 +1337,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "af2a5d6e94b114f8"
           }
         },
         {
@@ -1295,7 +1353,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "a011b123de1c4a96"
           }
         },
         {
@@ -1310,7 +1369,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "ed76ff7525e5d9d5"
           }
         },
         {
@@ -1325,7 +1385,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "81b3ac4ec410b497"
           }
         },
         {
@@ -1343,7 +1404,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "2a59364451abc1fe"
           },
           "note": "Table 2 and the JSON schema mark subjectName required=true and caseExact=true, while the prose of section 6.3.1 calls it not required and not case sensitive. The RFC contradicts itself here; D-025 names both passages and chooses the prose, as D-058 case 1 allows. The provider does not follow the table row and publishes and applies required false and caseExact false."
         },
@@ -1361,7 +1423,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "54a668b51f5d3380"
           },
           "note": "RFC 7643 section 7 gives caseExact and uniqueness to simple attributes only, so the complex groups descriptor omits both; its sub-attributes carry their own caseExact."
         }
@@ -1391,7 +1454,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "e0fca02a203e5b75"
           }
         }
       ]
@@ -1418,7 +1482,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "e767e50e99629d74"
           }
         }
       ]
@@ -1452,8 +1517,9 @@
             "Doka.EntityFrameworkCore.Scim.Specification.ScimManufacturerSpecification.Post_ConcurrentDuplicates_CreateOneAndRejectOneForUniqueness"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "4808a27f6e8bcf41"
           },
           "note": "RFC 7643 section 7 defines no uniqueness value Manufacturer; the provider enforces the uniqueness within the tenant, publishes uniqueness server and answers a duplicating write with HTTP 409 and scimType uniqueness (D-025)."
         },
@@ -1482,7 +1548,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "8076b8db1d4c10bc"
           }
         },
         {
@@ -1504,7 +1571,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "ea3ba76a24a89f6e"
           }
         },
         {
@@ -1528,7 +1596,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "d67da117c44906fd"
           },
           "note": "RFC 7643 section 7 defines no uniqueness value Manufacturer; the provider enforces the uniqueness within the tenant, publishes uniqueness server and answers a duplicating write with HTTP 409 and scimType uniqueness (D-025)."
         },
@@ -1545,7 +1614,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "d9e22f97ee7d7f02"
           }
         }
       ]
@@ -1574,7 +1644,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "db0fe9fa12637a66"
           }
         },
         {
@@ -1594,11 +1665,13 @@
             "Doka.AspNetCore.Scim.Tests.Provisioning.ScimIdentityJourneyTests.PatchDevice_MethodObjectOutsideTheSelection_Returns400WithoutChange",
             "Doka.AspNetCore.Scim.Tests.Provisioning.ScimIdentityJourneyTests.PatchDevice_MethodObjectsWithTheirSelection_StoresThemUnderTheBluetoothSchemaOnly",
             "Doka.Scim.Tests.Devices.ScimDeviceValueValidatorTests.FindInvalidPath_BluetoothMethodsWithMatchingCredentialObjects_ReturnsNull",
-            "Doka.Scim.Tests.Devices.ScimDeviceValueValidatorTests.FindInvalidPath_BluetoothCredentialObjectWithoutDeclaredMethod_ReturnsThatMethod"
+            "Doka.Scim.Tests.Devices.ScimDeviceValueValidatorTests.FindInvalidPath_BluetoothCredentialObjectWithoutDeclaredMethod_ReturnsThatMethod",
+            "Doka.AspNetCore.Scim.Tests.Provisioning.ScimIdentityJourneyTests.PatchDevice_JustWorksDeselected_EndsTheMethodWithItsKey"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "7a04cc76352c2264"
           }
         }
       ]
@@ -1627,7 +1700,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "ff239dd72318ac58"
           }
         },
         {
@@ -1644,7 +1718,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "09fab6c62016956a"
           }
         },
         {
@@ -1666,8 +1741,9 @@
             "Doka.Scim.Tests.Devices.ScimDeviceValueValidatorTests.FindInvalidPath_JustWorksKeyMissingOrNotNull_ReturnsKeyPath"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "249c23e16d785a54"
           }
         },
         {
@@ -1689,7 +1765,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "67c1846d474cd34c"
           }
         },
         {
@@ -1708,7 +1785,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "231a524c66d81786"
           }
         },
         {
@@ -1726,7 +1804,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "6cdb4cc3dd225cef"
           }
         },
         {
@@ -1744,7 +1823,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "8a8df1e08ba327ce"
           }
         },
         {
@@ -1773,7 +1853,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "1de9375e7e5b2961"
           },
           "note": "RFC 7643 section 7 defines no uniqueness value Manufacturer; the provider enforces the uniqueness within the tenant, publishes uniqueness server and answers a duplicating write with HTTP 409 and scimType uniqueness (D-025)."
         },
@@ -1789,7 +1870,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "9bb363577a0fe2a2"
           }
         },
         {
@@ -1804,7 +1886,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "23bbcb6b260b6cac"
           }
         },
         {
@@ -1822,7 +1905,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "ba954750f5feacb9"
           },
           "note": "RFC 7643 section 7 defines no uniqueness value Manufacturer; the provider enforces the uniqueness within the tenant, publishes uniqueness server and answers a duplicating write with HTTP 409 and scimType uniqueness (D-025)."
         },
@@ -1841,7 +1925,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "9ba0a9acbcaadfa7"
           }
         },
         {
@@ -1856,7 +1941,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "970cd0d60a3dd58d"
           }
         },
         {
@@ -1874,7 +1960,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "b6e8fb500b5e9b91"
           }
         }
       ]
@@ -1901,7 +1988,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "63563f07bd92e5be"
           }
         }
       ]
@@ -1932,8 +2020,9 @@
             "Doka.AspNetCore.Scim.Tests.Provisioning.ScimIdentityJourneyTests.PostDevice_ExtensionWithEveryRequiredAttribute_PassesSchemaValidation"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "6313cf33c523b165"
           }
         },
         {
@@ -1956,8 +2045,9 @@
             "Doka.AspNetCore.Scim.Tests.Credentials.ScimDeviceCredentialTests.CreateAsync_DppBootstrapKey_SealsTheKeyForItsFieldWithoutReturningIt"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "59f02b36808816cb"
           }
         },
         {
@@ -1976,7 +2066,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "a41b799a7135f6e3"
           },
           "note": "RFC 7643 section 7 defines no uniqueness value Manufacturer; the provider enforces the uniqueness within the tenant, publishes uniqueness server and answers a duplicating write with HTTP 409 and scimType uniqueness (D-025)."
         },
@@ -1997,8 +2088,9 @@
             "Doka.AspNetCore.Scim.Tests.Provisioning.ScimIdentityJourneyTests.GetDppDevices_PublicAttributeFilterInAnotherCase_FindsTheUpdatedDeviceWithoutTheBootstrapKey"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "9c51da9bc8f81d3e"
           }
         }
       ]
@@ -2025,8 +2117,9 @@
             "Doka.AspNetCore.Scim.Tests.Provisioning.ScimIdentityJourneyTests.GetDppDevices_PublicAttributeFilterInAnotherCase_FindsTheUpdatedDeviceWithoutTheBootstrapKey"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "ba0a182717ac097d"
           }
         },
         {
@@ -2046,8 +2139,9 @@
             "Doka.AspNetCore.Scim.Tests.Provisioning.ScimIdentityJourneyTests.GetDppDevices_PublicAttributeFilterInAnotherCase_FindsTheUpdatedDeviceWithoutTheBootstrapKey"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "cc69ca251abe58cd"
           }
         },
         {
@@ -2072,7 +2166,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "d52138f854725136"
           }
         },
         {
@@ -2087,7 +2182,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "e5173fc8664dbd56"
           }
         },
         {
@@ -2104,7 +2200,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "90a87471e2418af6"
           },
           "note": "RFC 7643 section 7 defines no uniqueness value Manufacturer; the provider enforces the uniqueness within the tenant, publishes uniqueness server and answers a duplicating write with HTTP 409 and scimType uniqueness (D-025)."
         },
@@ -2120,7 +2217,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "43ed42ac34ad4d0e"
           }
         },
         {
@@ -2135,7 +2233,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "a5d3deba2b854db6"
           }
         },
         {
@@ -2150,7 +2249,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "38e6e761411f9b21"
           }
         }
       ]
@@ -2177,7 +2277,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "54d8c8aef666c3a2"
           }
         }
       ]
@@ -2205,7 +2306,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "c120411768af291a"
           }
         },
         {
@@ -2233,7 +2335,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "5f5ed91706403adf"
           }
         }
       ]
@@ -2269,7 +2372,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "7e0081a602a2b891"
           }
         }
       ]
@@ -2299,7 +2403,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "a6028f00df81ba67"
           }
         },
         {
@@ -2327,7 +2432,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "cad96325b2f8a011"
           }
         }
       ]
@@ -2354,7 +2460,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "40b7f7ee2e8c0525"
           }
         }
       ]
@@ -2384,8 +2491,9 @@
             "Doka.Scim.Tests.Devices.ScimDeviceValueValidatorTests.FindInvalidPath_ZigbeeAddressInOtherForm_ReturnsAddressPath"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "9ec4d835ab90d378"
           }
         }
       ]
@@ -2414,7 +2522,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "97035c31ec19a2e2"
           }
         },
         {
@@ -2442,7 +2551,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "309f1e82d660e5b1"
           }
         },
         {
@@ -2460,7 +2570,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "d0a5faf6e4ddd0c6"
           }
         }
       ]
@@ -2489,7 +2600,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "152141774c79c140"
           }
         }
       ]
@@ -2520,7 +2632,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "c81959ea83946d58"
           },
           "note": "RFC 7643 section 7 defines no uniqueness value Enterprise; the provider is the enterprise's system, enforces the uniqueness within the tenant, publishes uniqueness server and answers a duplicating write with HTTP 409 and scimType uniqueness (D-026)."
         },
@@ -2543,7 +2656,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "5596415b2a63bd41"
           },
           "note": "RFC 7643 section 7 defines no uniqueness value Enterprise; the provider is the enterprise's system, enforces the uniqueness within the tenant, publishes uniqueness server and answers a duplicating write with HTTP 409 and scimType uniqueness (D-026)."
         }
@@ -2573,8 +2687,9 @@
             "Doka.EntityFrameworkCore.Scim.Specification.ScimEnterpriseEndpointSpecification.DeleteAsync_AppThatIsTheOnlyAppOfADevice_Returns409"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "cd4d08d212eba66b"
           }
         },
         {
@@ -2593,7 +2708,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "d812786d616b3332"
           }
         },
         {
@@ -2613,7 +2729,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "2057e368a932157c"
           }
         },
         {
@@ -2643,7 +2760,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "41b793f2df74ba65"
           },
           "note": "RFC 7643 section 7 defines no uniqueness value Enterprise; the provider is the enterprise's system, enforces the uniqueness within the tenant, publishes uniqueness server and answers a duplicating write with HTTP 409 and scimType uniqueness (D-026)."
         },
@@ -2668,7 +2786,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "baa26dd86a1c68dc"
           },
           "note": "RFC 7643 section 7 defines no uniqueness value Enterprise; the provider is the enterprise's system, enforces the uniqueness within the tenant, publishes uniqueness server and answers a duplicating write with HTTP 409 and scimType uniqueness (D-026)."
         },
@@ -2684,8 +2803,9 @@
             "Doka.AspNetCore.Scim.Tests.Bulk.ScimBulkJourneyTests.PostBulk_FilteredPatchRemovingTheFinalApplication_RollsBackThePatchAndKeepsTheNewApplication"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "6675f56cb13bf38c"
           }
         },
         {
@@ -2700,7 +2820,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "ab9b6609d305441d"
           }
         },
         {
@@ -2716,7 +2837,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "6527d5bb5e3b86af"
           }
         }
       ]
@@ -2740,7 +2862,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "8cea0fb34e7effc5"
           }
         }
       ]
@@ -2786,7 +2909,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "485a716718c295c2"
           }
         },
         {
@@ -2821,7 +2945,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "4cae32b2044e9ef5"
           }
         }
       ]
@@ -2857,7 +2982,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "e965500ab6b04749"
           }
         }
       ]
@@ -2887,7 +3013,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "24c7392affd869bf"
           }
         }
       ]
@@ -2930,8 +3057,9 @@
             "Doka.AspNetCore.Scim.Tests.Credentials.ScimDeviceJournalProtectionTests.CreateAsync_Device_StoresItsChangedPathsEncrypted"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "7952342e21d5b62d"
           },
           "note": "The provider encrypts the journal entries of Device and EndpointApp resources at rest; encryption of log files and log transport belongs to the host's logging infrastructure (D-045)."
         }
@@ -2977,7 +3105,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "db2a50b53965c48e"
           }
         },
         {
@@ -2994,7 +3123,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "ec09c93d1a2e3a4f"
           }
         }
       ]
@@ -3022,7 +3152,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "4527207715e134f9"
           }
         },
         {
@@ -3041,7 +3172,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "3ba23b8eff6668cb"
           }
         },
         {
@@ -3060,7 +3192,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "4508aef8473031fb"
           }
         },
         {
@@ -3079,7 +3212,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "9098137ea4ee31d5"
           }
         },
         {
@@ -3098,7 +3232,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "585503decde32ab2"
           }
         },
         {
@@ -3117,7 +3252,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "abd86f1b6696f4d6"
           }
         },
         {
@@ -3136,7 +3272,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "86384323207cef76"
           }
         },
         {
@@ -3155,7 +3292,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "a5a53f97cb6ea437"
           }
         },
         {
@@ -3174,7 +3312,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "832147ccb9b0437e"
           }
         },
         {
@@ -3193,7 +3332,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "904882fd54cb6a12"
           }
         }
       ]

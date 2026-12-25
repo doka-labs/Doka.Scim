@@ -6,5 +6,27 @@ internal sealed record ScimAsyncReception(
     long Timestamp
 )
 {
+    private static readonly TimeSpan s_pollInterval = TimeSpan.FromMilliseconds(50);
+
     internal TimeSpan Elapsed => Clock.GetElapsedTime(Timestamp);
+
+    /// <summary>Waits until the next look for a result, at most until the wait since the reception ends.</summary>
+    internal Task WaitForNextLookAsync(
+        TimeSpan wait,
+        CancellationToken cancellationToken
+    )
+    {
+        var remaining = wait - Elapsed;
+        if (remaining <= TimeSpan.Zero)
+        {
+            return Task.CompletedTask;
+        }
+
+        return Task.Delay(
+            remaining < s_pollInterval
+                ? remaining
+                : s_pollInterval,
+            Clock,
+            cancellationToken);
+    }
 }

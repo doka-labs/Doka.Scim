@@ -237,7 +237,7 @@ internal static partial class ScimMembershipRepository
                         out var allowed)
                     || !allowed.ReferenceTypes.Contains(group.Name))
                 {
-                    throw ScimMembershipReference.Invalid();
+                    throw ScimMembershipTarget.Invalid();
                 }
             }
         }

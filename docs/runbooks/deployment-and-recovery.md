@@ -21,6 +21,28 @@
   `IScimPublicationCorrectionAuthority` for Full event feeds.
 - The log, the traces and the metrics of the store are collected.
 
+[Operating states](../reference/telemetry.md#operating-states) separates the
+checks of store, schema and delivery for monitoring.
+
+## Update the packages
+
+An update can change the tables of the store. The store compares its EF model
+with the adapter and the prefix, but not with the tables in the database. Apply
+the migration before the first instance with the new packages starts.
+
+1. Back up the database and the Data Protection keys.
+2. Update all Doka packages to the same version and build the host.
+3. Run `dotnet ef migrations has-pending-model-changes`. If it reports a change,
+   scaffold a migration with `dotnet ef migrations add`.
+4. Read the SQL of `dotnet ef migrations script --idempotent`. It must not drop
+   a SCIM table.
+5. If the host uses a compiled EF model, generate it again.
+6. Try the migration on a restored copy of the database.
+7. Stop the instances, apply the migration and start the new version.
+
+To go back, restore the backup and start the previous version. A change that was
+accepted after the backup is lost with this step.
+
 ## Incident evidence
 
 Before any change, save:
@@ -41,15 +63,18 @@ Resource data, tokens and passwords do not belong in an incident record.
 | A write answered HTTP 500, or 503 with `The provisioning commit could not be confirmed.` | [Write outcome is unknown](#write-outcome-is-unknown) |
 | Accepted asynchronous requests get no result; event 1 or 2 | [Asynchronous operations wait](#asynchronous-operations-wait) |
 | An application misses changes; event 1101 | [Target delivery is blocked](#target-delivery-is-blocked) |
+| No target receives changes, or a message stays claimed; event 1102 | [Target delivery cycle fails](#target-delivery-cycle-fails) |
+| Operators get no notice of a blocked delivery; event 1120 | [Target delivery is blocked](#target-delivery-is-blocked) |
+| Finished delivery records remain; event 1121 | [Retention work fails](#retention-work-fails) |
 | A push receiver misses events; event 1104, 1105 or 1106 | [Pushed event is held](#pushed-event-is-held) |
-| A Full event feed misses a change; event 1103 | [Publication is blocked](#publication-is-blocked) |
+| A Full event feed misses a change; event 1109 | [Publication is blocked](#publication-is-blocked) |
 | An account no longer follows its source user | [Account link is detached](#account-link-is-detached) |
 | Requests answer that the capacity is occupied after a crash; event 4018 or 4019 | [Shared capacity stays occupied](#shared-capacity-stays-occupied) |
 | Searches answer HTTP 503 after a database problem; event 4010 | [Search budget is unavailable](#search-budget-is-unavailable) |
-| A retry on a REST channel answers HTTP 409 after a crash | [REST request has no stored answer](#rest-request-has-no-stored-answer) |
+| A retry on a REST channel answers HTTP 409 after a crash; event 4032 | [REST request has no receipt](#rest-request-has-no-receipt) |
 | A file run ended early | [File run was interrupted](#file-run-was-interrupted) |
-| Expired journal entries, overrides or security events remain; event 7301, 7302 or 1107 | [Retention work fails](#retention-work-fails) |
-| Cursors, device entries or stored answers became unreadable | [Data Protection keys are lost](#data-protection-keys-are-lost) |
+| Expired journal entries, overrides, account data or security events remain; event 7301, 7302 or 1107 | [Retention work fails](#retention-work-fails) |
+| Cursors or device entries became unreadable | [Data Protection keys are lost](#data-protection-keys-are-lost) |
 
 A failure that a wrong configuration causes is in
 [Troubleshooting](../troubleshooting.md).
@@ -61,7 +86,9 @@ A failure that a wrong configuration causes is in
 `ScimTransactionEvidence` sees `Unknown`.
 
 **Collect evidence.** Read the resource with a fresh context and compare its
-version and values with the intended write.
+version and values with the intended write. The detail of an HTTP 500 names a
+correlation ID; search the log for it as `CorrelationId` of event ID 1601 or
+1604.
 
 **Act.**
 
@@ -92,16 +119,16 @@ the entry `asyncResults` of `ScimProviderDiagnostics.Inspect`.
 3. Do this before `SensitiveInputLifetime` of
    [ScimAsyncOptions](../reference/configuration.md#scimasyncoptions) ends.
    After it, the stored input of an operation is removed even if the operation
-   did not run, and the client has to send the request again.
+   did not run. The client has to send the request again.
 4. Remove the cause before `RetryLifetime` ends as well. After it, the next
    failed attempt is final: the client reads HTTP 500 or 503 as the result and
    has to send the request again. For a planned outage that takes longer, raise
    the value before the worker starts.
 5. If the operations belong to a caller that is gone for good, confirm the
-   denial through `IScimAsyncAuthority.ConfirmExecutionDenialAsync`, as
-   [Worker scans](../reference/async-and-events.md#worker-scans) describes. If a
+   denial through `IScimAsyncAuthority.ConfirmExecutionDenialAsync`, as [Worker
+   scans](../reference/async-and-events.md#worker-scans) describes. If a
    resource type was moved, restore its original mount. For a part of a Bulk
-   request, do this before `RetryLifetime` ends: after it, the later parts run
+   request, do this before `RetryLifetime` ends. After it, the later parts run
    without this one, and it can end with HTTP 409.
 
 **Verify.** `Stale` is zero, `Waiting` falls, and the client can read the
@@ -109,13 +136,18 @@ results.
 
 ## Target delivery is blocked
 
-**Detect.** The log contains event 1101, or `IScimIncidentSink` received a
-notice. `ReadBacklogAsync` of `EfScimDeliveryDispatcher<TContext>` reports
-`Blocked` or `Unknown` messages.
+**Detect.** The log contains event 1101 with the message, its operation, the
+target and the mapping, or `IScimIncidentSink` received a notice with the same
+identifiers. `ReadBacklogAsync` of `EfScimDeliveryDispatcher<TContext>` reports
+`Blocked` or `Unknown` messages. Event 1120 reports a notice that the sink did
+not accept.
 
-**Collect evidence.** Call `InspectAsync` for the message and save its state and
-reason. Read the notices of the incident with `ReadNoticesAsync`. Check in the
-target application whether the change arrived.
+**Collect evidence.** Call `InspectAsync` for the message and save its state,
+its reason and its `Transitions`. `InspectStreamAsync` returns the last sequence
+and revision that the target confirmed for the object, also after its messages
+were cleaned. Read the notices of the incident with `ReadNoticesAsync`; each one
+shows its attempts and its next attempt. Check in the target application whether
+the change arrived.
 
 **Act.**
 
@@ -124,12 +156,31 @@ target application whether the change arrived.
 2. With automatic recovery and an `IScimTargetRecovery`, wait for the next run
    of the worker.
 3. Otherwise call `RequestRecoveryAsync` with one method: `Reconcile` compares
-   and repairs the target, `Redeliver` sends the stored changes again in order,
-   and `Cancel` ends the old operation once the target proves that nothing
-   remains to be done.
+   and repairs the target. `Redeliver` sends the stored changes again in order.
+   `Cancel` ends the old operation once the target proves that nothing remains
+   to be done. `Redeliver` needs the stored payload. If a repair has already
+   retired the message and its payload is gone, the call returns `false`; use
+   `Reconcile`.
 4. If the state is `Unknown` and the target can prove the change, call
    `ReconcileAppliedAsync` instead.
 5. With manual clearance, call `ApproveClearanceAsync` after the repair.
+6. After event 1120, restore the incident sink. The worker repeats the notice on
+   its own. The delivery and its recovery do not wait for the sink.
+
+In code, resolve the dispatcher from a scope of the host:
+
+```csharp
+var status = await dispatcher.InspectAsync(administrator, messageId, authority, cancellationToken);
+if (status is { State: "Blocked", IncidentId: { } incidentId })
+{
+    var notices = await dispatcher.ReadNoticesAsync(administrator, incidentId, authority, cancellationToken);
+    var accepted = await dispatcher.RequestRecoveryAsync(
+        administrator, messageId, ScimRepairMethod.Reconcile, cancellationToken);
+}
+```
+
+`administrator` is the `ScimProvisioningScope` of the operator and `authority`
+the host's `IScimTargetAdministration`, which grants the inspection.
 
 The calls return `false` when the state or the grant of the administrator does
 not allow them.
@@ -139,14 +190,41 @@ shows the states.
 **Verify.** `InspectAsync` reports the message as settled, the backlog has no
 `Blocked` or `Unknown` message, and the target shows the current access.
 
+## Target delivery cycle fails
+
+**Detect.** The log contains event 1102, or a message stays `Claimed` after its
+lease has ended. `ReadBacklogAsync` shows a growing age of the oldest message.
+
+**Collect evidence.** Save the log entry with the message, the target and the
+mapping, and the exception. Call `InspectAsync` for a message that stays
+`Claimed`.
+
+**Act.**
+
+1. Remove the cause that the exception names, usually the connection to the
+   database or a missing registration.
+2. Keep one worker of the current `PolicyRevision` running. It ends an expired
+   lease in its next pass. If the receiver declares a repetition as safe, the
+   worker sends the message again. Otherwise the message becomes `Unknown`.
+3. Settle an `Unknown` message as
+   [Target delivery is blocked](#target-delivery-is-blocked) describes.
+
+**Verify.** Event 1102 does not appear again, no message stays `Claimed` after
+its lease, and the age of the oldest message falls.
+
 ## Pushed event is held
 
 **Detect.** The log contains event 1104, 1105 or 1106.
-`IScimPushStore.InspectAsync` reports an `ActiveLease` after its `Deadline`, or
-a stopped delivery.
+`IScimSetInspectionStore.ReadBacklogAsync` reports `Stopped` or `Held` events,
+or an `OldestAge` that grows. `ReadCapacityAsync` reports expired slots.
 
-**Collect evidence.** Save the state that `InspectAsync` returns. Event 1106
-names the error category of the receiver.
+**Collect evidence.** Events 1104 and 1106 name the feed. `ListHeldAsync` lists
+its held events with their reason. Save the state that
+`IScimPushStore.InspectAsync` returns for each of them. Its `Failure` says why
+an attempt ended without an answer, and event 1106 names the error category of
+the receiver. [Read a stored original or its
+evidence](../guides/set-push.md#read-a-stored-original-or-its-evidence)
+describes how to read the history of one event.
 
 **Act.**
 
@@ -170,8 +248,13 @@ event and the later events of the same resource.
 
 ## Publication is blocked
 
-**Detect.** `IScimSetStore.BlocksAsync` returns blocks for the feed, or the log
-contains event 1103. The write itself succeeded.
+**Detect.** The log contains the warning 1109, which names the feed and the
+reason, or `IScimSetStore.BlocksAsync` returns blocks for the feed. The write
+itself succeeded.
+
+Event 1108 names a feed whose automatic release failed. The other feeds are
+still released, and the next run tries the feed again. Event 1103 says that the
+run could not read the feeds of the host.
 
 **Collect evidence.** Save the blocks with their reason, resource and agreement.
 
@@ -212,7 +295,8 @@ the expected values and rights.
 **Detect.** The host uses `AddScimSharedAdmission<TContext>()`, requests answer
 HTTP 503, and the log contains event 4018 or 4019. `GetSnapshotAsync` of
 `EfScimAdmissionCoordinator<TContext>` shows occupied permits without matching
-work.
+work. Its `Unreturned` counts those whose work ended on the reading host, and
+the counter `doka.scim.admission.unreturned` rises.
 
 **Collect evidence.** Save the list of `GetOutstandingAsync` with the ID, the
 owner and the time of each permit.
@@ -250,19 +334,20 @@ whether the migration with its seed row has been applied.
 
 **Verify.** Searches succeed. After an emergency, the log contains event 4011.
 
-## REST request has no stored answer
+## REST request has no receipt
 
-**Detect.** A client repeats a creation with its `Idempotency-Key` after a crash
-and receives HTTP 409.
+**Detect.** A client repeats a write with its `Idempotency-Key` after a crash and
+receives HTTP 409 with the code `idempotency-key-outstanding`. Event 4032 names
+the same state when the database refused the receipt of a finished request.
 
 **Collect evidence.** Search the record by its key on the REST channel.
 
 **Act.**
 
-1. If the record exists, the creation was stored. Let the client continue with
-   the record.
-2. If it does not exist and the process of the first request has ended, let the
-   client send the creation with a new `Idempotency-Key`. The old key stays held
+1. If the record already has the state the client sent, the write was stored. Let
+   the client continue with the record.
+2. If it does not and the process of the first request has ended, let the client
+   send the write with a new `Idempotency-Key`. The old key stays held
    until it expires, as
    [Send idempotency keys](../guides/rest-channel.md#send-idempotency-keys)
    describes.
@@ -275,6 +360,8 @@ and receives HTTP 409.
 report exists.
 
 **Collect evidence.** Keep the file unchanged and save the log of the run.
+The journal entries with the run id name the records that were written. See
+[Trace a write to its file record](../guides/file-channel.md#trace-a-write-to-its-file-record).
 
 **Act.**
 
@@ -291,26 +378,30 @@ complete and lists no unexpected failure.
 
 ## Retention work fails
 
-**Detect.** The log contains event 7301 for the journal, event 7302 for expired
-status overrides or event 1107 for security events.
-`IScimJournal.GetRetentionAsync` reports expired entries that remain.
+**Detect.** The log contains event 7301 for the journal, or event 7302 for
+expired status overrides and retained account data. It contains event 1107 for
+security events or event 1121 for target deliveries. These calls count what is
+due and still stored: `IScimJournal.GetRetentionAsync` for the journal,
+`IScimSetInspectionStore.ReadRetentionAsync` for security events,
+`IScimAsyncStore.GetRetentionAsync` for asynchronous operations and
+`ReadCleanupBacklogAsync` for target deliveries.
 
-**Collect evidence.** Save the exception of the log entry and the retention
-status.
+**Collect evidence.** Save the log entry and the retention status. Events 7301
+and 7302 carry no exception text, because it can contain protected data; use the
+database log and the connection check instead.
 
 **Act.**
 
 1. Remove the cause, usually the connection or a missing privilege.
 2. Wait for the next pass of the worker. It repeats the work on its own.
 
-**Verify.** `ExpiredEntries` falls to zero, or no further event 7301, 7302 or
-1107 appears.
+**Verify.** The counts of these calls fall to zero within a few passes, and no
+further event 7301, 7302, 1107 or 1121 appears.
 
 ## Data Protection keys are lost
 
 **Detect.** Several of these appear together: every earlier cursor answers
-`invalidCursor`, device entries of the journal cannot be read, and repeated REST
-requests cannot return their stored answer.
+`invalidCursor`, and device entries of the journal cannot be read.
 
 **Collect evidence.** Compare the current key ring with its backup. Save the
 time of the first failure.
@@ -321,6 +412,9 @@ time of the first failure.
 2. Restore the key ring that belongs to the database, and keep the new keys in
    it as well.
 3. Restart every replica.
+
+4. If writes of devices or of clients with mirrored members still answer HTTP
+   503, restore the rows of `ScimIndexKeyEnvelopes` from the same backup.
 
 Without the old keys, the values protected with them stay unreadable.
 [Record the evidence for device entries](../guides/protect-stored-data.md#record-the-evidence-for-device-entries)

@@ -54,26 +54,51 @@ public static class ScimReferenceUri
                 continue;
             }
 
-            var value = (char)((Uri.FromHex(path[index + 1]) << 4) + Uri.FromHex(path[index + 2]));
-            if (IsUnreserved(value))
-            {
-                result.Append(value);
-            }
-            else
-            {
-                result
-                    .Append('%')
-                    .Append(char.ToUpperInvariant(path[index + 1]))
-                    .Append(char.ToUpperInvariant(path[index + 2]));
-            }
-
+            AppendEscape(result, path[index + 1], path[index + 2]);
             index += 2;
         }
 
         return result.ToString();
     }
 
+    /// <summary>Appends the character of an escape when it is unreserved, otherwise the escape in upper case.</summary>
+    internal static void AppendEscape(
+        StringBuilder result,
+        char high,
+        char low
+    )
+    {
+        var value = (char)((Uri.FromHex(high) << 4) + Uri.FromHex(low));
+        if (IsUnreserved(value))
+        {
+            result.Append(value);
+        }
+        else
+        {
+            AppendUpperCaseEscape(result, high, low);
+        }
+    }
+
+    internal static void AppendUpperCaseEscape(
+        StringBuilder result,
+        char high,
+        char low
+    ) => result
+        .Append('%')
+        .Append(char.ToUpperInvariant(high))
+        .Append(char.ToUpperInvariant(low));
+
+    /// <summary>Gets whether the text is an absolute URI of RFC 3986.</summary>
+    /// <remarks>
+    ///     WHY: .NET also accepts an IRI, while a URI holds only ASCII characters.
+    ///     https://www.rfc-editor.org/rfc/rfc3986#section-2
+    /// </remarks>
+    internal static bool IsAbsoluteUri(
+        string text
+    ) => Ascii.IsValid(text) && Uri.IsWellFormedUriString(text, UriKind.Absolute);
+
     /// <summary>Parses an RFC 3986 absolute or relative reference without resolving it.</summary>
+    /// <remarks>Text with characters outside ASCII is not a URI and has to arrive percent-encoded.</remarks>
     public static bool TryParse(
         string? text,
         [NotNullWhen(true)] out Uri? reference
@@ -81,7 +106,8 @@ public static class ScimReferenceUri
     {
         reference = null;
         if (string.IsNullOrEmpty(text)
-            || text.Contains('\\'))
+            || text.Contains('\\')
+            || !Ascii.IsValid(text))
         {
             return false;
         }

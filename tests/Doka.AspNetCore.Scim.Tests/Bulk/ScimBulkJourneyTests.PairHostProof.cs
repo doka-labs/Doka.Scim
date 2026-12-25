@@ -62,6 +62,73 @@ public sealed partial class ScimBulkJourneyTests
         Assert.Equal(4, journal);
     }
 
+    [Fact]
+    public async Task PostBulk_PairProofUnavailable_Reports503ForTheFirstOperationAndRunsTheSecond()
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var proof = new HostProof
+        {
+            Failure = new ScimProtocolException(
+                ScimHttpStatusCodes.ServiceUnavailable,
+                null,
+                "The proof is unavailable."),
+        };
+
+        await using var host = await StartWithHostProofAsync(new StagedEffects(), proof, cancellationToken);
+        var ids = await ArrangeTwoUsersAsync(host, cancellationToken);
+
+        // Act
+        using var result = await host.PostAsync(DisplayNamePatches(ids, -1), cancellationToken);
+        var stored = await StoredRecordsAsync(host, cancellationToken);
+
+        // Assert
+        Assert.Equal(["503", "200"], Statuses(result.Operations));
+        Assert.Equal([1, 2], ids.Select(id => stored[id].Revision));
+        Assert.False(host.Isolation.Held);
+    }
+
+    [Fact]
+    public async Task PostBulk_PairProofThrows_Reports500ForTheFirstOperationAndRunsTheSecond()
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var proof = new HostProof { Failure = new InvalidOperationException("The proof failed.") };
+        await using var host = await StartWithHostProofAsync(new StagedEffects(), proof, cancellationToken);
+        var ids = await ArrangeTwoUsersAsync(host, cancellationToken);
+
+        // Act
+        using var result = await host.PostAsync(DisplayNamePatches(ids, -1), cancellationToken);
+        var stored = await StoredRecordsAsync(host, cancellationToken);
+
+        // Assert
+        Assert.Equal(["500", "200"], Statuses(result.Operations));
+        Assert.Equal([1, 2], ids.Select(id => stored[id].Revision));
+        Assert.False(host.Isolation.Held);
+    }
+
+    [Fact]
+    public async Task PostBulk_PairProofRefusesTheInput_UpdatesBothInRequestOrder()
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var proof = new HostProof
+        {
+            Failure = new ScimProtocolException(ScimHttpStatusCodes.BadRequest, "invalidValue", "Unreadable."),
+        };
+
+        await using var host = await StartWithHostProofAsync(new StagedEffects(), proof, cancellationToken);
+        var ids = await ArrangeTwoUsersAsync(host, cancellationToken);
+        var writes = RecordWrites(host);
+
+        // Act
+        using var result = await host.PostAsync(DisplayNamePatches(ids, -1), cancellationToken);
+
+        // Assert
+        Assert.Equal(s_updatedTwice, Statuses(result.Operations));
+        AssertDeclinedPairRanSerially(host, writes);
+    }
+
     private static Task<BulkHost> StartWithHostProofAsync(
         StagedEffects effects,
         HostProof proof,
@@ -79,6 +146,7 @@ public sealed partial class ScimBulkJourneyTests
     {
         private int _asked;
         private int _writers;
+        internal Exception? Failure { get; init; }
         internal bool Independent { get; init; }
         internal int Asked => Volatile.Read(ref _asked);
         internal int Writers => Volatile.Read(ref _writers);
@@ -94,7 +162,9 @@ public sealed partial class ScimBulkJourneyTests
                     .Distinct(ReferenceEqualityComparer.Instance)
                     .Count());
 
-            return Independent;
+            return Failure is { } failure
+                ? throw failure
+                : Independent;
         }
     }
 

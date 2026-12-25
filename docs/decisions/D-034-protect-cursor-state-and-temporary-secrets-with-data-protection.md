@@ -21,8 +21,8 @@ doka-profile-version: "1.0"
 RFC 9865 lets the provider choose what a cursor contains; it must be opaque to
 the client and may expire. A cursor has to carry the search binding,
 authorization revision and position of the next page. The provider also holds
-other short-lived secrets, such as completion results that carry credentials
-and write confirmations, that must not be readable from storage or the wire.
+other short-lived secrets that must not be readable from storage or the wire.
+Examples are completion results that carry credentials, and write confirmations.
 ASP.NET Core ships Data Protection, which hosts already configure for keys,
 rotation and sharing between replicas.
 
@@ -47,11 +47,11 @@ temporary secrets?
 
 ## Decision Outcome
 
-Chosen option: "Protected self-contained cursors with an automatic EF
-reference for large states, protected by the Data Protection adapter", because
-most cursors carry their state in the token and need only an issuer proof
-that is shared per key, large ones stay short through a reference, and
-protection follows the host's existing key management.
+Chosen option: "Protected self-contained cursors with an automatic EF reference
+for large states, protected by the Data Protection adapter", because most
+cursors carry their state in the token. They need only an issuer proof that is
+shared per key. Large ones stay short through a reference. Protection follows
+the host's existing key management.
 
 The provisions of this decision are:
 
@@ -61,7 +61,7 @@ The provisions of this decision are:
   only (`ReferenceOnly`).
 - The default protector for cursor state and temporary provisioning secrets is
   the ASP.NET Core Data Protection adapter under the host's existing
-  configuration; a host can register its own qualified protector instead.
+  configuration. A host can register its own qualified protector instead.
 - The store keeps an issuer proof for the cursors it issued. Data Protection
   shares one proof per key; another protector needs one proof per cursor.
 - A cursor protected under another protector or another purpose is rejected as
@@ -90,9 +90,9 @@ Checks already performed by the test suites:
 - `ScimSearchCursorTests.Protection` clears every serialized state after a
   successful reference issue and reports HTTP 503 and clears the state when
   protection fails.
-- `ScimSearchHttpTests.CursorState` continues a cursor of a custom protector
-  on the issuing replica, rejects it on a replica with another protector as
-  `invalidCursor`, and ignores a payload of another Data Protection purpose.
+- `ScimSearchHttpTests.CursorState` continues a cursor of a custom protector on
+  the issuing replica. It rejects it on a replica with another protector as
+  `invalidCursor`. It ignores a payload of another Data Protection purpose.
 - `ScimRootSearchSpecification` returns no cursor state to another source and
   the saved bytes to the saving source from another scope.
 

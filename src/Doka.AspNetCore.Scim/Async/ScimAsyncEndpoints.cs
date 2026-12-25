@@ -38,7 +38,7 @@ public static class ScimAsyncEndpoints
     )
     {
         if (!await ScimMethodResponse
-            .IsAuthenticatedAsync(http)
+            .ChallengeUnlessAuthenticatedAsync(http)
             .ConfigureAwait(false))
         {
             return;
@@ -53,7 +53,8 @@ public static class ScimAsyncEndpoints
                 Method = http.Request.Method,
                 Conditions = ScimRequestConditions.Fields(http.Request.Headers),
                 Admission = () => ScimAdmission.For(http),
-                TransportQualifiedAsync = () => ScimTransportSecurity.AcceptAsync(http),
+                TransportQualifiedAsync =
+                    cancellationToken => ScimTransportSecurity.AcceptAsync(http, cancellationToken),
             };
 
             var outcome = await ScimAsyncResultOperation

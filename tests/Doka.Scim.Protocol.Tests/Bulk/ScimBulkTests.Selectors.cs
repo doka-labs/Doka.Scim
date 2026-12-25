@@ -1,7 +1,5 @@
 using System.Text;
 using System.Text.Json;
-using System.Threading;
-using System.Threading.Tasks;
 using Doka.Scim.Protocol.Bulk;
 using Doka.Scim.Protocol.Filters;
 using Doka.Scim.Protocol.Patch;

@@ -107,9 +107,9 @@ internal static partial class ScimBulkOperation
             return await DispatchAsync(services, caller, binding, command, budget, writeServices)
                 .ConfigureAwait(false);
         }
-        catch (OperationCanceledException error) when (budget.GetTimeout(error) is ScimProtocolException timeout)
+        catch (Exception error) when (budget.IsTimeout(error))
         {
-            throw timeout;
+            throw budget.GetTimeout(error);
         }
     }
 

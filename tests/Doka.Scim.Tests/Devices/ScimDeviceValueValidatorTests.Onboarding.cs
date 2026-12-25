@@ -46,6 +46,7 @@ public sealed partial class ScimDeviceValueValidatorTests
     [InlineData("http://manufacturer.example/device-mud.json")]
     [InlineData("urn:example:device")]
     [InlineData("/mud.json")]
+    [InlineData("https://manufacturer.example/ger\u00e4t.json")]
     public void FindInvalidPath_MudUrlWithoutHttpsScheme_ReturnsMudUrlPath(
         string url
     )

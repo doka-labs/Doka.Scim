@@ -45,7 +45,7 @@ public sealed partial class ScimAccountMapping<TContext>
                 continue;
             }
 
-            EnsureGeneration(link.Generation);
+            EnsureGeneration(link.Generation, link.PolicyFingerprint);
             bound.Add(subject, link);
         }
 
@@ -109,7 +109,8 @@ public sealed partial class ScimAccountMapping<TContext>
 
             foreach (var row in existing[(link.Id, delta.Membership.GroupId)])
             {
-                if (wanted.Remove(row.Id))
+                if (wanted.Remove(row.Id)
+                    || Keeps(row, delta))
                 {
                     // WHY: A rule matches only a membership with a known origin, so a kept row has one.
                     if (delta.IsDirect is not { } direct
@@ -140,6 +141,67 @@ public sealed partial class ScimAccountMapping<TContext>
                 changed.Add(BoundAccount(link));
             }
         }
+    }
+
+    /// <summary>
+    ///     Gets whether a contribution of an earlier generation stays although no current rule grants it: the policy
+    ///     keeps withdrawn rights, and the user is still a member of the group.
+    /// </summary>
+    private bool Keeps(
+        ScimAccountRight row,
+        ScimMembershipReachabilityChange delta
+    ) => Policy.WithdrawnRights == ScimWithdrawnRightsRule.Keep
+        && row.Generation < Policy.Generation
+        && delta.IsDirect is not null;
+
+    /// <summary>
+    ///     Returns the contributions of earlier generations that stay although no current rule grants them. Each
+    ///     keeps its old generation, which names its origin.
+    /// </summary>
+    internal async Task<HashSet<string>> RetainedRightsAsync(
+        TContext db,
+        IReadOnlyCollection<ScimAccountLink> links,
+        IEnumerable<ScimAccountRight> unmatched,
+        CancellationToken cancellationToken
+    )
+    {
+        var retained = new HashSet<string>(StringComparer.Ordinal);
+        if (Policy.WithdrawnRights != ScimWithdrawnRightsRule.Keep)
+        {
+            return retained;
+        }
+
+        var owners = links.ToDictionary(link => link.Id, StringComparer.Ordinal);
+        foreach (var rows in unmatched
+            .Where(row => row.Generation < Policy.Generation)
+            .GroupBy(row => row.LinkId, StringComparer.Ordinal))
+        {
+            var link = owners[rows.Key];
+            var inventory = ScimIdentityReservation.KeyFor(link.Tenant, link.Source, string.Empty);
+            var groups = rows.ToLookup(
+                row => ScimIdentityReservation.KeyFor(link.Tenant, link.Source, row.GroupId),
+                row => row.Id,
+                StringComparer.Ordinal);
+
+            foreach (var keys in groups
+                .Select(group => group.Key)
+                .Chunk(128))
+            {
+                var joined = await db
+                    .Set<ScimGroupAffiliationRecord>()
+                    .AsNoTracking()
+                    .Where(row => row.InventoryDigest == inventory
+                        && row.MemberKey == link.SubjectKey
+                        && keys.Contains(row.GroupKey))
+                    .Select(row => row.GroupKey)
+                    .ToListAsync(cancellationToken)
+                    .ConfigureAwait(false);
+
+                retained.UnionWith(joined.SelectMany(key => groups[key]));
+            }
+        }
+
+        return retained;
     }
 
     internal async IAsyncEnumerable<(ScimAccountLink Link, ScimGroupRight Rule, bool Direct)> MappedMembershipsAsync(

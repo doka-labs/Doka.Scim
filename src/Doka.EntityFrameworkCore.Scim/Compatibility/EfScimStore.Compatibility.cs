@@ -23,10 +23,10 @@ public sealed partial class EfScimStore<TContext>
         {
             await RunMutationAsync(
                     scope,
-                    async session =>
+                    async (session, unitCancellationToken) =>
                     {
                         if (!await rows
-                            .AnyAsync(row => row.StorageKey == key, cancellationToken)
+                            .AnyAsync(row => row.StorageKey == key, unitCancellationToken)
                             .ConfigureAwait(false))
                         {
                             session.Approve(_context.Add(new ScimEntraBindingState(key)));

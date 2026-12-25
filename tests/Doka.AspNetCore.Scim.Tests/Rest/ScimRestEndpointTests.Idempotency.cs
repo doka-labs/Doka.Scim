@@ -6,8 +6,8 @@ public sealed partial class ScimRestEndpointTests
 {
     private const string Grace = """{"login":"grace","name":{"first":"Grace"}}""";
 
-    private const string IdempotencyType =
-        "https://github.com/doka-labs/Doka.Scim/blob/main/docs/guides/rest-channel.md#idempotency-key-";
+    private const string GuideType = "https://github.com/doka-labs/Doka.Scim/blob/main/docs/guides/rest-channel.md#";
+    private const string IdempotencyType = GuideType + "idempotency-key-";
 
     [Fact]
     public async Task Post_NewKeyWithAnIdempotencyKey_CreatesTheUser()
@@ -256,6 +256,10 @@ public sealed partial class ScimRestEndpointTests
                 .Body
                 .GetProperty("scimType")
                 .GetString());
+
+        Assert.Equal(
+            ("uniqueness", GuideType + "uniqueness", "A record with this key exists."),
+            (Text(answer.Body, "code"), Text(answer.Body, "type"), Text(answer.Body, "detail")));
 
         Assert.Equal(1, await host.CountScimUsersAsync(cancellationToken));
     }

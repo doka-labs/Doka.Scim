@@ -1,8 +1,8 @@
 #nullable enable
 Doka.Scim.Discovery.ScimDiscoverySchemas
 Doka.Scim.IScimUserNamePreparation
-Doka.Scim.IScimUserNamePreparation.GetComparisonKey(string! value) -> string!
-Doka.Scim.IScimUserNamePreparation.GetFragmentComparisonKey(string! value) -> string!
+Doka.Scim.IScimUserNamePreparation.TryGetComparisonKey(string! value, out string? key) -> bool
+Doka.Scim.IScimUserNamePreparation.TryGetFragmentComparisonKey(string! value, out string? key) -> bool
 Doka.Scim.ScimAttributeDefinition
 Doka.Scim.ScimAttributeDefinition.CanonicalValues.get -> System.Collections.Immutable.ImmutableArray<string!>
 Doka.Scim.ScimAttributeDefinition.CaseExact.get -> bool?
@@ -15,7 +15,7 @@ Doka.Scim.ScimAttributeDefinition.ReferenceTypes.get -> System.Collections.Immut
 Doka.Scim.ScimAttributeDefinition.Required.get -> bool
 Doka.Scim.ScimAttributeDefinition.RequiresProtectedStorage.get -> bool
 Doka.Scim.ScimAttributeDefinition.Returned.get -> Doka.Scim.ScimReturned
-Doka.Scim.ScimAttributeDefinition.ScimAttributeDefinition(string! name, Doka.Scim.ScimAttributeType type, bool multiValued = false, bool required = false, bool? caseExact = null, Doka.Scim.ScimMutability mutability = Doka.Scim.ScimMutability.ReadWrite, Doka.Scim.ScimReturned returned = Doka.Scim.ScimReturned.Default, Doka.Scim.ScimUniqueness uniqueness = Doka.Scim.ScimUniqueness.None, string? description = null, System.Collections.Generic.IEnumerable<string!>? canonicalValues = null, System.Collections.Generic.IEnumerable<string!>? referenceTypes = null, System.Collections.Generic.IEnumerable<Doka.Scim.ScimAttributeDefinition!>? subAttributes = null, bool requiresProtectedStorage = false) -> void
+Doka.Scim.ScimAttributeDefinition.ScimAttributeDefinition(string! name, Doka.Scim.ScimAttributeType type, bool multiValued = false, bool required = false, bool? caseExact = null, Doka.Scim.ScimMutability? mutability = null, Doka.Scim.ScimReturned returned = Doka.Scim.ScimReturned.Default, Doka.Scim.ScimUniqueness uniqueness = Doka.Scim.ScimUniqueness.None, string? description = null, System.Collections.Generic.IEnumerable<string!>? canonicalValues = null, System.Collections.Generic.IEnumerable<string!>? referenceTypes = null, System.Collections.Generic.IEnumerable<Doka.Scim.ScimAttributeDefinition!>? subAttributes = null, bool requiresProtectedStorage = false) -> void
 Doka.Scim.ScimAttributeDefinition.SubAttributes.get -> System.Collections.Immutable.ImmutableArray<Doka.Scim.ScimAttributeDefinition!>
 Doka.Scim.ScimAttributeDefinition.TryGetSubAttribute(string? name, out Doka.Scim.ScimAttributeDefinition? attribute) -> bool
 Doka.Scim.ScimAttributeDefinition.Type.get -> Doka.Scim.ScimAttributeType
@@ -57,6 +57,8 @@ Doka.Scim.ScimPasswordPreparation
 Doka.Scim.ScimPasswordPreparation.PrepareForAssignment(System.ReadOnlySpan<char> value, int minimumCodePoints = 15, int maximumCodePoints = 1024) -> Doka.Scim.ScimPreparedPassword!
 Doka.Scim.ScimPasswordPreparation.PrepareForComparison(System.ReadOnlySpan<char> value) -> Doka.Scim.ScimPreparedPassword!
 Doka.Scim.ScimPasswordPreparation.ScimPasswordPreparation(bool useQualifiedHostNormalization = false) -> void
+Doka.Scim.ScimPasswordPreparation.TryPrepareForAssignment(System.ReadOnlySpan<char> value, int minimumCodePoints, int maximumCodePoints, out Doka.Scim.ScimPreparedPassword? prepared) -> bool
+Doka.Scim.ScimPasswordPreparation.TryPrepareForComparison(System.ReadOnlySpan<char> value, out Doka.Scim.ScimPreparedPassword? prepared) -> bool
 Doka.Scim.ScimPreparedPassword
 Doka.Scim.ScimPreparedPassword.Dispose() -> void
 Doka.Scim.ScimPreparedPassword.GetUtf8Bytes() -> System.ReadOnlySpan<byte>
@@ -108,6 +110,8 @@ Doka.Scim.ScimUserNamePreparation
 Doka.Scim.ScimUserNamePreparation.GetComparisonKey(string! value) -> string!
 Doka.Scim.ScimUserNamePreparation.GetFragmentComparisonKey(string! value) -> string!
 Doka.Scim.ScimUserNamePreparation.ScimUserNamePreparation() -> void
+Doka.Scim.ScimUserNamePreparation.TryGetComparisonKey(string! value, out string? key) -> bool
+Doka.Scim.ScimUserNamePreparation.TryGetFragmentComparisonKey(string! value, out string? key) -> bool
 override Doka.Scim.ScimSchemaExtension.Equals(object? obj) -> bool
 override Doka.Scim.ScimSchemaExtension.GetHashCode() -> int
 override Doka.Scim.ScimSchemaExtension.ToString() -> string!

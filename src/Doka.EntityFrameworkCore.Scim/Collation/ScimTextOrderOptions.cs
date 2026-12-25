@@ -10,9 +10,17 @@ internal sealed class ScimTextOrderOptions : IDbContextOptionsExtension
         Order = order;
     }
 
-    internal ScimTextOrder Order { get; }
+    private ScimTextOrder Order { get; }
 
     public DbContextOptionsExtensionInfo Info => new ExtensionInfo(this);
+
+    public void ApplyServices(
+        IServiceCollection services
+    ) { }
+
+    public void Validate(
+        IDbContextOptions options
+    ) { }
 
     /// <summary>Gets the order the context is configured for; code point order when the host names none.</summary>
     internal static ScimTextOrder Of(
@@ -22,14 +30,6 @@ internal sealed class ScimTextOrderOptions : IDbContextOptionsExtension
             .FindExtension<ScimTextOrderOptions>()
             ?.Order
         ?? ScimTextOrder.CodePoint;
-
-    public void ApplyServices(
-        IServiceCollection services
-    ) { }
-
-    public void Validate(
-        IDbContextOptions options
-    ) { }
 
     private sealed class ExtensionInfo : DbContextOptionsExtensionInfo
     {

@@ -23,15 +23,7 @@ internal sealed class ScimReservationInterceptor : SaveChangesInterceptor
 
     internal static void Validate(
         DbContext? context
-    )
-    {
-        if (context is null)
-        {
-            return;
-        }
-
-        context
-            .GetService<ScimCreateSession>()
-            .Validate(context);
-    }
+    ) => context
+        ?.GetService<ScimCreateSession>()
+        .Validate(context);
 }

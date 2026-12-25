@@ -156,3 +156,31 @@ public sealed class SqlServerScimRestOperationTests : ScimRestOperationSpecifica
         SqlServerServer server
     ) : base(server) { }
 }
+
+public sealed class SqlServerScimStoreReadRetryTests : ScimStoreReadRetrySpecification<SqlServerServer>
+{
+    public SqlServerScimStoreReadRetryTests(
+        SqlServerServer server
+    ) : base(server) { }
+}
+
+public sealed class SqlServerScimOperationBudgetTests : ScimOperationBudgetConcurrentWriteSpecification<SqlServerServer>
+{
+    public SqlServerScimOperationBudgetTests(
+        SqlServerServer server
+    ) : base(server) { }
+}
+
+public sealed class SqlServerScimStoreLayoutTests : ScimStoreLayoutSpecification<SqlServerServer>
+{
+    public SqlServerScimStoreLayoutTests(
+        SqlServerServer server
+    ) : base(server) { }
+}
+
+public sealed class SqlServerScimStoreSchemaTests : ScimStoreSchemaSpecification<SqlServerServer>
+{
+    public SqlServerScimStoreSchemaTests(
+        SqlServerServer server
+    ) : base(server) { }
+}

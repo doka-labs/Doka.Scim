@@ -4,6 +4,10 @@
     <ProjectReference Include="../../src/Doka.Scim.Protocol/Doka.Scim.Protocol.csproj" />
   </ItemGroup>
 
+  <ItemGroup Label="Test vectors">
+    <EmbeddedResource Include="Events/ScimSetVectors.json" LogicalName="Scim.SetVectors" />
+  </ItemGroup>
+
   <!-- WHY: Topic partials stay listed under their main file in the IDE; one wildcard per partial family. -->
   <ItemGroup Label="Partial file nesting">
     <Compile Update="Bulk/ScimBulkTests.*.cs">

@@ -8,8 +8,8 @@ public sealed partial class EfScimAdmissionCoordinator<TContext>
     private static TimeSpan ShortestRenewal => TimeSpan.FromMilliseconds(50);
     private static TimeSpan LongestRenewal => TimeSpan.FromSeconds(1);
 
-    // WHY: The wall clocks of two hosts are not comparable, so no host judges the deadline of another host's
-    // waiter by its own wall clock. A waiter of this instance ends at the deadline this instance stored. A waiter
+    // WHY: The clocks of two hosts are not comparable, so no host judges the deadline of another host's
+    // waiter by its own clock. A waiter of this instance ends at the deadline this instance stored. A waiter
     // of another instance ends only on elapsed time this instance measured itself: either its host has not
     // renewed its mark for the stale time, so the host is gone, or the wait that was left when the host wrote
     // the mark has run out since this instance first saw that mark.
@@ -91,9 +91,7 @@ public sealed partial class EfScimAdmissionCoordinator<TContext>
     {
         var mark = state.Marks.GetValueOrDefault(_owner);
 
-        // WHY: A wall clock that was set back must not stop the renewals.
         if (mark is not null
-            && now >= mark.At
             && now - mark.At < RenewalInterval(waiter.Wait))
         {
             return false;
@@ -119,7 +117,9 @@ public sealed partial class EfScimAdmissionCoordinator<TContext>
             : interval;
     }
 
-    /// <summary>The sign of life of one host with waiters: a counter and the host's own time of writing it.</summary>
+    /// <summary>
+    ///     The sign of life of one host with waiters: a counter and the host's own steady time of writing it.
+    /// </summary>
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
     private sealed record Mark(
         long Beat,

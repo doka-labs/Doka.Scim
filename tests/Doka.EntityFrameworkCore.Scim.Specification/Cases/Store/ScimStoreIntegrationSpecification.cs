@@ -426,6 +426,40 @@ public abstract partial class ScimStoreIntegrationSpecification<TServer> : ScimD
             index => index is { IsUnique: true, Properties: [{ Name: nameof(ScimResourceRecord.Id) }] });
     }
 
+    // WHY: The recovery, the deletion of a referenced endpoint and the exact lookups search by these columns alone.
+    // Creating the tables also proves that the engine accepts the length of each index key.
+    [Theory]
+    [DatabaseLines(typeof(ScimDeliveryMessage), nameof(ScimDeliveryMessage.OperationId))]
+    [DatabaseLines(typeof(ScimDeliveryMessage), nameof(ScimDeliveryMessage.RecoveryId))]
+    [DatabaseLines(typeof(ScimRecoveryRecord), nameof(ScimRecoveryRecord.Stream))]
+    [DatabaseLines(typeof(ScimNoticeRecord), nameof(ScimNoticeRecord.Recovery))]
+    [DatabaseLines(typeof(ScimAttributeRecord), nameof(ScimAttributeRecord.ManagerTargetKey))]
+    [DatabaseLines(typeof(ScimResourceRecord), nameof(ScimResourceRecord.ExternalKey))]
+    [DatabaseLines(typeof(ScimResourceRecord), nameof(ScimResourceRecord.DisplayKey))]
+    public async Task EnsureCreatedAsync_ColumnOfALookup_LeadsAnIndex(
+        int databaseLevel,
+        int efLevel,
+        Type entity,
+        string column
+    )
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await Server.CreateAsync(databaseLevel, efLevel, cancellationToken);
+        await using var connection = OpenConnection(database);
+        await using var context = Create(database, connection, "Lookup_");
+
+        // Act
+        await context.Database.EnsureCreatedAsync(cancellationToken);
+
+        // Assert
+        Assert.Contains(
+            Assert
+                .IsType<IEntityType>(context.Model.FindEntityType(entity), exactMatch: false)
+                .GetIndexes(),
+            index => index.Properties[0].Name == column);
+    }
+
     [Theory]
     [DatabaseLines]
     public async Task Model_ExplicitModelOfAnotherPrefix_Throws(

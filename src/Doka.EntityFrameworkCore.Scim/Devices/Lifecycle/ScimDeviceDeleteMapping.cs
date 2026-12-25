@@ -20,22 +20,21 @@ internal sealed class ScimDeviceDeleteMapping<TContext> : IScimResourceMapping<T
     public async Task StageAsync(
         TContext context,
         ScimProvisioningScope scope,
-        ScimResourceTypeDefinition type,
-        ScimResourceSnapshot? before,
-        ScimResourceSnapshot? after,
+        ScimResourceChange change,
         CancellationToken cancellationToken
     )
     {
-        if (after is not null
-            || before is null
-            || !type.MatchesCollection(_route.ResourceType, _route.ResourceEndpoint, _route.SchemaId)
+        if (change.After is not null
+            || change.Before is null
+            || !change.Type.MatchesCollection(_route.ResourceType, _route.ResourceEndpoint, _route.SchemaId)
             || scope.TenantId != _route.Tenant
             || scope.SourceId != _route.Source)
         {
             return;
         }
 
-        var id = before
+        var id = change
+            .Before
             .Resource
             .GetProperty(ScimAttributeNames.Id)
             .GetRequiredString();
@@ -92,6 +91,7 @@ internal sealed class ScimDeviceDeleteMapping<TContext> : IScimResourceMapping<T
                 journal.Revision,
                 journal.OperationId,
                 true,
+                new ScimDeliveryCause(change.Operation, change.PreviousRevision, string.Empty),
                 null,
                 payload,
                 journal.ChangedUtcTicks,
@@ -148,9 +148,15 @@ internal sealed class ScimDeviceDeleteMapping<TContext> : IScimResourceMapping<T
 
     internal static ScimDeliveryRoute Route(
         ScimDeviceDeleteTarget target
-    ) => new(target.Tenant, target.Source, target.Target, target.Mapping, target.Generation, target.ResourceType)
+    ) => new(
+        target.Tenant,
+        target.Source,
+        target.Target,
+        target.Mapping,
+        target.Generation,
+        target.ResourceType,
+        DeviceService: target.Service)
     {
-        DeviceService = target.Service,
         CollectionKey = ScimDeliveryRoute.CollectionKeyFor(
             target.ResourceType,
             target.ResourceEndpoint,

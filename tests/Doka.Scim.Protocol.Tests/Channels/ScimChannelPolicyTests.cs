@@ -29,7 +29,7 @@ public sealed class ScimChannelPolicyTests
     public void Compile_PairingMethodFieldGranted_WritesItUnderThePairingMethodSchema()
     {
         // Arrange
-        var path = ScimSchemaUris.PairingJustWorks + ":key";
+        const string path = ScimSchemaUris.PairingJustWorks + ":key";
         var channel = new ScimChannel(
             "devices",
             ScimChannelKind.Scim,

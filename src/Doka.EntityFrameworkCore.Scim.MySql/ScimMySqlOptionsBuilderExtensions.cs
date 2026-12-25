@@ -22,7 +22,8 @@ public static class ScimMySqlOptionsBuilderExtensions
             optionsBuilder.UseGraphs();
             ScimEngineRegistration.Register(
                 ((IRelationalDbContextOptionsBuilderInfrastructure)optionsBuilder).OptionsBuilder,
-                typeof(MySqlScimRowLocks));
+                typeof(MySqlScimRowLocks),
+                ScimMySqlServers.Check);
 
             return optionsBuilder;
         }

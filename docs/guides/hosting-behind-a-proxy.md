@@ -44,7 +44,7 @@ the request target; see [Request limits](../reference/request-limits.md).
 ## Verify conditions through a shared cache
 
 When a reverse proxy enables a shared cache, verify that it preserves client
-conditions on this route. nginx with `proxy_cache` ordinarily removes
+conditions on this route. By default nginx with `proxy_cache` removes
 `If-None-Match` on upstream requests. The integration probe enables upstream
 forwarding explicitly, then checks the sequence 200, 304 and 200 after a host
 grant revision changes. All three are shared-cache misses.

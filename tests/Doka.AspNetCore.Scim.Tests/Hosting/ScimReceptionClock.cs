@@ -2,7 +2,7 @@ using System.Diagnostics;
 
 namespace Doka.AspNetCore.Scim.Tests.Hosting;
 
-/// <summary>Lets the body reception window expire at a chosen reading of its own clock once armed.</summary>
+/// <summary>Moves the clock of the body reception window at a chosen reading once armed.</summary>
 
 // WHY: Admission, operation budgets and asynchronous work read the same clock a varying number of times per entry
 // point, so only readings the body reader itself takes after arming are counted.
@@ -11,13 +11,16 @@ internal sealed class ScimReceptionClock : TimeProvider
     private int _armed;
     private int _expireAt = int.MaxValue;
     private int _readings;
+    private long _seconds;
 
     internal int Readings => Volatile.Read(ref _readings);
 
     internal void Arm(
-        int expireAt
+        int expireAt,
+        long seconds = 301
     )
     {
+        Volatile.Write(ref _seconds, seconds);
         Volatile.Write(ref _readings, 0);
         Volatile.Write(ref _expireAt, expireAt);
         Volatile.Write(ref _armed, 1);
@@ -34,7 +37,7 @@ internal sealed class ScimReceptionClock : TimeProvider
 
         return Interlocked.Increment(ref _readings) < Volatile.Read(ref _expireAt)
             ? 0
-            : checked(301 * TimestampFrequency);
+            : checked(Volatile.Read(ref _seconds) * TimestampFrequency);
     }
 
     private static bool IsReadByTheBodyReader()

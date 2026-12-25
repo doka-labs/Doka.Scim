@@ -293,7 +293,7 @@ internal static partial class ScimMembershipRepository
             )
         {
             var wanted = pairs.ToHashSet();
-            var rows = new Dictionary<(string Group, string Member), ScimGroupAffiliationRecord>();
+            Dictionary<(string Group, string Member), ScimGroupAffiliationRecord> rows = [];
             var local = _db.Set<ScimGroupAffiliationRecord>()
                 .Local;
 

@@ -20,7 +20,7 @@ internal static partial class ScimRestOperation
             .ConfigureAwait(false);
 
         return match.Ambiguous
-            ? throw new ScimProtocolException(ScimHttpStatusCodes.Conflict, null, "The key matches several records.")
+            ? throw ScimRestProblemException.AmbiguousKey()
             : match.Id;
     }
 
@@ -46,7 +46,7 @@ internal static partial class ScimRestOperation
     }
 
     /// <summary>Runs one SCIM operation on a resource for the request.</summary>
-    private static Task<ScimResourceOperationOutcome> RunAsync(
+    private static async Task<ScimResourceOperationOutcome> RunAsync(
         ScimRestRequest request,
         ScimResourceTypeDefinition type,
         string method,
@@ -74,7 +74,21 @@ internal static partial class ScimRestOperation
             KeptValues = kept,
         };
 
-        return ScimResourceOperation.ExecuteAsync(request.Context(method), operation, cancellationToken);
+        if (method == ScimHttpMethods.Get)
+        {
+            return await ScimResourceOperation
+                .ExecuteAsync(request.Context(method), operation, cancellationToken)
+                .ConfigureAwait(false);
+        }
+
+        request.BeginWrite(method, id);
+        var outcome = await ScimResourceOperation
+            .ExecuteAsync(request.Context(method), operation, cancellationToken)
+            .ConfigureAwait(false);
+
+        request.CompleteWrite(outcome.Write?.Id);
+
+        return outcome;
     }
 
     /// <summary>
@@ -85,13 +99,15 @@ internal static partial class ScimRestOperation
         ScimRestRequest request,
         int status,
         ScimResourceOperationOutcome outcome,
-        CancellationToken cancellationToken
+        CancellationToken cancellationToken,
+        string? key = null
     )
     {
+        var resource = ScimChannelDocument.Read(outcome);
         var record = await RecordAsync(
                 request,
-                ScimChannelDocument.Read(outcome),
-                request.Key,
+                resource,
+                key ?? request.Key,
                 outcome.CanReadField
                 ?? throw new InvalidOperationException("A representation names the fields its caller reads."),
                 cancellationToken)
@@ -102,6 +118,8 @@ internal static partial class ScimRestOperation
         return new ScimRestOutcome
         {
             Status = status,
+            ResourceId = resource[ScimAttributeNames.Id]
+                ?.GetValue<string>(),
             Body = body,
             EntityTag = EntityTag(body),
             LastModified = LastModifiedToSend(request, outcome.LastModified),
@@ -180,7 +198,7 @@ internal static partial class ScimRestOperation
                 .EnumerateArray()
                 .Any(key => key.ValueKind != JsonValueKind.String))
         {
-            throw Invalid("The member keys must be a list of strings.");
+            throw ScimRestProblemException.InvalidRow("The member keys must be a list of strings.");
         }
 
         var users = request.Channel.Users
@@ -190,7 +208,7 @@ internal static partial class ScimRestOperation
         {
             var id = await ResolveAsync(request, users, key.GetString() ?? string.Empty, cancellationToken)
                     .ConfigureAwait(false)
-                ?? throw Invalid("A member key matches no user.");
+                ?? throw ScimRestProblemException.MissingMember();
 
             members.Add(new JsonObject { [ScimAttributeNames.Value] = id });
         }
@@ -288,6 +306,8 @@ internal static partial class ScimRestOperation
             }
         }
 
+        // WHY: The fluent chain stays an explicit materialization instead of a spread.
+        // ReSharper disable once UseCollectionExpression
         return paths.ToArray();
     }
 

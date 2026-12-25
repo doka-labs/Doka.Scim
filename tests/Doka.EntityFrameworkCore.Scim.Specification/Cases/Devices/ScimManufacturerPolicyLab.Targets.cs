@@ -189,8 +189,7 @@ internal sealed partial class ScimManufacturerPolicyLab
         protected override Task StageEffectAsync(
             TContext context,
             ScimManufacturerTargetProof proof,
-            ScimResourceSnapshot? before,
-            ScimResourceSnapshot? after,
+            ScimResourceChange change,
             CancellationToken cancellationToken
         )
         {
@@ -225,18 +224,15 @@ internal sealed partial class ScimManufacturerPolicyLab
         protected override async Task StageEffectAsync(
             Host context,
             ScimManufacturerTargetProof proof,
-            ScimResourceSnapshot? before,
-            ScimResourceSnapshot? after,
+            ScimResourceChange change,
             CancellationToken cancellationToken
         )
         {
-            await base.StageEffectAsync(context, proof, before, after, cancellationToken);
+            await base.StageEffectAsync(context, proof, change, cancellationToken);
             await new ScimDeliveryMapping<Host>(Profile).StageAsync(
                 context,
                 new ScimProvisioningScope(proof.Intent.Tenant, proof.Intent.Source, "fixture"),
-                ScimDeviceResourceTypes.Device,
-                before,
-                after,
+                change,
                 cancellationToken);
         }
     }
@@ -283,6 +279,36 @@ internal sealed partial class ScimManufacturerPolicyLab
             Delivered = true;
             throw new InvalidOperationException("The revoked service binding reached the receiver.");
         }
+    }
+
+    private sealed class LogRecorder : ILoggerProvider, ILogger
+    {
+        private readonly ConcurrentQueue<string> _entries = new();
+
+        internal IReadOnlyCollection<string> Entries => _entries;
+
+        public IDisposable? BeginScope<TState>(
+            TState state
+        )
+            where TState : notnull => null;
+
+        public bool IsEnabled(
+            LogLevel logLevel
+        ) => true;
+
+        public void Log<TState>(
+            LogLevel logLevel,
+            EventId eventId,
+            TState state,
+            Exception? exception,
+            Func<TState, Exception?, string> formatter
+        ) => _entries.Enqueue(formatter(state, exception) + exception);
+
+        public ILogger CreateLogger(
+            string categoryName
+        ) => this;
+
+        public void Dispose() { }
     }
 
     /// <summary>An IRK codec that accepts 32 hex digits, optionally behind a fixture prefix.</summary>

@@ -63,6 +63,12 @@ public sealed class ScimOperationContext
     /// </summary>
     internal Func<string, string?, bool>? ResolvableKey { get; set; }
 
+    /// <summary>
+    ///     Gets or sets whether the provider wrote the search query itself, so that the search features and pagination
+    ///     methods offered to clients do not limit it.
+    /// </summary>
+    internal bool OwnQuery { get; set; }
+
     /// <summary>Gets the result that a step stored under <typeparamref name="T" />, or null.</summary>
     /// <typeparam name="T">The type under which the result is stored.</typeparam>
     public T? Get<T>()

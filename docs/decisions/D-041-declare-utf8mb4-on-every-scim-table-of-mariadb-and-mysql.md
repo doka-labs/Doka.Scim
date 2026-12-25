@@ -1,7 +1,7 @@
 ---
 id: D-041
 status: implemented
-date: 2026-12-17
+date: 2026-12-24
 decision-makers: ["Dominic Kalkbrenner"]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
@@ -18,12 +18,12 @@ doka-profile-version: "1.0"
 
 ## Context and Problem Statement
 
-A MariaDB or MySQL table takes the default character set of its database
-unless the table declares one. Measurements on MariaDB 10.11 and 11.4 showed
-`latin1` as the default of a new database on these servers. The store compares
-text with binary `utf8mb4_bin` collations and stores arbitrary Unicode from
-SCIM clients; in a `latin1` table those collations are invalid and characters
-outside Latin-1 cannot be stored.
+A MariaDB or MySQL table takes the default character set of its database unless
+the table declares one. Measurements on MariaDB 10.11 and 11.4 showed `latin1`
+as the default of a new database on these servers. The store compares text with
+binary `utf8mb4_bin` collations and stores arbitrary Unicode from SCIM clients.
+In a `latin1` table those collations are invalid, and characters outside Latin-1
+cannot be stored.
 
 Which character set do the SCIM tables use when the database default is
 another one?
@@ -41,14 +41,16 @@ another one?
 
 ## Decision Outcome
 
-Chosen option: "The adapter declares `utf8mb4` on every SCIM table", because
-the store then works in any database without asking the host to change its
-default, and host tables stay untouched.
+Chosen option: "The adapter declares `utf8mb4` on every SCIM table", because the
+store then works in any database without asking the host to change its default.
+Host tables stay untouched.
 
 The provisions of this decision are:
 
 - The MariaDB and MySQL adapter declares `utf8mb4` as the character set of
   every SCIM table; the tables take the server's collation for `utf8mb4`.
+- The proof and fence tables that `ConfigureScimFencedTarget` adds to a
+  receiver context are SCIM tables under this rule.
 - Host tables keep the database default. A host table with a string foreign
   key to a SCIM table declares `utf8mb4` on that entity.
 
@@ -63,7 +65,8 @@ The provisions of this decision are:
 ### Confirmation
 
 - `MySqlLatin1DatabaseTests` creates every SCIM table with `utf8mb4` in a
-  database whose default is `latin1`.
+  database whose default is `latin1`, and does the same for the tables of a
+  receiver context.
 
 ## Pros and Cons of the Options
 
@@ -97,10 +100,13 @@ The setting is described in
   and 11.4.
 - 2026-12-17: Status changed from accepted to implemented.
 - 2026-12-17: Implementation confirmed by the checks under Confirmation in the test suites run on 2026-12-17.
+- 2026-12-24: The rule names the tables of a receiver context. They took the
+  database default before; the adapter now declares `utf8mb4` on them.
 
 ### Implementation References
 
 - [src/Doka.EntityFrameworkCore.Scim/ScimMySqlCharacterSet.cs](../../src/Doka.EntityFrameworkCore.Scim/ScimMySqlCharacterSet.cs)
+- [src/Doka.EntityFrameworkCore.Scim/Delivery/ScimFencedTargetModel.cs](../../src/Doka.EntityFrameworkCore.Scim/Delivery/ScimFencedTargetModel.cs)
 - [tests/Doka.EntityFrameworkCore.Scim.MySql.Tests/MySqlLatin1DatabaseTests.cs](../../tests/Doka.EntityFrameworkCore.Scim.MySql.Tests/MySqlLatin1DatabaseTests.cs)
 
 ### Sources

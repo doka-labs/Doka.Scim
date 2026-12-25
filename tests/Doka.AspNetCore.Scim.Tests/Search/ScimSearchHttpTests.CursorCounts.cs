@@ -381,12 +381,46 @@ public sealed partial class ScimSearchHttpTests
         Assert.Equal(total, (int?)page["totalResults"]);
     }
 
+    [Theory]
+    [InlineData("estimated")]
+    [InlineData("unknown")]
+    [InlineData("required")]
+    public async Task List_FirstCursorPageHoldingEveryMatch_ReportsItsRowsAsTheExactTotal(
+        string actor
+    )
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await CreateUsersAsync(cancellationToken, "alice", "bob");
+
+        // Act
+        var page = await PageAsync("Users?count=2", actor, cancellationToken);
+
+        // Assert
+        Assert.Equal(2, (int?)page["totalResults"]);
+        Assert.False(page.ContainsKey("nextCursor"));
+    }
+
+    [Fact]
+    public async Task List_FirstCursorPageWithAFollowingPage_ReportsTheEstimate()
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await CreateUsersAsync(cancellationToken, "alice", "bob");
+
+        // Act
+        var page = await PageAsync("Users?count=1", "estimated", cancellationToken);
+
+        // Assert
+        Assert.Equal(42, (int?)page["totalResults"]);
+    }
+
     [Fact]
     public async Task List_QualifiedNonEstimableView_ReturnsThePageWithoutATotal()
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
-        await CreateAsync("one", cancellationToken);
+        await CreateUsersAsync(cancellationToken, "one", "two");
         App.Services.GetRequiredService<FixturePolicies>()
             .View = new InvalidResultFixture(App.Services.GetRequiredService<IServiceScopeFactory>(), "unknown");
 

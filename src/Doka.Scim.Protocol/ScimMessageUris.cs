@@ -15,10 +15,10 @@ public static class ScimMessageUris
     /// <summary>The PATCH request.</summary>
     public const string PatchOp = Messages + "PatchOp";
 
-    /// <summary>The Bulk request.</summary>
+    /// <summary>A request with several operations in one body (RFC 7644 section 3.7).</summary>
     public const string BulkRequest = Messages + "BulkRequest";
 
-    /// <summary>The Bulk response.</summary>
+    /// <summary>The results of the operations of a Bulk request (RFC 7644 section 3.7).</summary>
     public const string BulkResponse = Messages + "BulkResponse";
 
     /// <summary>The query request sent with POST.</summary>

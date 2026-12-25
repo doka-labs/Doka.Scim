@@ -31,6 +31,12 @@ namespace Doka.Scim.ReferenceHost.Migrations
                         .Annotation("Doka:MySql:ValueGenerationStrategy", MySqlValueGenerationStrategy.None),
                     Desired = table.Column<bool>(type: "tinyint(1)", nullable: true)
                         .Annotation("Doka:MySql:ValueGenerationStrategy", MySqlValueGenerationStrategy.None),
+                    DesiredOrigin = table.Column<int>(type: "int", nullable: false)
+                        .Annotation("Doka:MySql:ValueGenerationStrategy", MySqlValueGenerationStrategy.None),
+                    DesiredSourceRevision = table.Column<long>(type: "bigint", nullable: true)
+                        .Annotation("Doka:MySql:ValueGenerationStrategy", MySqlValueGenerationStrategy.None),
+                    DesiredGeneration = table.Column<long>(type: "bigint", nullable: false)
+                        .Annotation("Doka:MySql:ValueGenerationStrategy", MySqlValueGenerationStrategy.None),
                     StatusOverride = table.Column<bool>(type: "tinyint(1)", nullable: true)
                         .Annotation("Doka:MySql:ValueGenerationStrategy", MySqlValueGenerationStrategy.None),
                     OverrideExpires = table.Column<long>(type: "bigint", nullable: true)
@@ -42,6 +48,8 @@ namespace Doka.Scim.ReferenceHost.Migrations
                     ProviderRights = table.Column<string>(type: "longtext", nullable: false)
                         .Annotation("Doka:MySql:ValueGenerationStrategy", MySqlValueGenerationStrategy.None),
                     Generation = table.Column<long>(type: "bigint", nullable: false)
+                        .Annotation("Doka:MySql:ValueGenerationStrategy", MySqlValueGenerationStrategy.None),
+                    PolicyFingerprint = table.Column<string>(type: "varchar(64)", unicode: false, maxLength: 64, nullable: false)
                         .Annotation("Doka:MySql:ValueGenerationStrategy", MySqlValueGenerationStrategy.None),
                     Revision = table.Column<long>(type: "bigint", nullable: false)
                         .Annotation("Doka:MySql:ValueGenerationStrategy", MySqlValueGenerationStrategy.None)
@@ -207,6 +215,12 @@ namespace Doka.Scim.ReferenceHost.Migrations
                         .Annotation("Doka:MySql:ValueGenerationStrategy", MySqlValueGenerationStrategy.None),
                     ResourceRevision = table.Column<long>(type: "bigint", nullable: true)
                         .Annotation("Doka:MySql:ValueGenerationStrategy", MySqlValueGenerationStrategy.None),
+                    PreviousRevision = table.Column<long>(type: "bigint", nullable: true)
+                        .Annotation("Doka:MySql:ValueGenerationStrategy", MySqlValueGenerationStrategy.None),
+                    Change = table.Column<string>(type: "longtext", nullable: true)
+                        .Annotation("Doka:MySql:ValueGenerationStrategy", MySqlValueGenerationStrategy.None),
+                    ChangedFields = table.Column<string>(type: "longtext", nullable: true)
+                        .Annotation("Doka:MySql:ValueGenerationStrategy", MySqlValueGenerationStrategy.None),
                     Mapping = table.Column<string>(type: "longtext", nullable: false)
                         .Annotation("Doka:MySql:ValueGenerationStrategy", MySqlValueGenerationStrategy.None),
                     Generation = table.Column<long>(type: "bigint", nullable: false)
@@ -219,7 +233,7 @@ namespace Doka.Scim.ReferenceHost.Migrations
                         .Annotation("Doka:MySql:ValueGenerationStrategy", MySqlValueGenerationStrategy.None),
                     ContributionBaseSource = table.Column<string>(type: "longtext", nullable: true)
                         .Annotation("Doka:MySql:ValueGenerationStrategy", MySqlValueGenerationStrategy.None),
-                    OperationId = table.Column<string>(type: "longtext", nullable: false)
+                    OperationId = table.Column<string>(type: "varchar(64)", unicode: false, maxLength: 64, nullable: false)
                         .Annotation("Doka:MySql:ValueGenerationStrategy", MySqlValueGenerationStrategy.None),
                     Deleted = table.Column<bool>(type: "tinyint(1)", nullable: false)
                         .Annotation("Doka:MySql:ValueGenerationStrategy", MySqlValueGenerationStrategy.None),
@@ -233,7 +247,7 @@ namespace Doka.Scim.ReferenceHost.Migrations
                         .Annotation("Doka:MySql:ValueGenerationStrategy", MySqlValueGenerationStrategy.None),
                     Impact = table.Column<int>(type: "int", nullable: false)
                         .Annotation("Doka:MySql:ValueGenerationStrategy", MySqlValueGenerationStrategy.None),
-                    RecoveryId = table.Column<string>(type: "longtext", nullable: true)
+                    RecoveryId = table.Column<string>(type: "varchar(64)", unicode: false, maxLength: 64, nullable: true)
                         .Annotation("Doka:MySql:ValueGenerationStrategy", MySqlValueGenerationStrategy.None),
                     Due = table.Column<long>(type: "bigint", nullable: false)
                         .Annotation("Doka:MySql:ValueGenerationStrategy", MySqlValueGenerationStrategy.None),
@@ -270,7 +284,7 @@ namespace Doka.Scim.ReferenceHost.Migrations
                         .Annotation("Doka:MySql:ValueGenerationStrategy", MySqlValueGenerationStrategy.None),
                     Pipeline = table.Column<string>(type: "varchar(64)", unicode: false, maxLength: 64, nullable: false)
                         .Annotation("Doka:MySql:ValueGenerationStrategy", MySqlValueGenerationStrategy.None),
-                    Recovery = table.Column<string>(type: "longtext", nullable: false)
+                    Recovery = table.Column<string>(type: "varchar(64)", unicode: false, maxLength: 64, nullable: false)
                         .Annotation("Doka:MySql:ValueGenerationStrategy", MySqlValueGenerationStrategy.None),
                     Incident = table.Column<string>(type: "longtext", nullable: false)
                         .Annotation("Doka:MySql:ValueGenerationStrategy", MySqlValueGenerationStrategy.None),
@@ -338,7 +352,7 @@ namespace Doka.Scim.ReferenceHost.Migrations
                 {
                     Id = table.Column<string>(type: "varchar(64)", unicode: false, maxLength: 64, nullable: false)
                         .Annotation("Doka:MySql:ValueGenerationStrategy", MySqlValueGenerationStrategy.None),
-                    Stream = table.Column<string>(type: "longtext", nullable: false)
+                    Stream = table.Column<string>(type: "varchar(64)", unicode: false, maxLength: 64, nullable: false)
                         .Annotation("Doka:MySql:ValueGenerationStrategy", MySqlValueGenerationStrategy.None),
                     Pipeline = table.Column<string>(type: "varchar(64)", unicode: false, maxLength: 64, nullable: false)
                         .Annotation("Doka:MySql:ValueGenerationStrategy", MySqlValueGenerationStrategy.None),
@@ -423,6 +437,33 @@ namespace Doka.Scim.ReferenceHost.Migrations
                 constraints: table =>
                 {
                     table.PrimaryKey("PK_Reference_ScimDeliveryStreams", x => x.Id);
+                })
+                .Annotation("Doka:MySql:CharSet", "utf8mb4");
+
+            migrationBuilder.CreateTable(
+                name: "Reference_ScimDeliveryTransitions",
+                columns: table => new
+                {
+                    Id = table.Column<string>(type: "varchar(64)", unicode: false, maxLength: 64, nullable: false)
+                        .Annotation("Doka:MySql:ValueGenerationStrategy", MySqlValueGenerationStrategy.None),
+                    Message = table.Column<string>(type: "varchar(64)", unicode: false, maxLength: 64, nullable: false)
+                        .Annotation("Doka:MySql:ValueGenerationStrategy", MySqlValueGenerationStrategy.None),
+                    Number = table.Column<long>(type: "bigint", nullable: false)
+                        .Annotation("Doka:MySql:ValueGenerationStrategy", MySqlValueGenerationStrategy.None),
+                    State = table.Column<int>(type: "int", nullable: false)
+                        .Annotation("Doka:MySql:ValueGenerationStrategy", MySqlValueGenerationStrategy.None),
+                    Attempts = table.Column<int>(type: "int", nullable: false)
+                        .Annotation("Doka:MySql:ValueGenerationStrategy", MySqlValueGenerationStrategy.None),
+                    Reason = table.Column<string>(type: "longtext", nullable: true)
+                        .Annotation("Doka:MySql:ValueGenerationStrategy", MySqlValueGenerationStrategy.None),
+                    Uncertain = table.Column<bool>(type: "tinyint(1)", nullable: false)
+                        .Annotation("Doka:MySql:ValueGenerationStrategy", MySqlValueGenerationStrategy.None),
+                    Occurred = table.Column<long>(type: "bigint", nullable: false)
+                        .Annotation("Doka:MySql:ValueGenerationStrategy", MySqlValueGenerationStrategy.None)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_Reference_ScimDeliveryTransitions", x => x.Id);
                 })
                 .Annotation("Doka:MySql:CharSet", "utf8mb4");
 
@@ -536,9 +577,19 @@ namespace Doka.Scim.ReferenceHost.Migrations
                         .Annotation("Doka:MySql:ValueGenerationStrategy", MySqlValueGenerationStrategy.None),
                     Generation = table.Column<long>(type: "bigint", nullable: false)
                         .Annotation("Doka:MySql:ValueGenerationStrategy", MySqlValueGenerationStrategy.None),
+                    AcceptedTicks = table.Column<long>(type: "bigint", nullable: false)
+                        .Annotation("Doka:MySql:ValueGenerationStrategy", MySqlValueGenerationStrategy.None),
+                    PolicyRevision = table.Column<string>(type: "longtext", nullable: false)
+                        .Annotation("Doka:MySql:ValueGenerationStrategy", MySqlValueGenerationStrategy.None),
                     ExpiresTicks = table.Column<long>(type: "bigint", nullable: false)
                         .Annotation("Doka:MySql:ValueGenerationStrategy", MySqlValueGenerationStrategy.None),
                     Envelope = table.Column<byte[]>(type: "longblob", nullable: true)
+                        .Annotation("Doka:MySql:ValueGenerationStrategy", MySqlValueGenerationStrategy.None),
+                    ErasureReason = table.Column<string>(type: "longtext", nullable: true)
+                        .Annotation("Doka:MySql:ValueGenerationStrategy", MySqlValueGenerationStrategy.None),
+                    Withdrawn = table.Column<bool>(type: "tinyint(1)", nullable: false)
+                        .Annotation("Doka:MySql:ValueGenerationStrategy", MySqlValueGenerationStrategy.None),
+                    EndedTicks = table.Column<long>(type: "bigint", nullable: true)
                         .Annotation("Doka:MySql:ValueGenerationStrategy", MySqlValueGenerationStrategy.None),
                     ConfirmedTicks = table.Column<long>(type: "bigint", nullable: true)
                         .Annotation("Doka:MySql:ValueGenerationStrategy", MySqlValueGenerationStrategy.None),
@@ -563,7 +614,11 @@ namespace Doka.Scim.ReferenceHost.Migrations
                         .Annotation("Doka:MySql:ValueGenerationStrategy", MySqlValueGenerationStrategy.None),
                     Fingerprint = table.Column<byte[]>(type: "varbinary(32)", maxLength: 32, nullable: false)
                         .Annotation("Doka:MySql:ValueGenerationStrategy", MySqlValueGenerationStrategy.None),
-                    Answer = table.Column<byte[]>(type: "longblob", nullable: true)
+                    Status = table.Column<int>(type: "int", nullable: true)
+                        .Annotation("Doka:MySql:ValueGenerationStrategy", MySqlValueGenerationStrategy.None),
+                    ResourceId = table.Column<string>(type: "varchar(256)", maxLength: 256, nullable: true)
+                        .Annotation("Doka:MySql:ValueGenerationStrategy", MySqlValueGenerationStrategy.None),
+                    ProblemCode = table.Column<string>(type: "varchar(64)", unicode: false, maxLength: 64, nullable: true)
                         .Annotation("Doka:MySql:ValueGenerationStrategy", MySqlValueGenerationStrategy.None)
                 },
                 constraints: table =>
@@ -852,6 +907,8 @@ namespace Doka.Scim.ReferenceHost.Migrations
                         .Annotation("Doka:MySql:ValueGenerationStrategy", MySqlValueGenerationStrategy.None),
                     Outcome = table.Column<int>(type: "int", nullable: true)
                         .Annotation("Doka:MySql:ValueGenerationStrategy", MySqlValueGenerationStrategy.None),
+                    Failure = table.Column<int>(type: "int", nullable: true)
+                        .Annotation("Doka:MySql:ValueGenerationStrategy", MySqlValueGenerationStrategy.None),
                     Paths = table.Column<string>(type: "longtext", nullable: true)
                         .Annotation("Doka:MySql:ValueGenerationStrategy", MySqlValueGenerationStrategy.None)
                 },
@@ -934,6 +991,10 @@ namespace Doka.Scim.ReferenceHost.Migrations
                         .Annotation("Doka:MySql:ValueGenerationStrategy", MySqlValueGenerationStrategy.None),
                     TargetRevision = table.Column<long>(type: "bigint", nullable: false)
                         .Annotation("Doka:MySql:ValueGenerationStrategy", MySqlValueGenerationStrategy.None),
+                    Desired = table.Column<bool>(type: "tinyint(1)", nullable: true)
+                        .Annotation("Doka:MySql:ValueGenerationStrategy", MySqlValueGenerationStrategy.None),
+                    DesiredOrigin = table.Column<int>(type: "int", nullable: false)
+                        .Annotation("Doka:MySql:ValueGenerationStrategy", MySqlValueGenerationStrategy.None),
                     UtcTicks = table.Column<long>(type: "bigint", nullable: false)
                         .Annotation("Doka:MySql:ValueGenerationStrategy", MySqlValueGenerationStrategy.None)
                 },
@@ -971,13 +1032,19 @@ namespace Doka.Scim.ReferenceHost.Migrations
                         .Annotation("Doka:MySql:ValueGenerationStrategy", MySqlValueGenerationStrategy.None),
                     Deleted = table.Column<bool>(type: "tinyint(1)", nullable: false)
                         .Annotation("Doka:MySql:ValueGenerationStrategy", MySqlValueGenerationStrategy.None),
-                    Paused = table.Column<bool>(type: "tinyint(1)", nullable: false)
+                    PauseReason = table.Column<int>(type: "int", nullable: false)
                         .Annotation("Doka:MySql:ValueGenerationStrategy", MySqlValueGenerationStrategy.None),
                     Active = table.Column<bool>(type: "tinyint(1)", nullable: true)
+                        .Annotation("Doka:MySql:ValueGenerationStrategy", MySqlValueGenerationStrategy.None),
+                    SourceRevision = table.Column<long>(type: "bigint", nullable: false)
                         .Annotation("Doka:MySql:ValueGenerationStrategy", MySqlValueGenerationStrategy.None),
                     Revision = table.Column<long>(type: "bigint", nullable: false)
                         .Annotation("Doka:MySql:ValueGenerationStrategy", MySqlValueGenerationStrategy.None),
                     Generation = table.Column<long>(type: "bigint", nullable: false)
+                        .Annotation("Doka:MySql:ValueGenerationStrategy", MySqlValueGenerationStrategy.None),
+                    PolicyFingerprint = table.Column<string>(type: "varchar(64)", unicode: false, maxLength: 64, nullable: false)
+                        .Annotation("Doka:MySql:ValueGenerationStrategy", MySqlValueGenerationStrategy.None),
+                    EndedUtcTicks = table.Column<long>(type: "bigint", nullable: true)
                         .Annotation("Doka:MySql:ValueGenerationStrategy", MySqlValueGenerationStrategy.None),
                     LastActor = table.Column<string>(type: "longtext", nullable: false)
                         .Annotation("Doka:MySql:ValueGenerationStrategy", MySqlValueGenerationStrategy.None),
@@ -1023,6 +1090,8 @@ namespace Doka.Scim.ReferenceHost.Migrations
                     OverrideJson = table.Column<string>(type: "longtext", nullable: true)
                         .Annotation("Doka:MySql:ValueGenerationStrategy", MySqlValueGenerationStrategy.None),
                     OriginsJson = table.Column<string>(type: "longtext", nullable: false)
+                        .Annotation("Doka:MySql:ValueGenerationStrategy", MySqlValueGenerationStrategy.None),
+                    ReleasedUtcTicks = table.Column<long>(type: "bigint", nullable: true)
                         .Annotation("Doka:MySql:ValueGenerationStrategy", MySqlValueGenerationStrategy.None)
                 },
                 constraints: table =>
@@ -1070,6 +1139,10 @@ namespace Doka.Scim.ReferenceHost.Migrations
                     Operation = table.Column<string>(type: "longtext", nullable: false)
                         .Annotation("Doka:MySql:ValueGenerationStrategy", MySqlValueGenerationStrategy.None),
                     OperationId = table.Column<string>(type: "longtext", nullable: false)
+                        .Annotation("Doka:MySql:ValueGenerationStrategy", MySqlValueGenerationStrategy.None),
+                    RunId = table.Column<string>(type: "varchar(64)", maxLength: 64, nullable: true)
+                        .Annotation("Doka:MySql:ValueGenerationStrategy", MySqlValueGenerationStrategy.None),
+                    RunPosition = table.Column<long>(type: "bigint", nullable: true)
                         .Annotation("Doka:MySql:ValueGenerationStrategy", MySqlValueGenerationStrategy.None),
                     PreviousRevision = table.Column<long>(type: "bigint", nullable: true)
                         .Annotation("Doka:MySql:ValueGenerationStrategy", MySqlValueGenerationStrategy.None),
@@ -1152,11 +1225,15 @@ namespace Doka.Scim.ReferenceHost.Migrations
                         .Annotation("Doka:MySql:ValueGenerationStrategy", MySqlValueGenerationStrategy.None),
                     ExternalMatch = table.Column<string>(type: "longtext", nullable: true)
                         .Annotation("Doka:MySql:ValueGenerationStrategy", MySqlValueGenerationStrategy.None),
+                    ExternalKey = table.Column<string>(type: "char(64)", unicode: false, fixedLength: true, maxLength: 64, nullable: true)
+                        .Annotation("Doka:MySql:ValueGenerationStrategy", MySqlValueGenerationStrategy.None),
                     ExternalSort = table.Column<string>(type: "longtext", nullable: true)
                         .Annotation("Doka:MySql:ValueGenerationStrategy", MySqlValueGenerationStrategy.None),
                     ExternalBucket = table.Column<long>(type: "bigint", nullable: false)
                         .Annotation("Doka:MySql:ValueGenerationStrategy", MySqlValueGenerationStrategy.None),
                     DisplayMatch = table.Column<string>(type: "longtext", nullable: true)
+                        .Annotation("Doka:MySql:ValueGenerationStrategy", MySqlValueGenerationStrategy.None),
+                    DisplayKey = table.Column<string>(type: "char(64)", unicode: false, fixedLength: true, maxLength: 64, nullable: true)
                         .Annotation("Doka:MySql:ValueGenerationStrategy", MySqlValueGenerationStrategy.None),
                     DisplaySort = table.Column<string>(type: "longtext", nullable: true)
                         .Annotation("Doka:MySql:ValueGenerationStrategy", MySqlValueGenerationStrategy.None),
@@ -1804,9 +1881,19 @@ namespace Doka.Scim.ReferenceHost.Migrations
                 column: "OperationId");
 
             migrationBuilder.CreateIndex(
+                name: "IX_Reference_ScimAccountEvents_UtcTicks",
+                table: "Reference_ScimAccountEvents",
+                column: "UtcTicks");
+
+            migrationBuilder.CreateIndex(
                 name: "IX_Reference_ScimAccountLinks_AccountId",
                 table: "Reference_ScimAccountLinks",
                 column: "AccountId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_Reference_ScimAccountLinks_EndedUtcTicks",
+                table: "Reference_ScimAccountLinks",
+                column: "EndedUtcTicks");
 
             migrationBuilder.CreateIndex(
                 name: "IX_Reference_ScimAccountLinks_SubjectKey",
@@ -1859,14 +1946,14 @@ namespace Doka.Scim.ReferenceHost.Migrations
                 columns: new[] { "FieldKey", "IsSortOccurrence", "ScalarSortBucket" });
 
             migrationBuilder.CreateIndex(
-                name: "IX_Reference_ScimAttributeValues_FieldKey_ManagerTargetKey",
-                table: "Reference_ScimAttributeValues",
-                columns: new[] { "FieldKey", "ManagerTargetKey" });
-
-            migrationBuilder.CreateIndex(
                 name: "IX_Reference_ScimAttributeValues_FieldKey_StorageKey",
                 table: "Reference_ScimAttributeValues",
                 columns: new[] { "FieldKey", "StorageKey" });
+
+            migrationBuilder.CreateIndex(
+                name: "IX_Reference_ScimAttributeValues_ManagerTargetKey_FieldKey",
+                table: "Reference_ScimAttributeValues",
+                columns: new[] { "ManagerTargetKey", "FieldKey" });
 
             migrationBuilder.CreateIndex(
                 name: "IX_Reference_ScimAttributeValues_StorageKey_ParentNumber",
@@ -1902,13 +1989,17 @@ namespace Doka.Scim.ReferenceHost.Migrations
             migrationBuilder.CreateIndex(
                 name: "IX_Reference_ScimDeliveryMessages_OperationId",
                 table: "Reference_ScimDeliveryMessages",
-                column: "OperationId")
-                .Annotation("Doka:MySql:IndexPrefixLength", new[] { 64 });
+                column: "OperationId");
 
             migrationBuilder.CreateIndex(
                 name: "IX_Reference_ScimDeliveryMessages_Pipeline_State_Due",
                 table: "Reference_ScimDeliveryMessages",
                 columns: new[] { "Pipeline", "State", "Due" });
+
+            migrationBuilder.CreateIndex(
+                name: "IX_Reference_ScimDeliveryMessages_RecoveryId",
+                table: "Reference_ScimDeliveryMessages",
+                column: "RecoveryId");
 
             migrationBuilder.CreateIndex(
                 name: "IX_Reference_ScimDeliveryMessages_Stream_Sequence",
@@ -1922,6 +2013,11 @@ namespace Doka.Scim.ReferenceHost.Migrations
                 columns: new[] { "Pipeline", "Accepted", "Due" });
 
             migrationBuilder.CreateIndex(
+                name: "IX_Reference_ScimDeliveryNotices_Recovery",
+                table: "Reference_ScimDeliveryNotices",
+                column: "Recovery");
+
+            migrationBuilder.CreateIndex(
                 name: "IX_Reference_ScimDeliveryRecoveries_Pipeline_Pending_Due",
                 table: "Reference_ScimDeliveryRecoveries",
                 columns: new[] { "Pipeline", "Pending", "Due" });
@@ -1929,8 +2025,13 @@ namespace Doka.Scim.ReferenceHost.Migrations
             migrationBuilder.CreateIndex(
                 name: "IX_Reference_ScimDeliveryRecoveries_Stream",
                 table: "Reference_ScimDeliveryRecoveries",
-                column: "Stream")
-                .Annotation("Doka:MySql:IndexPrefixLength", new[] { 64 });
+                column: "Stream");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_Reference_ScimDeliveryTransitions_Message_Number",
+                table: "Reference_ScimDeliveryTransitions",
+                columns: new[] { "Message", "Number" },
+                unique: true);
 
             migrationBuilder.CreateIndex(
                 name: "IX_Reference_ScimDeviceCredentials_StorageKey",
@@ -1951,6 +2052,11 @@ namespace Doka.Scim.ReferenceHost.Migrations
                 name: "IX_Reference_ScimDeviceGrants_ActorKey_StorageKey",
                 table: "Reference_ScimDeviceGrants",
                 columns: new[] { "ActorKey", "StorageKey" });
+
+            migrationBuilder.CreateIndex(
+                name: "IX_Reference_ScimFdoTransfers_EndedTicks",
+                table: "Reference_ScimFdoTransfers",
+                column: "EndedTicks");
 
             migrationBuilder.CreateIndex(
                 name: "IX_Reference_ScimFdoTransfers_ExpiresTicks",
@@ -2004,6 +2110,11 @@ namespace Doka.Scim.ReferenceHost.Migrations
                 column: "AccountId");
 
             migrationBuilder.CreateIndex(
+                name: "IX_Reference_ScimManagedProfileFields_ReleasedUtcTicks",
+                table: "Reference_ScimManagedProfileFields",
+                column: "ReleasedUtcTicks");
+
+            migrationBuilder.CreateIndex(
                 name: "IX_Reference_ScimMeBindings_StorageKey",
                 table: "Reference_ScimMeBindings",
                 column: "StorageKey");
@@ -2012,6 +2123,21 @@ namespace Doka.Scim.ReferenceHost.Migrations
                 name: "DGIX_2A5AA4C338D84CECF2C42AFF_L",
                 table: "Reference_ScimResources",
                 columns: new[] { "InventoryDigest", "StorageKey" });
+
+            migrationBuilder.CreateIndex(
+                name: "IX_Reference_ScimResources_DisplayKey",
+                table: "Reference_ScimResources",
+                column: "DisplayKey");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_Reference_ScimResources_ExternalKey",
+                table: "Reference_ScimResources",
+                column: "ExternalKey");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_Reference_ScimResources_InventoryDigest_CreatedUtcTicks",
+                table: "Reference_ScimResources",
+                columns: new[] { "InventoryDigest", "CreatedUtcTicks" });
 
             migrationBuilder.CreateIndex(
                 name: "IX_Reference_ScimResources_InventoryDigest_DisplayBucket",
@@ -2032,6 +2158,11 @@ namespace Doka.Scim.ReferenceHost.Migrations
                 name: "IX_Reference_ScimResources_InventoryDigest_IdOrderPrefix",
                 table: "Reference_ScimResources",
                 columns: new[] { "InventoryDigest", "IdOrderPrefix" });
+
+            migrationBuilder.CreateIndex(
+                name: "IX_Reference_ScimResources_InventoryDigest_ModifiedUtcTicks",
+                table: "Reference_ScimResources",
+                columns: new[] { "InventoryDigest", "ModifiedUtcTicks" });
 
             migrationBuilder.CreateIndex(
                 name: "IX_Reference_ScimResources_InventoryDigest_VersionToken",
@@ -2103,12 +2234,6 @@ namespace Doka.Scim.ReferenceHost.Migrations
                 name: "IX_Reference_ScimSecurityEventDeliveries_Releasable",
                 table: "Reference_ScimSecurityEventDeliveries",
                 column: "Releasable");
-
-            migrationBuilder.CreateIndex(
-                name: "IX_Reference_ScimSecurityEventDeliveries_Transaction",
-                table: "Reference_ScimSecurityEventDeliveries",
-                column: "Transaction")
-                .Annotation("Doka:MySql:IndexPrefixLength", new[] { 36 });
 
             migrationBuilder.CreateIndex(
                 name: "IX_Reference_ScimUniqueAttributes_StorageKey",
@@ -2189,6 +2314,10 @@ namespace Doka.Scim.ReferenceHost.Migrations
 
             migrationBuilder.DropTable(
                 name: "Reference_ScimDeliveryStreams")
+                .Annotation("Doka:MySql:CharSet", "utf8mb4");
+
+            migrationBuilder.DropTable(
+                name: "Reference_ScimDeliveryTransitions")
                 .Annotation("Doka:MySql:CharSet", "utf8mb4");
 
             migrationBuilder.DropTable(

@@ -111,7 +111,7 @@ public static partial class ScimResourceInputValidator
                 if (IsCustomSchema(item.Schema)
                     && _body[item.Schema.Id] is JsonObject container)
                 {
-                    Extract(container, item.Schema.Attributes, "/" + EscapeServerSegment(item.Schema.Id));
+                    Extract(container, item.Schema.Attributes, "/" + ScimJsonPointer.Escape(item.Schema.Id));
                 }
             }
 
@@ -133,9 +133,7 @@ public static partial class ScimResourceInputValidator
             owner = _body;
             schema = _type.BaseSchema;
             index = 1;
-            var namespaceId = segments[index]
-                .Replace("~1", "/", StringComparison.Ordinal)
-                .Replace("~0", "~", StringComparison.Ordinal);
+            var namespaceId = ScimJsonPointer.Unescape(segments[index]);
 
             var declared = _type.Extensions.FirstOrDefault(item => item.Schema.Id == namespaceId);
             extension = declared is not null;
@@ -144,7 +142,7 @@ public static partial class ScimResourceInputValidator
                 return true;
             }
 
-            if (EscapeServerSegment(declared.Schema.Id) != segments[index]
+            if (ScimJsonPointer.Escape(declared.Schema.Id) != segments[index]
                 || ++index == segments.Length)
             {
                 throw InvalidServerValues();

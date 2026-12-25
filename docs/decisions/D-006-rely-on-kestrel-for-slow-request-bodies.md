@@ -46,8 +46,8 @@ does that require of the host's ASP.NET Core version?
 
 Chosen option: "Kestrel minimum body data rate on ASP.NET Core 10.0.16 or
 later", because Kestrel enforces `MinRequestBodyDataRate` while it receives the
-body, before the provider acts on it, and since ASP.NET Core 10.0.16 it resets
-only the slow HTTP/2 stream instead of judging the whole connection.
+body, before the provider acts on it. Since ASP.NET Core 10.0.16 it resets only
+the slow HTTP/2 stream instead of judging the whole connection.
 
 The provisions of this decision are:
 
@@ -71,22 +71,21 @@ The provisions of this decision are:
   default, still bounds complete reception and decoding in the provider.
 - Good, because `UseScimKestrelHosting` exposes the effective native limits
   through `ScimKestrelLimits` for inspection.
-- Bad, because the protection depends on the host's runtime: on ASP.NET Core 10
-  before 10.0.16 Kestrel enforced the rate per connection, and the provider
-  does not check the running version.
+- Bad, because the protection depends on the host's runtime. On ASP.NET Core 10
+  before 10.0.16 Kestrel enforced the rate per connection. The provider does not
+  check the running version.
 - Bad, because the rate is a listener-wide server setting that also applies to
   other applications on the same listener.
 
 ### Confirmation
 
 - `tests/Doka.AspNetCore.Scim.Tests/Hosting/ScimSlowBodyTests.cs` sends bodies
-  slower than the minimum rate on HTTP/1.1 and HTTP/2 to each body-reading
-  entry point and expects 408 or a stream reset without effect; its positive
-  cases complete a body under the rate and create the User, and its
-  multiplexing case keeps an earlier User when another stream is slow. These
-  tests use real time because the rate is a real-time limit of Kestrel.
-  On HTTP/1.1 they assert the SCIM media type, the error schema and the
-  status `"408"` in the body.
+  slower than the minimum rate on HTTP/1.1 and HTTP/2 to each body-reading entry
+  point . It expects 408 or a stream reset without effect. Its positive cases
+  complete a body under the rate and create the User. Its multiplexing case
+  keeps an earlier User when another stream is slow. These tests use real time
+  because the rate is a real-time limit of Kestrel. On HTTP/1.1 they assert the
+  SCIM media type, the error schema and the status `"408"` in the body.
 - The tests require an ASP.NET Core runtime of 10.0.16 or later; the
   development machine used on 2026-12-10 had Microsoft.AspNetCore.App 10.0.16
   installed.
@@ -107,8 +106,8 @@ The provisions of this decision are:
 ### Own body rate measurement in the provider
 
 - Good, because it would not depend on the server version.
-- Bad, because it would only start once the provider reads, after the server
-  has already accepted the stream, and would duplicate a server limit with
+- Bad, because it would only start once the provider reads, after the server has
+  already accepted the stream. It would also duplicate a server limit with
   different timing.
 - Bad, because it would not cover requests to other routes on the same
   listener.

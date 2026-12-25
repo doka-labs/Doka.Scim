@@ -102,6 +102,9 @@ public abstract partial class ScimAsyncOperationSpecification<TServer>
                     .GetString()
                 ?? string.Empty)
             .Order(StringComparer.Ordinal)
+
+            // WHY: The fluent chain stays an explicit materialization instead of a spread.
+            // ReSharper disable once UseCollectionExpression
             .ToArray();
     }
 

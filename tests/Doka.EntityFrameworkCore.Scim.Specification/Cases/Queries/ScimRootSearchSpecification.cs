@@ -271,6 +271,65 @@ public abstract class ScimRootSearchSpecification<TServer> : ScimDatabaseSpecifi
         Assert.False(current);
     }
 
+    [Theory]
+    [DatabaseLines]
+    public async Task ObserveAsync_SecondInstanceWithItsOwnServices_SharesTheAudienceAndEndsItForTheFirst(
+        int databaseLevel,
+        int efLevel
+    )
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var lab = await CreateLabAsync(databaseLevel, efLevel, cancellationToken);
+        await using var secondInstance = lab.BuildInstance();
+        await using var secondScope = secondInstance.CreateAsyncScope();
+        var first = lab.Scope.ServiceProvider.GetRequiredService<IScimCursorAuthorization>();
+        var second = secondScope.ServiceProvider.GetRequiredService<IScimCursorAuthorization>();
+        var issued = await first.ObserveAsync(lab.Subject, "users", "revision-a", _ => false, cancellationToken);
+
+        // Act
+        var observed = await second.ObserveAsync(lab.Subject, "users", "revision-a", _ => false, cancellationToken);
+        await second.InvalidateAsync(lab.Subject, cancellationToken);
+        var current = await first.IsCurrentAsync(lab.Subject, "users", issued, cancellationToken);
+
+        // Assert
+        Assert.Equal(issued, observed);
+        Assert.False(current);
+    }
+
+    [Theory]
+    [DatabaseLines]
+    public async Task ObserveAsync_InstanceStartedAfterTheFirstStopped_KeepsTheAudience(
+        int databaseLevel,
+        int efLevel
+    )
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var lab = await CreateLabAsync(databaseLevel, efLevel, cancellationToken);
+        ScimCursorAuthorizationStamp issued;
+        await using (var stopped = lab.BuildInstance())
+        {
+            await using var stoppedScope = stopped.CreateAsyncScope();
+            issued = await stoppedScope
+                .ServiceProvider
+                .GetRequiredService<IScimCursorAuthorization>()
+                .ObserveAsync(lab.Subject, "users", "revision-a", _ => false, cancellationToken);
+        }
+
+        await using var started = lab.BuildInstance();
+        await using var startedScope = started.CreateAsyncScope();
+
+        // Act
+        var observed = await startedScope
+            .ServiceProvider
+            .GetRequiredService<IScimCursorAuthorization>()
+            .ObserveAsync(lab.Subject, "users", "revision-a", _ => false, cancellationToken);
+
+        // Assert
+        Assert.Equal(issued, observed);
+    }
+
     private static ScimFilter ParseFilter(
         string expression
     ) => ScimFilterParser.TryParse(expression, out var filter, out _)
@@ -364,9 +423,8 @@ public abstract class ScimRootSearchSpecification<TServer> : ScimDatabaseSpecifi
             await _database.DisposeAsync();
         }
 
-        internal async Task StartAsync(
-            CancellationToken cancellationToken
-        )
+        /// <summary>Builds the services of a further host instance on the same database.</summary>
+        internal ServiceProvider BuildInstance()
         {
             var services = new ServiceCollection();
             var database = _database;
@@ -378,7 +436,15 @@ public abstract class ScimRootSearchSpecification<TServer> : ScimDatabaseSpecifi
                 .UseScimStore("Root_"));
 
             services.AddScimResourceStore<ScimSearchContext>();
-            _provider = services.BuildServiceProvider();
+
+            return services.BuildServiceProvider();
+        }
+
+        internal async Task StartAsync(
+            CancellationToken cancellationToken
+        )
+        {
+            _provider = BuildInstance();
             _scope = _provider.CreateAsyncScope();
             await Db.Database.EnsureCreatedAsync(cancellationToken);
             var store = Scope.ServiceProvider.GetRequiredService<IScimResourceStore>();

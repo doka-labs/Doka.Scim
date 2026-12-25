@@ -119,7 +119,7 @@ public abstract partial class ScimAccountProjectionSpecification<TServer>
         // Assert
         Assert.Equal(1, expired);
         var current = await generations.Admin.InspectAsync(Hr, "app", generations.CurrentUser, TestCancellationToken);
-        var old = await generations.Admin.InspectAsync(Hr, "app", generations.OldUser, TestCancellationToken);
+        var old = await generations.OldAdmin.InspectAsync(Hr, "app", generations.OldUser, TestCancellationToken);
         Assert.NotNull(current);
         Assert.NotNull(old);
         Assert.Null(current.LocalStatusOverride);
@@ -200,6 +200,7 @@ public abstract partial class ScimAccountProjectionSpecification<TServer>
         return new ExpiringGenerations(
             new ScimAccountOverrideMaintenance<Db>(store, current.Mapping, clock),
             new ScimAccountAdministration<Db>(store, [current.Mapping]),
+            new ScimAccountAdministration<Db>(store, [old.Mapping]),
             old.User,
             current.User);
     }
@@ -260,6 +261,7 @@ public abstract partial class ScimAccountProjectionSpecification<TServer>
     private sealed record ExpiringGenerations(
         ScimAccountOverrideMaintenance<Db> Worker,
         ScimAccountAdministration<Db> Admin,
+        ScimAccountAdministration<Db> OldAdmin,
         string OldUser,
         string CurrentUser
     );

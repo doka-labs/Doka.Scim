@@ -1,5 +1,4 @@
 using System.Security.Cryptography;
-using System.Threading.Tasks;
 using Doka.Scim.Protocol.Async;
 using Microsoft.IdentityModel.Tokens;
 
@@ -42,7 +41,7 @@ public sealed partial class ScimKnownEventPayloadTests
 
     [Theory]
     [MemberData(nameof(ExactlyOneRepresentation))]
-    public async Task VerifyAsync_ProvisioningEventWithExactlyItsRepresentation_ReturnsThePayload(
+    public void VerifyAsync_ProvisioningEventWithExactlyItsRepresentation_ReturnsThePayload(
         string name,
         string json
     )
@@ -55,7 +54,7 @@ public sealed partial class ScimKnownEventPayloadTests
         var token = SignIndependently(events, signing);
 
         // Act
-        var claims = await ScimSetCodec.VerifyAsync(token, "issuer", "receiver", key, eventPolicy: s_allowed);
+        var claims = ScimSetCodec.Verify(token, "issuer", "receiver", key, eventPolicy: s_allowed);
 
         // Assert
         Assert.True(
@@ -89,7 +88,7 @@ public sealed partial class ScimKnownEventPayloadTests
 
     [Theory]
     [MemberData(nameof(BothOrNeitherRepresentation))]
-    public async Task VerifyAsync_ProvisioningEventWithBothOrNeitherRepresentation_RejectsWithBadRequest(
+    public void VerifyAsync_ProvisioningEventWithBothOrNeitherRepresentation_RejectsWithBadRequest(
         string name,
         string json
     )
@@ -101,7 +100,7 @@ public sealed partial class ScimKnownEventPayloadTests
         var token = SignIndependently(Events(name, json), signing);
 
         // Act
-        var error = await Record.ExceptionAsync(() => ScimSetCodec.VerifyAsync(
+        var error = Record.Exception(() => ScimSetCodec.Verify(
             token,
             "issuer",
             "receiver",

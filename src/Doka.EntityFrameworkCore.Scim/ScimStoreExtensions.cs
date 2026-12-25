@@ -7,6 +7,9 @@ namespace Doka.EntityFrameworkCore.Scim;
 public static class ScimStoreExtensions
 {
     /// <summary>Adds the SCIM store with its default table names and preserves the typed builder.</summary>
+
+    // WHY: A second receiver type in extension blocks of this type raises CA1708; see the type comment.
+    // ReSharper disable once ConvertToExtensionBlock
     public static DbContextOptionsBuilder<TContext> UseScimStore<TContext>(
         this DbContextOptionsBuilder<TContext> builder
     )
@@ -26,6 +29,9 @@ public static class ScimStoreExtensions
     }
 
     /// <summary>Adds the SCIM model with its default table names.</summary>
+
+    // WHY: A second receiver type in extension blocks of this type raises CA1708; see the type comment.
+    // ReSharper disable once ConvertToExtensionBlock
     public static DbContextOptionsBuilder UseScimStore(
         this DbContextOptionsBuilder builder
     ) => builder.UseScimStore(string.Empty);
@@ -67,7 +73,7 @@ public static class ScimStoreExtensions
     /// <summary>Selects how the store sorts and range-compares case-exact strings and references.</summary>
     /// <remarks>
     ///     The first write fixes the order for the whole database. Another order needs
-    ///     <see cref="EfScimStore{TContext}.RebuildTextOrderAsync" />; until then searches and writes answer HTTP 503.
+    /// <see cref="EfScimStore{TContext}.RebuildTextOrderAsync" />; until then searches and writes answer HTTP 503.
     /// </remarks>
     /// <param name="builder">The options builder of the application's context.</param>
     /// <param name="order">The order; a context without this call uses <see cref="ScimTextOrder.CodePoint" />.</param>
@@ -93,6 +99,9 @@ public static class ScimStoreExtensions
     ///     Resolves the shared-context SCIM write service against the application's scoped context and name
     ///     preparation.
     /// </summary>
+
+    // WHY: A second receiver type in extension blocks of this type raises CA1708; see the type comment.
+    // ReSharper disable once ConvertToExtensionBlock
     public static IServiceCollection AddScimResourceStore<TContext>(
         this IServiceCollection services,
         string? tablePrefix = null
@@ -138,6 +147,7 @@ public static class ScimStoreExtensions
         services.TryAddScoped<IScimSetTerminationStore, EfScimSetProcessing<TContext>>();
         services.TryAddScoped<IScimSetProcessingStore, EfScimSetProcessing<TContext>>();
         services.TryAddScoped<IScimPushStore, EfScimPushStore<TContext>>();
+        services.TryAddScoped<IScimSetInspectionStore, EfScimSetInspection<TContext>>();
         services.TryAddSingleton<IScimSearchRateStorage, EfScimSearchRateStorage<TContext>>();
         services.TryAddScoped<EfScimCursorStateStore<TContext>>();
         services.TryAddScoped<IScimCursorStateStore>(provider
@@ -150,7 +160,7 @@ public static class ScimStoreExtensions
             => provider.GetRequiredService<EfScimCursorStateStore<TContext>>());
 
         services.TryAddScoped<IScimIdempotencyStore, EfScimIdempotencyStore<TContext>>();
-        services.TryAddScoped<EfScimIdentitySearch<TContext>>();
+        services.TryAddScoped(EfScimIdentitySearch<TContext>.Create);
         services.TryAddScoped<IScimIdentitySearch>(provider
             => provider.GetRequiredService<EfScimIdentitySearch<TContext>>());
 
@@ -232,6 +242,7 @@ public static class ScimStoreExtensions
         services.TryAddEnumerable(
             ServiceDescriptor.Scoped<IMethodCallTranslatorPlugin, ScimRelationalHashTranslation>());
 
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<IInterceptor, ScimServerCheckInterceptor>());
         services.TryAddEnumerable(ServiceDescriptor.Scoped<IInterceptor, ScimSqliteHash>());
         services.TryAddEnumerable(ServiceDescriptor.Scoped<IInterceptor, ScimReservationInterceptor>());
         services.TryAddEnumerable(ServiceDescriptor.Scoped<IInterceptor, ScimReservationCommandInterceptor>());

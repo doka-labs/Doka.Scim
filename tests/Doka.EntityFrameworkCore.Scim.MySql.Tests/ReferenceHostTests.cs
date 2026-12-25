@@ -31,7 +31,7 @@ public sealed partial class ReferenceHostTests
             var data = new TheoryData<string, string, string?>();
             foreach (var row in PrimarySubjectRows())
             {
-                data.Add(row.ServiceBase, row.Principal, row.Tenant);
+                data.Add(row.BaseAddress, row.Principal, row.Tenant);
             }
 
             return data;
@@ -50,11 +50,11 @@ public sealed partial class ReferenceHostTests
             foreach (var row in PrimarySubjectRows())
             {
                 data.Add(
-                    row.ServiceBase,
+                    row.BaseAddress,
                     row.Principal,
                     row.Tenant is null
                         ? null
-                        : row.ServiceBase.TrimEnd('/') + "/");
+                        : row.BaseAddress.TrimEnd('/') + "/");
             }
 
             return data;
@@ -103,6 +103,23 @@ public sealed partial class ReferenceHostTests
         Assert.Contains("Scim:Clients", rejection.Message, StringComparison.Ordinal);
         Assert.Contains("Subject", rejection.Message, StringComparison.Ordinal);
         Assert.DoesNotContain(subject, rejection.ToString(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Build_ReferenceHost_WordsEntraWriteConflictsAndGrantsNoAdministration()
+    {
+        // Arrange
+        await using var app = BuildPrimarySubjectHost("https://service.example/scim/v2");
+
+        // Act
+        var authority = app.Services.GetRequiredService<IScimEntraProfileAuthority>();
+
+        // Assert
+        Assert.Equal(
+            "A user can have only one email address of the type work.",
+            authority.DescribeWriteConflict(ScimEntraConflict.UserWorkEmails));
+
+        Assert.False(authority.CanManage(new ScimProvisioningScope("tenant-a", "idp", "client"), "client"));
     }
 
     [Theory]
@@ -573,7 +590,7 @@ public sealed partial class ReferenceHostTests
 
     /// <summary>One service base and principal shape with the tenant the principal binds to.</summary>
     private sealed record PrimarySubjectRow(
-        string ServiceBase,
+        string BaseAddress,
         string Principal,
         string? Tenant
     );

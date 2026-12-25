@@ -50,33 +50,10 @@ public sealed partial class ScimProvisioningScope
     )
     {
         ArgumentNullException.ThrowIfNull(evidence);
+        var copy = (ScimProvisioningScope)MemberwiseClone();
+        copy.TransactionEvidence = evidence;
 
-        return new ScimProvisioningScope(
-            TenantId,
-            SourceId,
-            ActorId,
-            _canWrite,
-            ServiceBase,
-            PutPolicy,
-            ReferenceTypes,
-            RelatedIds,
-            DiscloseObjectDenial,
-            _canRead)
-        {
-            SubjectCommitCheck = SubjectCommitCheck,
-            CreationClaim = CreationClaim,
-            KeptValues = KeptValues,
-            _completion = _completion,
-            _channel = _channel,
-            _schemaRead = _schemaRead,
-            MembershipCatalog = MembershipCatalog,
-            ManagerDisplayAccess = ManagerDisplayAccess,
-            WriteConfirmation = WriteConfirmation,
-            MemberCarriers = MemberCarriers,
-            TransactionEvidence = evidence,
-            EntraConnectionId = EntraConnectionId,
-            EnrollmentFieldVisible = EnrollmentFieldVisible,
-        };
+        return copy;
     }
 
     /// <summary>Returns a copy bound to the trusted externally visible service address.</summary>
@@ -85,33 +62,10 @@ public sealed partial class ScimProvisioningScope
     )
     {
         ArgumentNullException.ThrowIfNull(serviceBase);
+        var copy = (ScimProvisioningScope)MemberwiseClone();
+        copy.ServiceBase = Normalize(serviceBase);
 
-        return new ScimProvisioningScope(
-            TenantId,
-            SourceId,
-            ActorId,
-            _canWrite,
-            serviceBase,
-            PutPolicy,
-            ReferenceTypes,
-            RelatedIds,
-            DiscloseObjectDenial,
-            _canRead)
-        {
-            SubjectCommitCheck = SubjectCommitCheck,
-            CreationClaim = CreationClaim,
-            KeptValues = KeptValues,
-            _completion = _completion,
-            _channel = _channel,
-            _schemaRead = _schemaRead,
-            MembershipCatalog = MembershipCatalog,
-            ManagerDisplayAccess = ManagerDisplayAccess,
-            WriteConfirmation = WriteConfirmation,
-            MemberCarriers = MemberCarriers,
-            TransactionEvidence = TransactionEvidence,
-            EntraConnectionId = EntraConnectionId,
-            EnrollmentFieldVisible = EnrollmentFieldVisible,
-        };
+        return copy;
     }
 
     /// <summary>Returns a copy restricted by both the original grant and this additional policy.</summary>
@@ -120,33 +74,10 @@ public sealed partial class ScimProvisioningScope
     )
     {
         ArgumentNullException.ThrowIfNull(canWrite);
+        var copy = (ScimProvisioningScope)MemberwiseClone();
+        copy._canWrite = (schema, path) => _canWrite(schema, path) && canWrite(schema, path);
 
-        return new ScimProvisioningScope(
-            TenantId,
-            SourceId,
-            ActorId,
-            (schema, path) => _canWrite(schema, path) && canWrite(schema, path),
-            ServiceBase,
-            PutPolicy,
-            ReferenceTypes,
-            RelatedIds,
-            DiscloseObjectDenial,
-            _canRead)
-        {
-            SubjectCommitCheck = SubjectCommitCheck,
-            CreationClaim = CreationClaim,
-            KeptValues = KeptValues,
-            _completion = _completion,
-            _channel = _channel,
-            _schemaRead = _schemaRead,
-            MembershipCatalog = MembershipCatalog,
-            ManagerDisplayAccess = ManagerDisplayAccess,
-            WriteConfirmation = WriteConfirmation,
-            MemberCarriers = MemberCarriers,
-            TransactionEvidence = TransactionEvidence,
-            EntraConnectionId = EntraConnectionId,
-            EnrollmentFieldVisible = EnrollmentFieldVisible,
-        };
+        return copy;
     }
 
     /// <summary>Returns a copy restricted by the original and additional read grants.</summary>
@@ -155,33 +86,10 @@ public sealed partial class ScimProvisioningScope
     )
     {
         ArgumentNullException.ThrowIfNull(canRead);
+        var copy = (ScimProvisioningScope)MemberwiseClone();
+        copy._canRead = (schema, path) => _canRead(schema, path) && canRead(schema, path);
 
-        return new ScimProvisioningScope(
-            TenantId,
-            SourceId,
-            ActorId,
-            _canWrite,
-            ServiceBase,
-            PutPolicy,
-            ReferenceTypes,
-            RelatedIds,
-            DiscloseObjectDenial,
-            (schema, path) => _canRead(schema, path) && canRead(schema, path))
-        {
-            SubjectCommitCheck = SubjectCommitCheck,
-            CreationClaim = CreationClaim,
-            KeptValues = KeptValues,
-            _completion = _completion,
-            _channel = _channel,
-            _schemaRead = _schemaRead,
-            MembershipCatalog = MembershipCatalog,
-            ManagerDisplayAccess = ManagerDisplayAccess,
-            WriteConfirmation = WriteConfirmation,
-            MemberCarriers = MemberCarriers,
-            TransactionEvidence = TransactionEvidence,
-            EntraConnectionId = EntraConnectionId,
-            EnrollmentFieldVisible = EnrollmentFieldVisible,
-        };
+        return copy;
     }
 
     /// <summary>Restricts enrollment output to the fields carried by the current response channel.</summary>
@@ -190,33 +98,10 @@ public sealed partial class ScimProvisioningScope
     )
     {
         ArgumentNullException.ThrowIfNull(visible);
+        var copy = (ScimProvisioningScope)MemberwiseClone();
+        copy.EnrollmentFieldVisible = path => (EnrollmentFieldVisible?.Invoke(path) ?? true) && visible(path);
 
-        return new ScimProvisioningScope(
-            TenantId,
-            SourceId,
-            ActorId,
-            _canWrite,
-            ServiceBase,
-            PutPolicy,
-            ReferenceTypes,
-            RelatedIds,
-            DiscloseObjectDenial,
-            _canRead)
-        {
-            SubjectCommitCheck = SubjectCommitCheck,
-            CreationClaim = CreationClaim,
-            KeptValues = KeptValues,
-            _completion = _completion,
-            _channel = _channel,
-            _schemaRead = _schemaRead,
-            MembershipCatalog = MembershipCatalog,
-            ManagerDisplayAccess = ManagerDisplayAccess,
-            WriteConfirmation = WriteConfirmation,
-            MemberCarriers = MemberCarriers,
-            TransactionEvidence = TransactionEvidence,
-            EntraConnectionId = EntraConnectionId,
-            EnrollmentFieldVisible = path => (EnrollmentFieldVisible?.Invoke(path) ?? true) && visible(path),
-        };
+        return copy;
     }
 
     /// <summary>Intersects the existing schema grant with an additional source policy.</summary>
@@ -237,33 +122,10 @@ public sealed partial class ScimProvisioningScope
     )
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(connectionId);
+        var copy = (ScimProvisioningScope)MemberwiseClone();
+        copy.EntraConnectionId = connectionId;
 
-        return new ScimProvisioningScope(
-            TenantId,
-            SourceId,
-            ActorId,
-            _canWrite,
-            ServiceBase,
-            PutPolicy,
-            ReferenceTypes,
-            RelatedIds,
-            DiscloseObjectDenial,
-            _canRead)
-        {
-            SubjectCommitCheck = SubjectCommitCheck,
-            CreationClaim = CreationClaim,
-            KeptValues = KeptValues,
-            _completion = _completion,
-            _channel = _channel,
-            _schemaRead = _schemaRead,
-            MembershipCatalog = MembershipCatalog,
-            ManagerDisplayAccess = ManagerDisplayAccess,
-            WriteConfirmation = WriteConfirmation,
-            MemberCarriers = MemberCarriers,
-            TransactionEvidence = TransactionEvidence,
-            EntraConnectionId = connectionId,
-            EnrollmentFieldVisible = EnrollmentFieldVisible,
-        };
+        return copy;
     }
 
     /// <summary>Returns a copy that may also read the schema and the fields of a resolvable key attribute.</summary>
@@ -286,6 +148,17 @@ public sealed partial class ScimProvisioningScope
     {
         var copy = (ScimProvisioningScope)MemberwiseClone();
         copy.CreationClaim = claim;
+
+        return copy;
+    }
+
+    /// <summary>Returns a copy whose write belongs to the given file record.</summary>
+    internal ScimProvisioningScope WithFileWrite(
+        ScimFileWrite write
+    )
+    {
+        var copy = (ScimProvisioningScope)MemberwiseClone();
+        copy.FileWrite = write;
 
         return copy;
     }

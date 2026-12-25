@@ -37,6 +37,25 @@ internal static class ScimPatchPathResolver
         return path;
     }
 
+    // WHY: A filter value can contain brackets inside its quotes, so the element filter ends at the last bracket.
+    internal static string WithoutElementFilter(
+        string path
+    )
+    {
+        var open = path.IndexOf('[', StringComparison.Ordinal);
+        if (open < 0)
+        {
+            return path;
+        }
+
+        var close = path.LastIndexOf(']');
+
+        return path[..open]
+            + (close >= 0
+                ? path[(close + 1)..]
+                : string.Empty);
+    }
+
     internal static bool IsValidPath(
         string path,
         ScimFilterLimits limits
@@ -52,15 +71,7 @@ internal static class ScimPatchPathResolver
             return true;
         }
 
-        try
-        {
-            ReadSelector(path, limits, out _);
-            return true;
-        }
-        catch (ScimProtocolException)
-        {
-            return false;
-        }
+        return TryReadSelector(path, limits, out _, out _, out _);
     }
 
     private static ScimValuePathFilter ReadSelector(
@@ -69,49 +80,69 @@ internal static class ScimPatchPathResolver
         out string? child
     )
     {
+        if (TryReadSelector(text, limits, out var selected, out child, out var error))
+        {
+            return selected;
+        }
+
+        limits.ThrowIfExceeded(error);
+
+        throw error == ScimFilterError.None
+            ? InvalidPath()
+            : new ScimProtocolException(
+                ScimHttpStatusCodes.BadRequest,
+                ScimErrorKeywords.InvalidFilter,
+                "The PATCH selector is invalid.");
+    }
+
+    /// <summary>Reads a path with a value selector and an optional sub-attribute after it.</summary>
+    /// <param name="text">The path.</param>
+    /// <param name="limits">The filter limits.</param>
+    /// <param name="selected">The selector, or null when the text is no such path.</param>
+    /// <param name="child">The sub-attribute after the selector, or null.</param>
+    /// <param name="error">The error of the filter itself, or none when the form around it is wrong.</param>
+    private static bool TryReadSelector(
+        string text,
+        ScimFilterLimits limits,
+        [NotNullWhen(true)] out ScimValuePathFilter? selected,
+        out string? child,
+        out ScimFilterError error
+    )
+    {
+        selected = null;
+        child = null;
+        error = ScimFilterError.None;
         var closing = text.LastIndexOf(']');
         if (closing < 0)
         {
-            throw InvalidPath();
+            return false;
         }
 
-        child = null;
         if (closing != text.Length - 1)
         {
             if (text[closing + 1] != '.')
             {
-                throw InvalidPath();
+                return false;
             }
 
             child = text[(closing + 2)..];
             if (!ScimAttributeName.IsValid(child)
                 && !string.Equals(child, ScimAttributeNames.Ref, StringComparison.OrdinalIgnoreCase))
             {
-                throw InvalidPath();
+                return false;
             }
         }
 
-        if (!ScimFilterParser.TryParse(text[..(closing + 1)], out var filter, out var error, limits))
+        if (!ScimFilterParser.TryParse(text[..(closing + 1)], out var filter, out error, limits)
+            || filter is not ScimValuePathFilter candidate
+            || (candidate.Path.SubAttribute is not null && child is not null))
         {
-            limits.ThrowIfExceeded(error);
-            throw new ScimProtocolException(
-                ScimHttpStatusCodes.BadRequest,
-                ScimErrorKeywords.InvalidFilter,
-                "The PATCH selector is invalid.");
+            return false;
         }
 
-        if (filter is not ScimValuePathFilter selected)
-        {
-            throw InvalidPath();
-        }
+        selected = candidate;
 
-        if (selected.Path.SubAttribute is not null
-            && child is not null)
-        {
-            throw InvalidPath();
-        }
-
-        return selected;
+        return true;
     }
 
     internal static ScimPatchPath? FindAssignmentPath(

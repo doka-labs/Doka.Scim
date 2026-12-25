@@ -187,7 +187,7 @@ public sealed partial class ScimDeviceCredentialStore
         var schema = type.BaseSchema.Id;
         var reader = session.AsyncExecution is null
             ? scope
-            : scope.CompletionReadScope;
+            : scope.CreateCompletionReadScope();
 
         bool CanReturn(
             string path

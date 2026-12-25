@@ -59,10 +59,9 @@ internal static partial class ScimBulkOperation
                     cancellationToken)
                 .ConfigureAwait(false);
         }
-        catch (OperationCanceledException error) when (!request.ResponseStarted()
-            && planning.GetTimeout(error) is ScimProtocolException timeout)
+        catch (Exception error) when (!request.ResponseStarted() && planning.IsTimeout(error))
         {
-            throw timeout;
+            throw planning.GetTimeout(error);
         }
         finally
         {
@@ -250,7 +249,7 @@ internal static partial class ScimBulkOperation
             bulk.Entries.Length,
             nativeResponse
             && await request
-                .TransportQualifiedAsync()
+                .TransportQualifiedAsync(cancellationToken)
                 .ConfigureAwait(false),
             binding.Include,
             binding.Exclude);

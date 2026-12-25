@@ -240,7 +240,14 @@ internal sealed class ScimAccountRecovery<TContext> : IScimRecoveryArea<TContext
             .SingleAsync(row => row.StorageKey == link.SubjectKey, cancellationToken)
             .ConfigureAwait(false);
 
-        mapping.UpdateSource(link, user.Active, operation, scope);
+        var revision = await db
+            .Set<ScimResourceRecord>()
+            .Where(row => row.StorageKey == link.SubjectKey)
+            .Select(row => row.Revision)
+            .SingleAsync(cancellationToken)
+            .ConfigureAwait(false);
+
+        mapping.UpdateSource(link, user.Active, revision, operation, scope);
         await mapping
             .AttachAsync(
                 db,
@@ -249,6 +256,7 @@ internal sealed class ScimAccountRecovery<TContext> : IScimRecoveryArea<TContext
                 identity,
                 operation,
                 null,
+                false,
                 cancellationToken)
             .ConfigureAwait(false);
 

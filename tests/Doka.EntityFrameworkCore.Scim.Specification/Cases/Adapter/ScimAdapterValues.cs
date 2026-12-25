@@ -48,6 +48,9 @@ internal static class ScimAdapterValues
 
     internal static readonly ScimProvisioningScope Grant = new("tenant", "idp", "host");
 
+    internal static readonly ScimProvisioningScope ServedGrant = Grant.WithServiceBase(
+        new Uri("https://scim.example/scim/"));
+
     internal static class ClaimLab
     {
         internal static readonly ScimProvisioningScope Owner = new("tenant", "owner", "client");

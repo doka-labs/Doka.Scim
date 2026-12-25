@@ -4,7 +4,11 @@ internal static class ScimMethodResponse
 {
     internal static readonly object DefaultCachePolicy = new();
 
-    internal static async Task<bool> IsAuthenticatedAsync(
+    /// <summary>
+    ///     Forbids caching and answers an anonymous caller with the challenge; returns whether the caller is
+    ///     authenticated and the request goes on.
+    /// </summary>
+    internal static async Task<bool> ChallengeUnlessAuthenticatedAsync(
         HttpContext http
     )
     {
@@ -19,16 +23,9 @@ internal static class ScimMethodResponse
             return true;
         }
 
-        await http
-            .ChallengeAsync()
+        await ScimChallenge
+            .AnswerAsync(http)
             .ConfigureAwait(false);
-
-        if (http.Response is { HasStarted: false, StatusCode: ScimHttpStatusCodes.Unauthorized })
-        {
-            await ScimHttpResponse
-                .ErrorAsync(http, ScimHttpStatusCodes.Unauthorized, "Authentication required.")
-                .ConfigureAwait(false);
-        }
 
         return false;
     }
@@ -38,7 +35,7 @@ internal static class ScimMethodResponse
         string allow
     )
     {
-        if (!await IsAuthenticatedAsync(http)
+        if (!await ChallengeUnlessAuthenticatedAsync(http)
             .ConfigureAwait(false))
         {
             return;

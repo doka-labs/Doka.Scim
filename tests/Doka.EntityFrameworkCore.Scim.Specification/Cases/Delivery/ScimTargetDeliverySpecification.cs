@@ -30,6 +30,11 @@ public abstract partial class ScimTargetDeliverySpecification<TServer> : ScimDat
             ScimTargetOperation operation
         ) => administrator.ActorId == Scope.ActorId;
 
+        public bool CanInspect(
+            ScimProvisioningScope administrator,
+            ScimTargetStreamKey stream
+        ) => administrator.ActorId == Scope.ActorId;
+
         public bool CanReconcile(
             ScimProvisioningScope administrator,
             ScimTargetOperation operation
@@ -80,6 +85,12 @@ public abstract partial class ScimTargetDeliverySpecification<TServer> : ScimDat
         /// <summary>Opens a context on its own connection, so it can run a transaction beside another one.</summary>
         internal TestDb OpenSeparate(
             params IInterceptor[] interceptors
+        ) => OpenLogged(null, interceptors);
+
+        /// <summary>Opens a context on its own connection that writes its log entries to the given factory.</summary>
+        internal TestDb OpenLogged(
+            ILoggerFactory? log,
+            params IInterceptor[] interceptors
         )
         {
             var builder = new DbContextOptionsBuilder<TestDb>();
@@ -89,6 +100,7 @@ public abstract partial class ScimTargetDeliverySpecification<TServer> : ScimDat
                 builder
                     .UseScimStore("App_")
                     .AddInterceptors(interceptors)
+                    .UseLoggerFactory(log)
                     .Options);
         }
 
@@ -136,9 +148,7 @@ public abstract partial class ScimTargetDeliverySpecification<TServer> : ScimDat
         public Task StageAsync(
             TestDb context,
             ScimProvisioningScope scope,
-            ScimResourceTypeDefinition type,
-            ScimResourceSnapshot? before,
-            ScimResourceSnapshot? after,
+            ScimResourceChange change,
             CancellationToken cancellationToken
         ) => throw new InvalidOperationException("Failed mapping.");
     }
@@ -148,10 +158,19 @@ public abstract partial class ScimTargetDeliverySpecification<TServer> : ScimDat
         internal List<ScimTargetOperation> Calls { get; } = [];
         internal HashSet<string> Effects { get; } = [];
         internal List<string?> Labels { get; } = [];
-        internal bool CrashAfterEffect { get; set; }
+
+        /// <summary>Gets or sets the process that ends right after the effect of a delivery.</summary>
+        internal CancellationTokenSource? CrashingProcess { get; set; }
+
+        /// <summary>Gets or sets what the authorization check does instead of answering at once.</summary>
+        internal Func<CancellationToken, Task<bool>>? Authorize { get; set; }
+
+        /// <summary>Gets or sets how the receiver answers a message instead of with its fixed outcome.</summary>
+        internal Func<ScimTargetOperation, CancellationToken, Task<ScimTargetResult>>? Respond { get; set; }
+
         internal bool Authorized { get; init; } = true;
         internal bool Safe { get; init; } = true;
-        internal ScimTargetResult Outcome { get; init; } = new(ScimTargetOutcome.Confirmed);
+        internal ScimTargetResult Outcome { get; set; } = new(ScimTargetOutcome.Confirmed);
         internal TaskCompletionSource Started { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
         internal TaskCompletionSource? Hold { get; init; }
 
@@ -161,7 +180,8 @@ public abstract partial class ScimTargetDeliverySpecification<TServer> : ScimDat
             ScimTargetOperation operation,
             IReadOnlyList<string> fields,
             CancellationToken cancellationToken
-        ) => Task.FromResult(Authorized && operation is { Tenant: "tenant", Source: "idp", Target: "app" });
+        ) => Authorize?.Invoke(cancellationToken)
+            ?? Task.FromResult(Authorized && operation is { Tenant: "tenant", Source: "idp", Target: "app" });
 
         public async Task<ScimTargetResult> DeliverAsync(
             ScimTargetOperation operation,
@@ -186,9 +206,15 @@ public abstract partial class ScimTargetDeliverySpecification<TServer> : ScimDat
                 await Hold.Task.WaitAsync(cancellationToken);
             }
 
-            return CrashAfterEffect
-                ? throw new OperationCanceledException(cancellationToken)
-                : Outcome;
+            if (CrashingProcess is not null)
+            {
+                await CrashingProcess.CancelAsync();
+                cancellationToken.ThrowIfCancellationRequested();
+            }
+
+            return Respond is null
+                ? Outcome
+                : await Respond(operation, cancellationToken);
         }
     }
 }

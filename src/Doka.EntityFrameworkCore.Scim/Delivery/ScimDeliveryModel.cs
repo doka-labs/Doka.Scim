@@ -20,6 +20,8 @@ internal static class ScimDeliveryModel
 
         var recovery = Register<ScimRecoveryRecord>("ScimDeliveryRecoveries");
         KeyColumn(recovery, nameof(ScimRecoveryRecord.Pipeline));
+        KeyColumn(recovery, nameof(ScimRecoveryRecord.Stream));
+        recovery.HasIndex([nameof(ScimRecoveryRecord.Stream)]);
         recovery.HasIndex(
             [nameof(ScimRecoveryRecord.Pipeline), nameof(ScimRecoveryRecord.Pending), nameof(ScimRecoveryRecord.Due)]);
 
@@ -29,6 +31,8 @@ internal static class ScimDeliveryModel
 
         var notice = Register<ScimNoticeRecord>("ScimDeliveryNotices");
         KeyColumn(notice, nameof(ScimNoticeRecord.Pipeline));
+        KeyColumn(notice, nameof(ScimNoticeRecord.Recovery));
+        notice.HasIndex([nameof(ScimNoticeRecord.Recovery)]);
         notice.HasIndex(
             [nameof(ScimNoticeRecord.Pipeline), nameof(ScimNoticeRecord.Accepted), nameof(ScimNoticeRecord.Due)]);
 
@@ -48,6 +52,10 @@ internal static class ScimDeliveryModel
         KeyColumn(message, nameof(ScimDeliveryMessage.Stream));
         KeyColumn(message, nameof(ScimDeliveryMessage.CollectionKey));
         KeyColumn(message, nameof(ScimDeliveryMessage.Pipeline));
+        KeyColumn(message, nameof(ScimDeliveryMessage.OperationId));
+        KeyColumn(message, nameof(ScimDeliveryMessage.RecoveryId));
+        message.HasIndex([nameof(ScimDeliveryMessage.OperationId)]);
+        message.HasIndex([nameof(ScimDeliveryMessage.RecoveryId)]);
         message.HasIndex(
             [nameof(ScimDeliveryMessage.Pipeline), nameof(ScimDeliveryMessage.State), nameof(ScimDeliveryMessage.Due)]);
 
@@ -63,6 +71,12 @@ internal static class ScimDeliveryModel
         message
             .RequiredProperty(typeof(ScimDeliveryMessage).GetStorageProperty(nameof(ScimDeliveryMessage.Version)))
             .IsConcurrencyToken(true);
+
+        var transition = Register<ScimDeliveryTransitionRecord>("ScimDeliveryTransitions");
+        KeyColumn(transition, nameof(ScimDeliveryTransitionRecord.Message));
+        transition
+            .RequiredIndex([nameof(ScimDeliveryTransitionRecord.Message), nameof(ScimDeliveryTransitionRecord.Number)])
+            .IsUnique(true);
 
         var dependency = Register<ScimDeliveryDependency>("ScimDeliveryDependencies");
         KeyColumn(dependency, nameof(ScimDeliveryDependency.Message));
@@ -124,6 +138,10 @@ internal static class ScimDeliveryModel
                 .FindEntityType(typeof(ScimDeliveryMessage))
                 ?.GetScimTableName()
             != prefix + "ScimDeliveryMessages"
+            || model
+                .FindEntityType(typeof(ScimDeliveryTransitionRecord))
+                ?.GetScimTableName()
+            != prefix + "ScimDeliveryTransitions"
             || model
                 .FindEntityType(typeof(ScimDeliveryStreamRecord))
                 ?.GetScimTableName()

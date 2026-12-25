@@ -11,6 +11,11 @@ resulting revision, UTC change time, operation identifier and changed attribute
 paths. The actor is the channel id when no host access resolver names one.
 Related group and member changes share one operation identifier.
 
+An entry of a file run also contains `RunId`, the id of the run, and
+`RunPosition`, the number of the record in the file. `RunPosition` is null for a
+resource the file no longer lists. Both are null for any other write. See
+[Trace a write to its file record](../guides/file-channel.md#trace-a-write-to-its-file-record).
+
 Configured account and delivery mappings can record references to their
 generation and corresponding target work. Target confirmation and delivery
 retries have their own lifecycle.

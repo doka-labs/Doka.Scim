@@ -64,6 +64,42 @@ public sealed partial class ScimBulkJourneyTests
         Assert.Equal(Text(results[1], "location"), Text(target, "$ref"));
     }
 
+    [Theory]
+    [InlineData(false, "404")]
+    [InlineData(true, "403")]
+    public async Task PostBulk_DeviceOfAnotherActor_FailsOnlyThatOperationWithTheConfiguredObjectPolicy(
+        bool disclose,
+        string denied
+    )
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var host = await BulkHost.StartAsync(cancellationToken);
+        using var created = await host.ArrangeAsync(s_sensorCreate + "," + s_gatewayCreate, cancellationToken);
+        var sensorId = ResourceId(
+            created
+                .RootElement
+                .GetProperty("Operations")[0]);
+
+        host.Isolation.Actor = "peer";
+        host.Isolation.DiscloseObjectDenial = disclose;
+        var operations = $$$"""
+            {"method":"DELETE","path":"/Devices/{{{sensorId}}}"},
+            {"method":"POST","path":"/Users","bulkId":"after",
+            "data":{"schemas":["urn:ietf:params:scim:schemas:core:2.0:User"],"userName":"after"}}
+            """;
+
+        // Act
+        using var reply = await host.PostAsync(operations, cancellationToken);
+        var kept = await host.GetResourceAsync(s_owner, ScimDeviceResourceTypes.Device, sensorId, cancellationToken);
+
+        // Assert
+        Assert.Equal(HttpStatusCode.OK, reply.Status);
+        Assert.Equal([denied, "201"], Statuses(reply.Operations));
+        Assert.NotNull(kept);
+        Assert.Equal(1, await host.CountAsync<ScimUser>(cancellationToken));
+    }
+
     [Fact]
     public async Task PostBulk_FilteredPatchWithANewBulkReference_ReplacesTheApplication()
     {
@@ -125,7 +161,7 @@ public sealed partial class ScimBulkJourneyTests
         var first = created.RootElement.GetProperty("Operations");
         var sensorId = ResourceId(first[0]);
         var oldId = ResourceId(first[1]);
-        var finalRemoval =
+        const string finalRemoval =
             $$$$""",{"op":"remove","path":"{{{{Applications}}}}:applications[value eq \"bulkId:app\"]"}""";
 
         // Act

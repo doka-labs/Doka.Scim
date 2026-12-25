@@ -1,3 +1,4 @@
+using Doka.EntityFrameworkCore.Scim.Specification.Infrastructure;
 using Microsoft.AspNetCore.DataProtection;
 
 namespace Doka.EntityFrameworkCore.Scim.Specification;
@@ -240,7 +241,7 @@ public abstract partial class ScimDeviceDeletePolicySpecification<TServer>
                 .UseScimStore());
 
             services.AddSingleton<TimeProvider>(new Clock());
-            services.AddSingleton<IDataProtectionProvider>(new EphemeralDataProtectionProvider());
+            services.AddSingleton<IDataProtectionProvider>(new ScimRetainedKeyRing());
             services.AddScimResourceStore<Store>();
             if (policy is not null)
             {

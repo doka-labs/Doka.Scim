@@ -42,7 +42,7 @@ public sealed partial class ReferenceHostTests
             });
 
         // Act
-        var statuses = new List<HttpStatusCode>();
+        List<HttpStatusCode> statuses = [];
         for (var index = 0; index < 15; index++)
         {
             using var response = await host.SendAsync(HttpMethod.Get, "Users?count=0", "reader", cancellationToken);

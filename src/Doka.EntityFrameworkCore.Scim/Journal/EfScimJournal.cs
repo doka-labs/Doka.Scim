@@ -56,6 +56,8 @@ internal sealed partial class EfScimJournal<TContext> : IScimJournal, IScimJourn
                 ActorId = row.ActorId,
                 Operation = row.Operation,
                 OperationId = row.OperationId,
+                RunId = row.RunId,
+                RunPosition = row.RunPosition,
                 PreviousRevision = row.PreviousRevision,
                 Revision = row.Revision,
                 ChangedUtcTicks = row.ChangedUtcTicks,
@@ -251,7 +253,11 @@ internal sealed partial class EfScimJournal<TContext> : IScimJournal, IScimJourn
             row.SchemaId,
             paths,
             values,
-            mappings);
+            mappings)
+        {
+            RunId = row.RunId,
+            RunPosition = row.RunPosition,
+        };
     }
 
     private IQueryable<ScimJournalEntry> Resource(
@@ -305,6 +311,8 @@ internal sealed partial class EfScimJournal<TContext> : IScimJournal, IScimJourn
         public string ActorId { get; init; } = string.Empty;
         public string Operation { get; init; } = string.Empty;
         public string OperationId { get; init; } = string.Empty;
+        public string? RunId { get; init; }
+        public long? RunPosition { get; init; }
         public long? PreviousRevision { get; init; }
         public long Revision { get; init; }
         public long ChangedUtcTicks { get; init; }

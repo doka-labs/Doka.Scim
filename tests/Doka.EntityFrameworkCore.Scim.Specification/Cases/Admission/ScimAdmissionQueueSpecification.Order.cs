@@ -196,7 +196,7 @@ public abstract partial class ScimAdmissionQueueSpecification<TServer>
         CancellationToken cancellationToken
     )
     {
-        var waiting = new List<(Task<IScimAdmissionLease> Entering, ParkedTimer Parked)>();
+        List<(Task<IScimAdmissionLease> Entering, ParkedTimer Parked)> waiting = [];
         for (var index = 0; index < count; index++)
         {
             waiting.AddRange(await QueueAsync(admission, clock, 1, cancellationToken));

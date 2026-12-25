@@ -1,7 +1,7 @@
 ---
 id: D-042
 status: implemented
-date: 2026-12-24
+date: 2026-12-25
 decision-makers: ["Dominic Kalkbrenner"]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
@@ -21,10 +21,10 @@ doka-profile-version: "1.0"
 A host can attach a `ScimSearchGrant` to a provisioning access to restrict the
 objects a caller may find and the search options it may use. Many hosts only
 authorize a client for one tenant and source and do not want to model search
-separately. RFC 7644 lets clients list and filter every resource type they
-may read and says nothing about a separate search authorization. A conformance
+separately. RFC 7644 lets clients list and filter every resource type they may
+read and says nothing about a separate search authorization. A conformance
 review found that searches and lists returned HTTP 404 as long as the host
-passed no search grant, although the client could read each resource.
+passed no search grant. The client could nevertheless read each resource.
 
 What does a search cover when the access carries no search grant?
 
@@ -51,7 +51,7 @@ What does a search cover when the access carries no search grant?
 
 Chosen option: "No grant means the whole inventory of the caller's tenant and
 source with default search options", because a client that may read the
-inventory can then search it like any SCIM client expects, while every other
+inventory can then search it like any SCIM client expects. Every other
 authorization still applies.
 
 The provisions of this decision are:
@@ -64,10 +64,10 @@ The provisions of this decision are:
   [D-054](D-054-route-every-input-channel-through-scim-as-a-configured-client.md)
   defines the fields a channel can read.
 - Such an access carries an authorization revision derived from the caller's
-  effective read rights. These are the field and operation rights of its
-  channel configuration and its provisioning access. Every change of these
-  rights changes the revision, and cursors issued under the old revision end
-  with `invalidCursor`.
+  effective read rights. These are the fields, and for typed attributes the type
+  values, that its channel configuration and its provisioning access let it
+  read. Every change of these rights changes the revision. Cursors issued under
+  the old revision end with `invalidCursor`.
 - A cursor issued without a grant is rejected once the host supplies a grant,
   unless that grant allows continuation from the prior revision.
 
@@ -78,24 +78,25 @@ The provisions of this decision are:
 - Good, because the default never exceeds what the caller may read.
 - Good, because a change of read rights ends running cursors without an
   explicit grant.
-- Bad, because a change of the channel configuration ends the running cursor
-  walks of that channel.
+- Bad, because a change of the read rights in the channel configuration ends the
+  running cursor walks of that channel.
 
 ### Confirmation
 
 Checks already performed by the test suites:
 
-- `ScimSearchWithoutGrantTests` returns the full inventory, filters, sorts and
-  searches over collection and root routes without a grant; returns HTTP 404
-  when the search operation is not authorized; omits unreadable fields and
-  rejects filters on them with HTTP 403; restricts objects and options under
-  an explicit grant; continues a cursor issued without a grant and rejects it
-  after the host supplies one; applies the search budget; and publishes the
-  effective search support in discovery.
+- `ScimSearchWithoutGrantTests` covers these cases. Without a grant it returns
+  the full inventory, filters, sorts and searches over collection and root
+  routes. It returns HTTP 404 when the search operation is not authorized. It
+  omits unreadable fields and rejects filters on them with HTTP 403. It
+  restricts objects and options under an explicit grant. It continues a cursor
+  issued without a grant and rejects it after the host supplies one. It applies
+  the search budget and publishes the effective search support in discovery.
 
 - `ScimSearchCursorRightsTests` withdraws a field read right of a caller
   without a grant during a cursor walk; the next page returns HTTP 400
-  `invalidCursor`. Under unchanged rights the walk continues.
+  `invalidCursor`. The same follows when only the readable type value of
+  `emails` changes. Under unchanged rights the walk continues.
 - The revision follows the read rights only. A withdrawn operation right ends
   the walk through the ordinary authorization answer, HTTP 403 or 404.
 
@@ -141,6 +142,8 @@ The search grants are described in
 - 2026-12-21: Operation rights stay outside the revision; their withdrawal
   ends a walk with HTTP 403 or 404.
 - 2026-12-24: The rule for required schema extensions stands only in D-054.
+- 2026-12-25: The readable type values of a channel join the revision; a cursor
+  survived their change before. The provision names read rights only.
 
 ### Implementation References
 

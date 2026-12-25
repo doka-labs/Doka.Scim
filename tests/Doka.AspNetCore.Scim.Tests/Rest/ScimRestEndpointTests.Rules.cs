@@ -50,7 +50,7 @@ public sealed partial class ScimRestEndpointTests
     }
 
     [Fact]
-    public async Task Patch_ValidFieldAndAFieldThatFailsTheSchema_Returns400AndChangesNothing()
+    public async Task Patch_ValidFieldAndAFieldThatFailsTheSchema_Returns422AndChangesNothing()
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
@@ -65,7 +65,7 @@ public sealed partial class ScimRestEndpointTests
             """{"display":"Changed","login":7}""");
 
         // Assert
-        Assert.Equal(HttpStatusCode.BadRequest, answer.Status);
+        Assert.Equal(HttpStatusCode.UnprocessableContent, answer.Status);
         var user = await host.ReadScimAsync("/Users/" + id, cancellationToken);
         Assert.Equal(
             "Alice",

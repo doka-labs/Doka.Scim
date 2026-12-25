@@ -1,6 +1,6 @@
 using System.Security.Cryptography.X509Certificates;
 using Doka.AspNetCore.Scim.Credentials;
-using Microsoft.AspNetCore.DataProtection;
+using Doka.AspNetCore.Scim.Tests.Hosting;
 using Microsoft.Data.Sqlite;
 
 namespace Doka.AspNetCore.Scim.Tests.EndpointServices;
@@ -306,6 +306,42 @@ public sealed class ScimInstalledEndpointTests
         Assert.Equal(403, failure.Status);
     }
 
+    [Theory]
+    [InlineData("Source")]
+    [InlineData("EndpointApp")]
+    [InlineData("ApplicationType")]
+    [InlineData("Service")]
+    [InlineData("PolicyRevision")]
+    public void ChooseAuthentication_AgreementDiffersInOneMember_Throws403(
+        string member
+    )
+    {
+        // Arrange
+        var authority = new Agreement
+        {
+            Alter = agreement => member switch
+            {
+                "Source" => agreement with { Source = "other" },
+                "EndpointApp" => agreement with { EndpointApp = "other" },
+                "ApplicationType" => agreement with { ApplicationType = "deviceControl" },
+                "Service" => agreement with { Service = "" },
+                "PolicyRevision" => agreement with { PolicyRevision = "" },
+                _ => throw new ArgumentOutOfRangeException(nameof(member)),
+            },
+        };
+
+        var policy = new ScimEndpointEnrollmentPolicy(authority);
+
+        // Act
+        var failure = Record.Exception(() => policy.ChooseAuthentication(s_scope, "app", "telemetry", SubjectName()));
+
+        // Assert
+        Assert.Equal(
+            403,
+            Assert.IsType<ScimProtocolException>(failure)
+                .Status);
+    }
+
     private static JsonElement SubjectName() => JsonSerializer.SerializeToElement(new { subjectName = "peer.example" });
 
     private static JsonElement SubjectNameWithRoot(
@@ -367,7 +403,7 @@ public sealed class ScimInstalledEndpointTests
             _db = db;
             var enrollment = new Agreement();
             var credentials = new ScimDeviceCredentialStore(
-                new ScimDeviceCredentialProtection(new EphemeralDataProtectionProvider()),
+                new ScimDeviceCredentialProtection(new ScimReplaceableKeyRing()),
                 disclosure: enrollment,
                 endpoints: new ScimEndpointEnrollmentPolicy(enrollment));
 
@@ -377,7 +413,7 @@ public sealed class ScimInstalledEndpointTests
                 TimeProvider.System,
                 [],
                 devices: credentials,
-                dataProtection: new EphemeralDataProtectionProvider());
+                dataProtection: new ScimReplaceableKeyRing());
 
             Policy = new ScimInstalledEndpointAccess((_, proof) => Receipt = proof);
             Verifier = new EfScimEndpointCredentials<DbContext>(db, credentials);
@@ -540,6 +576,7 @@ public sealed class ScimInstalledEndpointTests
         internal bool Anchors { get; init; } = true;
         internal bool Dual { get; init; }
         internal string? Allowed { get; init; }
+        internal Func<ScimEndpointEnrollment, ScimEndpointEnrollment> Alter { get; init; } = agreement => agreement;
 
         public string GetRevision(
             ScimProvisioningScope scope
@@ -558,18 +595,19 @@ public sealed class ScimInstalledEndpointTests
             string applicationType,
             string? subjectName
         ) => scope.ActorId == "enroller"
-            ? new ScimEndpointEnrollment(
-                "company",
-                "inventory",
-                resourceId,
-                applicationType,
-                "service",
-                "p1",
-                Allowed is null
-                    ? []
-                    : [Allowed],
-                Anchors,
-                Dual)
+            ? Alter(
+                new ScimEndpointEnrollment(
+                    "company",
+                    "inventory",
+                    resourceId,
+                    applicationType,
+                    "service",
+                    "p1",
+                    Allowed is null
+                        ? []
+                        : [Allowed],
+                    Anchors,
+                    Dual))
             : null;
     }
 }

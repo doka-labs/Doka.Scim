@@ -103,7 +103,7 @@ Checks performed by the test suites:
     the 409 of D-055, and
     `.File_RecordChangingAFieldOfAHigherRank_ReportsDeniedAndKeepsTheUser`;
   - validation: `ScimPipelineRuleTests.Scim_PutOfAGivenNameThatIsNoText_Returns400AndKeepsTheUser`,
-    `.Rest_PutOfAGivenNameThatIsNoText_Returns400AndKeepsTheUser` and
+    `.Rest_PutOfAGivenNameThatIsNoText_Returns422AndKeepsTheUser` and
     `.File_RecordOfAGivenNameThatIsNoText_ReportsInvalidRowAndKeepsTheUser`;
   - preconditions, which compare the version of the channel that D-056
     defines:
@@ -175,10 +175,10 @@ as SCIM and REST.
   names one test per rule and channel kind and the removal of each rule.
 - 2026-12-21: Status changed from accepted to implemented.
 - 2026-12-21: Implementation confirmed by the checks under Confirmation in the test suites run on 2026-12-21.
-- 2026-12-21: Required extensions, the operation budget, the admission and
-  the refusal of a write inside a unit of work of the host are listed as
-  rules of the pipeline, with one test per channel kind and the removal of
-  each rule. The checks that belong to one kind of input are named.
+- 2026-12-21: The rules of the pipeline list required extensions, the operation
+  budget and the admission. They also list the refusal of a write inside a unit
+  of work of the host. The record names one test per channel kind and the
+  removal of each rule. The checks that belong to one kind of input are named.
 - 2026-12-24: The provisions name all rules of the pipeline that the
   confirmation proves. The context uses the past tense.
 

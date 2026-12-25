@@ -15,7 +15,7 @@ public static partial class ScimPatchApplicator
         )
         {
             AssertWritable(field);
-            var location = pointer + "/" + Escape(field.Name);
+            var location = pointer + "/" + ScimJsonPointer.Escape(field.Name);
             if (!field.MultiValued
                 && value.ValueKind == JsonValueKind.Array)
             {

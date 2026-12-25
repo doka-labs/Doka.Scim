@@ -1,15 +1,15 @@
 # Bulk and asynchronous requests
 
 This page explains how the provider runs a Bulk request and how it accepts,
-executes and answers an asynchronous request under RFC 9967. The ordering rules
-of Bulk are recorded in
-[D-005](../decisions/D-005-run-bulk-operations-in-request-order-unless-proven-independent.md),
-admission per operation in
-[D-016](../decisions/D-016-admit-each-logical-operation-and-bound-the-optional-wait.md),
-success bodies in
-[D-017](../decisions/D-017-return-permitted-success-bodies-by-default.md) and the
-result directory of asynchronous Bulk requests in
-[D-018](../decisions/D-018-answer-asynchronous-bulk-requests-with-a-result-directory.md).
+executes and answers an asynchronous request under RFC 9967.
+[D-005](../decisions/D-005-run-bulk-operations-in-request-order-unless-proven-independent.md)
+records the ordering rules of Bulk, and
+[D-016](../decisions/D-016-admit-each-logical-operation-and-bound-the-optional-wait.md)
+the admission per operation.
+[D-017](../decisions/D-017-return-permitted-success-bodies-by-default.md) covers
+success bodies, and
+[D-018](../decisions/D-018-answer-asynchronous-bulk-requests-with-a-result-directory.md)
+the result directory of asynchronous Bulk requests.
 
 ## Bulk
 
@@ -51,14 +51,14 @@ flowchart TB
 - **Order.** Operations run in request order. A `bulkId` reference pulls its
   producer forward; a reference to an unknown producer, or to one that already
   failed, fails with `invalidValue`.
-- **Pairs.** Two neighboring operations run in parallel only when the
-  writer proves them independent through `IScimBulkResourceIsolation`, the
-  host guards its own effects through `IScimBulkHostIsolation`, no
-  `failOnErrors` is set, a second admission permit is free and the request is
-  not reserved for serial execution. The EF store gives that proof only for
-  mapping-free writers on SQLite, MariaDB and MySQL. Otherwise every
-  operation runs alone; see
-  [Parallel pairs](../reference/bulk-and-admission.md#parallel-pairs).
+- **Pairs.** Two neighboring operations run in parallel only under these
+  conditions: The writer proves them independent through
+  `IScimBulkResourceIsolation`. The host guards its own effects through
+  `IScimBulkHostIsolation`. No `failOnErrors` is set, a second admission permit
+  is free, and the request is not reserved for serial execution. The EF store
+  gives that proof only for mapping-free writers on SQLite, MariaDB and MySQL.
+  Otherwise every operation runs alone; see [Parallel
+  pairs](../reference/bulk-and-admission.md#parallel-pairs).
 - **Admission.** Every operation takes its own admission permit. When none is
   free, that operation fails with its own error and the walk continues.
 - **State.** A synchronous Bulk request keeps no state in the database beyond
@@ -69,14 +69,13 @@ flowchart TB
 
 `AddScimProvider` registers asynchronous processing. It accepts requests once
 the host registers an `IScimAsyncAuthority`, unless `ScimAsyncOptions.Enabled`
-is false. The mode decides
-when a request is queued: `Request` queues only when the client sends
-`Prefer: respond-async`; `LongRunning` queues every suitable request, also
-without that preference; `None` keeps everything synchronous. A queued
-request is stored and executed by the worker, never also synchronously. The
-endpoint then waits for the result: up to the client's `Prefer: wait`,
-capped by `MaximumWait`, up to `WaitWithoutPreference` for a bare
-`respond-async`, or up to `LongThreshold` in `LongRunning` without a
+is false. The mode decides when a request is queued: `Request` queues only when
+the client sends `Prefer: respond-async`; `LongRunning` queues every suitable
+request, also without that preference; `None` keeps everything synchronous. A
+queued request is stored and executed by the worker, never also synchronously.
+The endpoint then waits for the result. It waits up to the client's
+`Prefer: wait`, capped by `MaximumWait`. For a bare `respond-async` it waits up
+to `WaitWithoutPreference`, and up to `LongThreshold` in `LongRunning` without a
 preference. A result that is ready within the wait is returned directly,
 otherwise the answer is HTTP 202 with the result address.
 
@@ -115,34 +114,36 @@ sequenceDiagram
     E-->>C: 202 while pending, 200 application/secevent+jwt when done, 410 when removed
 ```
 
-- **Wait budget.** An explicit `wait` preference is capped at `MaximumWait`.
-  Without it, `WaitWithoutPreference` applies to `respond-async`, and
-  `LongThreshold` to requests the provider queued itself.
+- **Wait budget.** The wait starts with the reception of the request, so the
+  time for the acceptance counts. An explicit `wait` preference is capped at
+  `MaximumWait`. Without it, `WaitWithoutPreference` applies to
+  `respond-async`, and `LongThreshold` to requests the provider queued itself.
 - **Reauthorization.** The worker restores the original scope and asks the
   authority again. If access was revoked in the meantime, the stored result
   is HTTP 403 and the write does not run.
 - **Failed attempts.** A 4xx or HTTP 501 is the final result. After HTTP 500 or
   503 the item stays pending and is executed again until `RetryLifetime` has
-  passed since its acceptance; then the failure becomes the result.
+  passed since its acceptance. Then the failure becomes the result.
 - **Sensitive input**, such as a password in the body, is stored in a separate
-  column and removed after `SensitiveInputLifetime` even when the item has not
-  run yet.
+  column. It is removed after `SensitiveInputLifetime` even when the item has
+  not run yet.
 - **Concealment.** `ConcealPending` and `ConcealRemoved` answer HTTP 404
   instead of 202 or 410, for hosts that must not reveal that a transaction
   exists.
 
 ### Asynchronous Bulk
 
-An asynchronous Bulk request is accepted as a whole. Every operation becomes
-its own stored part with its own transaction id, its original index and an
-execution order that respects `bulkId` references. The `Location` names a
-result directory that lists the completion of each part as an
-`application/linkset+json` document. The worker runs a part only after the
-earlier parts it depends on have settled; a failed dependency gives the part
-`invalidValue`, and reaching `failOnErrors` gives the remaining parts HTTP 424.
-A part whose caller or collection the authority no longer grants holds the later
-parts only until `RetryLifetime` has passed; then it counts as failed for them,
-as [Worker scans](../reference/async-and-events.md#worker-scans) describes.
+An asynchronous Bulk request is accepted as a whole. Every operation becomes its
+own stored part with its own transaction id, its original index and an execution
+order that respects `bulkId` references. The `Location` names a result directory
+that lists the completion of each part as an `application/linkset+json`
+document. The worker runs a part only after the earlier parts it depends on have
+settled. A failed dependency gives the part `invalidValue`. Reaching
+`failOnErrors` gives the remaining parts HTTP 424. A part whose caller or
+collection the authority no longer grants does not hold the later parts forever.
+It holds them until `RetryLifetime` has passed. Then it counts as failed for
+them, as [Worker scans](../reference/async-and-events.md#worker-scans)
+describes.
 
 ### States of an accepted request
 
@@ -163,3 +164,18 @@ stateDiagram-v2
 A completed item answers its retrieval with the signed completion event. A
 removed item still proves that the transaction existed, until its evidence is
 redacted as well.
+
+## Tests of the critical transitions
+
+Each row names one test of the normal case and one of the abort case, as class
+and method.
+
+| Transition | Normal case | Abort case |
+| --- | --- | --- |
+| Bulk order and references | `ScimBulkJourneyTests.PostBulk_PutOnTheBulkIdOfAnEarlierCreate_ReplacesTheCreatedUser` | `ScimBulkJourneyTests.PostBulk_FailOnErrorsThreshold_StopsOnlyWhenReachable` |
+| Pair of independent operations | `ScimBulkJourneyTests.PostBulk_IndependentPatchesUnderAHostLease_UpdatesBothUsersInSeparateScopes` | `ScimBulkJourneyTests.PostBulk_OneStalePatchAmongTwoLeasedPairs_Returns412AtItsIndexAndEachOtherResultAtItsOwn` |
+| Circular creations | `ScimCircularBulkSpecification.CreateCycleAsync_MutualGroups_CreatesEachGroupWithTheOtherAsMember` | `ScimCircularBulkSpecification.CreateCycleAsync_RejectedCycle_LeavesNoReservationMembershipJournalEntryOrInventory` |
+| Asynchronous acceptance | `ScimAsyncOperationSpecification.ExecuteAsync_PostThatPrefersAnAsynchronousAnswer_IsAcceptedAndCompletedByTheExecutor` | `ScimAsyncOperationSpecification.ExecuteAsync_PostWhoseAsynchronousGrantIsDenied_RunsNowAndLeavesNoOperation` |
+| Execution by the worker | `ScimAsyncJourneyTests.Worker_CoordinatorFails_TakesNoWorkLogsTheScanAndResumesAfterRecovery` | `ScimAsyncOperationSpecification.RunPassAsync_NameTakenAfterTheAcceptance_CompletesWith409WithoutALocation` |
+| Asynchronous Bulk | `ScimAsyncOperationSpecification.RunPassAsync_AcceptedBulkRequest_CompletesEachPartOfItsDirectory` | `ScimAsyncJourneyTests.PostBulk_CreateDeniedForTheActor_RejectsThePart` |
+| Removal of evidence | `ScimAsyncJourneyTests.Evidence_WorkerPassAfterTheHistoryLifetime_RemovesIt` | `ScimAsyncJourneyTests.Evidence_WorkerPassBeforeTheHistoryLifetime_KeepsIt` |

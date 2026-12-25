@@ -21,7 +21,7 @@ public static partial class ScimPatchApplicator
 
             var remove = action == ScimPatchAction.Remove;
             var clear = remove || value.ValueKind == JsonValueKind.Null;
-            var location = pointer + "/" + Escape(parent.Name);
+            var location = pointer + "/" + ScimJsonPointer.Escape(parent.Name);
             var field = ScimPrivateFieldPath.Bind(_resource, location);
             var submitted = remove
                 ? JsonSerializer.SerializeToElement<object?>(null)
@@ -182,7 +182,7 @@ public static partial class ScimPatchApplicator
             }
             else if (child is { } part)
             {
-                var location = pointer + "/" + Escape(parent.Name);
+                var location = pointer + "/" + ScimJsonPointer.Escape(parent.Name);
                 var existing = holder[parent.Name] as JsonObject;
                 var immutableRecord = existing is not null && parent.Mutability == ScimMutability.Immutable;
                 if (existing is null)
@@ -294,7 +294,7 @@ public static partial class ScimPatchApplicator
                 if (_owners is null
                     ? update.Path != pointer
                     : !ReferenceEquals(owner, _secretOwners[index])
-                    || !update.Path.EndsWith("/" + Escape(field.Field.Name), StringComparison.Ordinal))
+                    || !update.Path.EndsWith("/" + ScimJsonPointer.Escape(field.Field.Name), StringComparison.Ordinal))
                 {
                     continue;
                 }
@@ -416,7 +416,7 @@ public static partial class ScimPatchApplicator
 
             foreach (var field in fields)
             {
-                var childPath = pointer + "/" + Escape(field.Name);
+                var childPath = pointer + "/" + ScimJsonPointer.Escape(field.Name);
                 var value = PrivateValue(childPath, ScimPrivateFieldPath.BindStored(_resource, childPath), owner);
                 if (value is { } saved)
                 {

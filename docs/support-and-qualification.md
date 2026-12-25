@@ -36,11 +36,11 @@ All packages of this repository share one version.
 | --- | --- | --- |
 | .NET 10 | yes | yes, SDK 10.0.405 |
 | Linux on x64 | yes | yes, `ubuntu-26.04` |
-| Other operating systems and architectures | not qualified | no |
+| Other operating systems and architectures | not qualified | password preparation and Unicode normalization on `windows-2025` only |
 | MariaDB 10.11, 11.4, 11.8 and 12.3 | yes | yes, each version |
 | MySQL 8.4 and 9.7 | yes | yes, each version |
 | PostgreSQL 15, 16, 17, 18 and 19 | yes | yes, each version |
-| SQLite, file and in-memory | yes | yes, with the native library of the EF Core package |
+| SQLite 3.46.1 or later, file and in-memory | yes | yes, with the native library of the EF Core package; [Choose the native SQLite library](guides/database-adapters.md#choose-the-native-sqlite-library) names its version and the rules for another build |
 | SQL Server 2019 at compatibility level 150 | yes | yes |
 | SQL Server 2022 at compatibility levels 150 and 160 | yes | yes, each pair of database level and EF Core level |
 | SQL Server 2025 at compatibility levels 150, 160 and 170 | yes | yes, each pair of database level and EF Core level |
@@ -72,7 +72,7 @@ Only the latest release receives fixes.
 | PostgreSQL | `tests/Doka.EntityFrameworkCore.Scim.PostgreSql.Tests` | CI, `tests-postgres.yml`, one job per version |
 | SQLite | `tests/Doka.EntityFrameworkCore.Scim.Sqlite.Tests` | CI, `tests-sqlite.yml` |
 | SQL Server | `tests/Doka.EntityFrameworkCore.Scim.SqlServer.Tests` | CI, `tests-sqlserver.yml`, sharded jobs per pair of levels |
-| Packed packages in a separate host | `eng/package-consumer` | CI, `pack.yml` |
+| Packed packages in a separate host per database adapter, a client of the Protocol package and the README examples | `eng/package-consumer` | CI, `pack.yml` |
 | External SCIM testers against the reference host | `eng/external-testers` | CI, `conformance.yml`; it reports results and is no required check. [External SCIM testers](reference/external-testers.md) explains the checks that do not pass |
 
 The CI runs for every pull request, once a week on `main` and on request. A
@@ -83,14 +83,23 @@ pull request that changes only documentation skips the jobs above.
 Tests cover these areas on every database of the platform matrix, unless a case
 names the engine it belongs to:
 
-- creation, replacement, PATCH, deletion and versions of resources;
-- search, filters, sorting, index pages and cursors;
-- group memberships, including nested groups;
-- concurrent writes, rollback and commits without a confirmed outcome;
-- asynchronous requests, security events and target deliveries with recovery;
-- account projections, local overrides and administrative recovery;
-- the change journal, its retention and the confirmation of repeated writes;
-- device credentials, voucher transfers and endpoint services.
+| Area | Implementation | Tests, for example |
+| --- | --- | --- |
+| Creation, replacement, PATCH, deletion and versions of resources | `Provisioning` and `Patch` of `Doka.Scim.Protocol`; `Provisioning` of the store | `EfScimStoreSpecification`, `ScimIdentityJourneyTests` |
+| Search, filters, sorting, index pages and cursors | `Search` and `Filters` of `Doka.Scim.Protocol`; `Queries` and `Cursors` of the store | `ScimSearchHttpTests`, `ScimLiveCursorSpecification` |
+| Group memberships, including nested groups | `Memberships` of the store | `ScimMembershipSpecification` |
+| Concurrent writes, rollback and commits without a confirmed outcome | `Provisioning` of the store | `EfScimStoreSpecification` |
+| Bulk requests | `Bulk` of `Doka.Scim.Protocol` | `ScimBulkJourneyTests`, `ScimCircularBulkSpecification` |
+| Asynchronous requests | `Async` of `Doka.Scim.Protocol` and of the store | `ScimAsyncOperationSpecification`, `ScimAsyncJourneyTests` |
+| Security events | `Events` of `Doka.Scim.Protocol` and of the store | `ScimPushOrderingSpecification`, `ScimSetDeliveryTests` |
+| Target deliveries with recovery | `Delivery` and `Recovery` of the store | `ScimTargetDeliverySpecification` |
+| Account projections, local overrides and administrative recovery | `Accounts` and `Profiles` of the store | `ScimAccountProjectionSpecification`, `ScimAccountRuleSpecification` |
+| Change journal and its retention | `Journal` of the store | `ScimJournalSpecification` |
+| REST and file channels | `Rest` of `Doka.AspNetCore.Scim`; `Imports` of `Doka.Scim.Protocol` and of the store | `ScimRestEndpointTests`, `ScimFileChannelSpecification` |
+| Device credentials, voucher transfers and endpoint services | `Devices` and `EndpointServices` of the store | `ScimDeviceCredentialTests`, `ScimFdoDeliverySpecification`, `ScimEndpointAccessTests` |
+
+The store is `Doka.EntityFrameworkCore.Scim`. Classes that end in
+`Specification` run on every database, the others on SQLite.
 
 The [RFC conformance view](conformance/README.md) links each statement of the
 implemented standards to its tests.
@@ -158,7 +167,8 @@ they concern.
 | Core | `dotnet test --project tests/Doka.Scim.Tests --configuration Release` | schemas, attributes and text rules |
 | Without a server | the core command for each project of `tests-unit.yml` and for the SQLite project | protocol, HTTP provider and store on SQLite |
 | Database | the core command for each remaining database project, once per version | the server versions of the platform matrix; needs Docker |
-| Packages | `python3 eng/package-consumer/qualify.py` | packs the repository and runs a separate host with the packages on SQLite |
+| Packages | `python3 eng/package-consumer/qualify.py` | packs the repository and runs a separate host with the packages on SQLite; `--engine` with `mariadb`, `mysql`, `postgres` or `sqlserver` uses a container |
+| Protocol package | `python3 eng/package-consumer/protocol.py` | packs the repository, runs a client that needs neither ASP.NET Core nor EF Core and builds the README examples |
 | Scripts | `eng/python-checks/run.sh` | the Python scripts; needs Python 3.13 or later and Node.js |
 
 The full qualification is every level, with every version of each database and,
@@ -178,7 +188,9 @@ image. Elsewhere they are skipped.
 
 ## Evidence boundaries
 
-- The CI runs on Linux on x64. Windows, macOS and arm64 are not exercised in CI.
+- The CI runs on Linux on x64. On Windows it runs only the tests of password
+  preparation and Unicode normalization, with ICU and with NLS. The platforms
+  macOS and arm64 are not exercised in CI.
 - The database jobs cover the pinned server versions, not other patch versions
   or managed cloud variants.
 - The Entra and Okta behavior is tested with the documented request forms, not

@@ -79,12 +79,12 @@ The provisions of this decision are:
 
 ### Confirmation
 
-- Performed 2026-12-16: the errata pages of the RFC Editor for RFC 7642, 7643,
-  7644, 9865, 9944, 9967, 8935 and 8936 were compared with the earlier
-  snapshot of 2026-10-25. The 63 known errata kept their status. New and
-  reported since then: RFC 7643 errata 9292 and 9293 (`caseExact: true` for
-  `Group.members.value` and `User.groups.value`) and RFC 7644 errata 9309 and
-  9310 (quoting of filter values in two examples).
+- Performed 2026-12-16: the errata pages of the RFC Editor were compared with
+  the earlier snapshot of 2026-10-25. The comparison covered RFC 7642, 7643,
+  7644, 9865, 9944, 9967, 8935 and 8936. The 63 known errata kept their status.
+  New and reported since then: RFC 7643 errata 9292 and 9293 (`caseExact: true`
+  for `Group.members.value` and `User.groups.value`) and RFC 7644 errata 9309
+  and 9310 (quoting of filter values in two examples).
 - Errata 9309 and 9310 change no behavior: the filter parser already follows
   the ABNF, which requires JSON values. `ScimFilterParserTests` rejects the
   unquoted value of erratum 9309 and the single-quoted value of erratum 9310;
@@ -130,8 +130,8 @@ The conformance catalog is recorded in
 
 - 2026-12-16: Decision recorded with status accepted.
 - 2026-12-16: It records the handling of errata that the project specification
-  applied with the owner's acceptance, and the comparison with the RFC Editor
-  performed on this date.
+  applied with the owner's acceptance. It also records the comparison with the
+  RFC Editor performed on this date.
 - 2026-12-17: Status changed from accepted to implemented.
 - 2026-12-17: Implementation confirmed by the checks under Confirmation in the test suites run on 2026-12-17.
 - 2026-12-20: Amended by D-058. A held or reported erratum now changes behavior

@@ -2,6 +2,9 @@ namespace Doka.EntityFrameworkCore.Scim;
 
 internal static class ScimIdentitySearchKeys
 {
+    /// <summary>The bucket of a missing or empty value, which precedes every other bucket.</summary>
+    internal const long EmptyBucket = long.MinValue;
+
     internal static void Apply(
         ScimResourceRecord row,
         ScimProvisioningScope scope,
@@ -13,6 +16,7 @@ internal static class ScimIdentitySearchKeys
         row.PrepareMembershipKeys();
         row.IdMatch = Match(row.Id);
         row.ExternalMatch = Match(row.ExternalId);
+        row.ExternalKey = Exact(scope, row.ExternalId);
         row.PrepareTextOrder(order);
         row.PrepareManagerDisplayJsonSuffix();
         var display = row.DisplayName is null
@@ -20,6 +24,7 @@ internal static class ScimIdentitySearchKeys
             : ScimStringComparison.GetKey(row.DisplayName, false);
 
         row.DisplayMatch = Match(display);
+        row.DisplayKey = Exact(scope, display);
         row.DisplaySort = Sort(display);
         row.DisplayBucket = Bucket(row.DisplaySort);
     }
@@ -32,6 +37,18 @@ internal static class ScimIdentitySearchKeys
         row.UserNameSort = Sort(row.ComparisonKey);
         row.UserNameBucket = Bucket(row.UserNameSort);
     }
+
+    /// <summary>
+    ///     Builds the fixed-length key that finds a value inside one inventory. The caller still compares the match
+    ///     key.
+    /// </summary>
+    [return: NotNullIfNotNull(nameof(value))]
+    internal static string? Exact(
+        ScimProvisioningScope scope,
+        string? value
+    ) => value is null
+        ? null
+        : ScimIdentityReservation.KeyFor(scope.TenantId, scope.SourceId, value);
 
     internal static string Inventory(
         ScimProvisioningScope scope
@@ -116,7 +133,7 @@ internal static class ScimIdentitySearchKeys
     {
         if (string.IsNullOrEmpty(sort))
         {
-            return long.MinValue;
+            return EmptyBucket;
         }
 
         Span<byte> start = stackalloc byte[8];

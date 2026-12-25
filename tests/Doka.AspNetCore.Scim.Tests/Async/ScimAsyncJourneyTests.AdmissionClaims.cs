@@ -1,8 +1,8 @@
 using System.Runtime.CompilerServices;
 using Doka.AspNetCore.Scim.Admission;
+using Doka.AspNetCore.Scim.Tests.Admission;
 using Doka.Scim.Protocol.Admission;
 using Doka.Scim.Protocol.Async;
-using Microsoft.AspNetCore.Http;
 
 namespace Doka.AspNetCore.Scim.Tests.Async;
 
@@ -37,7 +37,7 @@ public sealed partial class ScimAsyncJourneyTests
         Assert.True(Volatile.Read(ref restorations.Value) >= 2);
         Assert.Equal(0, observer.Claims);
         Assert.Equal(0, observer.Releases);
-        Assert.Equal(new ScimAdmissionSnapshot(1, 1, 0, 0, 0), observed.Permits);
+        Assert.Equal(new ScimAdmissionSnapshot(1, 1, 0, 0, 0), ScimAdmissionCounts.Of(observed.Permits));
         Assert.Equal(new ScimAsyncBacklog(1, 0, 0), observed.Recent);
         Assert.Equal(new ScimAsyncBacklog(1, 0, 0), observed.Aged);
         Assert.Null(observed.Record.Started);
@@ -118,7 +118,7 @@ public sealed partial class ScimAsyncJourneyTests
 
         // Assert
         // WHY: The only permit is the holder's, so the worker of this instance has not touched the work.
-        Assert.Equal(new ScimAdmissionSnapshot(1, 1, 0, 0, 0), observed.Permits);
+        Assert.Equal(new ScimAdmissionSnapshot(1, 1, 0, 0, 0), ScimAdmissionCounts.Of(observed.Permits));
         Assert.Equal(observed.Permits, admission.GetSnapshot());
         Assert.Equal(new ScimAsyncBacklog(0, 1, 0), observed.Recent);
         Assert.Equal(new ScimAsyncBacklog(0, 0, 1), observed.Aged);
@@ -140,7 +140,7 @@ public sealed partial class ScimAsyncJourneyTests
         // Act
         await holder.DisposeAsync();
         var token = await ResultAsync("AsyncResults/" + txn, cancellationToken);
-        var claims = await ScimSetCodec.VerifyAsync(token, Authority.Issuer, Authority.Audience, _authority.Key);
+        var claims = ScimSetCodec.Verify(token, Authority.Issuer, Authority.Audience, _authority.Key);
         var observed = await ObserveAsync(txn, cancellationToken);
         var users = await UserNamesAsync(cancellationToken);
         await using var di = App.Services.CreateAsyncScope();
@@ -170,15 +170,8 @@ public sealed partial class ScimAsyncJourneyTests
 
     // WHY: Reading the result while the work waits, then while it is claimed, is one sequence; the contract is that
     // both reads answer alike, so a caller cannot tell a waiting from a claimed operation.
-    [Theory]
-    [InlineData(false, HttpStatusCode.Accepted, true, "")]
-    [InlineData(true, HttpStatusCode.NotFound, false, "404|Asynchronous operation not found.|")]
-    public async Task GetAsyncResult_WorkWaitsThenIsClaimed_AnswersAlikeInBothStates(
-        bool conceal,
-        HttpStatusCode expected,
-        bool transactionShown,
-        string answer
-    )
+    [Fact]
+    public async Task GetAsyncResult_WorkWaitsThenIsClaimed_Answers202InBothStates()
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
@@ -188,7 +181,7 @@ public sealed partial class ScimAsyncJourneyTests
             builder => builder.Services.AddSingleton(
                 new ScimAsyncOptions
                 {
-                    ConcealPending = conceal,
+                    ConcealPending = false,
                     WorkerInterval = TimeSpan.FromMilliseconds(50),
                 }));
 
@@ -206,19 +199,69 @@ public sealed partial class ScimAsyncJourneyTests
         var claimedText = await whileClaimed.Content.ReadAsStringAsync(cancellationToken);
         var active = await ObserveAsync(txn, cancellationToken);
         proceed.SetResult();
-        var completed = await StatusAfterPendingAsync("AsyncResults/" + txn, expected, cancellationToken);
+        var completed = await StatusAfterPendingAsync(
+            "AsyncResults/" + txn,
+            HttpStatusCode.Accepted,
+            cancellationToken);
 
         // Assert
         Assert.Equal(HttpStatusCode.OK, completed);
         Assert.Null(waiting.Record.Started);
         Assert.NotNull(active.Record.Started);
         Assert.Null(active.Record.Completed);
-        Assert.Equal(expected, whileWaiting.StatusCode);
-        Assert.Equal(expected, whileClaimed.StatusCode);
-        Assert.Equal(transactionShown, whileWaiting.Headers.Contains("Set-Txn"));
-        Assert.Equal(transactionShown, whileClaimed.Headers.Contains("Set-Txn"));
+        Assert.Equal(HttpStatusCode.Accepted, whileWaiting.StatusCode);
+        Assert.Equal(HttpStatusCode.Accepted, whileClaimed.StatusCode);
+        Assert.True(whileWaiting.Headers.Contains("Set-Txn"));
+        Assert.True(whileClaimed.Headers.Contains("Set-Txn"));
         Assert.Equal(waitingText, claimedText);
-        Assert.Equal(answer, PendingAnswer(claimedText));
+        Assert.Equal("", PendingAnswer(claimedText));
+    }
+
+    [Fact]
+    public async Task GetAsyncResult_ConcealedWorkWaitsThenIsClaimed_Answers404InBothStates()
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var observer = await RestartObservedAsync(
+            2,
+            cancellationToken,
+            builder => builder.Services.AddSingleton(
+                new ScimAsyncOptions
+                {
+                    ConcealPending = true,
+                    WorkerInterval = TimeSpan.FromMilliseconds(50),
+                }));
+
+        var txn = await AcceptAsync("Users", AcceptedUser, cancellationToken);
+
+        // Act
+        // WHY: The caller cannot be restored yet, so the work waits unclaimed.
+        using var whileWaiting = await SendAsync(HttpMethod.Get, "AsyncResults/" + txn, cancellationToken);
+        var waitingText = await whileWaiting.Content.ReadAsStringAsync(cancellationToken);
+        var waiting = await ObserveAsync(txn, cancellationToken);
+        var (claimed, proceed) = observer.PauseAfter(ClaimStatement.Claim);
+        _authority.CanRun = true;
+        await claimed.WaitAsync(cancellationToken);
+        using var whileClaimed = await SendAsync(HttpMethod.Get, "AsyncResults/" + txn, cancellationToken);
+        var claimedText = await whileClaimed.Content.ReadAsStringAsync(cancellationToken);
+        var active = await ObserveAsync(txn, cancellationToken);
+        proceed.SetResult();
+        var completed = await StatusAfterPendingAsync(
+            "AsyncResults/" + txn,
+            HttpStatusCode.NotFound,
+            cancellationToken);
+
+        // Assert
+        Assert.Equal(HttpStatusCode.OK, completed);
+        Assert.Null(waiting.Record.Started);
+        Assert.NotNull(active.Record.Started);
+        Assert.Null(active.Record.Completed);
+        Assert.Equal(HttpStatusCode.NotFound, whileWaiting.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, whileClaimed.StatusCode);
+        Assert.False(whileWaiting.Headers.Contains("Set-Txn"));
+        Assert.False(whileClaimed.Headers.Contains("Set-Txn"));
+        Assert.Equal(waitingText, claimedText);
+        Assert.Equal("404|Asynchronous operation not found.|", PendingAnswer(claimedText));
     }
 
     /// <summary>Checks the body of a pending answer: a plain 404 error when concealed, otherwise empty.</summary>

@@ -2,7 +2,6 @@ using System.IO;
 using System.Security.Cryptography.X509Certificates;
 using Doka.AspNetCore.Scim.Tests.Hosting;
 using Doka.Scim.Protocol.Async;
-using Microsoft.AspNetCore.Http;
 
 namespace Doka.AspNetCore.Scim.Tests.Async;
 
@@ -58,11 +57,7 @@ public sealed partial class ScimAsyncJourneyTests
 
                     using var reader = new StreamReader(http.Request.Body);
                     var compact = await reader.ReadToEndAsync(http.RequestAborted);
-                    var claims = await ScimSetCodec.VerifyAsync(
-                        compact,
-                        Authority.Issuer,
-                        Authority.Audience,
-                        authority.Key);
+                    var claims = ScimSetCodec.Verify(compact, Authority.Issuer, Authority.Audience, authority.Key);
 
                     receiver.Received.Enqueue(
                         (feed, Assert.IsType<string>(

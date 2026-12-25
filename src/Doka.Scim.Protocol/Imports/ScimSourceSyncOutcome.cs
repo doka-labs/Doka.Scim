@@ -51,4 +51,9 @@ public enum ScimSourceSyncOutcome
     ///     The complete run of an extra source cleared the fields it wrote on a resource it no longer lists.
     /// </summary>
     Cleared,
+
+    /// <summary>
+    ///     The reader could not read the record; <see cref="ScimSourceSyncResult.ErrorCode" /> names the reason.
+    /// </summary>
+    Unreadable,
 }

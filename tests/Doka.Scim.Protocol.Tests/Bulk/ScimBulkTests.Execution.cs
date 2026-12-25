@@ -1,6 +1,4 @@
 using System.Text.Json;
-using System.Threading;
-using System.Threading.Tasks;
 using Doka.Scim.Protocol.Bulk;
 
 namespace Doka.Scim.Protocol.Tests.Bulk;

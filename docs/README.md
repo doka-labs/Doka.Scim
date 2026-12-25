@@ -1,10 +1,10 @@
 # Documentation
 
-These documents explain how to host the Doka.Scim provider in an application,
-how to connect provisioning sources to local accounts and services, which
-behavior the provider guarantees, and why the design looks the way it does. The
-[README](../README.md) in the repository root covers installation and a first
-integration.
+These documents explain how to host the Doka.Scim provider in an application and
+how to connect provisioning sources to local accounts and services. They
+describe which behavior the provider guarantees, and why the design looks the
+way it does. The [README](../README.md) in the repository root covers
+installation and a first integration.
 
 ## Tutorials
 

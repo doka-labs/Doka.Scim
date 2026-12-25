@@ -85,5 +85,8 @@ public sealed partial class ScimMemberAgreement
             .Select(group => group.First()
                 .Agreed)
             .ToArray(),
+        Rules
+            .Select(rule => rule.Key)
+            .ToArray(),
         preserveElements);
 }

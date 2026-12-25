@@ -54,8 +54,9 @@ leaves the SCIM resource revision independent.
 Custom areas implement `IScimRecoveryArea<TContext>` and register it in the
 application's service collection. The preview uses a provider-owned transaction
 that rolls back after observation. Stage local effects in the transaction passed
-to `ApplyAsync`. External effects require a durable handoff and a recipient-side
-fenced receipt. A host that compensates an irreversible effect implements
+to `ApplyAsync`. External effects require a durable handoff and a receipt that
+the recipient stores and fences, so that it refuses an earlier operation. A host
+that compensates an irreversible effect implements
 `IScimRecoveryCompensation<TContext>` and validates the specific remediation
 capability and grant. Replacement provisioning binds the old incarnation and a
 fresh, vacant target incarnation. Journal entries supply no automatic source for

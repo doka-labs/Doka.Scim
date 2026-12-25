@@ -355,6 +355,8 @@ internal static partial class ScimMemberRewrite
             node.WriteTo(writer);
         }
 
+        // WHY: The fluent chain stays an explicit materialization instead of a spread.
+        // ReSharper disable once UseCollectionExpression
         return buffer.WrittenSpan.ToArray();
     }
 

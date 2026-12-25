@@ -1,4 +1,3 @@
-using Microsoft.AspNetCore.Http;
 using Microsoft.IdentityModel.JsonWebTokens;
 
 namespace Doka.AspNetCore.Scim.Tests.Events;

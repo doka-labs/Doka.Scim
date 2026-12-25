@@ -20,7 +20,7 @@ doka-profile-version: "1.0"
 
 Provider units ran at serializable on every engine. The Graph write path that
 maintains memberships requires repeatable read on MariaDB and MySQL and rejects
-serializable there; it accepts serializable on SQLite, PostgreSQL and SQL
+serializable there. It accepts serializable on SQLite, PostgreSQL and SQL
 Server. Many reads of the provider decide on rows that a concurrent unit can
 change. Below serializable they need their own protection.
 
@@ -44,8 +44,8 @@ stay correct where the engine does not serialize them?
 ## Decision Outcome
 
 Chosen option: "Repeatable read on MariaDB and MySQL with explicit locks before
-each decision", because it is the isolation the Graph write path requires and
-the explicit locks keep the results of all engines equal.
+each decision", because it is the isolation the Graph write path requires. The
+explicit locks keep the results of all engines equal.
 
 ### Consequences
 
@@ -53,26 +53,26 @@ the explicit locks keep the results of all engines equal.
 - Good, because each protected decision names the row it depends on and a race
   test shows the protection.
 - Bad, because every new decision on MariaDB and MySQL needs a lock before its
-  first ordinary read, and a lock statement must not contain a subquery, which
+  first ordinary read. A lock statement must not contain a subquery, because it
   would read the snapshot.
 - Bad, because host code that runs inside a unit reads a snapshot on MariaDB and
   MySQL and has to lock what it relies on itself.
 - Neutral, because with `innodb_snapshot_isolation` on, the default of MariaDB
   11.8 and 12.3, a stale locking read ends the unit with a serialization
-  failure that the provider reports as a busy conflict.
+  failure. The provider reports it as a busy conflict.
 
 ### Confirmation
 
 - Performed 2026-12-15: one race test per protected group on MariaDB 10.11,
-  MariaDB 12.3 and MySQL 8.4, each run three times, and each counter-probe
-  without the protection failing three times; MariaDB 10.11 is part of the
-  matrix because its `innodb_snapshot_isolation` is off and a missing lock there
-  loses an update silently instead of failing.
+  MariaDB 12.3 and MySQL 8.4, each run three times. Each counter-probe without
+  the protection failed three times; MariaDB 10.11 is part of the matrix because
+  its `innodb_snapshot_isolation` is off and a missing lock there loses an
+  update silently instead of failing.
 - Performed 2026-12-15: full regression on SQLite, PostgreSQL, MariaDB 10.11,
   MariaDB 12.3 and MySQL 8.4 without failures.
-- Performed 2026-12-18: the full MySQL test project against MySQL 9.7.4,
-  4823 cases without failure; 367 cases are skipped by their own condition
-  because they cover MariaDB, PostgreSQL or SQLite only.
+- Performed 2026-12-18: the full MySQL test project against MySQL 9.7.4, 4823
+  cases without failure. Of these, 367 cases are skipped by their own condition.
+  They cover MariaDB, PostgreSQL or SQLite only.
 - Performed 2026-12-23: CI run 51197360004 of commit 59fd6609884f on Linux x64
   covered SQLite and all configured MariaDB, MySQL and PostgreSQL versions. It
   also covered SQL Server 2019, 2022 and 2025 in ten pairs of database and EF
@@ -115,19 +115,20 @@ the gap locks InnoDB takes at repeatable read.
 - Bad, because the Graph write path requires repeatable read on MariaDB and
   MySQL and rejects other levels there.
 - Bad, because two reads of the same rows in one unit can see different
-  committed states, so every decision that reads more than once needs its own
-  lock as well.
+  committed states. Every decision that reads more than once therefore needs its
+  own lock as well.
 
 ## More Information
 
 Units the provider opens run at repeatable read on MariaDB and MySQL and at
 serializable on SQLite, PostgreSQL and SQL Server. On MariaDB and MySQL each
 decision locks the rows it depends on before the first ordinary read of the
-unit, because the snapshot starts at that read. Rows without a natural owner,
-such as the order of a feed or the parallelism of a delivery target, are locked
-through rows of `ScimCoordinationLocks` that an upsert creates on demand.
-Errors keep their meaning: a stale revision of a resource is HTTP 412, any other
-stale token or a serialization or deadlock conflict is the busy conflict of
+unit. The snapshot starts at that read. Rows without a natural owner, such as
+the order of a feed or the parallelism of a delivery target, are locked in
+another way. The lock uses rows of `ScimCoordinationLocks` that an upsert
+creates on demand. Errors keep their meaning. A stale revision of a resource is
+HTTP 412. Any other stale token or a serialization or deadlock conflict is the
+busy conflict of
 [D-010](D-010-run-provider-units-through-the-host-execution-strategy.md).
 
 [Isolation](../reference/transactions.md#isolation) describes what host code

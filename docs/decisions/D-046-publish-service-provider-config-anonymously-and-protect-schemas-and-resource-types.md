@@ -64,17 +64,17 @@ The provisions of this decision are:
   authentication and authorization by default; `allowAnonymousSchemas` and
   `allowAnonymousResourceTypes` open them individually.
 - An anonymous request describes exactly the trusted public context the host
-  assigns, such as a fixed single tenant or an approved route; client input
+  assigns, such as a fixed single tenant or an approved route. Client input
   never selects another tenant, and there is no silent fallback. Its
   `/ServiceProviderConfig` is complete for that context.
 - An anonymous request to a protected endpoint receives HTTP 401 with the
-  challenge, before any filter or other parameter is evaluated, and the
+  challenge. This happens before any filter or other parameter is evaluated. The
   response is not cached.
 - The generated help page at `ServiceProviderConfig/help` accepts anonymous
-  requests like `/ServiceProviderConfig`. It shows an anonymous caller what
-  that caller's own discovery shows: the configuration of the trusted public
-  context, and the schemas and resource types only where
-  `allowAnonymousSchemas` and `allowAnonymousResourceTypes` open them.
+  requests like `/ServiceProviderConfig`. It shows an anonymous caller what that
+  caller's own discovery shows. This is the configuration of the trusted public
+  context. Schemas and resource types appear only where `allowAnonymousSchemas`
+  and `allowAnonymousResourceTypes` open them.
 
 ### Consequences
 
@@ -91,9 +91,9 @@ Checks already performed by the test suites:
 - `SchemaDiscoveryTests.Configuration` describes only the configured public
   context to an anonymous caller.
 - `SchemaDiscoveryTests.ResourceTypes` and `.Schemas` return HTTP 401 with
-  `no-store` to an anonymous caller on a protected endpoint, challenge before
-  processing a filter, and return HTTP 404 for an anonymous route without an
-  authorized catalog.
+  `no-store` to an anonymous caller on a protected endpoint. They challenge
+  before processing a filter. They return HTTP 404 for an anonymous route
+  without an authorized catalog.
 - `ReferenceHostTests.ProvisioningAccess` returns the configuration to an
   anonymous caller.
 - `ScimHelpPageTests` shows an anonymous caller the configuration and no

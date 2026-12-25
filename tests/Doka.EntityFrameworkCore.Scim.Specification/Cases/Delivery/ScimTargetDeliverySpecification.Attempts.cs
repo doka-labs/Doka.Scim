@@ -20,11 +20,7 @@ public abstract partial class ScimTargetDeliverySpecification<TServer>
         await using var database = await Server.CreateAsync(databaseLevel, efLevel, TestCancellationToken);
         using var sandbox = new Sandbox(database);
         var profile = await ArrangeCrashingDeliveryAsync(sandbox);
-        var receiver = new Receiver
-        {
-            CrashAfterEffect = true,
-            Safe = safeReplay,
-        };
+        var receiver = new Receiver { Safe = safeReplay };
 
         // Act
         var (crash, progress) = await CrashAndRestartAsync(sandbox, profile, receiver);
@@ -53,11 +49,7 @@ public abstract partial class ScimTargetDeliverySpecification<TServer>
         await using var database = await Server.CreateAsync(databaseLevel, efLevel, TestCancellationToken);
         using var sandbox = new Sandbox(database);
         var profile = await ArrangeCrashingDeliveryAsync(sandbox);
-        var receiver = new Receiver
-        {
-            CrashAfterEffect = true,
-            Safe = false,
-        };
+        var receiver = new Receiver { Safe = false };
 
         // Act
         await CrashAndRestartAsync(sandbox, profile, receiver);
@@ -94,15 +86,17 @@ public abstract partial class ScimTargetDeliverySpecification<TServer>
     )
     {
         Exception? crash;
+        using var process = CancellationTokenSource.CreateLinkedTokenSource(TestCancellationToken);
+        receiver.CrashingProcess = process;
         await using (var work = sandbox.Open())
         {
             crash = await Record.ExceptionAsync(() => sandbox
                 .Dispatch(work, profile, receiver)
-                .DispatchAsync(TestCancellationToken));
+                .DispatchAsync(process.Token));
         }
 
         sandbox.Clock.Advance(TimeSpan.FromSeconds(31));
-        receiver.CrashAfterEffect = false;
+        receiver.CrashingProcess = null;
         await using var restart = sandbox.Open();
         var progress = await sandbox
             .Dispatch(restart, profile, receiver)

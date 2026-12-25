@@ -5,8 +5,17 @@ namespace Doka.EntityFrameworkCore.Scim;
 [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
 public sealed class ScimOfflinePasswordPolicy : IScimPasswordAssignmentPolicy
 {
-    // WHY: Activation is shared even in a host which resolves the store without running a hosted-service lifecycle.
-    private readonly Task _initialization = ScimPasswordBlocklist.Default.ActivateAsync(CancellationToken.None);
+    private readonly ScimPasswordBlocklist _blocklist;
+
+    /// <summary>Uses the shared embedded blocklist, which the first activation or password assignment loads.</summary>
+    public ScimOfflinePasswordPolicy() : this(ScimPasswordBlocklist.Default) { }
+
+    internal ScimOfflinePasswordPolicy(
+        ScimPasswordBlocklist blocklist
+    )
+    {
+        _blocklist = blocklist;
+    }
 
     /// <inheritdoc />
     public bool UsesBaselineLengthLimits => true;
@@ -14,12 +23,14 @@ public sealed class ScimOfflinePasswordPolicy : IScimPasswordAssignmentPolicy
     /// <inheritdoc />
     public Task ActivateAsync(
         CancellationToken cancellationToken
-    ) => _initialization.WaitAsync(cancellationToken);
+    ) => _blocklist.ActivateAsync(cancellationToken);
 
+    // WHY: The store resolves this policy for every request, also for reads. The list of about 20 MB is therefore
+    // loaded by the first assignment that needs it, and a host without an activation step works as well.
     /// <inheritdoc />
     public Task WaitUntilReadyAsync(
         CancellationToken cancellationToken
-    ) => ScimPasswordBlocklist.Default.WaitUntilReadyAsync(cancellationToken);
+    ) => _blocklist.ActivateAsync(cancellationToken);
 
     /// <inheritdoc />
     public bool Allows(
@@ -31,6 +42,6 @@ public sealed class ScimOfflinePasswordPolicy : IScimPasswordAssignmentPolicy
         ArgumentNullException.ThrowIfNull(scope);
         ArgumentNullException.ThrowIfNull(context);
 
-        return ScimPasswordBlocklist.Default.Allows(prepared, context);
+        return _blocklist.Allows(prepared, context);
     }
 }

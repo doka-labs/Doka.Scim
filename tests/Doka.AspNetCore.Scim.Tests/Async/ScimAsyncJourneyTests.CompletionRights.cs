@@ -109,7 +109,7 @@ public sealed partial class ScimAsyncJourneyTests
         var jwt = await ResultAsync(queued.Result, cancellationToken);
 
         // Assert
-        var claims = await ScimSetCodec.VerifyAsync(jwt, Authority.Issuer, Authority.Audience, _authority.Key);
+        var claims = ScimSetCodec.Verify(jwt, Authority.Issuer, Authority.Audience, _authority.Key);
         var enterprise = ScimIdentitySchemas.EnterpriseUser.Id;
         var document = claims
             .GetProperty("events")

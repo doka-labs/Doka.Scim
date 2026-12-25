@@ -236,11 +236,17 @@ internal sealed class ScimBulkResponseRelease
                     ScimProvisioningSelection.Location(authorized, type, alias.BoundResourceId);
             }
         }
-        catch (ScimProtocolException) { }
+        catch (ScimProtocolException failure)
+        {
+            ScimSubjectLocationLog.Omitted(context, failure);
+        }
         catch (Exception failure) when (ScimDatabaseFailure.CanReport(
             failure,
             responseStarted(),
-            callerCancellationToken)) { }
+            callerCancellationToken))
+        {
+            ScimSubjectLocationLog.Omitted(context, failure);
+        }
     }
 
     /// <summary>
@@ -249,7 +255,7 @@ internal sealed class ScimBulkResponseRelease
     /// </summary>
     private async Task<bool?> VerifyReleaseAsync(
         ScimOperationContext context,
-        Func<Task<bool>> transportQualifiedAsync,
+        Func<CancellationToken, Task<bool>> transportQualifiedAsync,
         (Entry Entry, ScimResourceTypeDefinition Type, ScimMeBinding? Alias) operation,
         ScimResourceCatalog? catalog,
         JsonObject? document,
@@ -307,7 +313,7 @@ internal sealed class ScimBulkResponseRelease
 
         foreach (var (schema, attribute) in ScimNativeCredentialFields.Present(type, document))
         {
-            transportStillQualified ??= await transportQualifiedAsync()
+            transportStillQualified ??= await transportQualifiedAsync(cancellationToken)
                 .ConfigureAwait(false);
 
             if (!AllowsNativeCredentials(current)

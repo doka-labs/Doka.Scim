@@ -79,6 +79,31 @@ public sealed class MySqlLatin1DatabaseTests
     }
 
     [Fact]
+    public async Task EnsureCreatedAsync_ReceiverContextInLatin1Database_CreatesTheReceiptTablesWithUtf8mb4()
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = _server.CreateLatin1Database("latin1_receiver");
+        await database.StartAsync(cancellationToken);
+        var options = new DbContextOptionsBuilder<ReceiverContext>()
+            .UseMySql(database.GetConnectionString(), _server.Version)
+            .Options;
+
+        await using var db = new ReceiverContext(options);
+
+        // Act
+        await db.Database.EnsureCreatedAsync(cancellationToken);
+
+        // Assert
+        var tables = await ReadTableCollationsAsync(db, cancellationToken);
+        Assert.Equal(
+            ["Receiver_ScimTargetFences", "Receiver_ScimTargetProofs"],
+            tables.Keys.Order(StringComparer.Ordinal));
+
+        Assert.All(tables, table => Assert.StartsWith("utf8mb4_", table.Value, StringComparison.Ordinal));
+    }
+
+    [Fact]
     public async Task EnsureCreatedAsync_DatabaseDefaultIsLatin1_LeavesTheHostTableOnTheDatabaseDefault()
     {
         // Arrange
@@ -341,7 +366,7 @@ public sealed class MySqlLatin1DatabaseTests
     }
 
     private static async Task<Dictionary<string, string>> ReadTableCollationsAsync(
-        Latin1Context db,
+        DbContext db,
         CancellationToken cancellationToken
     )
     {
@@ -429,6 +454,18 @@ public sealed class MySqlLatin1DatabaseTests
                 .Property(note => note.Text)
                 .HasMaxLength(64);
         }
+    }
+
+    /// <summary>A target application that maps only the receipts of the deliveries it receives.</summary>
+    private sealed class ReceiverContext : DbContext
+    {
+        public ReceiverContext(
+            DbContextOptions<ReceiverContext> options
+        ) : base(options) { }
+
+        protected override void OnModelCreating(
+            ModelBuilder modelBuilder
+        ) => modelBuilder.AddScimTargetReceipts("Receiver_");
     }
 
     // WHY: Entity Framework materializes the entity and sets every member.

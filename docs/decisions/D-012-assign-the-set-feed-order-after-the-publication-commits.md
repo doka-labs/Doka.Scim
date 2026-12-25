@@ -21,10 +21,11 @@ doka-profile-version: "1.0"
 Every outgoing security event item of a feed carries a dispatch order that the
 serial push and the order proof of a feed rely on. Publishers numbered their
 items inside their own unit under a lock on the highest item of the feed. At
-repeatable read on MariaDB and MySQL ([D-011](D-011-run-mariadb-and-mysql-units-at-repeatable-read-with-explicit-locks.md))
-a second publisher of the same feed then waited for the first, or ended as a
-deadlock or snapshot conflict with HTTP 503, although its own write was
-independent.
+repeatable read on MariaDB and MySQL
+([D-011](D-011-run-mariadb-and-mysql-units-at-repeatable-read-with-explicit-locks.md))
+a second publisher of the same feed then waited for the first. Its own write was
+nevertheless independent. It could also end as a deadlock or snapshot conflict
+with HTTP 503.
 
 When does an item receive its feed order, and which order does it get?
 
@@ -58,8 +59,16 @@ The provisions of this decision are:
   nor holds later events of its subject back.
 - A required event outside the receiver's sequence does not hold the dependent
   event, because that receiver can never acknowledge it.
+- A poll without `maxEvents` has no item limit. RFC 8936 section 2.2 says that
+  no limit is placed when the member is omitted, without a BCP 14 keyword. The
+  byte limit of the host still ends a page, so one answer stays bounded.
+  `moreAvailable` then reports the remaining events.
 - `moreAvailable` reports a further eligible event beyond the page. Held and
   unseen events do not count.
+- A poll without `maxEvents` names no limit of the recipient. The byte limit of
+  the server still ends the page, and `moreAvailable` announces the rest.
+- One sequencing unit numbers a limited batch. Further units follow until every
+  committed item has its order.
 - A poll error the receiver reports in `setErrs` counts as an attempt, as a
   failed push attempt does.
 
@@ -67,9 +76,10 @@ The provisions of this decision are:
 
 - Good, because publishers of one feed commit independently.
 - Good, because the order of a feed is assigned once, under one coordination
-  row, before a push worker, a poll page or an order proof reads the feed.
+  row. This happens before a push worker, a poll page or an order proof reads
+  the feed.
 - Bad, because an item is not numbered until a worker, a poll or a proof
-  sequences the feed, so a reader must not expect a number right after
+  sequences the feed. A reader must therefore not expect a number right after
   publishing.
 - Bad, because publications of different processes that share a creation time
   are concurrent. Their mutual order follows the unrelated stages of the
@@ -78,45 +88,51 @@ The provisions of this decision are:
 ### Confirmation
 
 - Performed 2026-12-15: a second publisher of the feed finishes while the first
-  is uncommitted; publications committed out of their publication order are
-  numbered in publication order; a later revision published at an earlier time
-  is numbered after the earlier revision. Push class 40 of 40 on SQLite,
-  MariaDB 10.11, MariaDB 12.3 and MySQL 8.4. Counter-probes: numbering while
-  publishing under the feed lock, sequencing by descending time and dropping
-  the revision order each fail three times.
+  is uncommitted. Publications committed out of their publication order are
+  numbered in publication order. A later revision published at an earlier time
+  is numbered after the earlier revision. Push class 40 of 40 on SQLite, MariaDB
+  10.11, MariaDB 12.3 and MySQL 8.4. Counter-probes: numbering while publishing
+  under the feed lock, sequencing by descending time and dropping the revision
+  order each fail three times.
 - Performed 2026-12-15: eight writes at the same host clock time are published
-  in the order of the writes; with a stage per unit instead of per process the
+  in the order of the writes. With a stage per unit instead of per process the
   test fails three times.
-- Performed 2026-12-21: a poll page holds back an event whose prerequisite
-  is not acknowledged, the later event of a subject behind an unacknowledged
-  event or a blocked publication, and returns the earlier revision of a
-  resource first when the later revision carries the earlier time
-  (`ScimPushOrderingSpecification.PollOrdering`). A receiver error reported in
-  a poll is resumed with repair evidence and polled again, also a second time;
-  an event a push attempt stopped is left to the push resume. Run on SQLite,
-  MariaDB 12.3 and PostgreSQL. Counter-probes: polling without the shared
-  eligibility, without the prerequisite, subject or blocked-publication hold,
-  without sequencing, in creation order instead of feed order, without
-  counting a reported error as an attempt, and without the poll resume or its
-  push-outcome refusal each fail three times.
+- Performed 2026-12-21: a poll page holds back an event whose prerequisite is
+  not acknowledged. It also holds back the later event of a subject behind an
+  unacknowledged event or a blocked publication. It returns the earlier revision
+  of a resource first when the later revision carries the earlier time
+  (`ScimPushOrderingSpecification.PollOrdering`). A receiver error reported in a
+  poll is resumed with repair evidence and polled again, also a second time. An
+  event a push attempt stopped is left to the push resume. Run on SQLite,
+  MariaDB 12.3 and PostgreSQL. Counter-probes: polling fails three times each
+  without the shared eligibility and without the prerequisite, subject or
+  blocked-publication hold. It also fails three times each without sequencing
+  and in creation order instead of feed order. The same holds without counting a
+  reported error as an attempt, and without the poll resume or its push-outcome
+  refusal.
 - Performed 2026-12-22: an event of an older disclosure revision or one the
-  receiver cannot open does not hold back a later event of its subject, while
-  a hidden event between two visible ones still leaves the later one behind the
-  first; a prerequisite the receiver can see still holds
-  (`ScimPushOrderingSpecification.PollVisibility`). `moreAvailable` is true for a
-  further eligible event beyond `maxEvents` and false when only held or unseen
+  receiver cannot open does not hold back a later event of its subject. A hidden
+  event between two visible ones still leaves the later one behind the first. A
+  prerequisite the receiver can see still holds
+  (`ScimPushOrderingSpecification.PollVisibility`). `moreAvailable` is true for
+  a further eligible event beyond `maxEvents` and false when only held or unseen
   events remain. A reported poll error counts as an attempt
   (`ResumeAsync_SecondReportedErrorOfOnePolledEvent_ResumesItAgain`). Run on
   SQLite, MariaDB 12.3 and PostgreSQL. Counter-probes: ordering against other
   disclosure revisions, holding behind unseen events, reading on without
   revisiting passed events, and signalling no further event each fail three
   times.
-- Performed 2026-12-22: a dependent event whose prerequisite the receiver
-  cannot open, or whose prerequisite exists only in an older disclosure
-  revision, is handed out, while a prerequisite that is not published yet
-  still holds it (`ScimPushOrderingSpecification.PollVisibility`). Run on
-  SQLite, MariaDB 12.3 and PostgreSQL. Counter-probe: releasing every
-  prerequisite of a receiver view fails three times.
+- Performed 2026-12-22: a dependent event whose prerequisite the receiver cannot
+  open, or whose prerequisite exists only in an older disclosure revision, is
+  handed out. A prerequisite that is not published yet still holds it
+  (`ScimPushOrderingSpecification.PollVisibility`). Run on SQLite, MariaDB 12.3
+  and PostgreSQL. Counter-probe: releasing every prerequisite of a receiver view
+  fails three times.
+- Performed 2026-12-24: more items than one batch get one order without gaps,
+  and the revisions of a resource keep their order across batches
+  (`ScimPushOrderingSpecification.Sequencing`). A poll without `maxEvents`
+  above the byte limit returns a page and signals more
+  (`ScimSetDeliveryTests.PollWithoutMaximum`).
 
 ## Pros and Cons of the Options
 
@@ -135,17 +151,19 @@ The provisions of this decision are:
 
 ## More Information
 
-A publisher stores its items without a dispatch order and with a stage that
-rises with every publication of the process, so the items of one unit keep
-their order and a unit that starts after another one sorts behind it. Before
-leasing a push attempt, reading a poll page or applying an order proof,
-`SequenceAsync` locks the order row of the feed in
-`ScimCoordinationLocks`, reads the committed items without an order by
-creation time, stage and key, keeps the revisions of each resource in revision
-order among the positions they take, and writes the next orders. A poll page
-does not serialize the whole feed. The rules for `moreAvailable` and `setErrs`
-apply RFC 8936 sections 2.2 and 2.3. A publication that commits after a
-sequencing run receives its order in the next run.
+A publisher stores its items without a dispatch order. It adds a stage that
+rises with every publication of the process. The items of one unit therefore
+keep their order, and a unit that starts after another one sorts behind it.
+Before leasing a push attempt, reading a poll page or applying an order proof,
+`SequenceAsync` locks the order row of the feed in `ScimCoordinationLocks`. It
+reads the committed items without an order by creation time, stage and key. It
+keeps the revisions of each resource in revision order among the positions they
+take. Then it writes the next orders. A poll page does not serialize the whole
+feed. RFC 8936 section 2.2 says that an omitted `maxEvents` means no limit of
+the recipient. The sentence has no BCP 14 keyword, and section 2.2 lets the
+transmitter decide which events come first. The rules for `moreAvailable` and
+`setErrs` apply RFC 8936 sections 2.2 and 2.3. A publication that commits after
+a sequencing run receives its order in the next run.
 
 ### Re-evaluation Triggers
 
@@ -178,6 +196,9 @@ sequencing run receives its order in the next run.
 - 2026-12-24: The rules of a poll page stand among the provisions, and the
   scope names them. The order between processes is described as implemented.
   Behavior is unchanged.
+- 2026-12-24: Sequencing works in batches; it loaded every unnumbered item
+  before. The record names the reading of a poll without `maxEvents`.
+  `ScimSetDeliveryTests.PollWithoutMaximum` covers the byte limit.
 
 ### Implementation References
 

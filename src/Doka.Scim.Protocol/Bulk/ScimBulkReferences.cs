@@ -35,12 +35,12 @@ internal sealed class ScimBulkReferences
 
         if (method == ScimHttpMethods.Patch)
         {
-            if (Property(_body, ScimMessageMembers.Operations) is JsonArray operations)
+            if (_body.MemberIgnoringCase(ScimMessageMembers.Operations) is JsonArray operations)
             {
                 foreach (var item in operations.OfType<JsonObject>())
                 {
-                    var value = Property(item, ScimMessageMembers.Value);
-                    if (Property(item, ScimMessageMembers.Path) is JsonValue name
+                    var value = item.MemberIgnoringCase(ScimMessageMembers.Value);
+                    if (item.MemberIgnoringCase(ScimMessageMembers.Path) is JsonValue name
                         && name.TryGetValue<string>(out var text))
                     {
                         var path = ScimPatchPathResolver.Resolve(
@@ -335,12 +335,6 @@ internal sealed class ScimBulkReferences
     internal static bool IsSurrogate(
         string value
     ) => value.StartsWith("bulkId:", StringComparison.Ordinal);
-
-    private static JsonNode? Property(
-        JsonObject obj,
-        string name
-    ) => obj.FirstOrDefault(x => x.Key.Equals(name, StringComparison.OrdinalIgnoreCase))
-        .Value;
 
     private readonly record struct Slot(
         string Id,

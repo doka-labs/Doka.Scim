@@ -125,7 +125,14 @@ public sealed class ScimReferenceComparison
         }
 
         var absolute = Resolve(value);
-        var normalized = absolute.AbsoluteUri;
+
+        // WHY: System.Uri decodes escapes of a URN, which RFC 8141 section 3.1 forbids for a comparison.
+        // https://www.rfc-editor.org/rfc/rfc8141#section-3.1
+        var normalized = ScimReferenceNormalForm.Normalize(
+            absolute.Scheme == "urn"
+                ? absolute.OriginalString
+                : absolute.AbsoluteUri);
+
         if (!versionComparable
             || _serviceBase is null
             || !SameAuthority(absolute, _serviceBase))
@@ -148,10 +155,23 @@ public sealed class ScimReferenceComparison
             var id = suffix[(suffix.LastIndexOf('/') + 1)..];
 
             return $"{absolute.GetLeftPart(UriPartial.Authority)}{_comparisonRoot}"
-                + $"{target.EndpointComparisonPath.AsSpan().Trim('/')}/{id}{absolute.Query}{absolute.Fragment}";
+                + $"{target.EndpointComparisonPath.AsSpan().Trim('/')}/{id}{normalized.AsSpan(QueryStart(normalized))}";
         }
 
         return normalized;
+    }
+
+    private static int QueryStart(
+        string reference
+    )
+    {
+        var start = reference
+            .AsSpan()
+            .IndexOfAny('?', '#');
+
+        return start < 0
+            ? reference.Length
+            : start;
     }
 
     /// <summary>

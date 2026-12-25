@@ -1,5 +1,4 @@
 using System.Security.Cryptography;
-using System.Threading.Tasks;
 using Doka.Scim.Protocol.Async;
 using Doka.Scim.Protocol.Filters;
 using Microsoft.IdentityModel.Tokens;
@@ -83,7 +82,7 @@ public sealed partial class ScimNoticePathTests
     }
 
     [Fact]
-    public async Task VerifyAsync_ExtraLiteralNameUnderItsAgreement_ReturnsTheName()
+    public void VerifyAsync_ExtraLiteralNameUnderItsAgreement_ReturnsTheName()
     {
         // Arrange
         using var ecdsa = ECDsa.Create(ECCurve.NamedCurves.nistP256);
@@ -92,7 +91,7 @@ public sealed partial class ScimNoticePathTests
         var token = SignExtraName(key, policy);
 
         // Act
-        var accepted = await ScimSetCodec.VerifyAsync(token, "issuer", "receiver", key, eventPolicy: policy);
+        var accepted = ScimSetCodec.Verify(token, "issuer", "receiver", key, eventPolicy: policy);
 
         // Assert
         Assert.True(
@@ -104,7 +103,7 @@ public sealed partial class ScimNoticePathTests
     }
 
     [Fact]
-    public async Task VerifyAsync_ExtraLiteralNameWithoutAnAgreement_ThrowsScimProtocolException()
+    public void VerifyAsync_ExtraLiteralNameWithoutAnAgreement_ThrowsScimProtocolException()
     {
         // Arrange
         using var ecdsa = ECDsa.Create(ECCurve.NamedCurves.nistP256);
@@ -112,14 +111,14 @@ public sealed partial class ScimNoticePathTests
         var token = SignExtraName(key, Agreement());
 
         // Act
-        var error = await Record.ExceptionAsync(() => ScimSetCodec.VerifyAsync(token, "issuer", "receiver", key));
+        var error = Record.Exception(() => ScimSetCodec.Verify(token, "issuer", "receiver", key));
 
         // Assert
         Assert.IsType<ScimProtocolException>(error, exactMatch: false);
     }
 
     [Fact]
-    public async Task VerifyAsync_ExtraLiteralNameAboveTheByteBudget_ThrowsScimProtocolException()
+    public void VerifyAsync_ExtraLiteralNameAboveTheByteBudget_ThrowsScimProtocolException()
     {
         // Arrange
         using var ecdsa = ECDsa.Create(ECCurve.NamedCurves.nistP256);
@@ -128,12 +127,7 @@ public sealed partial class ScimNoticePathTests
         var narrow = NarrowAgreement();
 
         // Act
-        var error = await Record.ExceptionAsync(() => ScimSetCodec.VerifyAsync(
-            token,
-            "issuer",
-            "receiver",
-            key,
-            eventPolicy: narrow));
+        var error = Record.Exception(() => ScimSetCodec.Verify(token, "issuer", "receiver", key, eventPolicy: narrow));
 
         // Assert
         Assert.IsType<ScimProtocolException>(error, exactMatch: false);

@@ -7,33 +7,49 @@ public sealed class ScimSensitiveFieldsTests
     [Fact]
     public void IsSensitive_PlainField_ReturnsFalse()
     {
+        // Arrange
         var field = new ScimAttributeDefinition("nickName", ScimAttributeType.Text);
 
-        Assert.False(ScimSensitiveFields.IsSensitive(field));
+        // Act
+        var sensitive = ScimSensitiveFields.IsSensitive(field);
+
+        // Assert
+        Assert.False(sensitive);
     }
 
     [Fact]
     public void IsSensitive_ProtectedField_ReturnsTrue()
     {
+        // Arrange
         var field = new ScimAttributeDefinition("token", ScimAttributeType.Text, requiresProtectedStorage: true);
 
-        Assert.True(ScimSensitiveFields.IsSensitive(field));
+        // Act
+        var sensitive = ScimSensitiveFields.IsSensitive(field);
+
+        // Assert
+        Assert.True(sensitive);
     }
 
     [Fact]
     public void IsSensitive_WriteOnlyField_ReturnsTrue()
     {
+        // Arrange
         var field = new ScimAttributeDefinition(
             "password",
             ScimAttributeType.Text,
             mutability: ScimMutability.WriteOnly);
 
-        Assert.True(ScimSensitiveFields.IsSensitive(field));
+        // Act
+        var sensitive = ScimSensitiveFields.IsSensitive(field);
+
+        // Assert
+        Assert.True(sensitive);
     }
 
     [Fact]
     public void IsSensitive_ComplexFieldWithProtectedChild_ReturnsTrue()
     {
+        // Arrange
         var field = new ScimAttributeDefinition(
             "credential",
             ScimAttributeType.Complex,
@@ -43,12 +59,17 @@ public sealed class ScimSensitiveFieldsTests
                 new ScimAttributeDefinition("secret", ScimAttributeType.Text, returned: ScimReturned.Never),
             ]);
 
-        Assert.True(ScimSensitiveFields.IsSensitive(field));
+        // Act
+        var sensitive = ScimSensitiveFields.IsSensitive(field);
+
+        // Assert
+        Assert.True(sensitive);
     }
 
     [Fact]
     public void IsSensitive_ComplexFieldWithPlainChildren_ReturnsFalse()
     {
+        // Arrange
         var field = new ScimAttributeDefinition(
             "address",
             ScimAttributeType.Complex,
@@ -58,6 +79,10 @@ public sealed class ScimSensitiveFieldsTests
                 new ScimAttributeDefinition("city", ScimAttributeType.Text),
             ]);
 
-        Assert.False(ScimSensitiveFields.IsSensitive(field));
+        // Act
+        var sensitive = ScimSensitiveFields.IsSensitive(field);
+
+        // Assert
+        Assert.False(sensitive);
     }
 }

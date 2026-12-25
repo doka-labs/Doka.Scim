@@ -97,7 +97,7 @@ internal sealed partial class CursorPlans : DbCommandInterceptor
     {
         _recording = false;
         var inventoryPasses = 0;
-        var pages = new List<(JsonElement Plan, int Reads)>();
+        List<(JsonElement Plan, int Reads)> pages = [];
         for (var index = 0; index < _reads.Count; index++)
         {
             var (sql, args) = _reads[index];
@@ -155,6 +155,43 @@ internal sealed partial class CursorPlans : DbCommandInterceptor
 
         return new RestrictedPlanEvidence(countReadsAttributes, plans, scopedNamePlans);
     }
+
+    /// <summary>
+    /// Reads the access of every recorded statement: the index of each table and the rows examined in it.
+    /// </summary>
+    internal async Task<IReadOnlyList<TableAccess>> ReadAccessAsync(
+        MySqlConnection connection,
+        CancellationToken cancellationToken
+    )
+    {
+        _recording = false;
+        var accesses = new List<TableAccess>();
+        foreach (var (sql, args) in _reads)
+        {
+            var plan = await AnalyzeAsync(connection, sql, args, cancellationToken);
+            accesses.AddRange(
+                Tables(plan)
+                    .Select(table => new TableAccess(
+                        table
+                            .GetProperty("table_name")
+                            .GetString()
+                        ?? string.Empty,
+                        table.TryGetProperty("key", out var key)
+                            ? key.GetString()
+                            : null,
+                        Number(table, "r_rows") * Number(table, "r_loops")))
+                    .ToArray());
+        }
+
+        return accesses;
+    }
+
+    private static double Number(
+        JsonElement table,
+        string name
+    ) => table.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.Number
+        ? value.GetDouble()
+        : 0;
 
     private static void AssertPagePlan(
         JsonElement plan,
@@ -262,4 +299,11 @@ internal sealed record RestrictedPlanEvidence(
     bool CountReadsAttributeValues,
     int Plans,
     int ScopedNamePlans
+);
+
+/// <summary>The index a statement uses for one table and the rows it examined there.</summary>
+internal sealed record TableAccess(
+    string Table,
+    string? Index,
+    double Rows
 );

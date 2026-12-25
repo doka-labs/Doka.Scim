@@ -30,9 +30,10 @@ public abstract partial class ScimFileChannelSpecification<TServer>
             cancellationToken);
 
         // Assert
+        var row = Assert.Single(report.Results);
         Assert.Equal(
-            [new ScimSourceSyncResult(ScimSourceSyncKind.User, 1, id, ScimSourceSyncOutcome.Updated)],
-            report.Results);
+            (ScimSourceSyncKind.User, (long?)1, id, ScimSourceSyncOutcome.Updated),
+            (row.Kind, row.Position, row.ResourceId, row.Outcome));
 
         var user = await GetAsync(lab, ScimIdentityResourceTypes.User, id, cancellationToken);
         Assert.Equal(

@@ -10,6 +10,8 @@ Doka.EntityFrameworkCore.Scim.SqlServer.ScimSqlServerCompatibility.EngineEdition
 Doka.EntityFrameworkCore.Scim.SqlServer.ScimSqlServerCompatibility.EngineEdition.init -> void
 Doka.EntityFrameworkCore.Scim.SqlServer.ScimSqlServerCompatibility.Equals(Doka.EntityFrameworkCore.Scim.SqlServer.ScimSqlServerCompatibility? other) -> bool
 Doka.EntityFrameworkCore.Scim.SqlServer.ScimSqlServerCompatibility.IsWithinMatrix.get -> bool?
+Doka.EntityFrameworkCore.Scim.SqlServer.ScimSqlServerCompatibility.Failure.get -> System.Exception?
+Doka.EntityFrameworkCore.Scim.SqlServer.ScimSqlServerCompatibility.Failure.init -> void
 Doka.EntityFrameworkCore.Scim.SqlServer.ScimSqlServerCompatibility.ScimSqlServerCompatibility(System.Version? ServerVersion, int? EngineEdition, int? DatabaseLevel, int? EfLevel) -> void
 Doka.EntityFrameworkCore.Scim.SqlServer.ScimSqlServerCompatibility.ServerVersion.get -> System.Version?
 Doka.EntityFrameworkCore.Scim.SqlServer.ScimSqlServerCompatibility.ServerVersion.init -> void

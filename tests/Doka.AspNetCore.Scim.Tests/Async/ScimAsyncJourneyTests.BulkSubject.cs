@@ -49,7 +49,7 @@ public sealed partial class ScimAsyncJourneyTests
             .CountAsync(cancellationToken);
 
         // Assert
-        var directClaims = await ScimSetCodec.VerifyAsync(direct, Authority.Issuer, Authority.Audience, _authority.Key);
+        var directClaims = ScimSetCodec.Verify(direct, Authority.Issuer, Authority.Audience, _authority.Key);
         Assert.Equal(
             "200",
             directClaims
@@ -58,7 +58,7 @@ public sealed partial class ScimAsyncJourneyTests
                 .GetProperty("status")
                 .GetString());
 
-        var claims = await ScimSetCodec.VerifyAsync(result, Authority.Issuer, Authority.Audience, _authority.Key);
+        var claims = ScimSetCodec.Verify(result, Authority.Issuer, Authority.Audience, _authority.Key);
         var completion = claims
             .GetProperty("events")
             .GetProperty(ScimEventUris.AsyncResponse);

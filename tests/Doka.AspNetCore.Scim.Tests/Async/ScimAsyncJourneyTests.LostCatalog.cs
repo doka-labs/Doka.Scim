@@ -59,7 +59,7 @@ public sealed partial class ScimAsyncJourneyTests
         _authority.CanRun = true;
 
         // Act
-        var statuses = new List<string?>();
+        List<string?> statuses = [];
         for (var i = 0; i < parts; i++)
         {
             var part = directory + "/" + i.ToString(CultureInfo.InvariantCulture);

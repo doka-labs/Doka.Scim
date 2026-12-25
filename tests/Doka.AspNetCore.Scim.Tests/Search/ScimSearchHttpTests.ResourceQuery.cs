@@ -6,16 +6,14 @@ namespace Doka.AspNetCore.Scim.Tests.Search;
 public sealed partial class ScimSearchHttpTests
 {
     [Theory]
-    [InlineData("GET", "filter=userName%20eq%20%22other%22")]
-    [InlineData("GET", "FILTER=userName%20pr")]
-    [InlineData("GET", "sortBy=userName")]
-    [InlineData("GET", "sortOrder=descending")]
-    [InlineData("GET", "startIndex=2")]
-    [InlineData("GET", "count=0")]
-    [InlineData("GET", "cursor=")]
-    [InlineData("HEAD", "filter=userName%20pr")]
+    [InlineData("filter=userName%20eq%20%22other%22")]
+    [InlineData("FILTER=userName%20pr")]
+    [InlineData("sortBy=userName")]
+    [InlineData("sortOrder=descending")]
+    [InlineData("startIndex=2")]
+    [InlineData("count=0")]
+    [InlineData("cursor=")]
     public async Task Read_ResourceWithAQueryParameter_Returns501WithoutTheResource(
-        string method,
         string query
     )
     {
@@ -31,18 +29,37 @@ public sealed partial class ScimSearchHttpTests
             "Users/" + id + "?" + query,
             "alice",
             null,
-            new HttpMethod(method),
+            HttpMethod.Get,
             cancellationToken);
 
         // Assert
         Assert.Equal(HttpStatusCode.NotImplemented, refused.StatusCode);
-        if (method == "GET")
-        {
-            var error = await BodyAsync(refused, cancellationToken);
-            Assert.Equal("501", (string?)error["status"]);
-            Assert.False(error.ContainsKey("scimType"));
-            Assert.False(error.ContainsKey("userName"));
-        }
+        var error = await BodyAsync(refused, cancellationToken);
+        Assert.Equal("501", (string?)error["status"]);
+        Assert.False(error.ContainsKey("scimType"));
+        Assert.False(error.ContainsKey("userName"));
+    }
+
+    [Fact]
+    public async Task Head_ResourceWithAQueryParameter_Returns501()
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var user = await CreateAndReadMountedUserAsync(cancellationToken);
+        var id = Assert
+            .IsType<JsonNode>(user["id"], exactMatch: false)
+            .GetValue<string>();
+
+        // Act
+        using var refused = await SendAsync(
+            "Users/" + id + "?filter=userName%20pr",
+            "alice",
+            null,
+            HttpMethod.Head,
+            cancellationToken);
+
+        // Assert
+        Assert.Equal(HttpStatusCode.NotImplemented, refused.StatusCode);
     }
 
     [Theory]

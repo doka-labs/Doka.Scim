@@ -87,6 +87,7 @@ public static partial class ScimPatchApplicator
                     .ToArray()
                 : null;
 
+            var previousMethods = SelectionBefore(operation);
             foreach (var assignment in operation.Assignments)
             {
                 ApplyAssignment(operation, assignment);
@@ -121,6 +122,11 @@ public static partial class ScimPatchApplicator
             if (previousSchemas is not null)
             {
                 RemoveWithdrawnEmptyExtensions(previousSchemas);
+            }
+
+            if (previousMethods is not null)
+            {
+                EndDeselectedMethods(operation, previousMethods);
             }
 
             _owners?.Refresh(Root);
@@ -323,7 +329,7 @@ public static partial class ScimPatchApplicator
                 // WHY: A redacted credential can be the only assigned value in the extension.
                 foreach (var field in schema.Attributes.Where(field => field.RequiresProtectedStorage))
                 {
-                    var path = "/" + Escape(id) + "/" + Escape(field.Name);
+                    var path = "/" + ScimJsonPointer.Escape(id) + "/" + ScimJsonPointer.Escape(field.Name);
                     var assigned = Root[id] is null && _owners is not null
                         ? _hasStoredWriteOnlyValue?.Invoke(path) == true
                         : HasProtectedValue(path);
@@ -347,12 +353,6 @@ public static partial class ScimPatchApplicator
                 throw Mutability();
             }
         }
-
-        private static string Escape(
-            string value
-        ) => value
-            .Replace("~", "~0", StringComparison.Ordinal)
-            .Replace("/", "~1", StringComparison.Ordinal);
 
         private static ScimProtocolException Mutability() => new(
             ScimHttpStatusCodes.BadRequest,

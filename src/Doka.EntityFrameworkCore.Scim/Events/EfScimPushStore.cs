@@ -28,24 +28,9 @@ internal sealed partial class EfScimPushStore<TContext> : IScimPushStore
     {
         policy.Validate();
         var binding = EfScimSetStore<TContext>.FeedKey(feed, false);
-        var installation = ScimIdentityReservation.KeyFor("SET", "installation", policy.InstallationId);
-        var receiver = ScimIdentityReservation.KeyFor("SET", installation, policy.ReceiverCapacityId);
-        var installations = policy
-            .PreviousInstallations
-            .Append(policy.InstallationId)
-            .Distinct(StringComparer.Ordinal)
-            .Select(id => ScimIdentityReservation.KeyFor("SET", "installation", id))
-            .ToArray();
-
-        var groups = policy
-            .PreviousReceiverGroups
-            .Append(policy.ReceiverCapacityId)
-            .Distinct(StringComparer.Ordinal)
-            .ToArray();
-
-        var receivers = installations
-            .SelectMany(id => groups.Select(group => ScimIdentityReservation.KeyFor("SET", id, group)))
-            .ToArray();
+        var slots = ScimPushSlots.Of(policy);
+        var installations = slots.Installations;
+        var receivers = slots.Receivers;
 
         await SequenceAsync(feed, binding, cancellationToken)
             .ConfigureAwait(false);
@@ -53,12 +38,12 @@ internal sealed partial class EfScimPushStore<TContext> : IScimPushStore
         return await _owner
             .RunMutationAsync<ScimPushAttempt?>(
                 feed.Scope,
-                async session =>
+                async (session, unitCancellationToken) =>
                 {
                     // WHY: The installation and receiver limits hold across all feeds and hosts of an installation, so
                     // every worker of the installation counts under the same lock rows.
                     await ScimCoordinationLock
-                        .LockAsync(_db, installations, cancellationToken)
+                        .LockAsync(_db, installations, unitCancellationToken)
                         .ConfigureAwait(false);
 
                     var ticks = _clock.GetUtcNow()
@@ -80,7 +65,7 @@ internal sealed partial class EfScimPushStore<TContext> : IScimPushStore
                                 .ThenBy(row => row.Created)
                                 .ThenBy(row => row.DispatchOrder)
                                 .ThenBy(row => row.Key))
-                        .FirstOrDefaultAsync(cancellationToken)
+                        .FirstOrDefaultAsync(unitCancellationToken)
                         .ConfigureAwait(false);
 
                     if (next is null)
@@ -95,13 +80,13 @@ internal sealed partial class EfScimPushStore<TContext> : IScimPushStore
                             && row.Lease != null);
 
                     if (await owned
-                            .CountAsync(cancellationToken)
+                            .CountAsync(unitCancellationToken)
                             .ConfigureAwait(false)
                         >= policy.InstallationLimit
                         || await owned
                             .CountAsync(
                                 row => row.Receiver != null && receivers.Contains(row.Receiver),
-                                cancellationToken)
+                                unitCancellationToken)
                             .ConfigureAwait(false)
                         >= policy.ReceiverLimit)
                     {
@@ -121,7 +106,7 @@ internal sealed partial class EfScimPushStore<TContext> : IScimPushStore
                         return null;
                     }
 
-                    return StartAttempt(session, next, policy, installation, receiver, now);
+                    return StartAttempt(session, next, policy, slots, now);
                 },
                 null,
                 cancellationToken)
@@ -144,6 +129,7 @@ internal sealed partial class EfScimPushStore<TContext> : IScimPushStore
         retryAfter,
         attempt.ObservedAt,
         attempt.InvalidRetryAfter,
+        attempt.Failure,
         null,
         cancellationToken);
 
@@ -167,6 +153,7 @@ internal sealed partial class EfScimPushStore<TContext> : IScimPushStore
             null,
             null,
             false,
+            null,
             proof,
             cancellationToken);
     }
@@ -197,6 +184,7 @@ internal sealed partial class EfScimPushStore<TContext> : IScimPushStore
                 row.Delay,
                 row.NextAttempt,
                 row.Outcome,
+                row.Failure,
                 row.ReceiverError,
                 row.Acknowledged,
                 row.Ended,
@@ -250,6 +238,7 @@ internal sealed partial class EfScimPushStore<TContext> : IScimPushStore
             policy?.Revision)
         {
             InvalidRetryAfter = state.InvalidRetryAfter == true,
+            Failure = (ScimPushFailure?)state.Failure,
             WaitingForPrerequisite = waiting,
         };
     }
@@ -258,8 +247,7 @@ internal sealed partial class EfScimPushStore<TContext> : IScimPushStore
         ScimCreateSession session,
         ScimSetDelivery next,
         ScimPushPolicy policy,
-        string installation,
-        string receiver,
+        ScimPushSlots slots,
         DateTimeOffset now
     )
     {
@@ -270,8 +258,8 @@ internal sealed partial class EfScimPushStore<TContext> : IScimPushStore
             .NewGuid()
             .ToString("N");
 
-        next.Installation = installation;
-        next.Receiver = receiver;
+        next.Installation = slots.Installation;
+        next.Receiver = slots.Receiver;
         next.Attempted = true;
         next.Started = now.UtcTicks;
         next.Deadline = (now + policy.AttemptTimeout).UtcTicks;
@@ -293,7 +281,7 @@ internal sealed partial class EfScimPushStore<TContext> : IScimPushStore
         bool serialize
     ) => EfScimSetStore<TContext>.Eligible(_db, feed, serialize);
 
-    private Task<bool> SequenceAsync(
+    private Task SequenceAsync(
         ScimSetFeed feed,
         string binding,
         CancellationToken cancellationToken

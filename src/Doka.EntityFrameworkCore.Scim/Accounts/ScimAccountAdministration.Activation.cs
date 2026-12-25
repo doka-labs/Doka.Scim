@@ -18,7 +18,7 @@ public sealed partial class ScimAccountAdministration<TContext>
 
         return _store.RunObservationAsync<IReadOnlyList<ScimAccountActivation>>(
             scope,
-            async session =>
+            async (session, unitCancellationToken) =>
             {
                 session.BeginHostMapping();
                 var db = _store.Context;
@@ -31,7 +31,7 @@ public sealed partial class ScimAccountAdministration<TContext>
                         "list-pending-activation",
                         null,
                         null,
-                        cancellationToken)
+                        unitCancellationToken)
                     .ConfigureAwait(false);
 
                 var collation = ScimSqlCollation.Ordinal(db.Database.ProviderName);
@@ -53,7 +53,7 @@ public sealed partial class ScimAccountAdministration<TContext>
                         resource.Id,
                         mapping.Policy.Generation,
                         resource.Revision))
-                    .ToListAsync(cancellationToken)
+                    .ToListAsync(unitCancellationToken)
                     .ConfigureAwait(false);
             },
             cancellationToken);

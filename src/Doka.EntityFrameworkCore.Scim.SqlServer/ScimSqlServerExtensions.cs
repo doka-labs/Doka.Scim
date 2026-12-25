@@ -157,13 +157,13 @@ public static class ScimSqlServerExtensions
                     .ConfigureAwait(false);
             }
         }
-        catch (DbException)
+        catch (Exception error) when (error is DbException or TimeoutException)
         {
+            // WHY: A readiness check needs the evidence that exists also when the server does not answer, so the
+            // error becomes part of the report.
             cancellationToken.ThrowIfCancellationRequested();
-        }
-        catch (TimeoutException)
-        {
-            cancellationToken.ThrowIfCancellationRequested();
+
+            return new ScimSqlServerCompatibility(null, null, null, efLevel) { Failure = error };
         }
 
         return new ScimSqlServerCompatibility(null, null, null, efLevel);

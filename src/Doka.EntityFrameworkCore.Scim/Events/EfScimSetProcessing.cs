@@ -51,9 +51,9 @@ internal sealed class EfScimSetProcessing<TContext> : IScimSetProcessingStore, I
 
         return _owner.RunMutationAsync(
             feed.Scope,
-            async session =>
+            async (session, unitCancellationToken) =>
             {
-                var row = await LocalAsync(feed, id, cancellationToken)
+                var row = await LocalAsync(feed, id, unitCancellationToken)
                     .ConfigureAwait(false);
 
                 if (row?.Content is null
@@ -63,7 +63,7 @@ internal sealed class EfScimSetProcessing<TContext> : IScimSetProcessingStore, I
                 }
 
                 session.BeginHostMapping();
-                var proof = await process(new ScimSetItem(row.Id, row.Content), cancellationToken)
+                var proof = await process(new ScimSetItem(row.Id, row.Content), unitCancellationToken)
                     .ConfigureAwait(false);
 
                 ArgumentException.ThrowIfNullOrWhiteSpace(proof.ResultRevision);
@@ -99,9 +99,9 @@ internal sealed class EfScimSetProcessing<TContext> : IScimSetProcessingStore, I
 
         return _owner.RunMutationAsync(
             feed.Scope,
-            async session =>
+            async (session, unitCancellationToken) =>
             {
-                var row = await LocalAsync(feed, id, cancellationToken)
+                var row = await LocalAsync(feed, id, unitCancellationToken)
                     .ConfigureAwait(false);
 
                 if (row?.Processed is null
@@ -210,8 +210,7 @@ internal sealed class EfScimSetProcessing<TContext> : IScimSetProcessingStore, I
         var originalCutoff = (now - receiverHold).UtcTicks;
         var historyCutoff = (now - history).UtcTicks;
         var rows = _db.Set<ScimSetDelivery>();
-        var originals = rows
-            .Where(row => row.Releasable <= originalCutoff && row.Processed != null && row.Content != null)
+        var originals = DueOriginals(rows, originalCutoff)
             .OrderBy(row => row.Releasable)
             .ThenBy(row => row.Key)
             .Take(maximum)
@@ -222,11 +221,7 @@ internal sealed class EfScimSetProcessing<TContext> : IScimSetProcessingStore, I
             .ExecuteUpdateAsync(setters => setters.SetProperty(row => row.Content, (byte[]?)null), cancellationToken)
             .ConfigureAwait(false);
 
-        var historical = rows
-            .Where(row => !row.HistoryRemoved
-                && row.Content == null
-                && row.Lease == null
-                && (row.Processed <= historyCutoff || row.Acknowledged <= historyCutoff || row.Ended <= historyCutoff))
+        var historical = DueEvidence(rows, historyCutoff)
             .OrderBy(row => row.Created)
             .ThenBy(row => row.Key)
             .Take(maximum)
@@ -293,11 +288,11 @@ internal sealed class EfScimSetProcessing<TContext> : IScimSetProcessingStore, I
 
         return _owner.RunMutationAsync(
             feed.Scope,
-            async session =>
+            async (session, unitCancellationToken) =>
             {
                 var row = await EfScimSetStore<TContext>
                     .LockedDeliveries(_db, row => row.Key == key && row.Feed == scope)
-                    .SingleOrDefaultAsync(cancellationToken)
+                    .SingleOrDefaultAsync(unitCancellationToken)
                     .ConfigureAwait(false);
 
                 if (row is null
@@ -326,6 +321,21 @@ internal sealed class EfScimSetProcessing<TContext> : IScimSetProcessingStore, I
             null,
             cancellationToken);
     }
+
+    /// <summary>Selects the released incoming originals whose receiver hold ended at the cutoff.</summary>
+    internal static IQueryable<ScimSetDelivery> DueOriginals(
+        IQueryable<ScimSetDelivery> rows,
+        long cutoff
+    ) => rows.Where(row => row.Releasable <= cutoff && row.Processed != null && row.Content != null);
+
+    /// <summary>Selects the closed events whose evidence is past its lifetime at the cutoff.</summary>
+    internal static IQueryable<ScimSetDelivery> DueEvidence(
+        IQueryable<ScimSetDelivery> rows,
+        long cutoff
+    ) => rows.Where(row => !row.HistoryRemoved
+        && row.Content == null
+        && row.Lease == null
+        && (row.Processed <= cutoff || row.Acknowledged <= cutoff || row.Ended <= cutoff));
 
     private Task<ScimSetDelivery?> LocalAsync(
         ScimSetFeed feed,

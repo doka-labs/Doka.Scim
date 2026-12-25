@@ -124,6 +124,20 @@ internal static partial class ScimSearchOperation
                     null,
                     "The root search configuration is inconsistent.");
 
+            if (_context.OwnQuery)
+            {
+                // WHY: Filter and sort support, cursors and total estimates are agreements with clients. A query of the
+                // provider needs its filter, its order and an exact total whatever the host offers to them.
+                options = options with
+                {
+                    AllowFilter = true,
+                    AllowSort = true,
+                    AllowCursor = false,
+                    AllowOffset = true,
+                    DefaultMethod = ScimPaginationMethod.Offset,
+                };
+            }
+
             var policy = SettingsKey(primary.Grant, primary.Grant.Options);
             bool? cursorAvailable = options.AllowCursor
                 ? ScimSearchPrerequisites.MissingCursor(_context.Services)

@@ -4,7 +4,7 @@ namespace Doka.EntityFrameworkCore.Scim.Specification;
 
 public abstract partial class ScimEntraCompatibilitySpecification<TServer>
 {
-    private const string UnconfirmedCommit = "The resource operation could not be confirmed.";
+    private const string UnconfirmedCommit = "The resource operation could not be confirmed. ";
 
     [Theory]
     [DatabaseLines(QueryTrackingBehavior.TrackAll)]
@@ -103,12 +103,13 @@ public abstract partial class ScimEntraCompatibilitySpecification<TServer>
         var list = await lab.SendAsync(HttpMethod.Get, "Users");
         Assert.Equal(HttpStatusCode.InternalServerError, rejected.Status);
         Assert.False(rejected.Body.TryGetProperty("scimType", out _));
-        Assert.Equal(
+        Assert.StartsWith(
             UnconfirmedCommit,
             rejected
                 .Body
                 .GetProperty("detail")
-                .GetString());
+                .GetString(),
+            StringComparison.Ordinal);
 
         Assert.Equal(1, failure.Commits);
         Assert.Equal(

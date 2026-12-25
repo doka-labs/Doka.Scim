@@ -234,8 +234,14 @@ internal static class ScimChannelElements
                 continue;
             }
 
-            var old = Groups(Member(Schema(type, before, schemaId), attribute.Name));
-            var next = Groups(Member(Schema(type, after, schemaId), attribute.Name));
+            var old = GroupByType(
+                Schema(type, before, schemaId)
+                    .MemberOrDefault(attribute.Name));
+
+            var next = GroupByType(
+                Schema(type, after, schemaId)
+                    .MemberOrDefault(attribute.Name));
+
             foreach (var key in old.Keys.Union(next.Keys, old.Comparer))
             {
                 // WHY: The server sets primary to false on values the channel may not write when the channel marks
@@ -282,8 +288,8 @@ internal static class ScimChannelElements
                 continue;
             }
 
-            var old = Groups(JsonSerializer.SerializeToElement(stored));
-            var next = Groups(JsonSerializer.SerializeToElement(current));
+            var old = GroupByType(JsonSerializer.SerializeToElement(stored));
+            var next = GroupByType(JsonSerializer.SerializeToElement(current));
             foreach (var (key, elements) in old)
             {
                 if (Writes(writable, key)
@@ -361,7 +367,7 @@ internal static class ScimChannelElements
     ) => key.Length > 0 && writable.Contains(key[1..]);
 
     /// <summary>Groups list elements by type value; the empty key holds the elements without a text type.</summary>
-    private static Dictionary<string, List<JsonElement>> Groups(
+    internal static Dictionary<string, List<JsonElement>> GroupByType(
         JsonElement list
     )
     {
@@ -373,7 +379,7 @@ internal static class ScimChannelElements
 
         foreach (var item in list.EnumerateArray())
         {
-            var typeValue = Member(item, ScimAttributeNames.Type);
+            var typeValue = item.MemberOrDefault(ScimAttributeNames.Type);
             var key = Key(
                 typeValue.ValueKind == JsonValueKind.String
                     ? typeValue.GetString()
@@ -483,12 +489,5 @@ internal static class ScimChannelElements
         string schemaId
     ) => schemaId == type.BaseSchema.Id
         ? document
-        : Member(document, schemaId);
-
-    private static JsonElement Member(
-        JsonElement value,
-        string name
-    ) => value.ValueKind == JsonValueKind.Object && value.TryGetProperty(name, out var member)
-        ? member
-        : default;
+        : document.MemberOrDefault(schemaId);
 }

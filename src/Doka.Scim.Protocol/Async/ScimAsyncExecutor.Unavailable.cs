@@ -25,7 +25,7 @@ internal sealed partial class ScimAsyncExecutor
             .OrderBy(entry => entry.Slot.ExecutionOrder)
             .ToArray();
 
-        var passed = new List<string>();
+        List<string> passed = [];
         for (var i = 0; i < marked.Length; i++)
         {
             var entry = marked[i];

@@ -98,7 +98,9 @@ public abstract partial class ScimMembershipSpecification<TServer>
             ?? throw new InvalidOperationException("The arranged group is missing.");
 
         var body = Body("readers", user, added);
-        body["members"]![1]![name] = name == "type"
+        var members = Assert.IsType<JsonArray>(body["members"]);
+        Assert
+            .IsType<JsonObject>(members[1])[name] = name == "type"
             ? sent
             : sent + added;
 

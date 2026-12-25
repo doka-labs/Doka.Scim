@@ -271,6 +271,76 @@ public abstract partial class ScimTargetDeliverySpecification<TServer>
                 .ToArray());
     }
 
+    [Theory]
+    [DatabaseLines]
+    public async Task DispatchAsync_DeliveryAndCleanup_LeavesRevisionAndJournalUnchanged(
+        int databaseLevel,
+        int efLevel
+    )
+    {
+        // Arrange
+        await using var database = await Server.CreateAsync(databaseLevel, efLevel, TestCancellationToken);
+        using var sandbox = new Sandbox(database);
+        await using var db = sandbox.Open();
+        var profile = CreateProfile();
+        var store = sandbox.Store(db, profile);
+        await store.CreateUserAsync(Scope, new ScimUserCreate("alice"), TestCancellationToken);
+        var worker = new EfScimDeliveryDispatcher<TestDb>(
+            store,
+            profile,
+            new Receiver(),
+            sandbox.Clock,
+            new ScimDeliveryOptions
+            {
+                PayloadRetention = TimeSpan.FromDays(1),
+                HistoryRetention = TimeSpan.FromDays(2),
+            });
+
+        var before = await ResourceHistoryAsync(db, TestCancellationToken);
+
+        // Act
+        var delivered = await worker.DispatchAsync(TestCancellationToken);
+        sandbox.Clock.Advance(TimeSpan.FromDays(3));
+        await worker.DispatchAsync(TestCancellationToken);
+        await worker.DispatchAsync(TestCancellationToken);
+
+        // Assert
+        Assert.Equal(ScimDeliveryProgress.Confirmed, delivered);
+        Assert.False(
+            await db
+                .Set<ScimDeliveryMessage>()
+                .AnyAsync(TestCancellationToken));
+
+        Assert.Equal(before, await ResourceHistoryAsync(db, TestCancellationToken));
+    }
+
+    /// <summary>Every stored value of the resource rows and of the journal.</summary>
+    private static async Task<string[]> ResourceHistoryAsync(
+        TestDb db,
+        CancellationToken cancellationToken
+    )
+    {
+        db.ChangeTracker.Clear();
+        var resources = await db
+            .Set<ScimResourceRecord>()
+            .ToArrayAsync(cancellationToken);
+
+        var journal = await db
+            .Set<ScimJournalEntry>()
+            .ToArrayAsync(cancellationToken);
+
+        var values = resources
+            .Concat<object>(journal)
+            .SelectMany(row => db.Entry(row)
+                .Properties)
+            .Select(property => property.Metadata.Name + "=" + JsonSerializer.Serialize(property.CurrentValue))
+            .ToArray();
+
+        db.ChangeTracker.Clear();
+
+        return values;
+    }
+
     private static bool GrantProfile(
         ScimProvisioningScope administrator,
         string target,

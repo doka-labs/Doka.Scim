@@ -173,7 +173,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "1419f49126d2bc0b"
           }
         }
       ]
@@ -256,7 +257,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "f4d9d19a7a5e29a3"
           }
         },
         {
@@ -275,7 +277,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "ccf43fd49d8b6b26"
           }
         },
         {
@@ -299,7 +302,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "1da53ee1840a3f4f"
           }
         },
         {
@@ -320,7 +324,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "0f14730e6c542db7"
           }
         },
         {
@@ -340,7 +345,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "1067614042f23170"
           }
         },
         {
@@ -360,7 +366,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "dbba9e2450421048"
           }
         },
         {
@@ -381,7 +388,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "1d66f4312314efc1"
           }
         },
         {
@@ -404,7 +412,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "9963d96c2ad904c7"
           }
         },
         {
@@ -425,7 +434,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "2c57108fa21caea5"
           }
         },
         {
@@ -445,7 +455,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "55907e40765ba370"
           }
         },
         {
@@ -465,11 +476,15 @@
             "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.List_ByteTargetOfThreeLargeRows_TrimsTheFarthestRowFromEveryBackwardPage",
             "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.List_InconsistentProviderPage_Returns503WithoutResources",
             "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.List_SecondPageUnderAForwardOnlyPolicy_LinksOnlyTheNextPage",
-            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.List_PageWithACount_ContinuesWithTheNextCursorUntilTheLastPage"
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.List_PageWithACount_ContinuesWithTheNextCursorUntilTheLastPage",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.Search_PreviousCursorAfterEveryEarlierUserWasDeleted_ReturnsAnEmptyPageWithANextLink",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.Search_NextCursorOfAnEmptyBackwardPage_ReturnsTheFirstRemainingUserAtIndexOne",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.Search_PreviousCursorAfterEveryUserWasDeleted_ReturnsAnEmptyPageWithoutLinks"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "55d373451950af14"
           }
         },
         {
@@ -490,11 +505,15 @@
             "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.Search_PreviousCursorAfterItsAnchorWasDeleted_ReturnsThePrecedingUserWithoutANextLink",
             "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.Search_PreviousCursorOfTheContinuationAfterDeletion_ReturnsTheFirstUser",
             "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.List_InconsistentProviderPage_Returns503WithoutResources",
-            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.RootSearch_CursorWalkOverTypesWithDistinctPageLimits_ReturnsBothTypesOnTwoPages"
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.RootSearch_CursorWalkOverTypesWithDistinctPageLimits_ReturnsBothTypesOnTwoPages",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.Search_PreviousCursorAfterEveryEarlierUserWasDeleted_ReturnsAnEmptyPageWithANextLink",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.Search_NextCursorOfAnEmptyBackwardPage_ReturnsTheFirstRemainingUserAtIndexOne",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.Search_PreviousCursorAfterEveryUserWasDeleted_ReturnsAnEmptyPageWithoutLinks"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "801e657c34118fa4"
           }
         },
         {
@@ -514,7 +533,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "9076e9711a0cefb6"
           }
         },
         {
@@ -536,7 +556,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "60bca07bf7375faf"
           },
           "note": "The provider returns previousCursor on pages after the first unless the client grant disables reverse navigation."
         },
@@ -559,7 +580,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "0f05048cb6376345"
           }
         },
         {
@@ -581,7 +603,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "542e008096439783"
           }
         },
         {
@@ -606,7 +629,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "6e50bc21d8e78d9b"
           }
         },
         {
@@ -633,7 +657,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "a3e89ddf33ef346d"
           },
           "note": "The provider binds each continuation cursor to its endpoint, search parameters, sort order and authorization scope and refuses it in a different search context."
         },
@@ -655,7 +680,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "f5cf587d3f980ac4"
           }
         },
         {
@@ -702,7 +728,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "23e3a3d475b9f93e"
           }
         },
         {
@@ -723,8 +750,9 @@
             "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.List_QualifiedNonEstimableView_ReturnsThePageWithoutATotal"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "38f9bf5f007162ab"
           }
         }
       ]
@@ -758,7 +786,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "6d0067ffe6f5925d"
           }
         },
         {
@@ -779,7 +808,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "881e7c43623b4cfe"
           }
         },
         {
@@ -799,7 +829,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "9107b4c9ab2d09f0"
           }
         },
         {
@@ -822,7 +853,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "8bcf0c3fa1c4bd7d"
           }
         },
         {
@@ -847,7 +879,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "944eaf2f795769e7"
           }
         }
       ]
@@ -884,7 +917,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "3bbca027a3a4f5f3"
           },
           "note": "The list route of the REST channel pages with cursors as well; its sortBy names a customer field and sorts by the stored SCIM value of that field."
         }
@@ -918,7 +952,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "e9167998662c7c89"
           }
         },
         {
@@ -966,7 +1001,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "7548e2d6eedf11d3"
           }
         },
         {
@@ -991,7 +1027,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "64bdae1c2c28933e"
           }
         },
         {
@@ -1027,7 +1064,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "c7e28d63c446995a"
           }
         }
       ]
@@ -1060,7 +1098,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "ba71a7b25103618f"
           }
         },
         {
@@ -1107,7 +1146,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "d8abfeb2ed19e62e"
           }
         },
         {
@@ -1126,7 +1166,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "9ff1eb8f3f84853e"
           }
         },
         {
@@ -1148,7 +1189,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "5bd16071a51883ae"
           }
         },
         {
@@ -1170,7 +1212,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "33302fd972fde203"
           }
         },
         {
@@ -1191,7 +1234,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "03e404ba6fbbec74"
           }
         },
         {
@@ -1214,7 +1258,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "28662df45e340cc7"
           }
         },
         {
@@ -1239,7 +1284,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "a2e07ebc4d63128b"
           }
         },
         {
@@ -1265,7 +1311,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "e40cf90248d5dfe5"
           }
         },
         {
@@ -1288,7 +1335,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "6b759d66f686d73c"
           }
         },
         {
@@ -1325,7 +1373,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "bc3ce2522883adc9"
           }
         },
         {
@@ -1350,7 +1399,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "dfdf937eb56c0c07"
           }
         },
         {
@@ -1409,7 +1459,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "adffc5b3dfdf5684"
           }
         }
       ]
@@ -1485,7 +1536,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "fd7031839820fd27"
           }
         },
         {
@@ -1509,7 +1561,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "0a457795157e0f06"
           }
         },
         {
@@ -1530,7 +1583,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "409495b2d798bf13"
           }
         },
         {
@@ -1553,7 +1607,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "029a84a59819c0ed"
           }
         },
         {
@@ -1572,7 +1627,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "0e4b844914f79bb6"
           }
         },
         {
@@ -1593,7 +1649,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "9f69ca6918240901"
           }
         },
         {
@@ -1616,7 +1673,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "e9bd43ca0e7f68f7"
           }
         },
         {
@@ -1639,7 +1697,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "6a1141fbb5679ed5"
           }
         },
         {
@@ -1657,7 +1716,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "fba79dc5a183d522"
           }
         },
         {
@@ -1714,7 +1774,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "acd2d99437762595"
           }
         },
         {
@@ -1735,7 +1796,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "ce721d612f51d3bd"
           },
           "note": "The provider does not accept anonymous resource requests, the choice RFC 7644 section 2.2 leaves (D-060): an anonymous query receives 401, and an authenticated query whose result exceeds the ceiling receives 400 with tooMany."
         },
@@ -1756,7 +1818,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "12a27cabbd9c2022"
           }
         },
         {
@@ -1777,7 +1840,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "a577da3ad75f0700"
           }
         },
         {
@@ -1790,7 +1854,7 @@
           "role": "provider/publisher",
           "statement": "The administrator or installation guide documents how to configure the cursor ceiling and maxPageSize values.",
           "applies": false,
-          "reason": "Obligation on the content of the administrator documentation, not on runtime behavior; docs/reference/configuration.md describes MaximumPageSize, CursorLifetime and the absence of a cursor ceiling.",
+          "reason": "Obligation on the content of the administrator documentation, not on runtime behavior; docs/reference/configuration.md describes MaximumPageSize and CursorLifetime, and docs/reference/search.md states that no cursor ceiling exists.",
           "tests": []
         },
         {
@@ -1809,7 +1873,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "54c9c79eb3f19a6c"
           }
         }
       ]
@@ -1844,7 +1909,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "10dc789b23b1e4cb"
           }
         },
         {
@@ -1865,7 +1931,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "3fe6561cff85195e"
           }
         }
       ]

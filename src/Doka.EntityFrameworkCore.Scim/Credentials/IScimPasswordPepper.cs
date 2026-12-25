@@ -19,7 +19,7 @@ public interface IScimPasswordPepper
     )
     {
         var key = Resolve(scope);
-        if (key.ContextId != contextId
+        if (key.ContextFor(scope) != contextId
             || key.VersionedKeyReference != versionedKeyReference)
         {
             throw new InvalidOperationException("The recorded pepper key is unavailable.");

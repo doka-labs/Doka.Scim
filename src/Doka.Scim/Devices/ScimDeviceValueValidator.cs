@@ -262,7 +262,7 @@ public static partial class ScimDeviceValueValidator
 
     private static bool HasAbsoluteUrl(
         JsonElement value
-    ) => Text(value) is { } text && Uri.IsWellFormedUriString(text, UriKind.Absolute);
+    ) => Text(value) is { } text && ScimReferenceUri.IsAbsoluteUri(text);
 
     private static bool IsVoucher(
         JsonElement value

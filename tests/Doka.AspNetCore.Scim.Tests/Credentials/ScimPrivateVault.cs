@@ -1,6 +1,6 @@
 using Doka.AspNetCore.Scim.Credentials;
+using Doka.AspNetCore.Scim.Tests.Hosting;
 using Doka.Scim.Protocol.Credentials;
-using Microsoft.AspNetCore.DataProtection;
 
 namespace Doka.AspNetCore.Scim.Tests.Credentials;
 
@@ -14,7 +14,7 @@ internal sealed class ScimPrivateVault : IAsyncDisposable
     )
     {
         _inventory = inventory;
-        Protection = new ScimCustomAttributeProtection(new EphemeralDataProtectionProvider());
+        Protection = new ScimCustomAttributeProtection(new ScimReplaceableKeyRing());
         Writer = new EfScimStore<DbContext>(
             inventory.Db,
             new ScimUserNamePreparation(),

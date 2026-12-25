@@ -16,7 +16,8 @@ public static partial class ScimResourceInputValidator
         var schema = type.BaseSchema;
         var index = 1;
         var extensionSegment = segments[index];
-        var extension = type.Extensions.FirstOrDefault(item => EscapeServerSegment(item.Schema.Id) == extensionSegment);
+        var extension =
+            type.Extensions.FirstOrDefault(item => ScimJsonPointer.Escape(item.Schema.Id) == extensionSegment);
 
         if (extension is not null)
         {
@@ -37,9 +38,11 @@ public static partial class ScimResourceInputValidator
         IReadOnlyDictionary<string, int?[]> retainedOwners,
         bool generatorRequested,
         ScimFilterEvaluator evaluator,
-        Func<Task<IReadOnlyDictionary<string, JsonElement>>>? generate,
-        Func<IReadOnlyList<string>, Task<IReadOnlyDictionary<string, JsonElement>>>? generatePrivateChildren,
-        HashSet<string> changed
+        Func<CancellationToken, Task<IReadOnlyDictionary<string, JsonElement>>>? generate,
+        Func<IReadOnlyList<string>, CancellationToken, Task<IReadOnlyDictionary<string, JsonElement>>>?
+            generatePrivateChildren,
+        HashSet<string> changed,
+        CancellationToken cancellationToken
     )
     {
         var slots = new Dictionary<string, (ScimAttributeDefinition Child, bool Eligible)>(StringComparer.Ordinal);
@@ -61,7 +64,7 @@ public static partial class ScimResourceInputValidator
         var pending = new Dictionary<string, JsonElement>(StringComparer.Ordinal);
         if (generate is not null)
         {
-            var assignments = await generate()
+            var assignments = await generate(cancellationToken)
                 .ConfigureAwait(false);
 
             AcceptGeneratedValues(type, slots, pending, assignments);
@@ -77,7 +80,7 @@ public static partial class ScimResourceInputValidator
 
             if (targets.Length != 0)
             {
-                var assignments = await generatePrivateChildren(targets)
+                var assignments = await generatePrivateChildren(targets, cancellationToken)
                     .ConfigureAwait(false);
 
                 AcceptGeneratedChildren(slots, pending, assignments);

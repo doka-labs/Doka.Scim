@@ -183,7 +183,7 @@ public sealed partial class ScimSetFeedService
                     => assignment.Path.SchemaId == ScimIdentitySchemas.Group.Id
                     && assignment.Path.Parent.Name == ScimAttributeNames.Members));
         }
-        catch (ScimProtocolException)
+        catch (ScimProtocolException error) when (error.Status == ScimHttpStatusCodes.BadRequest)
         {
             return true;
         }

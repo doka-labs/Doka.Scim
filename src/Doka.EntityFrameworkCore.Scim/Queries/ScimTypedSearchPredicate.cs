@@ -57,7 +57,11 @@ internal sealed class ScimTypedSearchPredicate
         };
     }
 
-    internal Expression Bind(
+    /// <summary>
+    ///     Builds the predicate of a filter on stored values. The result is null when the request may not read a named
+    ///     field.
+    /// </summary>
+    internal Expression? Bind(
         ScimFilter filter,
         ParameterExpression resource,
         bool multiple = false
@@ -90,11 +94,15 @@ internal sealed class ScimTypedSearchPredicate
                         throw ScimSearchFields.Unsupported();
                     }
 
-                    pending.Push((selector.Predicate, Resolve(selector.Path, entry.Scope)));
+                    if (Resolve(selector.Path, entry.Scope) is not { } selected)
+                    {
+                        return null;
+                    }
+
+                    pending.Push((selector.Predicate, selected));
                     break;
-                case ScimAttributeFilter atom:
-                    _ = ResolveAtom(atom, entry.Scope);
-                    break;
+                case ScimAttributeFilter atom when ResolveAtom(atom, entry.Scope) is null:
+                    return null;
             }
         }
 
@@ -103,7 +111,7 @@ internal sealed class ScimTypedSearchPredicate
         return Visit(filter, resource, null, null, multiple);
     }
 
-    private Expression Visit(
+    private Expression? Visit(
         ScimFilter filter,
         ParameterExpression resource,
         ScimOccurrenceField? parent,
@@ -148,6 +156,11 @@ internal sealed class ScimTypedSearchPredicate
                     expressions.Push(Expression.Not(expressions.Pop()));
                     break;
                 case ScimValuePathFilter path when !step.Exit:
+                    if (Resolve(path.Path, step.Scope) is not { } scope)
+                    {
+                        return null;
+                    }
+
                     var node = Expression.Parameter(typeof(ScimAttributeRecord), "element");
                     pending.Push(
                         step with
@@ -156,10 +169,14 @@ internal sealed class ScimTypedSearchPredicate
                             Selected = node,
                         });
 
-                    pending.Push(new Step(path.Predicate, Resolve(path.Path, step.Scope), node));
+                    pending.Push(new Step(path.Predicate, scope, node));
                     break;
                 case ScimValuePathFilter path:
-                    var collection = Resolve(path.Path, step.Scope);
+                    if (Resolve(path.Path, step.Scope) is not { } collection)
+                    {
+                        return null;
+                    }
+
                     var visible = VisibleComplex(collection, resource, step.Selected, collection, present: false);
                     expressions.Push(
                         _occurrences.Any(
@@ -173,7 +190,12 @@ internal sealed class ScimTypedSearchPredicate
 
                     break;
                 case ScimAttributeFilter atom:
-                    expressions.Push(Test(atom, resource, step.Scope, step.Element));
+                    if (Test(atom, resource, step.Scope, step.Element) is not { } test)
+                    {
+                        return null;
+                    }
+
+                    expressions.Push(test);
                     break;
                 default:
                     throw ScimSearchFields.Unsupported();
@@ -183,14 +205,18 @@ internal sealed class ScimTypedSearchPredicate
         return expressions.Pop();
     }
 
-    private Expression Test(
+    private Expression? Test(
         ScimAttributeFilter atom,
         ParameterExpression resource,
         ScimOccurrenceField? parent,
         ParameterExpression? element
     )
     {
-        var field = ResolveAtom(atom, parent);
+        if (ResolveAtom(atom, parent) is not { } field)
+        {
+            return null;
+        }
+
         if (ScimManagerDisplayQuery.Applies(field.Schema, field.Path))
         {
             return ScimManagerDisplayQuery.Bind(_context, _request, _collation, atom, resource);
@@ -261,27 +287,26 @@ internal sealed class ScimTypedSearchPredicate
             ScimManagerDisplayQuery.Bind(_context, _request, _collation, display, resource));
     }
 
-    private ScimOccurrenceField ResolveAtom(
+    private ScimOccurrenceField? ResolveAtom(
         ScimAttributeFilter atom,
         ScimOccurrenceField? parent
     )
     {
         var field = Resolve(atom.Path, parent);
-        if (atom.ImplicitValue(field.Attribute) is { } child)
-        {
-            field = Child(field, child);
-        }
 
-        return field;
+        return field is not null && atom.ImplicitValue(field.Attribute) is { } child
+            ? Child(field, child)
+            : field;
     }
 
-    private ScimOccurrenceField Resolve(
+    /// <summary>Resolves a path. The result is null when the request may not read a field on it.</summary>
+    private ScimOccurrenceField? Resolve(
         ScimFilterPath path,
         ScimOccurrenceField? parent
     )
     {
         var type = _request.ResourceType;
-        ScimOccurrenceField field;
+        ScimOccurrenceField? field;
         if (parent is not null)
         {
             if ((path.Schema is not null
@@ -301,7 +326,7 @@ internal sealed class ScimTypedSearchPredicate
 
             if (!(_request.CanReadSchema?.Invoke(schema) ?? schema == type.BaseSchema.Id))
             {
-                throw Denied();
+                return null;
             }
 
             if (!type.TryResolveAttribute(schema, path.Attribute, null, out var definition))
@@ -312,7 +337,8 @@ internal sealed class ScimTypedSearchPredicate
             field = Authorize(new ScimOccurrenceField(schema, definition.Name, definition));
         }
 
-        if (path.SubAttribute is null)
+        if (field is null
+            || path.SubAttribute is null)
         {
             return field;
         }
@@ -322,27 +348,22 @@ internal sealed class ScimTypedSearchPredicate
             : throw ScimSearchFields.Unsupported();
     }
 
-    private ScimOccurrenceField Child(
+    private ScimOccurrenceField? Child(
         ScimOccurrenceField field,
         ScimAttributeDefinition child
     ) => Authorize(new ScimOccurrenceField(field.Schema, field.Path + "." + child.Name, child));
 
-    private ScimOccurrenceField Authorize(
+    private ScimOccurrenceField? Authorize(
         ScimOccurrenceField field
     ) => _request.CanReadField(field.Schema, field.Path) && Visible(field.Attribute)
         ? field
-        : throw Denied();
+        : null;
 
     private static bool Visible(
         ScimAttributeDefinition field
     ) => field.Mutability != ScimMutability.WriteOnly
         && field.Returned != ScimReturned.Never
         && !field.RequiresProtectedStorage;
-
-    private static ScimProtocolException Denied() => new(
-        ScimHttpStatusCodes.Forbidden,
-        null,
-        "The search is outside the authorized field scope.");
 
     private sealed record Step(
         ScimFilter Node,

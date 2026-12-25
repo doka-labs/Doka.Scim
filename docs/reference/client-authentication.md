@@ -39,7 +39,13 @@ request presents.
   profile and sets `AcceptBasicAuthentication`, since Okta offers Basic
   authentication for its SCIM connections.
 
-A refused request gets the host's challenge with HTTP 401 and a SCIM error. [RFC
+A refused request gets the host's challenge with HTTP 401 and a SCIM error. When
+at least one SCIM channel sets `AcceptBasicAuthentication`, every HTTP 401 of a
+SCIM route also names `Basic realm="SCIM", charset="UTF-8"` in
+`WWW-Authenticate`. The host's own challenges stay, and a host challenge that
+already names Basic is not repeated. REST routes accept no Basic authentication
+and do not name it. [RFC 7617 section
+2](https://www.rfc-editor.org/rfc/rfc7617.html#section-2), [RFC
 7644 sections 2, 2.1 and
 7.4](https://www.rfc-editor.org/rfc/rfc7644.html#section-7.4), [RFC 7521 section
 5.2](https://www.rfc-editor.org/rfc/rfc7521.html#section-5.2)

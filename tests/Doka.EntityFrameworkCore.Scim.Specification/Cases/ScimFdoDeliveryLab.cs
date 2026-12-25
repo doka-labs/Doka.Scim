@@ -1,6 +1,5 @@
 using Doka.AspNetCore.Scim.Credentials;
 using Doka.Scim.Protocol.Credentials;
-using Microsoft.AspNetCore.DataProtection;
 
 namespace Doka.EntityFrameworkCore.Scim.Specification;
 
@@ -8,7 +7,7 @@ namespace Doka.EntityFrameworkCore.Scim.Specification;
 /// A host that hands FDO ownership vouchers to an owner through the delivery outbox; the first commit that adds a
 /// transfer is interrupted, so the voucher may reach the owner only from a committed device.
 /// </summary>
-internal sealed class ScimFdoDeliveryLab : IAsyncDisposable
+internal sealed partial class ScimFdoDeliveryLab : IAsyncDisposable
 {
     internal const string Voucher = "-----BEGIN OWNERSHIP VOUCHER-----\nAQIDBAUG\n-----END OWNERSHIP VOUCHER-----";
     internal const string VoucherBody = "AQIDBAUG";
@@ -23,22 +22,16 @@ internal sealed class ScimFdoDeliveryLab : IAsyncDisposable
         ServiceProvider host,
         InterruptFirstCommit interruption,
         Owner owner,
+        ScimFdoLabSettings settings,
         CancellationToken cancellationToken
     )
     {
         _host = host;
+        Settings = settings;
         Interruption = interruption;
         DeliveryOwner = owner;
         _cancellationToken = cancellationToken;
-        _body = ScimResourceInputValidator.Parse(
-            JsonSerializer.SerializeToUtf8Bytes(
-                new Dictionary<string, object>
-                {
-                    ["schemas"] = new[] { Type.BaseSchema.Id, Fdo },
-                    ["active"] = true,
-                    [Fdo] = new { fdoVoucher = Voucher },
-                }),
-            Type);
+        _body = Body(Voucher);
     }
 
     internal static ScimProvisioningScope Scope { get; } = new("tenant", "network", "provisioner");
@@ -47,45 +40,71 @@ internal sealed class ScimFdoDeliveryLab : IAsyncDisposable
 
     internal InterruptFirstCommit Interruption { get; }
 
+    internal ScimFdoLabSettings Settings { get; }
+
     internal Owner DeliveryOwner { get; }
 
     public ValueTask DisposeAsync() => _host.DisposeAsync();
 
     internal static async Task<ScimFdoDeliveryLab> StartAsync(
         Action<DbContextOptionsBuilder> configure,
-        CancellationToken cancellationToken
+        CancellationToken cancellationToken,
+        ScimFdoLabSettings? settings = null
     )
     {
+        settings ??= new ScimFdoLabSettings();
         var interruption = new InterruptFirstCommit();
-        var owner = new Owner();
+        var owner = settings.OwnerRecovers
+            ? new RecoveringOwner
+            {
+                Importing = settings.Importing,
+                Authorizing = settings.Authorizing,
+            }
+            : new Owner
+            {
+                Importing = settings.Importing,
+                Authorizing = settings.Authorizing,
+            };
+
         var services = new ServiceCollection();
         services.AddLogging();
-        services.AddSingleton<IDataProtectionProvider>(new EphemeralDataProtectionProvider());
+        services.AddSingleton(settings.HostKeys ?? settings.Keys);
         services.AddSingleton<IScimDeviceCredentialProtection, ScimDeviceCredentialProtection>();
-        services.AddSingleton<IScimFdoTransferProtection, ScimFdoTransferProtection>();
+        services.AddSingleton(
+            settings.TransferProtection ?? new ScimFdoTransferProtection(settings.HostKeys ?? settings.Keys));
+
         services.AddDbContext<Host>(builder =>
         {
             configure(builder);
+            builder.UseQueryTrackingBehavior(settings.Tracking);
             builder.AddInterceptors(interruption);
         });
 
+        services.AddSingleton<TimeProvider>(settings.Clock);
         services.AddScimResourceStore<Host>("Device_");
-        services.AddSingleton(owner);
         services.AddSingleton<ScimJournalPolicy, ReleaseOrdinaryValues>();
-        services.AddScimFdoOwner<Host, Owner>(
-            new ScimFdoOwnerRoute(Scope.TenantId, Scope.SourceId, "fdo-owner", "voucher", 2));
+        if (owner is RecoveringOwner recovering)
+        {
+            services.AddSingleton(recovering);
+            services.AddScimFdoOwner<Host, RecoveringOwner>(Route(settings), settings.Delivery);
+        }
+        else
+        {
+            services.AddSingleton(owner);
+            services.AddScimFdoOwner<Host, Owner>(Route(settings), settings.Delivery);
+        }
 
         var host = services.BuildServiceProvider();
-        await using (var setup = host.CreateAsyncScope())
+        await using (var creation = host.CreateAsyncScope())
         {
-            await setup
+            await creation
                 .ServiceProvider
                 .GetRequiredService<Host>()
                 .Database
                 .EnsureCreatedAsync(cancellationToken);
         }
 
-        return new ScimFdoDeliveryLab(host, interruption, owner, cancellationToken);
+        return new ScimFdoDeliveryLab(host, interruption, owner, settings, cancellationToken);
     }
 
     internal async Task<ScimResourceSnapshot> CreateAsync(
@@ -180,6 +199,74 @@ internal sealed class ScimFdoDeliveryLab : IAsyncDisposable
         ];
     }
 
+    /// <summary>Adds unconfirmed transfers of the same route that carry an envelope until the deadline.</summary>
+    internal async Task AddTransfersAsync(
+        int count,
+        DateTimeOffset expires
+    )
+    {
+        await using var scope = _host.CreateAsyncScope();
+        var store = scope.ServiceProvider.GetRequiredService<EfScimStore<Host>>();
+        await store.RunMutationAsync(
+            Scope,
+            (session, _) =>
+            {
+                for (var index = 0; index < count; index++)
+                {
+                    session.Approve(
+                        store.Context.Add(
+                            new ScimFdoTransferRecord
+                            {
+                                OperationId = Guid
+                                    .NewGuid()
+                                    .ToString(),
+                                Tenant = Scope.TenantId,
+                                Source = Scope.SourceId,
+                                Actor = Scope.ActorId,
+                                ResourceId = "device-" + index.ToString(CultureInfo.InvariantCulture),
+                                Owner = "fdo-owner",
+                                Mapping = "voucher",
+                                Generation = 2,
+                                AcceptedTicks = expires.UtcTicks,
+                                PolicyRevision = "1",
+
+                                // WHY: Distinct deadlines give every cleanup query the same order.
+                                ExpiresTicks = expires.UtcTicks - index,
+                                Envelope = [1],
+                                Revision = 1,
+                            }));
+                }
+
+                return Task.FromResult(true);
+            },
+            null,
+            _cancellationToken);
+    }
+
+    internal async Task<int> CountEnvelopesAsync()
+    {
+        await using var check = _host.CreateAsyncScope();
+
+        return await check
+            .ServiceProvider
+            .GetRequiredService<Host>()
+            .Set<ScimFdoTransferRecord>()
+            .CountAsync(row => row.Envelope != null, _cancellationToken);
+    }
+
+    /// <summary>Leaves the stored delivery message unconfirmed, as a crash before its acknowledgement does.</summary>
+    internal async Task ReopenMessageAsync()
+    {
+        await using var repair = _host.CreateAsyncScope();
+        await repair
+            .ServiceProvider
+            .GetRequiredService<Host>()
+            .Set<ScimDeliveryMessage>()
+            .ExecuteUpdateAsync(
+                row => row.SetProperty(message => message.State, ScimDeliveryState.Unknown),
+                _cancellationToken);
+    }
+
     internal Task<ScimFdoTransferRecord> ReadTransferAsync() => ReadSingleAsync<ScimFdoTransferRecord>();
 
     internal Task<ScimJournalEntry> ReadJournalAsync() => ReadSingleAsync<ScimJournalEntry>();
@@ -230,36 +317,74 @@ internal sealed class ScimFdoDeliveryLab : IAsyncDisposable
     }
 
     /// <summary>The FDO owner; it records every voucher it imports.</summary>
-    internal sealed class Owner : IScimFdoOwner
+    internal class Owner : IScimFdoOwner
     {
         private readonly List<(string MessageId, string Voucher)> _imports = [];
+
+        private int _authorizations;
+
+        /// <summary>Gets the action that runs at each authorization with its number, from one.</summary>
+        internal Action<int>? Authorizing { get; init; }
+
+        /// <summary>Gets what the owner does with an import, given its number; null confirms it.</summary>
+        internal Func<int, CancellationToken, Task<ScimFdoOwnerResult?>>? Importing { get; init; }
 
         internal IReadOnlyList<(string MessageId, string Voucher)> Imports => _imports;
 
         internal Guid Proof { get; } = Guid.NewGuid();
 
-        public bool CanRepeatUnknown => true;
+        internal bool Authorized { get; set; } = true;
+
+        /// <summary>Whether the next imports end with an exception after the voucher arrived.</summary>
+        internal bool Fails { get; set; }
+
+        /// <summary>Changes the matching receipt of a confirmed import.</summary>
+        internal Func<ScimVerifiedTargetEffect, ScimVerifiedTargetEffect?> Receipt { get; set; } = receipt => receipt;
+
+        /// <summary>The outcome of the next imports; only a confirmed one carries a receipt.</summary>
+        internal ScimTargetOutcome Outcome { get; set; } = ScimTargetOutcome.Confirmed;
+
+        public bool CanRepeatUnknown { get; set; } = true;
 
         public Task<bool> IsAuthorizedAsync(
             ScimTargetOperation operation,
             CancellationToken cancellationToken
-        ) => Task.FromResult(
-            operation.Tenant == Scope.TenantId
-            && operation.Source == Scope.SourceId
-            && operation is { Target: "fdo-owner", Mapping: "voucher", Generation: 2 });
+        )
+        {
+            Authorizing?.Invoke(Interlocked.Increment(ref _authorizations));
 
-        public Task<ScimFdoOwnerResult> ImportAsync(
+            return Task.FromResult(
+                Authorized
+                && operation.Tenant == Scope.TenantId
+                && operation.Source == Scope.SourceId
+                && operation is { Target: "fdo-owner", Mapping: "voucher", Generation: 2 });
+        }
+
+        public async Task<ScimFdoOwnerResult> ImportAsync(
             ScimTargetOperation operation,
             ReadOnlyMemory<byte> voucherPem,
             CancellationToken cancellationToken
         )
         {
             _imports.Add((operation.MessageId, Encoding.UTF8.GetString(voucherPem.Span)));
+            if (Importing is not null
+                && await Importing(_imports.Count, cancellationToken) is { } result)
+            {
+                return result;
+            }
 
-            return Task.FromResult(
-                new ScimFdoOwnerResult(
-                    ScimTargetOutcome.Confirmed,
-                    new ScimVerifiedTargetEffect(operation.MessageId, operation.Sequence, Proof)));
+            if (Fails)
+            {
+                throw new IOException("Synthetic owner failure.");
+            }
+
+            var receipt = new ScimVerifiedTargetEffect(operation.MessageId, operation.Sequence, Proof);
+
+            return new ScimFdoOwnerResult(
+                Outcome,
+                Outcome == ScimTargetOutcome.Confirmed
+                    ? Receipt(receipt)
+                    : null);
         }
     }
 

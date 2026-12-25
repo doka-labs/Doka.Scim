@@ -46,7 +46,8 @@ internal static class ScimHostAuthentication
     // WHY: RFC 7644 section 2 requires the service provider to indicate its HTTP authentication schemes through
     // WWW-Authenticate, which RFC 7235 section 4.1 sends with status 401. A scheme that redirects to a login page,
     // like a cookie scheme, cannot name an HTTP scheme, so the provider refuses to map rather than inventing one.
-    // The challenge runs once against a synthetic request while the endpoints are mapped, which is synchronous.
+    // The challenge runs once against a synthetic request while the endpoints are mapped. Mapping is synchronous and
+    // comes before the host starts, so there is neither an asynchronous caller nor a token that could end the wait.
     // https://www.rfc-editor.org/rfc/rfc7644#section-2
     // https://www.rfc-editor.org/rfc/rfc7235#section-4.1
     private static void RequireHttpChallenge(
@@ -54,20 +55,32 @@ internal static class ScimHostAuthentication
         string entryPoint
     )
     {
-        using var scope = services.CreateScope();
-        var probe = new DefaultHttpContext
+        var scope = services.CreateAsyncScope();
+        try
         {
-            RequestServices = scope.ServiceProvider,
-            Request =
-            {
-                Method = HttpMethods.Get,
-                Scheme = Uri.UriSchemeHttps,
-                Host = new HostString("localhost"),
-                Path = "/",
-            },
-            Response = { Body = Stream.Null },
-        };
+            RequireHttpChallenge(new DefaultHttpContext { RequestServices = scope.ServiceProvider }, entryPoint);
+        }
+        finally
+        {
+            // WHY: A service of the host may support only asynchronous disposal, which a synchronous scope rejects.
+            scope
+                .DisposeAsync()
+                .AsTask()
+                .GetAwaiter()
+                .GetResult();
+        }
+    }
 
+    private static void RequireHttpChallenge(
+        DefaultHttpContext probe,
+        string entryPoint
+    )
+    {
+        probe.Request.Method = HttpMethods.Get;
+        probe.Request.Scheme = Uri.UriSchemeHttps;
+        probe.Request.Host = new HostString("localhost");
+        probe.Request.Path = "/";
+        probe.Response.Body = Stream.Null;
         probe
             .ChallengeAsync()
             .GetAwaiter()

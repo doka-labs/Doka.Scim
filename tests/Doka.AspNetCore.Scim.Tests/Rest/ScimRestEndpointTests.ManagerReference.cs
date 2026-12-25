@@ -147,7 +147,7 @@ public sealed partial class ScimRestEndpointTests
     }
 
     [Theory]
-    [InlineData("PUT", 400)]
+    [InlineData("PUT", 422)]
     [InlineData("PATCH", 403)]
     public async Task ChangeOfManagerId_ReferenceTheChannelMayNotWrite_IsRefusedWithoutEffect(
         string method,

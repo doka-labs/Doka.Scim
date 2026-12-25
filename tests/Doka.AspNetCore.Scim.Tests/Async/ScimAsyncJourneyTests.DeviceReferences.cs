@@ -37,17 +37,12 @@ public sealed partial class ScimAsyncJourneyTests
                 .GetString());
     }
 
-    [Theory]
-    [InlineData(true, "201")]
-    [InlineData(false, "403")]
-    public async Task GetBulkChild_EndpointAppResumedAfterARestart_CompletesOnlyWithAgreedRetrieval(
-        bool allowEnrollment,
-        string status
-    )
+    [Fact]
+    public async Task GetBulkChild_EndpointAppResumedWithAgreedRetrieval_CompletesWithoutTheClientToken()
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
-        var bulk = await AcceptReservedDeviceBulkAsync(allowEnrollment, cancellationToken);
+        var bulk = await AcceptReservedDeviceBulkAsync(true, cancellationToken);
 
         // Act
         var claims = await ReadDeviceBulkCompletionAsync(bulk.Txn, 1, cancellationToken);
@@ -58,7 +53,7 @@ public sealed partial class ScimAsyncJourneyTests
             .GetProperty(ScimEventUris.AsyncResponse);
 
         Assert.Equal(
-            status,
+            "201",
             app
                 .GetProperty("status")
                 .GetString());
@@ -66,17 +61,36 @@ public sealed partial class ScimAsyncJourneyTests
         Assert.DoesNotContain("clientToken", app.GetRawText(), StringComparison.Ordinal);
     }
 
-    [Theory]
-    [InlineData(true, "201")]
-    [InlineData(false, "400")]
-    public async Task GetBulkChild_DeviceReferencingAReservedApp_CompletesOnlyWhenTheAppWasEnrolled(
-        bool allowEnrollment,
-        string status
-    )
+    [Fact]
+    public async Task GetBulkChild_EndpointAppResumedWithoutAgreedRetrieval_CompletesWith403()
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
-        var bulk = await AcceptReservedDeviceBulkAsync(allowEnrollment, cancellationToken);
+        var bulk = await AcceptReservedDeviceBulkAsync(false, cancellationToken);
+
+        // Act
+        var claims = await ReadDeviceBulkCompletionAsync(bulk.Txn, 1, cancellationToken);
+
+        // Assert
+        var app = claims
+            .GetProperty("events")
+            .GetProperty(ScimEventUris.AsyncResponse);
+
+        Assert.Equal(
+            "403",
+            app
+                .GetProperty("status")
+                .GetString());
+
+        Assert.DoesNotContain("clientToken", app.GetRawText(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task GetBulkChild_DeviceReferencingAnEnrolledApp_CompletesWithoutTheClientToken()
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var bulk = await AcceptReservedDeviceBulkAsync(true, cancellationToken);
         await ReadDeviceBulkCompletionAsync(bulk.Txn, 1, cancellationToken);
 
         // Act
@@ -88,7 +102,32 @@ public sealed partial class ScimAsyncJourneyTests
             .GetProperty(ScimEventUris.AsyncResponse);
 
         Assert.Equal(
-            status,
+            "201",
+            device
+                .GetProperty("status")
+                .GetString());
+
+        Assert.DoesNotContain("clientToken", device.GetRawText(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task GetBulkChild_DeviceReferencingAnAppThatFailed_CompletesWith400()
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var bulk = await AcceptReservedDeviceBulkAsync(false, cancellationToken);
+        await ReadDeviceBulkCompletionAsync(bulk.Txn, 1, cancellationToken);
+
+        // Act
+        var claims = await ReadDeviceBulkCompletionAsync(bulk.Txn, 0, cancellationToken);
+
+        // Assert
+        var device = claims
+            .GetProperty("events")
+            .GetProperty(ScimEventUris.AsyncResponse);
+
+        Assert.Equal(
+            "400",
             device
                 .GetProperty("status")
                 .GetString());
@@ -118,25 +157,36 @@ public sealed partial class ScimAsyncJourneyTests
                 .GetString());
     }
 
-    [Theory]
-    [InlineData(true, HttpStatusCode.OK)]
-    [InlineData(false, HttpStatusCode.NotFound)]
-    public async Task GetDeviceAndEndpointApp_AfterTheResumedBulk_ExistOnlyWhenTheAppWasEnrolled(
-        bool allowEnrollment,
-        HttpStatusCode status
-    )
+    [Fact]
+    public async Task GetDeviceAndEndpointApp_AfterTheResumedBulkEnrolledTheApp_ReturnsBoth()
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
-        var bulk = await CompleteReservedDeviceBulkAsync(allowEnrollment, cancellationToken);
+        var bulk = await CompleteReservedDeviceBulkAsync(true, cancellationToken);
 
         // Act
         using var enrolled = await SendAsync(HttpMethod.Get, "EndpointApps/" + bulk.AppId, cancellationToken);
         using var read = await SendAsync(HttpMethod.Get, "Devices/" + bulk.DeviceId, cancellationToken);
 
         // Assert
-        Assert.Equal(status, read.StatusCode);
-        Assert.Equal(status, enrolled.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, read.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, enrolled.StatusCode);
+    }
+
+    [Fact]
+    public async Task GetDeviceAndEndpointApp_AfterTheResumedBulkRefusedTheApp_ReturnsNeither()
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var bulk = await CompleteReservedDeviceBulkAsync(false, cancellationToken);
+
+        // Act
+        using var enrolled = await SendAsync(HttpMethod.Get, "EndpointApps/" + bulk.AppId, cancellationToken);
+        using var read = await SendAsync(HttpMethod.Get, "Devices/" + bulk.DeviceId, cancellationToken);
+
+        // Assert
+        Assert.Equal(HttpStatusCode.NotFound, read.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, enrolled.StatusCode);
     }
 
     [Fact]
@@ -294,7 +344,7 @@ public sealed partial class ScimAsyncJourneyTests
             "AsyncResults/" + txn + "/" + index.ToString(CultureInfo.InvariantCulture),
             cancellationToken);
 
-        return await ScimSetCodec.VerifyAsync(token, Authority.Issuer, Authority.Audience, _authority.Key);
+        return ScimSetCodec.Verify(token, Authority.Issuer, Authority.Audience, _authority.Key);
     }
 
     private sealed record ReservedDeviceBulk(

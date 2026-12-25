@@ -11,9 +11,7 @@ internal sealed partial class EfScimAsyncStore<TContext>
         var now = _clock.GetUtcNow()
             .UtcTicks;
 
-        var expired = _context
-            .Set<ScimAsyncOperation>()
-            .Where(row => row.SensitiveBody != null && row.SensitiveDeadline <= now);
+        var expired = DueInputs(_context.Set<ScimAsyncOperation>(), now);
 
         var ids = expired
             .OrderBy(row => row.SensitiveDeadline)
@@ -107,8 +105,7 @@ internal sealed partial class EfScimAsyncStore<TContext>
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maximum);
         var cutoff = completedBefore.UtcTicks;
         var rows = _context.Set<ScimAsyncOperation>();
-        var ids = rows
-            .Where(row => row.Status != null && row.Completed <= cutoff)
+        var ids = DueEvidence(rows, cutoff)
             .OrderBy(row => row.Completed)
             .ThenBy(row => row.TransactionId)
             .Take(maximum)
@@ -152,9 +149,7 @@ internal sealed partial class EfScimAsyncStore<TContext>
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maximum);
         var threshold = completedBefore.UtcTicks;
-        var ids = _context
-            .Set<ScimAsyncOperation>()
-            .Where(row => row.Revision == 1 && row.Completed <= threshold)
+        var ids = DueResults(_context.Set<ScimAsyncOperation>(), threshold)
             .OrderBy(row => row.Completed)
             .ThenBy(row => row.TransactionId)
             .Take(maximum)
@@ -170,6 +165,66 @@ internal sealed partial class EfScimAsyncStore<TContext>
                 cancellationToken)
             .ConfigureAwait(false);
     }
+
+    public async Task<ScimAsyncRetentionStatus> GetRetentionAsync(
+        ScimAsyncOptions options,
+        CancellationToken cancellationToken
+    )
+    {
+        ArgumentNullException.ThrowIfNull(options);
+        options.Validate();
+        var now = _clock.GetUtcNow();
+        var rows = _context
+            .Set<ScimAsyncOperation>()
+            .AsNoTracking();
+
+        var inputs = await ScimDueRows
+            .ReadAsync(
+                DueInputs(rows, now.UtcTicks)
+                    .Select(row => row.SensitiveDeadline),
+                TimeSpan.Zero,
+                cancellationToken)
+            .ConfigureAwait(false);
+
+        var results = await ScimDueRows
+            .ReadAsync(
+                DueResults(rows, (now - options.ResultLifetime).UtcTicks)
+                    .Select(row => row.Completed),
+                options.ResultLifetime,
+                cancellationToken)
+            .ConfigureAwait(false);
+
+        var evidence = await ScimDueRows
+            .ReadAsync(
+                DueEvidence(rows, (now - options.HistoryLifetime).UtcTicks)
+                    .Select(row => row.Completed),
+                options.HistoryLifetime,
+                cancellationToken)
+            .ConfigureAwait(false);
+
+        return new ScimAsyncRetentionStatus(
+            inputs.Count,
+            inputs.Oldest,
+            results.Count,
+            results.Oldest,
+            evidence.Count,
+            evidence.Oldest);
+    }
+
+    private static IQueryable<ScimAsyncOperation> DueInputs(
+        IQueryable<ScimAsyncOperation> rows,
+        long now
+    ) => rows.Where(row => row.SensitiveBody != null && row.SensitiveDeadline <= now);
+
+    private static IQueryable<ScimAsyncOperation> DueResults(
+        IQueryable<ScimAsyncOperation> rows,
+        long cutoff
+    ) => rows.Where(row => row.Revision == 1 && row.Completed <= cutoff);
+
+    private static IQueryable<ScimAsyncOperation> DueEvidence(
+        IQueryable<ScimAsyncOperation> rows,
+        long cutoff
+    ) => rows.Where(row => row.Status != null && row.Completed <= cutoff);
 
     // WHY: The query selects completed rows with a status, and a completed operation was started first.
     private static InvalidOperationException Incomplete() => new("A completed asynchronous operation lacks its times.");

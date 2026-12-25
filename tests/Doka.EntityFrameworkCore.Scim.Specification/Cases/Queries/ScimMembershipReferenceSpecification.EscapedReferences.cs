@@ -41,7 +41,7 @@ public abstract partial class ScimMembershipReferenceSpecification<TServer>
 
     [Theory]
     [DatabaseLines]
-    public async Task GetAsync_GroupWithAnEscapedMemberReference_KeepsTheWireSpelling(
+    public async Task GetAsync_GroupWithAnEscapedMemberReference_ReturnsItsNormalForm(
         int databaseLevel,
         int efLevel
     )
@@ -54,7 +54,11 @@ public abstract partial class ScimMembershipReferenceSpecification<TServer>
         var team = await escaped.Store.GetAsync(escaped.East, escaped.Group, pair.GroupId, TestCancellationToken);
 
         // Assert
-        Assert.Equal(escaped.MemberAddress(pair.UserId), SingleReference(team, "members"));
+        Assert.Equal(
+            escaped
+                .MemberAddress(pair.UserId)
+                .Replace("%3a", "%3A", StringComparison.Ordinal),
+            SingleReference(team, "members"));
     }
 
     [Theory]
@@ -84,7 +88,7 @@ public abstract partial class ScimMembershipReferenceSpecification<TServer>
     [DatabaseLines("members", "eq", "{address}")]
     [DatabaseLines("members", "eq", "{alias}")]
     [DatabaseLines("members", "le", "{alias}")]
-    [DatabaseLines("members", "co", "%3aPeople/")]
+    [DatabaseLines("members", "co", "%3APeople/")]
     [DatabaseLines("groups", "eq", "{address}")]
     [DatabaseLines("groups", "eq", "{alias}")]
     [DatabaseLines("groups", "le", "{alias}")]
@@ -115,7 +119,7 @@ public abstract partial class ScimMembershipReferenceSpecification<TServer>
 
     [Theory]
     [DatabaseLines("members", "east", "gt", "{alias}")]
-    [DatabaseLines("members", "east", "co", "%3APeople/")]
+    [DatabaseLines("members", "east", "co", "%3aPeople/")]
     [DatabaseLines("members", "east", "co", "/%54eams")]
     [DatabaseLines("members", "east", "co", "/Teams")]
     [DatabaseLines("members", "west", "eq", "{address}")]
@@ -283,7 +287,7 @@ public abstract partial class ScimMembershipReferenceSpecification<TServer>
             return new EscapedPair(
                 userId,
                 groupId,
-                SingleReference(await Store.GetAsync(scope, Group, groupId, cancellationToken), "members"),
+                MemberAddress(userId),
                 SingleReference(await Store.GetAsync(scope, User, userId, cancellationToken), "groups"));
         }
 
@@ -334,7 +338,7 @@ public abstract partial class ScimMembershipReferenceSpecification<TServer>
         }
     }
 
-    /// <summary>A member, its group and the two references between them as the store returns them.</summary>
+    /// <summary>A member, its group, the member address the client sent and the group address the store returns.</summary>
     private sealed record EscapedPair(
         string UserId,
         string GroupId,

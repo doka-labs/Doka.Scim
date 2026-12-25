@@ -45,17 +45,7 @@ public sealed class ScimFileResource
         KeyField = ScimImportPath.Bind(keyField, nameof(keyField));
         KeyAttribute = keyAttribute ?? s_externalId;
         Key = ScimChannelKey.Resolve(map.Type, KeyAttribute, nameof(keyAttribute));
-        if (memberKeysField is null)
-        {
-            return;
-        }
-
-        if (map.Type.BaseSchema.Id != ScimIdentitySchemas.Group.Id)
-        {
-            throw new ArgumentException("Only a Group format can carry member keys.", nameof(memberKeysField));
-        }
-
-        MemberKeysField = ScimImportPath.Bind(memberKeysField, nameof(memberKeysField));
+        MemberKeysField = ScimImportPath.BindMemberKeys(map.Type, memberKeysField, nameof(memberKeysField));
     }
 
     /// <summary>Gets the mapping between the customer format and the SCIM resource.</summary>
@@ -71,7 +61,7 @@ public sealed class ScimFileResource
     public ScimFilterPath KeyAttribute { get; }
 
     /// <summary>Gets the customer path of the member keys of a Group, or an empty path when there is none.</summary>
-    public ImmutableArray<string> MemberKeysField { get; } = [];
+    public ImmutableArray<string> MemberKeysField { get; }
 
     /// <summary>Gets the key attribute as resolved against the resource type.</summary>
     internal ScimChannelKey Key { get; }

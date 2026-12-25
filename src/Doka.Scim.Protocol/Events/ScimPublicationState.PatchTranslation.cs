@@ -37,16 +37,10 @@ public sealed partial class ScimPublicationState
             }
 
             if (!translated
-                && _normalizedRemaining > 0)
+                && _normalizedRemaining > 0
+                && !TryAdvanceHistory(operation))
             {
-                try
-                {
-                    _historical = ReplayDraft(_historical, [operation]);
-                }
-                catch (ScimProtocolException)
-                {
-                    return false;
-                }
+                return false;
             }
 
             if (operation.Assignments.Length > 1)
@@ -97,7 +91,7 @@ public sealed partial class ScimPublicationState
 
                 _normalizedRemaining--;
             }
-            catch (ScimProtocolException)
+            catch (ScimProtocolException error) when (IsReplayRefusal(error))
             {
                 return false;
             }
@@ -225,7 +219,7 @@ public sealed partial class ScimPublicationState
                     ? result
                     : null;
             }
-            catch (ScimProtocolException)
+            catch (ScimProtocolException error) when (IsReplayRefusal(error))
             {
                 return null;
             }

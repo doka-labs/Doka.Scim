@@ -16,7 +16,7 @@ public sealed partial class EfScimManagementRecovery<TContext>
 
         return _store.RunObservationAsync<IReadOnlyList<ScimResumeProgress>>(
             scope,
-            async session =>
+            async (session, unitCancellationToken) =>
             {
                 session.BeginHostMapping();
                 var key = OperationKey(scope, operationId);
@@ -25,14 +25,14 @@ public sealed partial class EfScimManagementRecovery<TContext>
                     .AsNoTracking()
                     .Where(row => row.Operation == key)
                     .OrderBy(row => row.Id)
-                    .ToArrayAsync(cancellationToken)
+                    .ToArrayAsync(unitCancellationToken)
                     .ConfigureAwait(false);
 
                 var progress = new List<ScimResumeProgress>(rows.Length);
                 foreach (var row in rows)
                 {
                     var target = ScimJsonValues.Required<ScimResumeTarget>(row.Target);
-                    await AuthorizeAsync(scope, target, cancellationToken)
+                    await AuthorizeAsync(scope, target, unitCancellationToken)
                         .ConfigureAwait(false);
 
                     progress.Add(Progress(row, target));
@@ -65,10 +65,10 @@ public sealed partial class EfScimManagementRecovery<TContext>
 
         return _store.RunObservationAsync<IReadOnlyList<ScimResumeChange>>(
             scope,
-            async session =>
+            async (session, unitCancellationToken) =>
             {
                 session.BeginHostMapping();
-                await AuthorizeAsync(scope, target, cancellationToken)
+                await AuthorizeAsync(scope, target, unitCancellationToken)
                     .ConfigureAwait(false);
 
                 var operation = OperationKey(scope, operationId);
@@ -76,7 +76,7 @@ public sealed partial class EfScimManagementRecovery<TContext>
                 var accepted = await Db
                     .Set<ScimResumePart>()
                     .AsNoTracking()
-                    .SingleOrDefaultAsync(row => row.Id == part, cancellationToken)
+                    .SingleOrDefaultAsync(row => row.Id == part, unitCancellationToken)
                     .ConfigureAwait(false);
 
                 if (accepted is null
@@ -89,7 +89,7 @@ public sealed partial class EfScimManagementRecovery<TContext>
                     .Set<ScimResumeOperation>()
                     .Where(row => row.Id == operation)
                     .Select(row => row.Reason)
-                    .SingleAsync(cancellationToken)
+                    .SingleAsync(unitCancellationToken)
                     .ConfigureAwait(false);
 
                 var rows = await Db
@@ -98,7 +98,7 @@ public sealed partial class EfScimManagementRecovery<TContext>
                     .Where(row => row.Part == part && row.Revision > afterRevision)
                     .OrderBy(row => row.Revision)
                     .Take(count)
-                    .ToArrayAsync(cancellationToken)
+                    .ToArrayAsync(unitCancellationToken)
                     .ConfigureAwait(false);
 
                 return rows

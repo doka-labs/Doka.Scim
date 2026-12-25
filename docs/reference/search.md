@@ -11,12 +11,12 @@ searches](../guides/search-access.md) shows how a host supplies a grant.
 available, a 100-resource default (`DefaultPageSize`) and a 1000-resource
 maximum (`MaximumPageSize`).
 
-An administrator bounds every page of a client grant with `MaximumPageSize`: a
-first page that names the `cursor` parameter with a larger `count` receives `400
-invalidCount`; an offset request and a request without a pagination parameter
-are capped. This also applies when the default method serves them by cursor,
-because RFC 9865 takes effect through the `cursor` parameter. A continuation
-repeats the `count` of its first page.
+An administrator bounds every page of a client grant with `MaximumPageSize`. A
+first page that names the `cursor` parameter with a larger `count` receives
+`400 invalidCount`. An offset request and a request without a pagination
+parameter are capped. This also applies when the default method serves them by
+cursor, because RFC 9865 takes effect through the `cursor` parameter. A
+continuation repeats the `count` of its first page.
 
 `CursorLifetime` bounds how long each cursor stays valid. There is no separate
 ceiling on the number of open cursors.
@@ -27,6 +27,13 @@ method. The service capabilities may disable it, or it may name cursor
 pagination while the cursor services are missing. The startup inspection then
 reports the resource type as a missing prerequisite. Its searches answer HTTP
 503 until the default or the capabilities are corrected.
+
+A request that names both `cursor` and `startIndex` returns HTTP 400 by default.
+`ScimSearchOptions.MixedMethodPreference` selects the method that wins instead.
+It applies to every GET and POST search of the client binding whose grant
+carries it, never to other bindings. The ignored parameter has no effect, but a
+cursor stays bound to the whole request it was issued for. A continuation
+therefore repeats both parameters.
 
 `AllowPreviousCursor` controls reverse navigation, `AllowFilter` and `AllowSort`
 control explicit use of the corresponding parameters. Discovery for an
@@ -100,13 +107,18 @@ returns HTTP 400 and identifies the effective limit in `detail`, omitting the
 submitted expression and `scimType`. A filter within the target limit can still
 exceed its own decoded byte limit and receive HTTP 400.
 
+A cursor is bound to the limits it was issued under. After a change of
+`FilterLimits`, in either direction, a continuation returns HTTP 400 and no
+resources. A filter above the new limits is reported as such, every other
+filter as `invalidCursor`. The client starts the search again.
+
 ### Personal data in a URL
 
 A filter on personal data of a User is accepted only in the body of a POST
-search, not in a URL: the values of `emails`, `phoneNumbers` and `ims`, the
-sub-attributes of `name` and `addresses` other than `type` and `primary`, and a
-`userName` that contains `@`. A GET with such a filter returns HTTP 403 with
-`scimType` `sensitive`; see
+search, not in a URL. This covers the values of `emails`, `phoneNumbers` and
+`ims`, and the sub-attributes of `name` and `addresses` other than `type` and
+`primary`. It also covers a `userName` that contains `@`. A GET with such a
+filter returns HTTP 403 with `scimType` `sensitive`; see
 [D-061](../decisions/D-061-refuse-personal-data-in-get-filters.md).
 
 A channel with the Entra or Okta compatibility profile may compare `userName`
@@ -115,9 +127,9 @@ that way before they create it. The address is then part of the URL, so the host
 removes or protects the query string in its request logs, traces and proxies.
 All other personal data stays refused in a URL there as well.
 
-An extension attribute is not known to hold personal data; a host that stores an
-address there lets `ScimSearchGrant.RestrictsUriFilter` return true for it, so
-the same rule applies. [RFC 7643 section
+An extension attribute is not known to hold personal data. A host that stores an
+address there lets `ScimSearchGrant.RestrictsUriFilter` return true for it. The
+same rule then applies. [RFC 7643 section
 4.1.2](https://www.rfc-editor.org/rfc/rfc7643.html#section-4.1.2), [RFC 7643
 section 3.3](https://www.rfc-editor.org/rfc/rfc7643.html#section-3.3)
 
@@ -131,11 +143,11 @@ larger value has no effect. A target over the limit receives HTTP 414.
 
 POST /.search carries long filters in the body without enlarging the URL.
 
-`/.search` below the base path or a collection accepts POST and OPTIONS; every
-other method receives HTTP 405 with `Allow: POST, OPTIONS`, in any letter case
-of the segment. For that reason `.search` is not an admissible resource
-identifier: an identifier generator that returns it, in any letter case, fails
-the creation with HTTP 500.
+`/.search` below the base path or a collection accepts POST and OPTIONS. Every
+other method receives HTTP 405 with `Allow: POST, OPTIONS`. This holds in any
+letter case of the segment. For that reason `.search` is not an admissible
+resource identifier. An identifier generator that returns it, in any letter
+case, fails the creation with HTTP 500.
 
 ## Authorized inventory
 
@@ -157,7 +169,7 @@ its own revision. A cursor issued without
 a grant ends with `invalidCursor` once the host supplies a grant, unless that
 grant allows continuation from the prior revision.
 
-A read policy on the provisioning scope limits every search: when it withholds
+A read policy on the provisioning scope limits every search. When it withholds
 the enterprise extension, a broader grant on an individual search still excludes
 it. Filtering on its employee number returns 403, including on a count-only
 search. A count-only search on an allowed login can still return the matching
@@ -185,7 +197,8 @@ Data Protection key ring until the cursors expire. Reference-only mode uses the
 same protected continuation and expiry contract.
 
 The shared cursor store observes policy changes seen during search and persists
-random epochs for the actor and each search audience. Returning to an old
+random epochs for the actor and each search audience. An epoch marks one state
+of the authorization, and a cursor belongs to one epoch. Returning to an old
 observed policy does not restore expired permissions or resurrect previously
 invalidated cursors.
 

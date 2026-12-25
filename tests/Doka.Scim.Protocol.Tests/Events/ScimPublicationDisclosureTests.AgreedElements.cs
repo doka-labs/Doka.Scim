@@ -158,7 +158,7 @@ public sealed partial class ScimPublicationDisclosureTests
     public void Full_AgreedElementCreatedAgainAfterTheListWasRemoved_PublishesBothAdds()
     {
         // Arrange
-        var mark = "\"" + ScimPatchParser.AgreedElementMember + "\":true";
+        const string mark = "\"" + ScimPatchParser.AgreedElementMember + "\":true";
         var patch = ScimPatchParser.ParseRewritten(
             Encoding.UTF8.GetBytes(
                 $$"""

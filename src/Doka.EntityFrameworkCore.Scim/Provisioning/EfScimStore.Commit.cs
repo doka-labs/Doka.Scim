@@ -3,7 +3,7 @@ namespace Doka.EntityFrameworkCore.Scim;
 public sealed partial class EfScimStore<TContext>
 {
     private async Task<TResult> WriteTransactionAsync<TResult>(
-        Func<ScimCreateSession, Task<TResult>> stage,
+        Func<ScimCreateSession, CancellationToken, Task<TResult>> stage,
         ScimCreateSession session,
         bool persist,
         ScimProvisioningScope scope,
@@ -27,7 +27,7 @@ public sealed partial class EfScimStore<TContext>
         TResult result;
         try
         {
-            result = await stage(session)
+            result = await stage(session, cancellationToken)
                 .ConfigureAwait(false);
 
             if (!persist)
@@ -37,6 +37,7 @@ public sealed partial class EfScimStore<TContext>
                     .RollbackAsync(CancellationToken.None)
                     .ConfigureAwait(false);
 
+                evidence?.Observe(ScimTransactionOutcome.RolledBack);
                 RestoreTracker(before);
 
                 return result;
@@ -44,6 +45,13 @@ public sealed partial class EfScimStore<TContext>
 
             await PrepareCommitAsync(session, scope, cancellationToken)
                 .ConfigureAwait(false);
+        }
+        catch (Exception error) when (ScimDatabaseFailure.IsCanceled(error, cancellationToken))
+        {
+            await RollBackFailedUnitAsync(tx, session, evidence, before)
+                .ConfigureAwait(false);
+
+            throw CanceledUnit(error, cancellationToken);
         }
         catch
         {
@@ -91,7 +99,31 @@ public sealed partial class EfScimStore<TContext>
             rolledBack.Throw();
         }
 
+        Announce(session.CommitNotices);
+
         return result;
+    }
+
+    private static void Announce(
+        List<Action> notices
+    )
+    {
+        // WHY: The list is indexable, so it is walked by index as preferred for collections that are not
+        // arrays or spans.
+        // ReSharper disable once ForCanBeConvertedToForeach
+        for (var index = 0; index < notices.Count; index++)
+        {
+            try
+            {
+                notices[index]();
+            }
+            catch (AggregateException)
+            {
+                // WHY: ILogger throws this type when a log provider of the host fails. The unit is committed, so the
+                // failure must not reach the caller, who would report the write as failed.
+                // https://learn.microsoft.com/dotnet/core/extensions/logging/overview
+            }
+        }
     }
 
     private async Task<IDbContextTransaction> BeginUnitTransactionAsync(
@@ -106,6 +138,10 @@ public sealed partial class EfScimStore<TContext>
             return await BeginProvisioningTransactionAsync(scope, persist, locks, cancellationToken)
                 .ConfigureAwait(false);
         }
+        catch (Exception error) when (ScimDatabaseFailure.IsCanceled(error, cancellationToken))
+        {
+            throw CanceledUnit(error, cancellationToken);
+        }
         catch (Exception error) when (IsInventoryLockWaitTimeout(error))
         {
             throw new ScimProtocolException(
@@ -114,6 +150,11 @@ public sealed partial class EfScimStore<TContext>
                 "The provisioning inventory lock wait expired.");
         }
     }
+
+    private static OperationCanceledException CanceledUnit(
+        Exception error,
+        CancellationToken cancellationToken
+    ) => new("The provisioning unit was canceled before its commit.", error, cancellationToken);
 
     /// <summary>Saves the staged changes and runs every commit check before the commit itself.</summary>
     private async Task PrepareCommitAsync(
@@ -173,6 +214,11 @@ public sealed partial class EfScimStore<TContext>
                 ScimHttpStatusCodes.ServiceUnavailable,
                 null,
                 "The provisioning commit could not be confirmed.");
+        }
+        catch (Exception error)
+        {
+            ScimDatabaseFailure.MarkUnconfirmedCommit(error);
+            throw;
         }
     }
 

@@ -70,10 +70,14 @@ internal static partial class ScimSearchOperation
             position,
             backward);
 
-        var page = await FindPageAsync(context, path, primary, requests, cancellationToken)
+        var cursor = request.Method == ScimPaginationMethod.Cursor;
+        var found = await FindPageAsync(context, path, primary, requests, cancellationToken)
             .ConfigureAwait(false);
 
-        var cursor = request.Method == ScimPaginationMethod.Cursor;
+        var page = cursor && position is null
+            ? WithExactTotal(found, requests[0].Count)
+            : found;
+
         CheckPage(page, requests[0], query.Options, cursor, position is not null, primary);
         using var release = new SearchRelease(
             grants,

@@ -19,30 +19,31 @@ doka-profile-version: "1.0"
 ## Context and Problem Statement
 
 [D-004](D-004-select-client-conventions-per-connection.md) lets a channel opt
-into a compatibility profile. This record fixes what the profiles
-and related agreements actually change. Entra sends PATCH requests that
-differ from RFC 7644: operation names in other letter case, `active` as the
-strings `"True"` and `"False"`, path-less values keyed by schema URN and
-attribute name, and a `remove` of `members` with a `value` list that means
-"remove these members". Under RFC 7644 section 3.5.2.2 an unselected `remove`
-of `members` removes all members, and RFC 6902 ignores members it does not
-define, so the Entra request would empty the group. Okta sends a `password` on
-user creation even when password sync is off, and calls it a placeholder.
-Both clients look up users by a GET filter with an email address. RFC 7644
-section 7.5.2 recommends to refuse such a filter. Entra also writes a
-comparison after a value path, which the filter grammar does not contain.
-Some hosts also want to select a single value of a primitive multi-valued
-attribute. RFC 7644 section 3.5.2.2 removes "the values matched by" a
-"complex filter ... comparing a `value`" on a multi-valued attribute. This
-record reads that rule as covering primitive lists as well.
+into a compatibility profile. This record fixes what the profiles and related
+agreements actually change. Entra sends PATCH requests that differ from RFC
+7644. They use operation names in other letter case, `active` as the strings
+`"True"` and `"False"`, and path-less values keyed by schema URN and attribute
+name. They also send a `remove` of `members` with a `value` list that means
+"remove these members". Under RFC 7644 section 3.5.2.2 an unselected `remove` of
+`members` removes all members. RFC 6902 ignores members it does not define. The
+Entra request would therefore empty the group. Okta sends a `password` on user
+creation even when password sync is off, and calls it a placeholder. Both
+clients look up users by a GET filter with an email address. RFC 7644 section
+7.5.2 recommends to refuse such a filter. Entra also writes a comparison after a
+value path, which the filter grammar does not contain. Some hosts also want to
+select a single value of a primitive multi-valued attribute. RFC 7644 section
+3.5.2.2 removes "the values matched by" a "complex filter ... comparing a
+`value`" on a multi-valued attribute. This record reads that rule as covering
+primitive lists as well.
 
 Which conventions does the provider accept, for which connections, and how is
 the Entra profile switched on safely?
 
 ## Decision Drivers
 
-- A convention is accepted only where the client that needs it is known, and
-  never because of a user agent, a display name or the shape of a value.
+- A convention is accepted only where the client that needs it is known. It is
+  never accepted because of a user agent, a display name or the shape of a
+  value.
 - An Entra member removal on an Entra channel never becomes "remove all".
 - Every other channel gets the RFC 7644 meaning of each request, as
   [D-058](D-058-never-let-a-record-replace-a-specification-duty.md)
@@ -61,10 +62,10 @@ the Entra profile switched on safely?
 ## Decision Outcome
 
 Chosen option: "General conventions where harmless, profile-bound conventions
-where meanings differ, and a guard against ambiguous removals", because
-conventions that cannot change a meaning are accepted for every client, while
-conventions that do change a meaning apply only to the connection the host
-bound to that profile.
+where meanings differ, and a guard against ambiguous removals", because this
+limits each convention to where it is safe. Conventions that cannot change a
+meaning are accepted for every client. Conventions that do change a meaning
+apply only to the connection the host bound to that profile.
 
 The conventions of the Entra and Okta profiles are compatibilities for clients
 that deviate from the RFCs, one of the cases
@@ -89,7 +90,7 @@ The provisions of this decision are:
   forms with HTTP 400.
 - Other attributes, filters, POST and PUT get no such conversion.
 - Only under the Entra profile, a `remove` of `members` with a `value` list
-  removes exactly the listed members; a present but invalid `value` never
+  removes exactly the listed members. A present but invalid `value` never
   becomes a removal of all members.
 - Outside the Entra profile, a `remove` of `members` without a filter keeps
   its RFC 7644 meaning, also when it carries a `value`. Section 3.5.2.2 says
@@ -148,9 +149,9 @@ Checks already performed by the test suites:
 - `ScimPatchOperationNameTests` applies a mixed-case operation name and
   rejects look-alike and invalid names with `invalidSyntax` without effect.
 - `ScimPatchParserTests.Pathless` reads `"True"` and `"False"` for `active`
-  under the Entra profile, rejects the string under the default profile and
-  rejects other strings, and converts only the core `active` when an
-  extension also has one.
+  under the Entra profile. It rejects the string under the default profile and
+  rejects other strings. It converts only the core `active` when an extension
+  also has one.
 - `ScimPatchParserTests.Membership` and
   `ScimEntraCompatibilitySpecification.Memberships` remove exactly the listed
   user for an Entra caller and reject a present invalid value. Outside Entra
@@ -162,9 +163,9 @@ Checks already performed by the test suites:
 - `ScimAsyncJourneyTests.EntraManager` stores the manager from a PATCH that runs
   after its acceptance, also when a later part of the Bulk creates that user.
 - `ScimEntraCompatibilitySpecification` and `ScimEntraUniquenessSpecification`
-  refuse activation of a conflicting inventory without a new revision and
-  report the conflicts the administrator may read, accept it after repair,
-  and reject a conflicting write that races the activation.
+  refuse activation of a conflicting inventory without a new revision. They
+  report the conflicts the administrator may read. They accept activation after
+  repair, and reject a conflicting write that races the activation.
 - `ScimBulkTests.Selectors` and `ScimPrimitivePatchSelectorHttpTests` apply a
   primitive selector for a client without any agreement.
 - `ScimIdentityJourneyTests.OktaPassword` ignores the creation `password` on
@@ -218,11 +219,11 @@ an Entra channel stores as sent are recorded in
 ### Decision History
 
 - 2026-12-15: Decision recorded with status accepted.
-- 2026-12-15: Accepted by Dominic Kalkbrenner as closed decisions of
-  the project specification: the primitive selector agreement before
-  implementation, the PATCH conventions on 2026-10-31, the Okta qualification
-  direction on 2026-10-31, and the member removal guard and the activation on
-  2026-11-03.
+- 2026-12-15: Accepted by Dominic Kalkbrenner as closed decisions of the project
+  specification. The primitive selector agreement was accepted before
+  implementation. The PATCH conventions and the Okta qualification direction
+  were accepted on 2026-10-31. The member removal guard and the activation
+  followed on 2026-11-03.
 - 2026-12-18: Amended by [D-053](D-053-map-undefined-client-members-through-named-agreements.md),
   which maps members outside the schema for a named client and shares the
   client authority with the duplicate agreements.

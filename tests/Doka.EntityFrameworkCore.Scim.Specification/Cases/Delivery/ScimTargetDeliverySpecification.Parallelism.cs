@@ -70,6 +70,7 @@ public abstract partial class ScimTargetDeliverySpecification<TServer>
         Sandbox sandbox,
         TestDb db,
         ScimDeliveryProfile profile,
-        Receiver receiver
-    ) => new(Store(sandbox, db), profile, receiver, sandbox.Clock, new ScimDeliveryOptions());
+        Receiver receiver,
+        ScimDeliveryOptions? options = null
+    ) => new(Store(sandbox, db), profile, receiver, sandbox.Clock, options ?? new ScimDeliveryOptions());
 }

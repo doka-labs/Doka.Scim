@@ -151,10 +151,10 @@ public abstract partial class ScimChannelTypeValueSpecification<TServer>
                 .Status);
     }
 
-    /// <summary>Channel all reads and writes every field; channel m reads and writes user members of groups.</summary>
+    /// <summary>Channel all reads and writes every field; channel m reads and writes the name and the user members of groups.</summary>
     private static ScimTestChannelFields MemberFields() => new ScimTestChannelFields()
         .With("all", ["*"])
-        .WithGrants("m", ["displayName", "members[type eq \"User\"]"], ["members[type eq \"User\"]"]);
+        .WithGrants("m", ["displayName", "members[type eq \"User\"]"], ["displayName", "members[type eq \"User\"]"]);
 
     /// <summary>Stores a group with alice and a nested group as members, and bob outside it.</summary>
     private static async Task<(string Group, string Nested, string Bob)> MixedGroupAsync(
@@ -233,6 +233,9 @@ public abstract partial class ScimChannelTypeValueSpecification<TServer>
                         .GetProperty("value")
                         .GetString())
                 .Order(StringComparer.Ordinal)
+
+                // WHY: The fluent chain stays an explicit materialization instead of a spread.
+                // ReSharper disable once UseCollectionExpression
                 .ToArray()
             : [];
     }

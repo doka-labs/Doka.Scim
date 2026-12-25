@@ -49,9 +49,9 @@ Which standards govern the implementation, and which version applies?
 ## Decision Outcome
 
 Chosen option: "Apply the current maintained version, summarized here, with
-deviations recorded as ADRs", because the repository is reviewed
-against the current rules, and a public repository needs a self-contained
-statement of what they require.
+deviations recorded as ADRs", because the repository is reviewed against the
+current rules. A public repository needs a self-contained statement of what they
+require.
 
 The provisions of this decision are:
 
@@ -65,20 +65,21 @@ The provisions of this decision are:
 - Their binding areas are, in summary:
   - Principles: clear responsibilities, vertical slices, maintainability and
     resource use, sources for technical claims.
-  - C# and code: nullable reference types, analyzers as errors, pattern
-    matching and switch expressions with complete cases, functional and
-    data-oriented style, fluent materialization without spreads, spans
-    where they pay off, extension blocks, culture-independent comparisons,
-    error handling and disposal, no primary constructors except on records.
+  - C# and code: nullable reference types, analyzers as errors, pattern matching
+    and switch expressions with complete cases, and functional and data-oriented
+    style. The area covers fluent materialization without spreads, spans where
+    they pay off, and extension blocks. It also covers culture-independent
+    comparisons, error handling and disposal, and no primary constructors except
+    on records.
   - Runtime: async and cancellation passed to the actual work, timeouts as
     their own error, bounded concurrency.
   - Infrastructure: dependency approval, EF Core projections, no lazy
     loading, keyset paging where pages are large, structured logging without
     sensitive data, threat modeling for security-relevant changes.
   - Quality: tests in Arrange, Act, Assert form with separate success and
-    rejection cases and no wall-clock limits, cleanup and inspection without
-    findings, formatting and file layout rules, documentation of the public
-    API and comments that explain why.
+    rejection cases and no wall-clock limits. Cleanup and inspection without
+    findings, formatting and file layout rules. Documentation of the public API
+    and comments that explain why.
   - Documentation: README and guides, and decisions recorded as ADRs in
     MADR 4.0.0 with the Doka profile ([D-001](D-001-record-decisions-with-madr-4.0.0.md)).
 - A project-specific deviation from a standard is recorded as an ADR or, for a
@@ -96,9 +97,9 @@ The provisions of this decision are:
 
 ### Confirmation
 
-- Every change is verified with the repository's cleanup and inspection
-  profiles and the file layout check, and must leave no findings, as the
-  quality part of the standards requires.
+- Every change is verified with the repository's cleanup and inspection profiles
+  and the file layout check. It must leave no findings, as the quality part of
+  the standards requires.
 - Every change to the ADR corpus in this folder is checked against the Doka
   MADR profile before it is committed.
 

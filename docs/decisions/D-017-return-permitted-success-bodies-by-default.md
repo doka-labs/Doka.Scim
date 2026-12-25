@@ -48,8 +48,8 @@ host turn that off?
 
 Chosen option: "Include permitted success bodies by default with a host
 opt-out", because clients receive the result of each write without a further
-request, while a host that wants smaller responses or completion events can
-use the omission RFC 7644 allows, separately for Bulk responses and for
+request. A host that wants smaller responses or completion events can use the
+omission RFC 7644 allows. It chooses separately for Bulk responses and for
 completion events.
 
 The provisions of this decision are:
@@ -61,7 +61,7 @@ The provisions of this decision are:
   `response` member of completion events for asynchronous requests, which use
   the single Bulk response operation form. It is a separate option, so a host
   can keep success bodies in Bulk responses and omit them from completion
-  events, or the other way round.
+  events. It can also do it the other way round.
 - With an option set to false, successful operations omit `response`; status,
   location, method, `bulkId` and `version` stay. A failed operation always
   carries its SCIM error under `response`.
@@ -86,15 +86,15 @@ The provisions of this decision are:
 
 Checks already performed by the test suites:
 
-- `ScimBulkPartResultTests` shows that with the default the resource of every
-  write is embedded, that with the opt-out every part result has no `response`
-  member while a failed part keeps its error body, that a delete returns
-  HTTP 204 without `response`, and that a created user is returned without
-  password or verifier.
-- `ScimAsyncJourneyTests.BulkProjection` restarts the host with different
-  values of the two options and shows that a waited asynchronous Bulk response
-  follows the Bulk option and a deferred completion follows the completion
-  option, and that a required error stays under attribute selection.
+- `ScimBulkPartResultTests` shows four results. With the default, the resource
+  of every write is embedded. With the opt-out, every part result has no
+  `response` member while a failed part keeps its error body. A delete returns
+  HTTP 204 without `response`. A created user is returned without password or
+  verifier.
+- `ScimAsyncJourneyTests.BulkProjection` restarts the host with different values
+  of the two options. It shows that a waited asynchronous Bulk response follows
+  the Bulk option and a deferred completion follows the completion option. A
+  required error stays under attribute selection.
 
 ## Pros and Cons of the Options
 

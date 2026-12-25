@@ -4,8 +4,8 @@ namespace Doka.Scim.Protocol.Provisioning;
 [PublicAPI]
 public sealed partial class ScimProvisioningScope
 {
-    private readonly Func<string, string, bool> _canWrite;
     private Func<string, string, bool> _canRead;
+    private Func<string, string, bool> _canWrite;
     private Func<string, bool>? _schemaRead;
 
     /// <summary>Binds stable tenant, source and actor identifiers authorized by the host.</summary>
@@ -25,14 +25,9 @@ public sealed partial class ScimProvisioningScope
         ArgumentException.ThrowIfNullOrWhiteSpace(tenantId);
         ArgumentException.ThrowIfNullOrWhiteSpace(sourceId);
         ArgumentException.ThrowIfNullOrWhiteSpace(actorId);
-        if (serviceBase is not null)
-        {
-            ScimServiceBase.Validate(serviceBase);
-        }
-
-        ServiceBase = serviceBase is null || serviceBase.AbsolutePath.EndsWith('/')
-            ? serviceBase
-            : new Uri(serviceBase.AbsoluteUri + "/");
+        ServiceBase = serviceBase is null
+            ? null
+            : Normalize(serviceBase);
 
         _canRead = canRead ?? ((_, _) => true);
         _canWrite = canWrite ?? ((_, _) => true);
@@ -109,10 +104,10 @@ public sealed partial class ScimProvisioningScope
     public bool DiscloseObjectDenial { get; }
 
     /// <summary>Gets the optional transaction observation bound to this individual operation.</summary>
-    public ScimTransactionEvidence? TransactionEvidence { get; private init; }
+    public ScimTransactionEvidence? TransactionEvidence { get; private set; }
 
     /// <summary>Gets the absolute SCIM service base supplied by the host for reference resolution.</summary>
-    public Uri? ServiceBase { get; }
+    public Uri? ServiceBase { get; private set; }
 
     /// <summary>Checks whether the actual enrollment response can carry one canonical EndpointApp field.</summary>
     public Func<string, bool>? EnrollmentFieldVisible { get; private set; }
@@ -120,7 +115,7 @@ public sealed partial class ScimProvisioningScope
     /// <summary>
     ///     Gets the trusted connection requiring an activated Entra inventory before this operation can proceed.
     /// </summary>
-    public string? EntraConnectionId { get; private init; }
+    public string? EntraConnectionId { get; private set; }
 
     internal Func<CancellationToken, Task>? SubjectCommitCheck { get; private set; }
 
@@ -129,6 +124,9 @@ public sealed partial class ScimProvisioningScope
     ///     with a uniqueness conflict; null when the creation claims no key.
     /// </summary>
     internal string? CreationClaim { get; private set; }
+
+    /// <summary>Gets the file record the write belongs to, or null.</summary>
+    internal ScimFileWrite? FileWrite { get; private set; }
 
     /// <summary>Gets the stored values the write leaves alone although its body lacks them, or null.</summary>
     internal ScimKeptValues? KeptValues { get; private set; }
@@ -236,5 +234,16 @@ public sealed partial class ScimProvisioningScope
         ArgumentNullException.ThrowIfNull(path);
 
         return _canWrite(schema, path);
+    }
+
+    private static Uri Normalize(
+        Uri serviceBase
+    )
+    {
+        ScimServiceBase.Validate(serviceBase);
+
+        return serviceBase.AbsolutePath.EndsWith('/')
+            ? serviceBase
+            : new Uri(serviceBase.AbsoluteUri + "/");
     }
 }

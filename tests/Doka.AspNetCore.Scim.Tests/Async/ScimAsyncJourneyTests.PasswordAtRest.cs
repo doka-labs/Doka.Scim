@@ -65,6 +65,9 @@ public sealed partial class ScimAsyncJourneyTests
                     string text => Encoding.UTF8.GetBytes(text),
                     _ => [],
                 }))
+
+            // WHY: The fluent chain stays an explicit materialization instead of a spread.
+            // ReSharper disable once UseCollectionExpression
             .ToList();
     }
 }

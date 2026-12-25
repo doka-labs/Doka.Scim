@@ -19,12 +19,12 @@ doka-profile-version: "1.0"
 ## Context and Problem Statement
 
 The HTTP provider, imports and application-originated writes all act on SCIM
-resources through `IScimResourceService`. Something has to store the
-resources, their memberships, the change journal and the delivery state, and
-it has to commit them together with the application's own effects, such as a
-local account that follows a provisioned User. Where does the provider keep
-its resources, and which implementation of the resource service does the
-repository treat as the reference?
+resources through `IScimResourceService`. Something has to store the resources,
+their memberships, the change journal and the delivery state. It has to commit
+them together with the application's own effects, such as a local account that
+follows a provisioned User. Where does the provider keep its resources, and
+which implementation of the resource service does the repository treat as the
+reference?
 
 ## Decision Drivers
 
@@ -46,42 +46,42 @@ repository treat as the reference?
 ## Decision Outcome
 
 Chosen option: "EF Core store in the host's own DbContext", because the SCIM
-tables then live in the application's context and transaction, so mappings
-commit with the SCIM write, and one store implementation serves every
+tables then live in the application's context and transaction. Mappings
+therefore commit with the SCIM write. One store implementation serves every
 supported engine through its EF Core provider.
 
 ### Consequences
 
-- Good, because `IScimResourceMapping` runs in the same unit of work as the
-  SCIM change, and `AddScimSharedTransactionMapping` enlists a second context on
-  the same connection and transaction.
+- Good, because `IScimResourceMapping` runs in the same unit of work as the SCIM
+  change. `AddScimSharedTransactionMapping` enlists a second context on the same
+  connection and transaction.
 - Good, because the EF store translates every search filter into the database
   query instead of filtering candidates in memory.
 - Good, because the adapters for MariaDB and MySQL, PostgreSQL, SQLite and SQL
   Server only configure the provider; the resource rules stay in one store.
 - Bad, because the host has to generate and apply the migrations for the SCIM
-  model with the same table prefix at design time and at runtime.
+  model. They need the same table prefix at design time and at runtime.
 - Bad, because a host that brings its own `IScimResourceService` has to
-  implement the capability contracts the EF store already provides, such as
-  `IScimBulkCycleStore`, `IScimHostUnitOfWork` and
-  `IScimBulkResourceIsolation`, to get the same Bulk and transaction behavior.
+  implement the capability contracts itself to get the same Bulk and transaction
+  behavior. The EF store already provides them, for example
+  `IScimBulkCycleStore`, `IScimHostUnitOfWork` and `IScimBulkResourceIsolation`.
 
 ### Confirmation
 
 - The store specification suite in
   `tests/Doka.EntityFrameworkCore.Scim.Specification` runs against each adapter
   through the adapter test projects. On 2026-12-10 the SQLite project
-  (`Doka.EntityFrameworkCore.Scim.Sqlite.Tests`) passed with 933 tests and the
+  (`Doka.EntityFrameworkCore.Scim.Sqlite.Tests`) passed with 933 tests. The
   MariaDB project (`Doka.EntityFrameworkCore.Scim.MySql.Tests`) ran 1043 tests
-  against MariaDB 12.3.4, of which one cursor scale test failed with a database
-  time limit on a heavily loaded machine; PostgreSQL and SQL Server were not run
-  that day.
+  against MariaDB 12.3.4. One cursor scale test failed with a database time
+  limit on a heavily loaded machine; PostgreSQL and SQL Server were not run that
+  day.
 - Performed 2026-12-23: CI run 51197360004 of commit 59fd6609884f on Linux x64
   ran the suite on SQLite, MariaDB, MySQL, PostgreSQL and SQL Server. The jobs
   for MariaDB, which include `MySqlCursorScaleTests`, passed.
-- A negative case: a write while the host holds an open transaction or unsaved
-  changes on the request's context is refused, as described in
-  [Bulk operations and admission](../reference/bulk-and-admission.md).
+- A negative case: a write is refused while the host holds an open transaction
+  or unsaved changes on the request's context. This is described in [Bulk
+  operations and admission](../reference/bulk-and-admission.md).
 
 ## Pros and Cons of the Options
 
@@ -110,11 +110,11 @@ supported engine through its EF Core provider.
 ## More Information
 
 Registration and adapter usage are described in the
-[README](../../README.md#quick-start) and in the package
-guide [src/Doka.EntityFrameworkCore.Scim/README.md](../../src/Doka.EntityFrameworkCore.Scim/README.md).
-The behavior of the HTTP provider on top of the store, including the
-capabilities a custom resource service has to implement, is described in
-[Extension points](../reference/extension-points.md).
+[README](../../README.md#quick-start) and in the package guide
+[src/Doka.EntityFrameworkCore.Scim/README.md](../../src/Doka.EntityFrameworkCore.Scim/README.md).
+[Extension points](../reference/extension-points.md) describes the behavior of
+the HTTP provider on top of the store. It includes the capabilities a custom
+resource service has to implement.
 
 ### Re-evaluation Triggers
 

@@ -1,4 +1,5 @@
 using System.Text.Json.Nodes;
+using Doka.EntityFrameworkCore.Scim.Specification.Infrastructure;
 using Microsoft.AspNetCore.DataProtection;
 using static Doka.EntityFrameworkCore.Scim.Specification.ScimEnterpriseRouting;
 
@@ -11,7 +12,7 @@ namespace Doka.EntityFrameworkCore.Scim.Specification;
 /// </summary>
 internal sealed class ScimEndpointUniquenessLab : IAsyncDisposable
 {
-    private static readonly string s_extension = ScimSchemaUris.EndpointApplications;
+    private const string Extension = ScimSchemaUris.EndpointApplications;
     private readonly CancellationToken _cancellationToken;
     private readonly IServiceScope _initial;
 
@@ -78,7 +79,7 @@ internal sealed class ScimEndpointUniquenessLab : IAsyncDisposable
 
         var provider = new ServiceCollection()
             .AddDbContext<Host>(configure)
-            .AddSingleton<IDataProtectionProvider>(new EphemeralDataProtectionProvider())
+            .AddSingleton<IDataProtectionProvider>(new ScimRetainedKeyRing())
             .AddScimResourceStore<Host>()
             .AddSingleton<IScimEnterpriseEndpointResolver>(routing)
             .AddSingleton<IScimEndpointAuthenticationPolicy>(routing)
@@ -176,9 +177,9 @@ internal sealed class ScimEndpointUniquenessLab : IAsyncDisposable
         return JsonSerializer.SerializeToUtf8Bytes(
             new JsonObject
             {
-                ["schemas"] = new JsonArray(Type.BaseSchema.Id, s_extension),
+                ["schemas"] = new JsonArray(Type.BaseSchema.Id, Extension),
                 ["active"] = true,
-                [s_extension] = new JsonObject
+                [Extension] = new JsonObject
                 {
                     ["applications"] = new JsonArray(new JsonObject { ["value"] = appId }),
                 },

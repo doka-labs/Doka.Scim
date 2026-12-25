@@ -1,11 +1,11 @@
 namespace Doka.Scim.Protocol.Rest;
 
 /// <summary>
-///     Durable reservations of idempotency keys with the fingerprint of the first request and its protected answer.
+///     Durable reservations of idempotency keys with the fingerprint of the first request and the receipt of its answer.
 /// </summary>
 /// <remarks>
 ///     Each call commits on its own, independently of pending host changes. Keys arrive already scoped to the
-///     tenant, source, client and channel.
+///     tenant, source, client and channel. A reservation removes only a bounded number of expired keys.
 /// </remarks>
 [PublicAPI]
 public interface IScimIdempotencyStore
@@ -26,14 +26,14 @@ public interface IScimIdempotencyStore
         CancellationToken cancellationToken
     );
 
-    /// <summary>Stores the protected answer of the request that reserved the key.</summary>
+    /// <summary>Stores the receipt of the request that reserved the key.</summary>
     Task CompleteAsync(
         string key,
-        byte[] answer,
+        ScimIdempotencyReceipt receipt,
         CancellationToken cancellationToken
     );
 
-    /// <summary>Releases a reservation that has no answer, so that a retry runs again.</summary>
+    /// <summary>Releases a reservation that has no receipt, so that a retry runs again.</summary>
     Task ReleaseAsync(
         string key,
         CancellationToken cancellationToken

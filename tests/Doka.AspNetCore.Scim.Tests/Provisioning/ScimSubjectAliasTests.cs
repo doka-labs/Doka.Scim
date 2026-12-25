@@ -170,7 +170,14 @@ public sealed class ScimSubjectAliasTests
         // Assert
         Assert.Equal(HttpStatusCode.InternalServerError, response.StatusCode);
         using var error = JsonDocument.Parse(text);
-        ScimTestExchange.AssertError(error.RootElement, "500", null, "The Bulk request could not be confirmed.");
+        ScimTestExchange.AssertFailureDetail(
+            "The Bulk request could not be confirmed.",
+            error
+                .RootElement
+                .GetProperty("detail")
+                .GetString());
+
+        Assert.False(error.RootElement.TryGetProperty("scimType", out _));
         Assert.DoesNotContain("Injected", text, StringComparison.Ordinal);
         Assert.Equal(before, await StoredAsync(host, cancellationToken));
     }

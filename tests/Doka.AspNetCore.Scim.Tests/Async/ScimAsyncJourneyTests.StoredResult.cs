@@ -142,6 +142,25 @@ public sealed partial class ScimAsyncJourneyTests
     }
 
     [Fact]
+    public async Task PurgeAsync_ResultDeadlineReachedWithConcealment_AnswersNotFound()
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await StartAsync(new AsyncHostOptions { ConcealRemoved = true }, cancellationToken);
+        var completed = await CompleteAsyncUserAsync("history", cancellationToken);
+        await using var di = App.Services.CreateAsyncScope();
+        var store = di.ServiceProvider.GetRequiredService<IScimAsyncStore>();
+
+        // Act
+        var purged = await store.PurgeAsync(DateTimeOffset.MaxValue, 1, cancellationToken);
+
+        // Assert
+        Assert.Equal(1, purged);
+        using var removed = await SendAsync(HttpMethod.Get, completed.Route, cancellationToken);
+        Assert.Equal(HttpStatusCode.NotFound, removed.StatusCode);
+    }
+
+    [Fact]
     public async Task PurgeAsync_ResultDeadlineReached_AnswersGoneAndKeepsTheEvidence()
     {
         // Arrange

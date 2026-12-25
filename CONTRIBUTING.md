@@ -78,6 +78,11 @@ describes how to run them locally.
   `conformance/`. Change the JSON file, run
   `tests/Doka.Scim.Conformance.Tests` with `DOKA_SCIM_WRITE_CONFORMANCE=1` to
   generate the pages, and commit both.
+- Each review in these files holds a digest of its statement and tests. When a
+  change alters one of them, the conformance tests name the statement and the new
+  digest. Read the RFC lines, the statement and its tests again before you record
+  the date and the digest
+  ([D-059](docs/decisions/D-059-count-a-statement-as-covered-only-when-a-test-proves-it.md)).
 - `Doka.Scim` and `Doka.Scim.Protocol` stay free of ASP.NET Core hosting and of
   EF Core.
 - A change of the public API updates `PublicAPI.Unshipped.txt` of its project

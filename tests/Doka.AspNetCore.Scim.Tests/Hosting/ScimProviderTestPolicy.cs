@@ -29,6 +29,9 @@ internal sealed class ScimProviderTestPolicy
     /// <summary>Entry points the host maps; the default maps the complete provider.</summary>
     internal ScimTestMapping Mapping { get; init; }
 
+    /// <summary>Resource body limit of <c>MapScimProvider</c>; null keeps its default.</summary>
+    internal int? MaxBodyBytes { get; init; }
+
     /// <summary>Bulk limits the host registers; null registers none.</summary>
     internal ScimBulkOptions? BulkOptions { get; init; }
 
@@ -63,6 +66,9 @@ internal sealed class ScimProviderTestPolicy
     /// <summary>The order of case-exact strings the host configures; null leaves the default.</summary>
     internal ScimTextOrder? TextOrder { get; init; }
 
+    /// <summary>The query tracking default of the host context.</summary>
+    internal QueryTrackingBehavior QueryTracking { get; init; } = QueryTrackingBehavior.TrackAll;
+
     internal HashSet<string> ProvisionedTypes { get; } = new(StringComparer.Ordinal)
     {
         "User",
@@ -87,6 +93,9 @@ internal sealed class ScimProviderTestPolicy
 
     /// <summary>Maps a caller to a channel id; null maps it to the channel of its tenant.</summary>
     internal Func<ClaimsPrincipal, string?>? ChannelOf { get; set; }
+
+    /// <summary>Gets the WWW-Authenticate value of the bearer test scheme, or null for "Bearer".</summary>
+    internal string? Challenge { get; init; }
 
     /// <summary>Replaces the token claims the test scheme adds for a bearer token of the given name.</summary>
     internal Func<string, Claim[]>? TokenClaims { get; init; }
@@ -115,6 +124,9 @@ internal sealed class ScimProviderTestPolicy
 
     internal ScimSearchGrant? SearchGrant { get; set; }
 
+    /// <summary>The database file of another host that keeps running and removes the file itself.</summary>
+    internal ScimSqliteFile? SharedDatabase { get; init; }
+
     /// <summary>Host search budgets; null keeps the provider defaults.</summary>
     internal ScimSearchRateOptions? SearchRate { get; init; }
 
@@ -138,11 +150,17 @@ internal sealed class ScimProviderTestPolicy
     /// <summary>Answers a failed write precondition with 412 even when the same write is proven committed.</summary>
     internal bool StrictWritePreconditions { get; set; }
 
+    /// <summary>Answers a denied object of the caller's inventory with 403 instead of 404.</summary>
+    internal bool DiscloseObjectDenial { get; init; }
+
     /// <summary>Refuses members that no schema defines instead of ignoring them.</summary>
     internal bool RejectUnknownMembers { get; init; }
 
     /// <summary>Stages every committed change of the profile's resource type for delivery; null stages none.</summary>
     internal ScimDeliveryProfile? DeliveryProfile { get; init; }
+
+    /// <summary>Runs inside every write as a mapping of the host; null registers no mapping.</summary>
+    internal Action? Mapped { get; init; }
 
     /// <summary>
     /// Hosts through <c>UseScimKestrelHosting</c> with these native overrides; null leaves Kestrel as is.

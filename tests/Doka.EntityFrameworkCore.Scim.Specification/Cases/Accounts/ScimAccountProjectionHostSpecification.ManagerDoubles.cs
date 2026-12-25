@@ -94,20 +94,18 @@ public abstract partial class ScimAccountProjectionHostSpecification<TServer>
         public Task StageAsync(
             AccountsDb context,
             ScimProvisioningScope scope,
-            ScimResourceTypeDefinition type,
-            ScimResourceSnapshot? before,
-            ScimResourceSnapshot? after,
+            ScimResourceChange change,
             CancellationToken cancellationToken
         )
         {
-            if (before is not null)
+            if (change.Before is not null)
             {
-                SourceImages.Add(before.Resource.Clone());
+                SourceImages.Add(change.Before.Resource.Clone());
             }
 
-            if (after is not null)
+            if (change.After is not null)
             {
-                SourceImages.Add(after.Resource.Clone());
+                SourceImages.Add(change.After.Resource.Clone());
             }
 
             return Task.CompletedTask;

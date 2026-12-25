@@ -61,22 +61,22 @@ The provisions of this decision are:
 ### Consequences
 
 - Good, because each test assembly starts its own server from a pinned engine
-  image and gives every test case its own database, which a later case of the
-  same test class may reuse after it was cleaned. Apart from a running
+  image. It gives every test case its own database. A later case of the same
+  test class may reuse that database after it was cleaned. Apart from a running
   container engine no setup is needed; SQLite tests need no container.
-- Good, because none of the packages becomes a dependency of a provider
-  package: test and benchmark projects are not packed, and the annotations are
-  referenced with `PrivateAssets="all"`.
+- Good, because none of the packages becomes a dependency of a provider package.
+  Test and benchmark projects are not packed, and the annotations are referenced
+  with `PrivateAssets="all"`.
 - Bad, because database tests need a running container engine.
 - Bad, because each tool follows its own release cadence and needs the same
   audit as runtime packages.
 
 ### Confirmation
 
-- Performed 2026-12-15: package metadata on nuget.org declares the license
-  expressions xunit.v3 4.0.3 and xunit.runner.visualstudio 4.0.1 Apache-2.0,
-  Testcontainers 4.17.0 MIT, coverlet.MTP 10.1.1 MIT, BenchmarkDotNet 0.15.8
-  MIT and JetBrains.Annotations 2026.2.0 MIT.
+- Performed 2026-12-15: package metadata on nuget.org declares these license
+  expressions. Apache-2.0: xunit.v3 4.0.3 and xunit.runner.visualstudio 4.0.1.
+  MIT: Testcontainers 4.17.0, coverlet.MTP 10.1.1, BenchmarkDotNet 0.15.8 and
+  JetBrains.Annotations 2026.2.0.
 - Performed 2026-12-24: the package metadata declares ReportGenerator 5.6.3
   Apache-2.0, ruff 0.17.8 MIT and pyright 1.1.414 MIT.
 - Performed 2026-12-24: the OSV database lists no vulnerability for these three

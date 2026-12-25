@@ -272,6 +272,9 @@ public sealed class ScimChannelFieldTests
         .Select(item => item
             .GetProperty(member)
             .GetString())
+
+        // WHY: The fluent chain stays an explicit materialization instead of a spread.
+        // ReSharper disable once UseCollectionExpression
         .ToList();
 
     private static Task<JsonElement> Patch(

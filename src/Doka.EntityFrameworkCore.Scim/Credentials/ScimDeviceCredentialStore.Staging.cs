@@ -45,6 +45,14 @@ public sealed partial class ScimDeviceCredentialStore
         {
             var (field, value, row) = changes[index];
             changed.Add(field.SchemaId + ":" + field.Name);
+            var voucher = IsVoucher(field.SchemaId, field.Name);
+            if (voucher && row is not null)
+            {
+                await ScimFdoOwnerRegistration
+                    .WithdrawVoucherAsync(db, session, row.AssignmentId, cancellationToken)
+                    .ConfigureAwait(false);
+            }
+
             if (value.ValueKind is JsonValueKind.Null or JsonValueKind.Undefined)
             {
                 if (row is not null)
@@ -56,7 +64,7 @@ public sealed partial class ScimDeviceCredentialStore
             }
 
             var sealedValue = Seal(scope, resource, field, value);
-            if (field is { Name: ScimAttributeNames.FdoVoucher, SchemaId: ScimSchemaUris.FidoDeviceOnboard })
+            if (voucher)
             {
                 await StageVoucherAsync(db, scope, type, resource.Id, value, cancellationToken)
                     .ConfigureAwait(false);
@@ -150,7 +158,7 @@ public sealed partial class ScimDeviceCredentialStore
     )
     {
         var byPath = rows.ToDictionary(row => Pointer(row.SchemaId, row.Attribute), StringComparer.Ordinal);
-        var changes = new List<(Field Field, JsonElement Value, ScimDeviceCredentialRecord? Row)>();
+        List<(Field Field, JsonElement Value, ScimDeviceCredentialRecord? Row)> changes = [];
         foreach (var (path, field) in fields)
         {
             byPath.Remove(path, out var row);
@@ -169,10 +177,7 @@ public sealed partial class ScimDeviceCredentialStore
                     throw InvalidValue();
                 }
 
-                if (target is not null)
-                {
-                    target[field.Name] = value.Deserialize<JsonNode>();
-                }
+                target?[field.Name] = value.Deserialize<JsonNode>();
 
                 if (value.ValueKind != JsonValueKind.Null
                     || row is not null)

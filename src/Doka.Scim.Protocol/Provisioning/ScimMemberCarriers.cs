@@ -18,6 +18,9 @@ public sealed class ScimMemberCarriers : IDisposable
     {
         ArgumentNullException.ThrowIfNull(carriers);
         _carriers = carriers.ToImmutableDictionary(StringComparer.Ordinal);
+
+        // WHY: The fluent chain stays an explicit materialization instead of a spread.
+        // ReSharper disable once UseCollectionExpression
         _key = key.ToArray();
     }
 

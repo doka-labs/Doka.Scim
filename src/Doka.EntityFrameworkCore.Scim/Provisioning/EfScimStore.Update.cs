@@ -16,12 +16,23 @@ public sealed partial class EfScimStore<TContext>
         await EnsureIrkTagKeyAsync(scope, type, replacement, publicationPatch, cancellationToken)
             .ConfigureAwait(false);
 
+        var credential = await PrepareUpdatePasswordAsync(
+                scope,
+                type,
+                id,
+                guard,
+                replacement,
+                operation,
+                publicationPatch,
+                cancellationToken)
+            .ConfigureAwait(false);
+
         string[] appliedRules = [];
         var result = await RunTargetUnitAsync(
                 scope,
                 type,
                 id,
-                async session =>
+                async (session, unitCancellationToken) =>
                 {
                     RequireAsyncUpdateTarget(session, type, id, operation);
                     var staged = await StageUpdateAsync(
@@ -32,8 +43,9 @@ public sealed partial class EfScimStore<TContext>
                             replacement,
                             operation,
                             publicationPatch,
+                            credential,
                             session,
-                            cancellationToken)
+                            unitCancellationToken)
                         .ConfigureAwait(false);
 
                     // WHY: The fluent chain stays an explicit materialization instead of a spread.
@@ -86,6 +98,7 @@ public sealed partial class EfScimStore<TContext>
         ScimResourceInput? replacement,
         string operation,
         ImmutableArray<ScimPatchOperation> publicationPatch,
+        ScimPreparedCredentialChange? credential,
         ScimCreateSession session,
         CancellationToken cancellationToken
     )
@@ -121,7 +134,7 @@ public sealed partial class EfScimStore<TContext>
             .ConfigureAwait(false);
 
         var protectedChanges = await run
-            .StageProtectedAsync(cancellationToken)
+            .StageProtectedAsync(credential, cancellationToken)
             .ConfigureAwait(false);
 
         return await run

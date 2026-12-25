@@ -131,7 +131,7 @@ public sealed partial class ScimAsyncJourneyTests
         var token = await ResultAsync(restore.Blocked, "blocked", cancellationToken);
 
         // Assert
-        var recovered = await ScimSetCodec.VerifyAsync(token, Authority.Issuer, Authority.Audience, _authority.Key);
+        var recovered = ScimSetCodec.Verify(token, Authority.Issuer, Authority.Audience, _authority.Key);
         Assert.Equal(
             "201",
             recovered

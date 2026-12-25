@@ -74,8 +74,8 @@ public sealed partial class ScimDeviceCredentialStore
             .ConfigureAwait(false);
 
         if (assigned is null
-            || !Uri.IsWellFormedUriString(assigned.Control, UriKind.Absolute)
-            || (assigned.Telemetry is { } telemetry && !Uri.IsWellFormedUriString(telemetry, UriKind.Absolute)))
+            || !IsAbsoluteUri(assigned.Control)
+            || (assigned.Telemetry is { } telemetry && !IsAbsoluteUri(telemetry)))
         {
             throw new ScimProtocolException(
                 ScimHttpStatusCodes.ServiceUnavailable,
@@ -214,6 +214,10 @@ public sealed partial class ScimDeviceCredentialStore
     private static string ApplicationPath(
         int index
     ) => "/" + EnterpriseSchema + "/applications/" + index.ToString(CultureInfo.InvariantCulture) + "/value";
+
+    private static bool IsAbsoluteUri(
+        string text
+    ) => ScimReferenceUri.TryParse(text, out var uri) && uri.IsAbsoluteUri;
 
     private sealed record EndpointTarget(
         string Id,

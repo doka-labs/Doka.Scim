@@ -59,10 +59,11 @@ public sealed class ScimSetEncryption
                 CryptoProviderFactory = new CryptoProviderFactory { CustomCryptoProvider = new ScimRsaOaep256() },
             };
         }
+
+        RecipientBinding = _alg + "/" + _enc + "/" + Base64UrlEncoder.Encode(_recipient.ComputeJwkThumbprint());
     }
 
-    internal string RecipientBinding
-        => _alg + "/" + _enc + "/" + Base64UrlEncoder.Encode(_recipient.ComputeJwkThumbprint());
+    internal string RecipientBinding { get; }
 
     /// <summary>Encrypts the existing signed event without replacing its claims or transaction identity.</summary>
     public string Encrypt(
@@ -110,7 +111,7 @@ public sealed class ScimSetEncryption
     /// <summary>
     ///     Authenticates and decrypts the configured JWE, then verifies the signed and typed SCIM event inside.
     /// </summary>
-    public async Task<JsonElement> VerifyAsync(
+    public JsonElement Verify(
         string token,
         string issuer,
         string audience,
@@ -177,25 +178,23 @@ public sealed class ScimSetEncryption
                         CryptoProviderFactory = _recipient.CryptoProviderFactory,
                     });
 
-            return await ScimSetCodec
-                .VerifyAsync(
-                    inner,
-                    issuer,
-                    audience,
-                    signingKey,
-                    signingAlgorithm,
-                    maxBytes,
-                    eventPolicy)
-                .ConfigureAwait(false);
+            return ScimSetCodec.Verify(
+                inner,
+                issuer,
+                audience,
+                signingKey,
+                signingAlgorithm,
+                maxBytes,
+                eventPolicy);
         }
         catch (Exception error) when (error is JsonException
-                or KeyNotFoundException
-                or FormatException
-                or InvalidOperationException
-                or ArgumentException
-                or SecurityTokenException
-                or CryptographicException
-            || error is ScimProtocolException and not ScimSetValidationException)
+            or KeyNotFoundException
+            or FormatException
+            or InvalidOperationException
+            or ArgumentException
+            or SecurityTokenException
+            or CryptographicException
+            or ScimProtocolException and not ScimSetValidationException)
         {
             throw Invalid();
         }

@@ -25,7 +25,7 @@ public sealed partial class ScimPipelineRuleTests
     }
 
     [Fact]
-    public async Task Rest_PutOfAGivenNameThatIsNoText_Returns400AndKeepsTheUser()
+    public async Task Rest_PutOfAGivenNameThatIsNoText_Returns422AndKeepsTheUser()
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
@@ -39,7 +39,7 @@ public sealed partial class ScimPipelineRuleTests
             cancellationToken);
 
         // Assert
-        AssertProblem(HttpStatusCode.BadRequest, answer);
+        AssertProblem(HttpStatusCode.UnprocessableEntity, answer);
         await AssertUnchangedAsync(lab, cancellationToken);
     }
 

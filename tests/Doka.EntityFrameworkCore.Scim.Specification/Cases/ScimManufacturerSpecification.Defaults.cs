@@ -1,3 +1,5 @@
+using System.Text.Json.Nodes;
+using Doka.Scim.Protocol.Projection;
 using Lab = Doka.EntityFrameworkCore.Scim.Specification.ScimManufacturerPolicyLab;
 
 namespace Doka.EntityFrameworkCore.Scim.Specification;
@@ -131,6 +133,50 @@ public abstract partial class ScimManufacturerSpecification<TServer>
                 .Select(row => row.Id)
                 .Order(StringComparer.Ordinal)
                 .ToArray());
+    }
+
+    [Theory]
+    [DatabaseLines("")]
+    [DatabaseLines(Lab.JustWorks + ":key")]
+    public async Task GetAsync_JustWorksDevice_KeepsTheMethodAndItsNullKeyUnderTheSelection(
+        int databaseLevel,
+        int efLevel,
+        string selected
+    )
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await Server.CreateAsync(databaseLevel, efLevel, cancellationToken);
+        await using var host = new ScimIsolatedHost(database);
+        await using var lab = await Lab.StartAsync(host.Configure, false, host.ConfigureShared, cancellationToken);
+        var id = await lab.CreateAsync("marked", Lab.JustWorksMarker(), Lab.DefaultSource);
+
+        // Act
+        var stored = await lab.ReadAsync(Lab.DefaultScope, id);
+
+        // Assert
+        var projection = new ScimResourceProjection(
+            ScimDeviceResourceTypes.Device,
+            _ => true,
+            (_, _) => true,
+            selected.Length == 0
+                ? null
+                : [selected]);
+
+        var marker = Assert.IsType<JsonObject>(
+            projection
+                .Apply(stored.Resource)[Lab.Ble]?[Lab.JustWorks]);
+
+        Assert.True(marker.ContainsKey("key"));
+        Assert.Null(marker["key"]);
+        Assert.Contains(
+            Lab.JustWorks,
+            stored
+                .Resource
+                .GetProperty(Lab.Ble)
+                .GetProperty("pairingMethods")
+                .EnumerateArray()
+                .Select(method => method.GetString()));
     }
 
     [Theory]

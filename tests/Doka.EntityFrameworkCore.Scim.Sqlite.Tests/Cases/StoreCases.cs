@@ -155,3 +155,24 @@ public sealed class SqliteScimChannelTypeValueTests : ScimChannelTypeValueSpecif
         SqliteServer server
     ) : base(server) { }
 }
+
+public sealed class SqliteScimStoreReadRetryTests : ScimStoreReadRetrySpecification<SqliteServer>
+{
+    public SqliteScimStoreReadRetryTests(
+        SqliteServer server
+    ) : base(server) { }
+}
+
+public sealed class SqliteScimOperationBudgetTests : ScimOperationBudgetSpecification<SqliteServer>
+{
+    public SqliteScimOperationBudgetTests(
+        SqliteServer server
+    ) : base(server) { }
+}
+
+public sealed class SqliteScimStoreLayoutTests : ScimStoreLayoutSpecification<SqliteServer>
+{
+    public SqliteScimStoreLayoutTests(
+        SqliteServer server
+    ) : base(server) { }
+}

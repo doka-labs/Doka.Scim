@@ -8,10 +8,9 @@ The lines are listed in
 
 ## Normal release
 
-A release of an active line follows
-[Release publication](release-publication.md), started on the branch of the
-line; the release policy on `main` decides whether the line may publish the
-version.
+A release of an active line follows [Release
+publication](release-publication.md), started on the branch of the line. The
+release policy on `main` decides whether the line may publish the version.
 
 ## Prepare and activate a line
 
@@ -36,11 +35,10 @@ version.
    }
    ```
 
-   Raise `revision`. `.github/dependabot.yml` must list every active line;
-   while it differs, the job `policy / Check` of the pull request
-   fails and its job summary shows the expected file under
-   `Expected .github/dependabot.yml`. Copy that file into
-   `.github/dependabot.yml` and push it to the pull request.
+   Raise `revision`. `.github/dependabot.yml` must list every active line. While
+   it differs, the job `policy / Check` of the pull request fails. Its job
+   summary shows the expected file under `Expected .github/dependabot.yml`. Copy
+   that file into `.github/dependabot.yml` and push it to the pull request.
 
 3. Qualify the line without publishing:
 
@@ -57,9 +55,9 @@ line, set its state to `inactive` in the same way.
 ## Stable status and Latest
 
 GitHub marks a release Latest only when it is a stable version strictly newer
-than the current Latest; a pre-release or a maintenance release of a lower
-version never becomes Latest. So Latest always shows the newest stable
-version, also when an older line publishes later.
+than the current Latest. A pre-release or a maintenance release of a lower
+version never becomes Latest. So Latest always shows the newest stable version,
+also when an older line publishes later.
 
 ## Failure and recovery
 

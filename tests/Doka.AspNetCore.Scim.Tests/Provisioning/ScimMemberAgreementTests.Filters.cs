@@ -115,13 +115,8 @@ public sealed partial class ScimMemberAgreementTests
         Assert.Equal("ada", UserNames(found));
     }
 
-    [Theory]
-    [InlineData(false, HttpStatusCode.OK)]
-    [InlineData(true, HttpStatusCode.BadRequest)]
-    public async Task Search_CursorAfterTheAgreementChanged_ContinuesOnlyForTheSameMappedFilter(
-        bool changeTarget,
-        HttpStatusCode expected
-    )
+    [Fact]
+    public async Task Search_CursorAfterTheAgreementVersionChanged_Continues()
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
@@ -166,14 +161,7 @@ public sealed partial class ScimMemberAgreementTests
                 .GetString()
             ?? throw new InvalidOperationException("The first page has no cursor.");
 
-        if (changeTarget)
-        {
-            agreed[0] = "displayName";
-        }
-        else
-        {
-            agreed[1] = "v2";
-        }
+        agreed[1] = "v2";
 
         // Act
         var (status, body) = await host.AnswerAsync(
@@ -182,12 +170,67 @@ public sealed partial class ScimMemberAgreementTests
             cancellationToken);
 
         // Assert
-        Assert.Equal(expected, status);
-        Assert.Equal(
-            changeTarget
-                ? "invalidCursor"
-                : null,
-            ScimType(body));
+        Assert.Equal(HttpStatusCode.OK, status);
+        Assert.Null(ScimType(body));
+    }
+
+    [Fact]
+    public async Task Search_CursorAfterTheMappedTargetChanged_RejectsTheCursor()
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        string[] agreed = [Contact + ":externalEmail", "v1"];
+        var mounted = new ScimProviderTestPolicy
+        {
+            MountedTypes = [ScimIdentityResourceTypes.User, ScimIdentityResourceTypes.Group, s_partner],
+            ConfigureServices = services =>
+            {
+                services.AddSingleton<IScimClientAgreementAuthority>(new AgreementAuthority());
+
+                // WHY: Scoped, so that a target or version changed between two pages reaches the next page.
+                services.AddScoped(_ => new ScimMemberAgreement(
+                    ScimProviderTestPolicy.TenantId,
+                    ScimProviderTestPolicy.SourceId,
+                    "client",
+                    s_partner,
+                    agreed[1],
+                    new Dictionary<string, ScimMemberTarget>
+                    {
+                        ["ExternalMail"] = ScimMemberTarget.AttributePath(agreed[0]),
+                    }));
+            },
+        };
+
+        mounted.ProvisionedTypes.Add(s_partner.Name);
+        await using var host = await ScimProviderTestHost.StartAsync(mounted, cancellationToken);
+        foreach (var name in new[] { "ada", "bob" })
+        {
+            await host.ReadAsync(
+                HttpMethod.Post,
+                "/Partners",
+                HttpStatusCode.Created,
+                cancellationToken,
+                $$"""{"schemas":["{{UserSchema}}"],"userName":"{{name}}","ExternalMail":"{{name}}@partner.example"}""");
+        }
+
+        const string query = "/Partners?count=1&filter=ExternalMail%20pr&cursor=";
+        var first = await host.ReadAsync(HttpMethod.Get, query, HttpStatusCode.OK, cancellationToken);
+        var cursor = first
+                .GetProperty("nextCursor")
+                .GetString()
+            ?? throw new InvalidOperationException("The first page has no cursor.");
+
+        agreed[0] = "displayName";
+
+        // Act
+        var (status, body) = await host.AnswerAsync(
+            HttpMethod.Get,
+            query + Uri.EscapeDataString(cursor),
+            cancellationToken);
+
+        // Assert
+        Assert.Equal(HttpStatusCode.BadRequest, status);
+        Assert.Equal("invalidCursor", ScimType(body));
     }
 
     private static Task<JsonElement> CreateContactNamedAsync(

@@ -29,7 +29,7 @@ internal sealed class ScimBulkOperationRequest
     internal required Func<bool> ResponseStarted { get; init; }
 
     /// <summary>Gets whether the transport qualifies for native credentials; called only when needed.</summary>
-    internal required Func<Task<bool>> TransportQualifiedAsync { get; init; }
+    internal required Func<CancellationToken, Task<bool>> TransportQualifiedAsync { get; init; }
 
     /// <summary>
     ///     Gets what the acceptance of the planned request for asynchronous execution needs from the channel; null

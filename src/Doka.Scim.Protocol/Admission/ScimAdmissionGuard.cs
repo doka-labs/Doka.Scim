@@ -53,15 +53,19 @@ internal static partial class ScimAdmissionGuard
         CancellationToken cancellationToken
     )
     {
+        var started = Stopwatch.GetTimestamp();
         try
         {
             var lease = await coordinator
                 .EnterAsync(use, cancellationToken)
                 .ConfigureAwait(false);
 
-            return new Lease(lease, services);
+            ScimAdmissionTelemetry.Entered(use, started, ScimAdmissionTelemetry.Granted);
+
+            return new Lease(lease, services, use);
         }
-        catch (Exception error) when (IsCoordinationFailure(error))
+        catch (Exception error) when (Recorded(use, started, error, cancellationToken)
+            && IsCoordinationFailure(error, cancellationToken))
         {
             throw Unavailable(services, error);
         }
@@ -78,27 +82,54 @@ internal static partial class ScimAdmissionGuard
         CancellationToken cancellationToken
     )
     {
+        var started = Stopwatch.GetTimestamp();
         try
         {
             var lease = await coordinator
                 .TryEnterAsync(use, cancellationToken)
                 .ConfigureAwait(false);
 
+            ScimAdmissionTelemetry.Entered(
+                use,
+                started,
+                lease is null
+                    ? ScimAdmissionTelemetry.Occupied
+                    : ScimAdmissionTelemetry.Granted);
+
             return lease is null
                 ? null
-                : new Lease(lease, services);
+                : new Lease(lease, services, use);
         }
-        catch (Exception error) when (IsCoordinationFailure(error))
+        catch (Exception error) when (Recorded(use, started, error, cancellationToken)
+            && IsCoordinationFailure(error, cancellationToken))
         {
             throw Unavailable(services, error);
         }
     }
 
-    // WHY: Whatever kept the coordinator from answering, capacity is not proven, so no work may start. A
-    // cancelled wait and the coordinator's own protocol answers, such as an occupied budget, keep their meaning.
+    /// <summary>
+    ///     Records the outcome of an entry that failed; returns true, so the exception filter goes on deciding.
+    /// </summary>
+    private static bool Recorded(
+        ScimAdmissionUse use,
+        long started,
+        Exception error,
+        CancellationToken cancellationToken
+    )
+    {
+        ScimAdmissionTelemetry.Entered(use, started, ScimAdmissionTelemetry.OutcomeOf(error, cancellationToken));
+
+        return true;
+    }
+
+    // WHY: Whatever kept the coordinator from answering, capacity is not proven, so no work may start. That
+    // includes its own timeout, which a client such as HttpClient reports as a cancellation. A wait the caller
+    // cancelled and the coordinator's own protocol answers, such as an occupied budget, keep their meaning.
     private static bool IsCoordinationFailure(
-        Exception error
-    ) => error is not OperationCanceledException and not ScimProtocolException;
+        Exception error,
+        CancellationToken cancellationToken
+    ) => error is not ScimProtocolException
+        && (error is not OperationCanceledException || !cancellationToken.IsCancellationRequested);
 
     // WHY: Nothing has started when the permit cannot be obtained, so the caller may simply retry later.
     private static ScimProtocolException Unavailable(
@@ -123,12 +154,17 @@ internal static partial class ScimAdmissionGuard
     {
         private readonly IScimAdmissionLease _inner;
         private readonly IServiceProvider _services;
+        private readonly long _started = Stopwatch.GetTimestamp();
+        private readonly ScimAdmissionUse _use;
+        private int _ended;
 
         public Lease(
             IScimAdmissionLease inner,
-            IServiceProvider services
+            IServiceProvider services,
+            ScimAdmissionUse use
         )
         {
+            _use = use;
             _inner = inner;
             _services = services;
         }
@@ -140,16 +176,22 @@ internal static partial class ScimAdmissionGuard
 
         public async ValueTask DisposeAsync()
         {
+            if (Interlocked.Exchange(ref _ended, 1) == 0)
+            {
+                ScimAdmissionTelemetry.Ended(_use, _started);
+            }
+
             try
             {
                 await _inner
                     .DisposeAsync()
                     .ConfigureAwait(false);
             }
-            catch (Exception error) when (error is not OperationCanceledException)
+            catch (Exception error)
             {
                 // WHY: The operation under the permit already has its outcome; a failed return must not replace it.
                 ReturnFailed(Logger(_services), error);
+                ScimAdmissionTelemetry.Unreturned(_use);
             }
         }
     }

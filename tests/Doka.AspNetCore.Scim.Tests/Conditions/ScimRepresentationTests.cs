@@ -2,7 +2,6 @@ using System.IO;
 using System.IO.Compression;
 using Doka.AspNetCore.Scim.Conditions;
 using Doka.AspNetCore.Scim.Tests.Hosting;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.ResponseCompression;
 
 namespace Doka.AspNetCore.Scim.Tests.Conditions;

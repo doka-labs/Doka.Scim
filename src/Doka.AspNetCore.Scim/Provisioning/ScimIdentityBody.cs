@@ -60,7 +60,8 @@ internal static class ScimIdentityBody
         }
 
         using var buffer = new MemoryStream();
-        var chunk = ArrayPool<byte>.Shared.Rent(16384);
+        using var rented = MemoryPool<byte>.Shared.Rent(16384);
+        var chunk = rented.Memory;
         var wireComplete = request.ContentLength == 0;
         var start = clock.GetTimestamp();
         using var deadline = new CancellationTokenSource(maximum, clock);
@@ -75,7 +76,7 @@ internal static class ScimIdentityBody
                 CheckDeadline();
                 var read = await request
                     .Body
-                    .ReadAsync(chunk.AsMemory(), linked.Token)
+                    .ReadAsync(chunk, linked.Token)
                     .ConfigureAwait(false);
 
                 CheckDeadline();
@@ -85,7 +86,7 @@ internal static class ScimIdentityBody
                     break;
                 }
 
-                ScimContentDecoding.Append(buffer, chunk, read, limit);
+                ScimContentDecoding.Append(buffer, chunk.Span[..read], limit);
             }
 
             ReadOnlyMemory<byte> bytes = buffer
@@ -108,7 +109,8 @@ internal static class ScimIdentityBody
         }
         finally
         {
-            ArrayPool<byte>.Shared.Return(chunk, clearArray: true);
+            // WHY: The body can carry a password, and the pool hands the memory to other code.
+            CryptographicOperations.ZeroMemory(chunk.Span);
         }
 
         void CheckDeadline()

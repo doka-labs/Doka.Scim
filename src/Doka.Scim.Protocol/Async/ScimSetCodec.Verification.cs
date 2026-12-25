@@ -2,7 +2,7 @@ namespace Doka.Scim.Protocol.Async;
 
 public static partial class ScimSetCodec
 {
-    private static JsonElement Verify(
+    private static JsonElement VerifyToken(
         string token,
         string issuer,
         string audience,
@@ -12,7 +12,6 @@ public static partial class ScimSetCodec
         ScimSetEventPolicy policy
     )
     {
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxBytes);
         if (string.IsNullOrEmpty(token)
             || token.Length > maxBytes
             || algorithm == SecurityAlgorithms.None)
@@ -58,11 +57,11 @@ public static partial class ScimSetCodec
             return root.Clone();
         }
         catch (Exception error) when (error is JsonException
-                or KeyNotFoundException
-                or FormatException
-                or InvalidOperationException
-                or ArgumentException
-            || error is ScimProtocolException and not ScimSetValidationException)
+            or KeyNotFoundException
+            or FormatException
+            or InvalidOperationException
+            or ArgumentException
+            or ScimProtocolException and not ScimSetValidationException)
         {
             throw Invalid();
         }
@@ -121,7 +120,7 @@ public static partial class ScimSetCodec
             || events
                 .EnumerateObject()
                 .Any(item => item.Value.ValueKind != JsonValueKind.Object
-                    || !Uri.IsWellFormedUriString(item.Name, UriKind.Absolute)
+                    || !ScimReferenceUri.IsAbsoluteUri(item.Name)
                     || item.Value.TryGetProperty(ScimSetClaims.SubjectId, out _)))
         {
             throw Invalid();
@@ -193,7 +192,10 @@ public static partial class ScimSetCodec
         {
             Validators.ValidateAlgorithm(algorithm, key, metadata, parameters);
             var factory = key.CryptoProviderFactory;
-            var verifier = factory.CreateForVerifying(key, algorithm);
+
+            // WHY: The host owns the key and may dispose it. A cached provider would keep the disposed key and serve it
+            // to the same key loaded again, which then rejects valid tokens.
+            var verifier = factory.CreateForVerifying(key, algorithm, false);
             try
             {
                 if (!verifier.Verify(
@@ -281,6 +283,7 @@ public static partial class ScimSetCodec
         && !uri.Contains('\\')
         && !uri.Contains('?')
         && !uri.Contains('#')
+        && Ascii.IsValid(uri)
         && Uri.IsWellFormedUriString(uri, UriKind.Relative)
         && !Uri
             .UnescapeDataString(uri)

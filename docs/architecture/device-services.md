@@ -1,19 +1,18 @@
 # Device and EndpointApp services
 
 RFC 9944 provisions Devices and EndpointApps. The credentials they carry are
-used elsewhere: control and telemetry services authenticate EndpointApps, an
-FDO owner process takes over vouchers, and the network learns when a Device is
-gone. This page explains how the provider supports these services. The
-decisions behind it are
+used elsewhere. Control and telemetry services authenticate EndpointApps. An FDO
+owner process takes over vouchers, and the network learns when a Device is gone.
+This page explains how the provider supports these services. The decisions
+behind it are
 [D-025](../decisions/D-025-read-ambiguous-rfc-9944-device-attribute-rules.md)
 (attribute readings),
 [D-026](../decisions/D-026-bind-device-service-access-to-one-authorized-enrollment.md)
 (service access) and
 [D-045](../decisions/D-045-trigger-host-network-policy-on-device-deletion-and-keep-device-logs-minimal.md)
-(deletion). The guides
-[Admit EndpointApps at control and telemetry services](../guides/endpoint-services.md)
-and [Decide network access when a Device is deleted](../guides/device-deletion.md)
-show the setup.
+(deletion). The guides [Admit EndpointApps at control and telemetry
+services](../guides/endpoint-services.md) and [Decide network access when a
+Device is deleted](../guides/device-deletion.md) show the setup.
 
 ## Admit an EndpointApp connection
 
@@ -50,11 +49,11 @@ flowchart TB
     current -->|unchanged| admit(["Admitted"])
 ```
 
-A binding provisioned with both a certificate and a token is authenticated
-only when both pass; one valid credential is not enough
-([RFC 9944 section 6.3.1](https://www.rfc-editor.org/rfc/rfc9944.html#section-6.3.1)).
-The decision is used once: if the bindings or their revisions change between
-the check and the use, the connection is denied and must ask again.
+A binding provisioned with both a certificate and a token is authenticated only
+when both pass. One valid credential is not enough ([RFC 9944 section
+6.3.1](https://www.rfc-editor.org/rfc/rfc9944.html#section-6.3.1)). The decision
+is used once. If the bindings or their revisions change between the check and
+the use, the connection is denied and must ask again.
 
 ### Certificate check and reverse DNS
 
@@ -87,12 +86,12 @@ the host registers it.
 
 ## FDO voucher transfer
 
-Writing a Device's `fdoVoucher` hands the voucher to the FDO owner process.
-The sequence below shows the built-in owner forwarding that
-`AddScimFdoOwner` registers. A host can process vouchers itself with its own
-`IScimFdoVoucherProcessor` instead. With the built-in forwarding the transfer
-is staged with the write and delivered by the delivery worker, so it follows
-the same retry, blocking and recovery rules as other target deliveries,
+Writing a Device's `fdoVoucher` hands the voucher to the FDO owner process. The
+sequence below shows the built-in owner forwarding that `AddScimFdoOwner`
+registers. A host can process vouchers itself with its own
+`IScimFdoVoucherProcessor` instead. With the built-in forwarding the transfer is
+staged with the write, and the delivery worker delivers it. It follows the same
+retry, blocking and recovery rules as other target deliveries. They are
 described in [Events and deliveries](events-and-deliveries.md).
 
 ```mermaid
@@ -109,9 +108,9 @@ sequenceDiagram
     U->>U: owner route configured? otherwise 503
     U->>U: stage protected transfer record and delivery in the same commit
     U-->>C: 200 or 201
-    W->>W: transfer expired, envelope missing or voucher not authorized?
+    W->>W: expired, withdrawn, missing, unreadable or owner not authorized?
     alt any of these
-        W->>U: permanent failure, blocked
+        W->>U: permanent failure with its reason, blocked
     else ready
         W->>O: import the voucher
         alt owner confirms with a receipt
@@ -128,6 +127,43 @@ sequenceDiagram
         end
     end
 ```
+
+A transfer that cannot run names its reason in the delivery message, so an
+operator knows what to repair:
+
+| Reason | Meaning | What helps |
+| --- | --- | --- |
+| `transfer-expired` | The lifetime of the voucher copy ended before the owner accepted it. | Write the voucher again. |
+| `transfer-unreadable` | The copy cannot be opened, for example because its protection key is lost or revoked. | Restore the key ring and recover the delivery, or write the voucher again. |
+| `transfer-missing` | The copy is absent although its lifetime has not ended. | Write the voucher again. |
+| `voucher-withdrawn` | The Device no longer holds this voucher. | Nothing; the next pass ends this delivery, and a replaced voucher has its own. |
+| `authorization` | The owner may no longer receive the voucher. | Correct the authorization and recover the delivery. |
+
+The lifetime counts once from the write and is 24 hours unless the route sets
+`transferLifetime`. The protected copy is erased when the owner confirms or the
+lifetime ends. It is also erased when the voucher is replaced or removed, or
+when the Device is deleted. Replacing or removing a voucher also ends its open
+delivery, so a new voucher does not wait behind it. If an earlier attempt has an
+unknown outcome, the new voucher waits until an operator resolves that attempt.
+The transfer row stays without the copy. It records the time of the acceptance,
+the policy revision and the reason of the erasure. It is removed after
+`completedRetention`, which is 90 days by default.
+
+### Who checks the voucher
+
+The provider checks that the voucher is one PEM block of the type
+`OWNERSHIP VOUCHER` and that its content is valid Base64. It does not interpret
+the voucher. The component that processes the voucher performs the FDO checks:
+the FDO owner behind `IScimFdoOwner`, or the host's own
+`IScimFdoVoucherProcessor`. That component is responsible for:
+
+- the signature and hash chain of the voucher entries,
+- the owner key: the last entry must name a key that this owner holds,
+- the supply chain: the manufacturer and the earlier owners must be trusted,
+- the proof of the device: the onboarding protocol must show that the device
+  holds the key named in the voucher.
+
+A stored Device or a confirmed import proves none of these on its own.
 
 ## Device deletion
 
@@ -153,3 +189,15 @@ flowchart TB
 A deletion never disconnects a device on its own, and it never removes rights
 the provider did not contribute. A missing policy is not treated as a
 successful withdrawal: the journal records the Device as unassessed.
+
+## Tests of the critical transitions
+
+Each row names one test of the normal case and one of the abort case, as class
+and method.
+
+| Transition | Normal case | Abort case |
+| --- | --- | --- |
+| Admission of a connection | `ScimEndpointAccessTests.TryUseAsync_RealMutualTlsWithBoundLeafPtrAndToken_AdmitsOneFencedUse` | `ScimEndpointAccessTests.TryUseAsync_RealMutualTlsWithOneUnmetCondition_DeniesWithoutUse` |
+| Reverse DNS | `ScimEndpointAccessTests.TryUseAsync_FreshTemporaryPtrFailure_AdmitsAndObservesFreshUse` | `ScimEndpointAccessTests.TryUseAsync_UnusableReverseDnsEvidence_Denies` |
+| Voucher transfer | `ScimFdoDeliverySpecification.DispatchAsync_PendingVoucher_ConfirmsTheTransferWithTheOwnerProof` | `ScimFdoDeliverySpecification.DispatchAsync_DeadlinePassed_BlocksTheMessageAsExpiredWithoutAnImport` |
+| Withdrawal after a Device deletion | `ScimDeviceDeletePolicySpecification.DispatchAsync_RepeatedWithdrawalWithANewContribution_ConfirmsWithTheDurableReceipt` | `ScimDeviceDeletePolicySpecification.DispatchAsync_IndependentBackendWithoutAMatchingDurableReceipt_BlocksWithoutRevoking` |

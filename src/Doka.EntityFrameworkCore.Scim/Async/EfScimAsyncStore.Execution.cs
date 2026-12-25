@@ -44,12 +44,12 @@ internal sealed partial class EfScimAsyncStore<TContext>
             return await _writer
                 .RunMutationAsync(
                     intent.Scope,
-                    async session =>
+                    async (session, unitCancellationToken) =>
                     {
-                        var row = await RequirePendingAsync(intent, cancellationToken)
+                        var row = await RequirePendingAsync(intent, unitCancellationToken)
                             .ConfigureAwait(false);
 
-                        if (!await ArePendingAsync(passed, cancellationToken)
+                        if (!await ArePendingAsync(passed, unitCancellationToken)
                             .ConfigureAwait(false))
                         {
                             return false;
@@ -199,7 +199,7 @@ internal sealed partial class EfScimAsyncStore<TContext>
             // WHY: The execution contract hands in the caller's scope so that this guard can reject a foreign
             // context; the admitted intent carries everything else.
             // ReSharper disable once ParameterOnlyUsedForPreconditionCheck.Local
-            async (scope, cancellationToken) =>
+            async (scope, unitCancellationToken) =>
             {
                 if (scope.ActorId != intent.Scope.ActorId
                     || scope.TenantId != intent.Scope.TenantId
@@ -208,10 +208,10 @@ internal sealed partial class EfScimAsyncStore<TContext>
                     throw new InvalidOperationException("Asynchronous execution context mismatch.");
                 }
 
-                return await RequirePendingAsync(intent, cancellationToken)
+                return await RequirePendingAsync(intent, unitCancellationToken)
                     .ConfigureAwait(false);
             },
-            async (row, snapshot, type, cancellationToken) =>
+            async (row, snapshot, type, unitCancellationToken) =>
             {
                 if (row.SensitiveDeadline
                     <= _clock.GetUtcNow()
@@ -223,7 +223,7 @@ internal sealed partial class EfScimAsyncStore<TContext>
                         "The protected input has expired.");
                 }
 
-                var terminal = await protectCompletion(snapshot, cancellationToken)
+                var terminal = await protectCompletion(snapshot, unitCancellationToken)
                     .ConfigureAwait(false);
 
                 if (terminal.CollectionKey != ScimScopedKey.ForCollection(type))

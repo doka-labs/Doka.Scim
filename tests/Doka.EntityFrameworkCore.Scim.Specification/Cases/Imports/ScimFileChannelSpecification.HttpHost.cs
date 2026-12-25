@@ -1,4 +1,5 @@
 using System.Net.Http.Headers;
+using Doka.EntityFrameworkCore.Scim.Specification.Infrastructure;
 using Doka.Scim.Protocol.Admission;
 using Doka.Scim.Protocol.Importing;
 using Microsoft.AspNetCore.DataProtection;
@@ -68,7 +69,7 @@ public abstract partial class ScimFileChannelSpecification<TServer>
                 .UseKestrel()
                 .UseUrls("http://127.0.0.1:0");
 
-            builder.Services.AddSingleton<IDataProtectionProvider>(new EphemeralDataProtectionProvider());
+            builder.Services.AddSingleton<IDataProtectionProvider>(new ScimRetainedKeyRing());
             builder.Services.AddSingleton<IScimProvisioningAccessResolver>(new Access());
             builder.Services.AddScimTestChannels(catalog, Tenant);
             builder.Services.AddScimChannels(

@@ -279,7 +279,7 @@ public sealed partial class EfScimStore<TContext>
                 _assigned,
                 _patchResult);
 
-            _generation = _store.Generators(_scope, _type, _id, _fields, cancellationToken);
+            _generation = _store.Generators(_scope, _type, _id, _fields);
             var newOwnerPaths = _generation is null
                 ? null
                 : ScimResourceInputValidator.NewServerValuePaths(
@@ -298,8 +298,9 @@ public sealed partial class EfScimStore<TContext>
                         protection.Contains,
                         _evaluator,
                         _generation,
-                        fillMissingOnly: true,
-                        newOwnerPaths: newOwnerPaths)
+                        true,
+                        newOwnerPaths,
+                        cancellationToken)
                     .ConfigureAwait(false);
 
                 if (_generated)
@@ -312,7 +313,6 @@ public sealed partial class EfScimStore<TContext>
                 ScimResourceInputValidator.ValidateServerValues(_type, _fields, protection.Contains, _evaluator);
             }
 
-            ScimResourceInputValidator.ValidateManagerIdentity(_fields, _evaluator);
             if (!_existingBle
                 && ScimBleAddressDefault.Supply(_type, _desired))
             {
@@ -320,6 +320,16 @@ public sealed partial class EfScimStore<TContext>
                 _fields = JsonSerializer.SerializeToElement(_desired);
             }
 
+            await ValidateIdentityRulesAsync(cancellationToken)
+                .ConfigureAwait(false);
+        }
+
+        /// <summary>Validates the manager reference and the Entra profile of the requested fields.</summary>
+        private async Task ValidateIdentityRulesAsync(
+            CancellationToken cancellationToken
+        )
+        {
+            ScimResourceInputValidator.ValidateManagerIdentity(_fields, _evaluator);
             await ScimEntraRules
                 .ValidateAsync(
                     _store._context,
@@ -334,7 +344,10 @@ public sealed partial class EfScimStore<TContext>
         /// <summary>
         ///     Stages the credential, device, private and returned protected values and names their paths.
         /// </summary>
+        /// <param name="preparedCredential">The password change derived before this transaction, if any.</param>
+        /// <param name="cancellationToken">Cancels the staging.</param>
         public async Task<IReadOnlyList<string>> StageProtectedAsync(
+            ScimPreparedCredentialChange? preparedCredential,
             CancellationToken cancellationToken
         )
         {
@@ -343,7 +356,7 @@ public sealed partial class EfScimStore<TContext>
                 ? null
                 : await _store
                     ._credentials
-                    .PrepareAsync(_scope, _type, _credentials, _fields, cancellationToken)
+                    .ConfirmAsync(_scope, _type, _credentials, _fields, preparedCredential, cancellationToken)
                     .ConfigureAwait(false);
 
             if (_credential is not null)
@@ -409,6 +422,7 @@ public sealed partial class EfScimStore<TContext>
             {
                 // WHY: A resent value changes no field but moves its origin to a higher or equal rank.
                 StageResentOrigins();
+                _scope.TransactionEvidence?.ObserveUnchanged();
 
                 return await _store
                     .ProjectCallerAsync(

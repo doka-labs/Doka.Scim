@@ -4,14 +4,19 @@ namespace Doka.EntityFrameworkCore.Scim;
 internal sealed class ScimEngineOptions : IDbContextOptionsExtension
 {
     public ScimEngineOptions(
-        Type? rowLocks
+        Type? rowLocks,
+        ScimServerCheck? serverCheck
     )
     {
         RowLocks = rowLocks;
+        ServerCheck = serverCheck;
     }
 
     /// <summary>Gets the locking read implementation of the engine, or nothing when its isolation suffices.</summary>
     internal Type? RowLocks { get; }
+
+    /// <summary>Gets the comparison of the connected server with the configuration, or nothing.</summary>
+    internal ScimServerCheck? ServerCheck { get; }
 
     public DbContextOptionsExtensionInfo Info => new ExtensionInfo(this);
 

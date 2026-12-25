@@ -28,7 +28,7 @@ internal sealed class ScimStructuredItem
     {
         var parser = new ScimStructuredItem(string.Join(", ", lines));
         text = string.Empty;
-        if (parser._input.Any(character => character > '\x7f'))
+        if (parser._input.Any(character => character > (char)0x7F))
         {
             return Kind.Invalid;
         }
@@ -298,7 +298,7 @@ internal sealed class ScimStructuredItem
         }
 
         _position++;
-        var bytes = new List<byte>();
+        List<byte> bytes = [];
         while (!AtEnd)
         {
             var character = _input[_position++];
@@ -309,6 +309,8 @@ internal sealed class ScimStructuredItem
 
             if (character == '"')
             {
+                // WHY: The fluent chain stays an explicit materialization instead of a spread.
+                // ReSharper disable once UseCollectionExpression
                 return Utf8.IsValid(bytes.ToArray());
             }
 

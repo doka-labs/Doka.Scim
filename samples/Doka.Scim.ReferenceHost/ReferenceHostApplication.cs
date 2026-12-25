@@ -42,6 +42,7 @@ public static class ReferenceHostApplication
         builder.Services.AddSingleton<IScimProvisioningAccessResolver>(access);
         builder.Services.AddSingleton<IScimDiscoveryAccessResolver>(access);
         access.AddChannels(builder.Services);
+        builder.Services.AddSingleton<IScimEntraProfileAuthority, ReferenceEntraConflicts>();
         access.AddSecurityEvents(builder.Services);
         if (configuration["Scim:DataProtection:KeyDirectory"] is { Length: > 0 } keys)
         {

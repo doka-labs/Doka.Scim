@@ -54,25 +54,25 @@ never collide, and each source is activated and deactivated on its own.
 
 | Situation | Result |
 |---|---|
-| Activation while the scan finds a conflict | No SCIM error. `Accepted = false`, the revision and the stored resources are unchanged, and the result names the rule and the resource ID of each conflict the administrator may inspect. |
+| Activation while the scan finds a conflict | No SCIM error. `Accepted = false`, the revision and the stored resources are unchanged. The result names the rule and the resource ID of each conflict the administrator may inspect. |
 | Create, replace or patch that would violate a rule of an active inventory | The request is rejected without effect. The provider sets the status and `scimType` of the rule, see the column Write error. A group name held by another group is a value already in use (RFC 7644 sections 3.3 and 3.12). Several work addresses are a defect inside the submitted resource. `IScimEntraProfileAuthority.DescribeWriteConflict` supplies only the `detail` text; when it returns `null` the detail is `The resource conflicts with a rule of the active compatibility profile.` |
-| The same write as a part of a Bulk request | The part carries the error of its rule as its own status and response. The other parts keep their results, a part can conflict with an earlier part of the same request, and nothing of a rejected part is stored. Parts after the `failOnErrors` threshold are answered with status 424. |
+| The same write as a part of a Bulk request | The part carries the error of its rule as its own status and response. The other parts keep their results. A part can conflict with an earlier part of the same request, and nothing of a rejected part is stored. Parts after the `failOnErrors` threshold are answered with status 424. |
 | The same write accepted for asynchronous execution | Acceptance does not evaluate the rules. The write is checked when it runs, and its completion carries the error of the rule. |
 | Rule conflict on a provider that has no `IScimEntraProfileAuthority` registered | Status 503 without `scimType`, detail `The compatibility conflict policy is unavailable.` Nothing is stored. Writes without a rule conflict are not affected. |
 | Email list that repeats one type and address pair, also with different letter case | Rejected by schema validation before any profile rule, with or without an active binding: status 400, `scimType` `invalidValue`, detail `The resource does not satisfy its schema.` |
 | Write that arrives after the inventory check of an activation | The write waits for the activation and is then rejected with the error of its rule; the activation is accepted. |
-| Activation that arrives while a conflicting write is pending | The activation waits for the write, finds it in its scan and is not accepted; the write succeeds. PostgreSQL differs for the first activation of an inventory only: the activation is accepted and the pending write fails without effect with status 503, detail `The provisioning inventory is busy.`; a repeated write is then rejected with the error of its rule. |
+| Activation that arrives while a conflicting write is pending | The activation waits for the write, finds it in its scan and is not accepted; the write succeeds. PostgreSQL differs for the first activation of an inventory only. The activation is accepted and the pending write fails without effect with status 503. The detail is `The provisioning inventory is busy.` A repeated write is then rejected with the error of its rule. |
 
 The profile adds no uniqueness rule for `members.type` of a Group or
-`groups.type` of a User: a group keeps several members of type `User`, and a
+`groups.type` of a User. A group keeps several members of type `User`, and a
 user keeps several `direct` memberships. A user with one work address passes
 both the scan and later writes. The user may have further entries of another
 type, without a type, or with a work label but no address. Entries whose `type`
-is missing or null are outside the rule in any number: several such addresses,
-also beside one work address, pass the scan and later writes, and a null `type`
-is stored as no type. Several entries of another type such as `home` pass as
-well. Outside an active inventory the general schema rules apply unchanged, so
-equal group names are accepted there.
+is missing or null are outside the rule in any number. Several such addresses,
+also beside one work address, pass the scan and later writes. A null `type` is
+stored as no type. Several entries of another type such as `home` pass as well.
+Outside an active inventory the general schema rules apply unchanged, so equal
+group names are accepted there.
 
 On a channel with this profile a search filter may also compare a sub-attribute
 with `eq` after a value path. Entra uses `emails[type eq "work"].value eq

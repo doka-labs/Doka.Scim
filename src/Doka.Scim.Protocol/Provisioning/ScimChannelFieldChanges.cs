@@ -16,7 +16,7 @@ internal static class ScimChannelFieldChanges
         JsonElement after
     )
     {
-        var changes = new List<ScimChannelFieldChange>();
+        List<ScimChannelFieldChange> changes = [];
         ReadSchema(changes, type, type.BaseSchema, before, after, true);
         foreach (var extension in type.Extensions)
         {
@@ -24,8 +24,8 @@ internal static class ScimChannelFieldChanges
                 changes,
                 type,
                 extension.Schema,
-                Member(before, extension.Schema.Id),
-                Member(after, extension.Schema.Id),
+                before.MemberOrDefault(extension.Schema.Id),
+                after.MemberOrDefault(extension.Schema.Id),
                 false);
         }
 
@@ -55,8 +55,8 @@ internal static class ScimChannelFieldChanges
                 continue;
             }
 
-            var old = Member(before, name);
-            var next = Member(after, name);
+            var old = before.MemberOrDefault(name);
+            var next = after.MemberOrDefault(name);
             if (!schema.TryGetAttribute(name, out var field)
                 && !(root
                     && name == ScimAttributeNames.ExternalId
@@ -75,8 +75,8 @@ internal static class ScimChannelFieldChanges
                         new ScimChannelField(schema.Id, name + "." + child.Name),
                         child,
                         field.Mutability != ScimMutability.ReadOnly,
-                        Member(old, child.Name),
-                        Member(next, child.Name));
+                        old.MemberOrDefault(child.Name),
+                        next.MemberOrDefault(child.Name));
                 }
 
                 continue;
@@ -101,8 +101,8 @@ internal static class ScimChannelFieldChanges
         JsonElement after
     )
     {
-        var old = ByType(before);
-        var next = ByType(after);
+        var old = ScimChannelElements.GroupByType(before);
+        var next = ScimChannelElements.GroupByType(after);
         var keys = old
             .Keys
             .Concat(next.Keys)
@@ -123,36 +123,6 @@ internal static class ScimChannelFieldChanges
                 Elements(old.GetValueOrDefault(key)),
                 Elements(next.GetValueOrDefault(key)));
         }
-    }
-
-    /// <summary>Groups list elements by type value; the empty key holds elements without a text type.</summary>
-    private static Dictionary<string, List<JsonElement>> ByType(
-        JsonElement list
-    )
-    {
-        var groups = new Dictionary<string, List<JsonElement>>(StringComparer.Ordinal);
-        if (list.ValueKind != JsonValueKind.Array)
-        {
-            return groups;
-        }
-
-        foreach (var item in list.EnumerateArray())
-        {
-            var typeValue = Member(item, ScimAttributeNames.Type);
-            var key = typeValue.ValueKind == JsonValueKind.String
-                ? "=" + typeValue.GetString()
-                : string.Empty;
-
-            if (!groups.TryGetValue(key, out var group))
-            {
-                group = [];
-                groups.Add(key, group);
-            }
-
-            group.Add(item);
-        }
-
-        return groups;
     }
 
     private static JsonElement Elements(
@@ -192,13 +162,6 @@ internal static class ScimChannelFieldChanges
             .EnumerateObject()
             .Select(member => member.Name)
         : [];
-
-    private static JsonElement Member(
-        JsonElement value,
-        string name
-    ) => value.ValueKind == JsonValueKind.Object && value.TryGetProperty(name, out var member)
-        ? member
-        : default;
 
     internal static bool Assigned(
         JsonElement value

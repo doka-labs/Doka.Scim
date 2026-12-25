@@ -20,7 +20,7 @@ public sealed partial class ScimAsyncJourneyTests
         var set = Assert.Single(delivery.Sets);
         Assert.Equal(0, delivery.RemainingAfterAck);
         Assert.Equal("full", set.Feed);
-        var created = await VerifyImportEventAsync(scenario, set);
+        var created = VerifyImportEvent(scenario, set);
         AssertImportEventEnvelope(scenario, created, "urn:ietf:params:scim:event:prov:create:full");
         var data = created.Event.GetProperty("data");
         Assert.False(created.Event.TryGetProperty("attributes", out _));
@@ -56,7 +56,7 @@ public sealed partial class ScimAsyncJourneyTests
         var set = Assert.Single(delivery.Sets);
         Assert.Equal(0, delivery.RemainingAfterAck);
         Assert.Equal("notice", set.Feed);
-        var notice = await VerifyImportEventAsync(scenario, set);
+        var notice = VerifyImportEvent(scenario, set);
         AssertImportEventEnvelope(scenario, notice, "urn:ietf:params:scim:event:prov:create:notice");
         AssertNoticeAttributes(notice, "userName");
     }
@@ -72,7 +72,7 @@ public sealed partial class ScimAsyncJourneyTests
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var scenario = await StartImportScenarioAsync(fromHttp, push, cancellationToken);
         await ReceiveImportSetsAsync(scenario, "full", cancellationToken);
-        var notice = await VerifyImportEventAsync(
+        var notice = VerifyImportEvent(
             scenario,
             (await ReceiveImportSetsAsync(scenario, "notice", cancellationToken)).Sets.Single());
 
@@ -191,7 +191,7 @@ public sealed partial class ScimAsyncJourneyTests
         var delivery = await ReceiveImportSetsAsync(scenario, "notice", cancellationToken);
 
         // Assert
-        var notice = await VerifyImportEventAsync(scenario, Assert.Single(delivery.Sets));
+        var notice = VerifyImportEvent(scenario, Assert.Single(delivery.Sets));
         Assert.Equal("urn:ietf:params:scim:event:prov:patch:notice", notice.Name);
         Assert.Contains(notice.Name, noticeOnly);
         Assert.Equal("/Users/" + scenario.Id, ImportEventSubject(notice));

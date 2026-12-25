@@ -1,6 +1,6 @@
 using Doka.AspNetCore.Scim.Credentials;
+using Doka.EntityFrameworkCore.Scim.Specification.Infrastructure;
 using Doka.Scim.Protocol.Credentials;
-using Microsoft.AspNetCore.DataProtection;
 
 namespace Doka.EntityFrameworkCore.Scim.Specification;
 
@@ -57,7 +57,7 @@ public abstract partial class ScimCustomAttributeSpecification<TServer> : ScimDa
     private static void AddProtection(
         IServiceCollection services
     ) => services.AddSingleton<IScimCustomAttributeProtection>(
-        new ScimCustomAttributeProtection(new EphemeralDataProtectionProvider()));
+        new ScimCustomAttributeProtection(new ScimRetainedKeyRing()));
 
     /// <summary>Owns the test database and the service provider whose options callback reads it.</summary>
     private protected sealed class StoreHost : IAsyncDisposable

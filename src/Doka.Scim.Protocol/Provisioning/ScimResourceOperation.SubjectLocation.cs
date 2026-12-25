@@ -6,6 +6,7 @@ internal static partial class ScimResourceOperation
     ///     Resolves the subject binding of the caller within an operation budget of its own and returns the location
     ///     of its bound resource, or null when the caller has no bound resource, the binding does not authorize this
     ///     method or the budget ends first.
+    ///     An outage also returns null, because the answer already reports the input error; it is logged as event 4021.
     /// </summary>
     /// <remarks>
     ///     WHY: An input error found before the operation began leaves the binding unresolved, while RFC 7644
@@ -44,12 +45,16 @@ internal static partial class ScimResourceOperation
 
             return ScimProvisioningSelection.Location(access, type, id);
         }
-        catch (ScimProtocolException)
+        catch (ScimProtocolException error)
         {
+            ScimSubjectLocationLog.Omitted(context, error);
+
             return null;
         }
-        catch (OperationCanceledException error) when (budget.GetTimeout(error) != error)
+        catch (Exception error) when (budget.IsTimeout(error))
         {
+            ScimSubjectLocationLog.Omitted(context, error);
+
             return null;
         }
     }

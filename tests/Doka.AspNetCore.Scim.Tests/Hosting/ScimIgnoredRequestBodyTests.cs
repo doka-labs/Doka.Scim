@@ -100,7 +100,7 @@ public sealed class ScimIgnoredRequestBodyTests
         var path = "/Users/" + (await host.CreateUserAsync("read", cancellationToken)).Id();
         var before = await host.ReadAsync(HttpMethod.Get, path, HttpStatusCode.OK, cancellationToken);
         var journal = await host.CountAsync<ScimJournalEntry>(cancellationToken);
-        var replacement =
+        const string replacement =
             $$"""{"schemas":["{{ScimTestExchange.UserSchema}}"],"userName":"read","displayName":"Changed"}""";
 
         // Act

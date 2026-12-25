@@ -27,3 +27,24 @@ public sealed class SqliteScimAccountProjectionHostTests : ScimAccountProjection
         SqliteServer server
     ) : base(server) { }
 }
+
+public sealed class SqliteScimAccountVariantRulesTests : ScimAccountVariantRulesSpecification<SqliteServer>
+{
+    public SqliteScimAccountVariantRulesTests(
+        SqliteServer server
+    ) : base(server) { }
+}
+
+public sealed class SqliteScimResourceChangeTests : ScimResourceChangeSpecification<SqliteServer>
+{
+    public SqliteScimResourceChangeTests(
+        SqliteServer server
+    ) : base(server) { }
+}
+
+public sealed class SqliteScimAccountRuleTests : ScimAccountRuleSpecification<SqliteServer>
+{
+    public SqliteScimAccountRuleTests(
+        SqliteServer server
+    ) : base(server) { }
+}

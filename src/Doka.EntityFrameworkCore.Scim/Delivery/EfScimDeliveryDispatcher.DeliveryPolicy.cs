@@ -24,12 +24,12 @@ public sealed partial class EfScimDeliveryDispatcher<TContext>
 
         return RunTargetMutationAsync(
             administrator,
-            async session =>
+            async (session, unitCancellationToken) =>
             {
                 var row = await Context
                     .Set<ScimDeliveryPolicyRow>()
                     .AsTracking()
-                    .SingleOrDefaultAsync(item => item.Id == _pipeline, cancellationToken)
+                    .SingleOrDefaultAsync(item => item.Id == _pipeline, unitCancellationToken)
                     .ConfigureAwait(false);
 
                 if (!grant(administrator, _profile.Target, _profile.Mapping, _profile.Kind)
@@ -56,7 +56,11 @@ public sealed partial class EfScimDeliveryDispatcher<TContext>
             cancellationToken);
     }
 
-    private async Task<bool> CurrentPolicyAsync(
+    /// <summary>
+    ///     Returns whether this worker runs the stored policy of its pipeline. The first unit of a pipeline stores the
+    ///     configured policy as its first revision, so every writing unit after it compares against a durable row.
+    /// </summary>
+    private async Task<bool> EnsureCurrentPolicyAsync(
         ScimCreateSession session,
         CancellationToken cancellationToken
     )

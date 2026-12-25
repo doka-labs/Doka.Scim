@@ -56,6 +56,9 @@ public sealed class ScimDeliveryMessage : IScimDeliveryState, IScimStorageMetada
     internal string ResourceType { get; init; }
     internal string ResourceId { get; init; }
     internal long? ResourceRevision { get; init; }
+    internal long? PreviousRevision { get; init; }
+    internal string? Change { get; init; }
+    internal string? ChangedFields { get; init; }
     internal string Mapping { get; init; }
     internal long Generation { get; init; }
     internal long Sequence { get; init; }
@@ -68,7 +71,7 @@ public sealed class ScimDeliveryMessage : IScimDeliveryState, IScimStorageMetada
     internal string? Payload { get; set; }
     internal ScimDeliveryState State { get; set; }
     internal long Created { get; init; }
-    internal ScimTargetImpact Impact { get; init; }
+    internal ScimTargetImpact Impact { get; set; }
     internal string? RecoveryId { get; set; }
     internal long Due { get; set; }
     internal long? FirstAttempt { get; set; }
@@ -98,5 +101,10 @@ public sealed class ScimDeliveryMessage : IScimDeliveryState, IScimStorageMetada
         ManagementMarker is null
             ? null
             : JsonSerializer.Deserialize<ScimTargetResumeMarker>(ManagementMarker),
-        AccountProjection);
+        AccountProjection)
+    {
+        Change = Change,
+        PreviousRevision = PreviousRevision,
+        ChangedFields = ChangedFields,
+    };
 }

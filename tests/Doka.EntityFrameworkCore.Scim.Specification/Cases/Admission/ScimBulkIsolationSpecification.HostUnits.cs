@@ -38,12 +38,13 @@ public abstract partial class ScimBulkIsolationSpecification<TServer>
                 .GetString());
 
         Assert.False(refused.RootElement.TryGetProperty("scimType", out _));
-        Assert.Equal(
-            "A Bulk request cannot run inside a host transaction.",
+        Assert.StartsWith(
+            "A Bulk request cannot run inside a host transaction. ",
             refused
                 .RootElement
                 .GetProperty("detail")
-                .GetString());
+                .GetString(),
+            StringComparison.Ordinal);
 
         Assert.False(refused.RootElement.TryGetProperty("Operations", out _));
         Assert.Equal((1, 0), (lab.Gate.HostTransactionsCompleted, lab.Gate.LockRequests));

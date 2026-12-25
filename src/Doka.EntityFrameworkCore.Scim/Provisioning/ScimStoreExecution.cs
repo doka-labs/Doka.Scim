@@ -61,6 +61,10 @@ internal static class ScimStoreExecution
                 .ExecuteAsync(state, unit, cancellationToken)
                 .ConfigureAwait(false);
         }
+        catch (Exception error) when (ScimDatabaseFailure.IsCanceled(error, cancellationToken))
+        {
+            throw new OperationCanceledException(error.Message, error, cancellationToken);
+        }
         catch (RetryLimitExceededException error) when (error.InnerException is { } last)
         {
             ExceptionDispatchInfo.Throw(last);
@@ -130,6 +134,10 @@ internal static class ScimStoreExecution
             return completed is { } done
                 ? done.Value
                 : throw new InvalidOperationException("A successful attempt carries its result.");
+        }
+        catch (Exception error) when (mayStartAgain() && ScimDatabaseFailure.IsCanceled(error, cancellationToken))
+        {
+            throw new OperationCanceledException(error.Message, error, cancellationToken);
         }
         catch (RetryLimitExceededException error) when (error.InnerException is { } last)
         {

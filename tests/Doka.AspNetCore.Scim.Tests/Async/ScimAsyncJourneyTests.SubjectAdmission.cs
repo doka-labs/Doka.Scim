@@ -155,18 +155,12 @@ public sealed partial class ScimAsyncJourneyTests
         Assert.Equal(subject.Location, submitted.Headers.Location);
     }
 
-    [Theory]
-    [InlineData("after-acceptance", "subject-two", "404")]
-    [InlineData("unchanged", "subject-one", "200")]
-    public async Task GetAsyncResult_AcceptedMePatch_CompletesOnlyWhileTheSubjectStaysBound(
-        string subjectChange,
-        string executionKey,
-        string status
-    )
+    [Fact]
+    public async Task GetAsyncResult_AcceptedMePatchOfTheBoundSubject_Completes()
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
-        await CreateBoundSubjectAsync(subjectChange, cancellationToken);
+        await CreateBoundSubjectAsync("unchanged", cancellationToken);
         using var submitted = await SendAsync(
             HttpMethod.Patch,
             "Me",
@@ -174,7 +168,7 @@ public sealed partial class ScimAsyncJourneyTests
             cancellationToken);
 
         RequireOutcome(HttpStatusCode.Accepted, submitted.StatusCode);
-        _authority.AliasKey = executionKey;
+        _authority.AliasKey = "subject-one";
         _authority.CanRun = true;
 
         // Act
@@ -187,9 +181,45 @@ public sealed partial class ScimAsyncJourneyTests
             cancellationToken);
 
         // Assert
-        var claims = await ScimSetCodec.VerifyAsync(result, Authority.Issuer, Authority.Audience, _authority.Key);
+        var claims = ScimSetCodec.Verify(result, Authority.Issuer, Authority.Audience, _authority.Key);
         Assert.Equal(
-            status,
+            "200",
+            claims
+                .GetProperty("events")
+                .GetProperty(ScimEventUris.AsyncResponse)
+                .GetProperty("status")
+                .GetString());
+    }
+
+    [Fact]
+    public async Task GetAsyncResult_AcceptedMePatchAfterTheSubjectChanged_CompletesWith404()
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await CreateBoundSubjectAsync("after-acceptance", cancellationToken);
+        using var submitted = await SendAsync(
+            HttpMethod.Patch,
+            "Me",
+            new AsyncSend(UpdatedSubjectPatch) { Async = true },
+            cancellationToken);
+
+        RequireOutcome(HttpStatusCode.Accepted, submitted.StatusCode);
+        _authority.AliasKey = "subject-two";
+        _authority.CanRun = true;
+
+        // Act
+        var result = await ResultAsync(
+            "AsyncResults/"
+            + submitted
+                .Headers
+                .GetValues("Set-Txn")
+                .Single(),
+            cancellationToken);
+
+        // Assert
+        var claims = ScimSetCodec.Verify(result, Authority.Issuer, Authority.Audience, _authority.Key);
+        Assert.Equal(
+            "404",
             claims
                 .GetProperty("events")
                 .GetProperty(ScimEventUris.AsyncResponse)

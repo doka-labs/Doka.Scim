@@ -38,6 +38,12 @@ internal sealed class EfScimSearchRateStorage<TContext> : IScimSearchRateStorage
                     cancellationToken)
                 .ConfigureAwait(false);
         }
+        catch (DbException) when (cancellationToken.IsCancellationRequested)
+        {
+            // WHY: SqlClient ends a command whose token was cancelled with a database error. It says nothing about
+            // the storage; the owner of the token names the reason.
+            throw;
+        }
         catch (DbException error) when (!error.IsTransient)
         {
             throw new ScimProtocolException(
@@ -173,21 +179,10 @@ internal sealed class EfScimSearchRateStorage<TContext> : IScimSearchRateStorage
         CancellationToken cancellationToken
     )
     {
-        var entity = db.Model.RequiredEntityType(typeof(ScimSearchRateState));
-        var table = StoreObjectIdentifier.Table(entity.RequiredTableName(), entity.GetSchema());
-        var sql = db.GetService<ISqlGenerationHelper>();
-
-        string Column(
-            string property
-        ) => sql.DelimitIdentifier(
-            entity
-                .GetProperty(property)
-                .RequiredColumnName(table));
-
-        var target = sql.DelimitIdentifier(table.Name, table.Schema);
-        var command = $"INSERT INTO {target} ({Column(nameof(ScimSearchRateState.StorageKey))}, "
-            + $"{Column(nameof(ScimSearchRateState.Revision))}, "
-            + $"{Column(nameof(ScimSearchRateState.Payload))}) VALUES ({{0}}, 0, {{1}})";
+        var table = ScimSqlTable.Of<ScimSearchRateState>(db);
+        var command = $"INSERT INTO {table.Name} ({table.Column(nameof(ScimSearchRateState.StorageKey))}, "
+            + $"{table.Column(nameof(ScimSearchRateState.Revision))}, "
+            + $"{table.Column(nameof(ScimSearchRateState.Payload))}) VALUES ({{0}}, 0, {{1}})";
 
         await db
             .Database

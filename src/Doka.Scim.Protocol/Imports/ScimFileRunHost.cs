@@ -10,6 +10,9 @@ namespace Doka.Scim.Protocol.Importing;
 [PublicAPI]
 public sealed class ScimFileRunHost
 {
+    /// <summary>The largest number of characters of a run id.</summary>
+    public const int MaximumRunIdLength = 64;
+
     /// <summary>Describes the job that runs the file channel.</summary>
     /// <param name="caller">The identity of the file channel.</param>
     /// <param name="services">The services of the job's scope.</param>
@@ -43,6 +46,30 @@ public sealed class ScimFileRunHost
 
     /// <summary>Gets the coordinator that admits the work of every SCIM operation of the run.</summary>
     public IScimAdmissionCoordinator Admission { get; }
+
+    /// <summary>
+    ///     Gets the id that connects the run with the journal entries it writes. The default is a new random id; a job
+    ///     with an id of its own can pass that.
+    /// </summary>
+    /// <exception cref="ArgumentException">
+    ///     The id is empty or longer than <see cref="MaximumRunIdLength" /> characters.
+    /// </exception>
+    public string RunId
+    {
+        get;
+        init
+        {
+            ArgumentException.ThrowIfNullOrWhiteSpace(value);
+            if (value.Length > MaximumRunIdLength)
+            {
+                throw new ArgumentException("The run id is too long.", nameof(value));
+            }
+
+            field = value;
+        }
+    } = Guid
+        .NewGuid()
+        .ToString("N");
 
     /// <summary>Gets the largest JSON depth of a record and of the SCIM bodies the run builds from it.</summary>
     public int MaximumJsonDepth

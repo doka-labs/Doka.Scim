@@ -227,7 +227,8 @@ public sealed partial class ScimAsyncJourneyTests
                 .Single(),
             cancellationToken);
 
-        var completion = (await ScimSetCodec.VerifyAsync(token, Authority.Issuer, Authority.Audience, _authority.Key))
+        var completion = ScimSetCodec
+            .Verify(token, Authority.Issuer, Authority.Audience, _authority.Key)
             .GetProperty("events")
             .GetProperty(ScimEventUris.AsyncResponse);
 

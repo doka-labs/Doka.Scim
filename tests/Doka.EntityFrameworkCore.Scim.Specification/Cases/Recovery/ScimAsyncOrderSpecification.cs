@@ -78,6 +78,10 @@ public abstract class ScimAsyncOrderSpecification<TServer> : ScimDatabaseSpecifi
         CancellationToken cancellationToken
     )
     {
+        await using var observer = new ScimAdapterContext(
+            host.CreateOptions<ScimAdapterContext>()
+                .Options);
+
         Task<bool>? decision = null;
         var overtaken = false;
         await WriteAsync(
@@ -86,9 +90,9 @@ public abstract class ScimAsyncOrderSpecification<TServer> : ScimDatabaseSpecifi
             async () =>
             {
                 // WHY: Some engines let the other transaction commit here, others let it wait for this one, and the
-                // SQLite provider waits synchronously.
+                // SQLite provider waits synchronously, so the decision needs its own thread.
                 decision ??= Task.Run(decideLater, cancellationToken);
-                await Task.WhenAny(decision, Task.Delay(TimeSpan.FromSeconds(1), cancellationToken));
+                await ScimLockWait.BlockedOrDoneAsync(observer, decision, cancellationToken);
                 overtaken = decision.IsCompletedSuccessfully && await decision;
             },
             cancellationToken);
@@ -98,7 +102,9 @@ public abstract class ScimAsyncOrderSpecification<TServer> : ScimDatabaseSpecifi
         return overtaken;
     }
 
-    /// <summary>Deletes the user of the part, checks the order in the same transaction and tells whether it wrote.</summary>
+    /// <summary>
+    /// Deletes the user of the part, checks the order in the same transaction and tells whether it wrote.
+    /// </summary>
     private static async Task<bool> WriteAsync(
         ScimAdapterHost host,
         ScimAsyncIntent part,
