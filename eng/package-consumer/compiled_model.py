@@ -9,8 +9,6 @@ from pathlib import Path
 
 from consumer_host import Consumer
 
-INDEX_PREFIX_LENGTH = '"Doka:MySql:IndexPrefixLength"'
-
 
 @dataclass(frozen=True)
 class ShapeChange:
@@ -23,12 +21,11 @@ class ShapeChange:
 
 
 @dataclass(frozen=True)
-class PrefixedIndex:
-    """A single-column index that MariaDB and MySQL limit to a prefix, and another column of the same entity."""
+class LookupIndex:
+    """A single-column index that the store needs for its reads, and another column of the same entity."""
 
     entity: str
     column: str
-    prefix_length: int
     other_variable: str
 
     @property
@@ -37,10 +34,11 @@ class PrefixedIndex:
         return self.column[0].lower() + self.column[1:]
 
 
-PREFIXED_INDEXES = (
-    PrefixedIndex("ScimDeliveryMessage", "OperationId", 64, "id"),
-    PrefixedIndex("ScimRecoveryRecord", "Stream", 64, "id"),
-    PrefixedIndex("ScimSetDelivery", "Transaction", 36, "key"),
+LOOKUP_INDEXES = (
+    LookupIndex("ScimDeliveryMessage", "OperationId", "id"),
+    LookupIndex("ScimDeliveryMessage", "RecoveryId", "id"),
+    LookupIndex("ScimRecoveryRecord", "Stream", "id"),
+    LookupIndex("ScimNoticeRecord", "Recovery", "id"),
 )
 
 
@@ -71,60 +69,37 @@ def common_changes(compiled: Path) -> list[ShapeChange]:
             '"OldCreatorField",\n',
             "device grant",
         ),
+        *index_changes(compiled),
     ]
 
 
 def mysql_changes(compiled: Path) -> list[ShapeChange]:
-    """Return the shape changes of the columns and index prefixes that only MariaDB and MySQL have."""
+    """Return the shape changes of the column that only MariaDB and MySQL have."""
     record = compiled / "ScimResourceRecordEntityType.cs"
-    changes = [
+
+    return [
         ShapeChange(record, '"IdOrderPrefix",\n', '"OldOrderPrefix",\n', "IdOrderPrefix"),
         ShapeChange(record, "inventoryDigest, idOrderPrefix", "idOrderPrefix, inventoryDigest", "IdOrderPrefix"),
         ShapeChange(record, "UNHEX(LEFT(", "HEX(LEFT(", "IdOrderPrefix"),
     ]
 
-    changes.extend(
+
+def index_changes(compiled: Path) -> list[ShapeChange]:
+    """Return the changes that each widen one lookup index of the generated model."""
+    return [
         ShapeChange(
             compiled / f"{index.entity}EntityType.cs",
-            f"{INDEX_PREFIX_LENGTH}, new[] {{ {index.prefix_length} }}",
-            f"{INDEX_PREFIX_LENGTH}, new[] {{ 1 }}",
-            f"{index.entity}.{index.column}",
+            f"new[] {{ {index.variable} }});",
+            f"new[] {{ {index.variable}, {index.other_variable} }});",
+            index.entity,
         )
-        for index in PREFIXED_INDEXES
-    )
-
-    return changes
-
-
-def index_changes(compiled: Path, engine: str) -> list[ShapeChange]:
-    """Return the index changes of an engine without index prefixes.
-
-    The generated model must hold no prefix length and, on SQL Server, no index on one of the long columns alone.
-    """
-    changes: list[ShapeChange] = []
-    for index in PREFIXED_INDEXES:
-        path = compiled / f"{index.entity}EntityType.cs"
-        diagnostic = f"{index.entity}.{index.column}"
-        source = path.read_text()
-        single = f"new[] {{ {index.variable} }});"
-        if INDEX_PREFIX_LENGTH in source or (engine == "sqlserver" and single in source):
-            raise ValueError(f"{engine} compiled model included an unqualified index for {diagnostic}.")
-
-        if engine in ("postgres", "sqlite"):
-            # Change only the shape of the index in the generated metadata.
-            wider = f"new[] {{ {index.variable}, {index.other_variable} }});"
-            changes.append(ShapeChange(path, single, wider, diagnostic))
-
-        if engine == "postgres" and index.column == "Transaction":
-            method = '"Doka:Scim:PostgreSqlIndexMethod"'
-            changes.append(ShapeChange(path, f'{method}, "hash"', f'{method}, "btree"', diagnostic))
-
-    return changes
+        for index in LOOKUP_INDEXES
+    ]
 
 
 def shape_changes(compiled: Path, engine: str) -> list[ShapeChange]:
     """Return the changes that each make the compiled model incompatible with the SCIM store of the engine."""
-    specific = mysql_changes(compiled) if engine in ("mariadb", "mysql") else index_changes(compiled, engine)
+    specific = mysql_changes(compiled) if engine in ("mariadb", "mysql") else []
 
     return [*common_changes(compiled), *specific]
 

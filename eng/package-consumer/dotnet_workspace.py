@@ -20,27 +20,27 @@ def run(args: Sequence[str], cwd: Path, env: Mapping[str, str] | None = None, fa
     result = subprocess.run(args, cwd=cwd, env=env, text=True, capture_output=True, check=False)
     if failure:
         if result.returncode == 0 or failure not in (result.stdout + result.stderr):
-            raise RuntimeError(f"Expected consumer failure: {failure}")
+            raise RuntimeError(f"Expected consumer failure: {failure}\n{result.stdout}\n{result.stderr}")
     elif result.returncode:
         raise RuntimeError(f"{' '.join(args)}\n{result.stdout}\n{result.stderr}")
 
     return result.stdout
 
 
+def read_package_version(name: str) -> str:
+    """Return the version the repository build sets for a package."""
+    props = ET.parse(REPO / "Directory.Packages.props")
+    items = props.iter("PackageVersion")
+    version = next((item.get("Version") for item in items if item.get("Include") == name), None)
+    if version is None:
+        raise ValueError(f"Directory.Packages.props sets no version for {name}.")
+
+    return version
+
+
 def read_ef_version() -> str:
     """Return the EF Core version of the repository build; the tool manifest must pin dotnet-ef to the same version."""
-    props = ET.parse(REPO / "Directory.Packages.props")
-    version = next(
-        (
-            item.get("Version")
-            for item in props.iter("PackageVersion")
-            if item.get("Include") == "Microsoft.EntityFrameworkCore.Design"
-        ),
-        None,
-    )
-
-    if version is None:
-        raise ValueError("Directory.Packages.props sets no version for Microsoft.EntityFrameworkCore.Design.")
+    version = read_package_version("Microsoft.EntityFrameworkCore.Design")
 
     # WHY: The consumer installs dotnet-ef only from the restored package folder, which holds the version of the tool
     # manifest, and references the EF Core packages of the repository build.

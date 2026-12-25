@@ -113,6 +113,14 @@ def reject_wrong_mapping(consumer: Consumer) -> None:
     print("Deliberately incorrect mapping expectation failed as expected.", flush=True)
 
 
+def check_accounts(consumer: Consumer) -> None:
+    """Check local status and rights after SCIM changes, and that the check fails when a host ignores a deactivation."""
+    consumer.dotnet("run", "--no-build", "--", "accounts")
+    failure = "Consumer assertion failed: Deactivated account"
+    consumer.dotnet("run", "--no-build", "--", "accounts-ignoring-deactivation", failure=failure)
+    print("Account projection checked; a host that ignores a deactivation was detected.", flush=True)
+
+
 def oversized_prefix(engine: str) -> str:
     """Return a table prefix that the engine cannot store."""
     # WHY: Each prefix exceeds the identifier limit of its engine together with the longest table name.

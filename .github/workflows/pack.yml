@@ -1,9 +1,10 @@
 name: Pack
 
-# Packs every shipping project with its symbol package, checks a fresh consumer
-# of the packed packages and uploads them as one artifact. CI packs the version
-# of src/Directory.Build.props with its -dev suffix; the release candidate
-# passes the version it qualifies.
+# Packs every shipping project with its symbol package, uploads them as one
+# artifact and checks fresh consumers of the packed packages: a client of the
+# Protocol package, the README examples and one host per database adapter. CI
+# packs the version of src/Directory.Build.props with its -dev suffix; the
+# release candidate passes the version it qualifies.
 
 on:
   workflow_call:
@@ -24,7 +25,7 @@ jobs:
   pack:
     name: Pack
     runs-on: ubuntu-26.04
-    # WHY: A bound against hangs; restore, build and pack of the nine packages and the consumer check take a few
+    # WHY: A bound against hangs; restore, build and pack of the nine packages and the consumer checks take a few
     # minutes locally.
     timeout-minutes: 30
     outputs:
@@ -76,6 +77,13 @@ jobs:
           SCIM_VERSION: ${{ steps.pack.outputs.version }}
         run: python3 eng/package-consumer/qualify.py --feed "$RUNNER_TEMP/packages" --package-version "$SCIM_VERSION"
 
+      # WHY: The Protocol package serves clients outside ASP.NET Core. The check fails when it pulls in a web or EF
+      # Core package, and when an example of a README no longer builds against the packages.
+      - name: Check the Protocol package and the README examples
+        env:
+          SCIM_VERSION: ${{ steps.pack.outputs.version }}
+        run: python3 eng/package-consumer/protocol.py --feed "$RUNNER_TEMP/packages" --package-version "$SCIM_VERSION"
+
       - name: Upload the packages
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -84,3 +92,56 @@ jobs:
             ${{ runner.temp }}/packages/*.nupkg
             ${{ runner.temp }}/packages/*.snupkg
           if-no-files-found: error
+
+  # WHY: Each adapter brings its own provider packages, migration SQL and compiled model, which the SQLite consumer does
+  # not reach. The test jobs cover every server version; here the newest pinned one of each engine is enough, because
+  # the check is about the packages. SQLite 3.46.1 is the oldest supported library and stands for a native build of the
+  # host. The jobs run beside each other and use the packed artifact, so nothing is built twice.
+  adapters:
+    name: Consume with ${{ matrix.name }}
+    needs: pack
+    runs-on: ubuntu-26.04
+    # WHY: A bound against hangs; no CI duration is measured yet.
+    timeout-minutes: 40
+    strategy:
+      # WHY: Every engine reports its own result instead of stopping at the first failure.
+      fail-fast: false
+      matrix:
+        include:
+          - name: MariaDB
+            arguments: --engine mariadb --compiled --qualified-names
+          - name: MySQL
+            arguments: --engine mysql --compiled --qualified-names
+          - name: PostgreSQL
+            arguments: --engine postgres --compiled --qualified-names
+          - name: SQL Server
+            arguments: --engine sqlserver --compiled --qualified-names
+          - name: SQLite 3.46.1
+            arguments: --engine sqlite --sqlite-3461
+
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up the .NET SDK of global.json
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+
+      - name: Fetch the packed packages
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: packages
+          path: ${{ runner.temp }}/packages
+
+      - name: Restore the pinned .NET tools
+        run: dotnet tool restore
+
+      - name: Consume the packed packages
+        env:
+          SCIM_VERSION: ${{ needs.pack.outputs.version }}
+        run: >-
+          python3 eng/package-consumer/qualify.py ${{ matrix.arguments }} --feed "$RUNNER_TEMP/packages"
+          --package-version "$SCIM_VERSION"

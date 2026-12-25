@@ -14,7 +14,13 @@ from consumer_host import Consumer, DatabaseTarget, QualificationOptions, SqlSer
 from dotnet_workspace import REPO, SCIM_VERSION, read_ef_version, run
 from isolated_database import ServerImage, database, server_image
 from package_feed import PackageSet
-from store_migrations import LAST_PREFIX, migrate_prefixes, reject_invalid_identifiers, reject_wrong_mapping
+from store_migrations import (
+    LAST_PREFIX,
+    check_accounts,
+    migrate_prefixes,
+    reject_invalid_identifiers,
+    reject_wrong_mapping,
+)
 
 # The highest compatibility level of each SQL Server version.
 SQL_SERVER_LEVELS = {"2019": 150, "2022": 160, "2025": 170}
@@ -27,7 +33,7 @@ def add_check_arguments(parser: argparse.ArgumentParser) -> None:
     )
 
     parser.add_argument(
-        "--sqlite-3461", action="store_true", help="Check the published SQLite 3.46.1 source on macOS ARM64."
+        "--sqlite-3461", action="store_true", help="Run on SQLite 3.46.1, built from its published source."
     )
 
     parser.add_argument(
@@ -195,6 +201,7 @@ def qualify(consumer: Consumer) -> None:
     migrate_prefixes(consumer)
     if not consumer.design_only:
         reject_wrong_mapping(consumer)
+        check_accounts(consumer)
 
     if consumer.engine != "sqlite":
         reject_invalid_identifiers(consumer)

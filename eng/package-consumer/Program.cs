@@ -166,6 +166,14 @@ if (args is ["seed-host"])
     return;
 }
 
+if (args is ["accounts"] or ["accounts-ignoring-deactivation"])
+{
+    var ignoreDeactivation = args is ["accounts-ignoring-deactivation"];
+    await AccountUsage.RunAsync(ignoreDeactivation, ignoreDeactivation ? 2 : 1);
+
+    return;
+}
+
 var testIdentity = Guid
     .NewGuid()
     .ToString("N");
@@ -623,6 +631,7 @@ public sealed class ApplicationContext : DbContext
     public DbSet<SharedReceipt> SharedReceipts => Set<SharedReceipt>();
     public DbSet<User> Users => Set<User>();
     public DbSet<Group> Groups => Set<Group>();
+    public DbSet<Account> Accounts => Set<Account>();
 
     internal static string CursorAlias => Environment.GetEnvironmentVariable("SCIM_TEST_ENGINE") switch
     {
@@ -1003,15 +1012,13 @@ internal sealed class SharedMapping : IScimResourceMapping<SharedContext>
     public Task StageAsync(
         SharedContext db,
         ScimProvisioningScope scope,
-        ScimResourceTypeDefinition type,
-        ScimResourceSnapshot? before,
-        ScimResourceSnapshot? after,
+        ScimResourceChange change,
         CancellationToken cancellationToken
     )
     {
-        if (type == ScimIdentityResourceTypes.User
-            && before is null
-            && after is not null)
+        if (change.Type == ScimIdentityResourceTypes.User
+            && change.Before is null
+            && change.After is { } after)
         {
             db.SharedReceipts.Add(
                 new SharedReceipt

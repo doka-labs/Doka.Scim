@@ -15,7 +15,11 @@
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="@EF_VERSION@" PrivateAssets="all" />
   </ItemGroup>
   <Target Name="InstallQualifiedSqliteRuntime" AfterTargets="Build" Condition="'$(SCIM_TEST_SQLITE_NATIVE)' != ''">
+    <PropertyGroup>
+      <QualifiedSqlitePlatform>osx-arm64</QualifiedSqlitePlatform>
+      <QualifiedSqlitePlatform Condition="$([MSBuild]::IsOSPlatform('Linux'))">linux-x64</QualifiedSqlitePlatform>
+    </PropertyGroup>
     <Copy SourceFiles="$(SCIM_TEST_SQLITE_NATIVE)"
-          DestinationFiles="$(TargetDir)runtimes/osx-arm64/native/libe_sqlite3.dylib" />
+          DestinationFolder="$(TargetDir)runtimes/$(QualifiedSqlitePlatform)/native" />
   </Target>
 </Project>

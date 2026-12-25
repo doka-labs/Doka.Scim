@@ -145,6 +145,7 @@ class Consumer:
         """Create the host directory with the consumer program and the repository's SDK pin."""
         self.host.mkdir()
         shutil.copy(HERE / "Program.cs", self.host)
+        shutil.copy(HERE / "AccountUsage.cs", self.host)
         shutil.copy(REPO / "global.json", self.root)
 
     def dotnet(self, *arguments: str, failure: str | None = None) -> str:

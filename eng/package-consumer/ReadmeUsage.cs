@@ -71,7 +71,7 @@ internal static partial class ReadmeUsage
     static void ConfigureMySqlServer(DbContextOptionsBuilder options, string connectionString)
     {
         options.UseScimMySql(connectionString, tablePrefix: "MyApp_",
-            serverVersion: Doka.EntityFrameworkCore.MySql.MySqlServerVersion.MySql(new Version(9, 7, 4)));
+            serverVersion: ScimMySqlServers.MySql);
     }
 
     static void ConfigurePostgreSql(DbContextOptionsBuilder options, string connectionString)
