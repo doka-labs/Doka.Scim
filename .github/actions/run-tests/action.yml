@@ -103,6 +103,36 @@ runs:
         done <<< "$SUITES"
         exit "$failed"
 
+    # WHY: The conformance catalog records which tests prove a statement, but not when they ran. The summary of the
+    # job names the commit, the versions and the result of this run, so no run data is committed.
+    - name: Summarize the run
+      if: always()
+      shell: bash
+      env:
+        ARTIFACT: ${{ inputs.artifact }}
+        TARGETS: ${{ inputs.mysql-target }} ${{ inputs.postgresql-target }} ${{ inputs.sqlserver-target }}
+        SQLSERVER_LINE: ${{ inputs.sqlserver-line }}
+      run: |
+        shopt -s nullglob
+        # WHY: Newer major versions can be installed as well; a test runs on the latest patch of its target framework.
+        framework=$(sed -n 's/.*<TargetFramework>net\([0-9.]*\)<.*/\1/p' Directory.Build.props)
+        runtime=$(dotnet --list-runtimes | grep -oE "^Microsoft\.NETCore\.App $framework\.[^ ]+" \
+          | tail -n 1 | cut -d ' ' -f 2)
+        read -r -a targets <<< "$TARGETS"
+        {
+          echo "### Tests of $ARTIFACT"
+          echo
+          echo "Commit \`$GITHUB_SHA\`, .NET runtime $runtime, database target ${targets[*]:-default} $SQLSERVER_LINE"
+          echo
+          echo "| Suite | Finished | Total | Passed | Failed | Skipped |"
+          echo "|---|---|---|---|---|---|"
+          for trx in "$RUNNER_TEMP"/trx/*.trx; do
+            value() { grep -oE "<$1 [^>]*" "$trx" | head -n 1 | grep -oE " $2=\"[^\"]*" | cut -d '"' -f 2; }
+            echo "| $(basename "$trx" .trx) | $(value Times finish) | $(value Counters total) |" \
+              "$(value Counters passed) | $(value Counters failed) | $(value Counters notExecuted) |"
+          done
+        } >> "$GITHUB_STEP_SUMMARY"
+
     - name: Name the long-running tests
       if: always()
       shell: bash
@@ -113,6 +143,9 @@ runs:
         # WHY: xUnit repeats the message while the test runs; one warning per test is enough.
         { grep -hoE "\[Long Running Test\] .*" "${logs[@]}" || true; } \
           | sed 's/, Elapsed: .*//; s/^/::warning::/' | sort -u
+        # WHY: The SQL Server tests report blocked requests and connections while they run, so a stalled job names
+        # what it waited for. Every report counts, because their order shows how the stall developed.
+        { grep -hoE "\[SQL Server Stall\] .*" "${logs[@]}" || true; }
 
     - name: Upload the TRX results
       if: always()

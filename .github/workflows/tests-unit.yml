@@ -1,7 +1,7 @@
 name: Unit tests
 
-# Runs the test projects that need no database server once each. CI and the
-# release candidate call it.
+# Runs the test projects that need no database server once each, and the Unicode
+# tests once more on Windows. CI and the release candidate call it.
 
 on:
   workflow_call:
@@ -55,3 +55,38 @@ jobs:
           suites: ${{ matrix.suites }}
           artifact: ${{ matrix.artifact }}
           timeout: 35m
+
+  # WHY: .NET normalizes with the ICU data of the operating system or, on request, with the older NLS functions of
+  # Windows. Prepared passwords must be the same bytes on every host, so the pinned results are compared there too.
+  # https://learn.microsoft.com/en-us/dotnet/core/extensions/globalization-icu
+  unicode-windows:
+    name: Unicode on Windows
+    runs-on: windows-2025
+    # WHY: A bound against hangs; no CI duration is measured yet. The job builds one small project and its tests.
+    timeout-minutes: 20
+
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up the .NET SDK of global.json
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+
+      - name: Restore the locked dependency graph
+        run: dotnet restore tests/Doka.Scim.Tests --locked-mode
+
+      - name: Run the Unicode tests with ICU
+        run: >-
+          dotnet test --project tests/Doka.Scim.Tests --configuration Release --no-restore --
+          --filter-class "*ScimPasswordPreparationTests" --filter-class "*ScimNormalizationConformanceTests"
+
+      - name: Run the Unicode tests with NLS
+        env:
+          DOTNET_SYSTEM_GLOBALIZATION_USENLS: "true"
+        run: >-
+          dotnet test --project tests/Doka.Scim.Tests --configuration Release --no-restore --
+          --filter-class "*ScimPasswordPreparationTests" --filter-class "*ScimNormalizationConformanceTests"
