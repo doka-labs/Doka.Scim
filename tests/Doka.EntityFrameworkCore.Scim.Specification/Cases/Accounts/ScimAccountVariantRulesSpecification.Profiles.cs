@@ -1,5 +1,4 @@
 using System.Text.Json.Nodes;
-using Doka.Scim.Protocol.Accounts;
 using Doka.Scim.Protocol.Mapping;
 
 namespace Doka.EntityFrameworkCore.Scim.Specification;
@@ -156,7 +155,7 @@ public abstract partial class ScimAccountVariantRulesSpecification<TServer>
         var first = await lab.OpenAsync(Policy(1), Profile(1));
         var user = await CreateWithProfileAsync(first);
         await GrantLocallyAsync(lab, "taken");
-        lab.Host.Applying = GrantTheTakenRight(lab);
+        lab.Host.Applying = GrantTheTakenRight;
         var second = await lab.OpenAsync(Policy(2), Profile(2, text => text.ToUpperInvariant()));
 
         // Act
@@ -171,9 +170,24 @@ public abstract partial class ScimAccountVariantRulesSpecification<TServer>
     }
 
     /// <summary>Repeats a grant that exists, so the change that contains it fails on the unique key.</summary>
-    private static Func<ScimAccountProjection, Task> GrantTheTakenRight(
-        ScimAccountLab lab
-    ) => _ => GrantLocallyAsync(lab, "taken");
+    /// <remarks>
+    ///     The change itself writes the grant. A second connection would wait on SQLite for the write lock that the
+    ///     change holds, and the change would wait for that connection.
+    /// </remarks>
+    private static Task GrantTheTakenRight(
+        ScimAccountLabDb db
+    )
+    {
+        db.Grants.Add(
+            new ScimLabGrant
+            {
+                Account = "main",
+                Right = "taken",
+                Local = true,
+            });
+
+        return Task.CompletedTask;
+    }
 
     [Theory]
     [DatabaseLines]

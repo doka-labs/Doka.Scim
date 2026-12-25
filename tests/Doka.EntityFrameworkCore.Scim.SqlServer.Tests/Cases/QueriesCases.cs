@@ -66,8 +66,13 @@ public sealed class SqlServerScimKeysetPlanTests : ScimKeysetPlanSpecification<S
     ) : base(server) { }
 
     // WHY: The planner reads a table of a few pages as a whole and then looks up a resource for each of its rows. The
-    // counts describe a large inventory, in which both tables are too expensive for that.
+    // counts describe a large inventory, in which both tables are too expensive for that. The number of processors and
+    // the load decide about a parallel plan, and the inserts decide when the statistics are refreshed. One thread and
+    // a full scan of the statistics take both out of the choice of the plan.
     protected override string Statistics => """
+        ALTER DATABASE SCOPED CONFIGURATION SET MAXDOP = 1;
+        UPDATE STATISTICS [Plan_ScimResources] WITH FULLSCAN;
+        UPDATE STATISTICS [Plan_ScimAttributeValues] WITH FULLSCAN;
         UPDATE STATISTICS [Plan_ScimResources] WITH ROWCOUNT = 1000000, PAGECOUNT = 1000000;
         UPDATE STATISTICS [Plan_ScimAttributeValues] WITH ROWCOUNT = 1000000, PAGECOUNT = 1000000;
         """;
@@ -86,16 +91,20 @@ public sealed class SqlServerScimKeysetPlanTests : ScimKeysetPlanSpecification<S
 
     protected override void AssertBounded(
         string plan
-    ) => Assert.All(
-        Regex
+    )
+    {
+        var rows = Regex
             .Split(plan, "(?=<RelOp )", RegexOptions.CultureInvariant)
             .Where(node => Regex.IsMatch(
                 node,
                 "<Object [^>]*Table=\"\\[Plan_ScimResources\\]\"",
                 RegexOptions.CultureInvariant))
             .SelectMany(node => Regex.Matches(node, "ActualRows(?:Read)?=\"(\\d+)\"", RegexOptions.CultureInvariant))
-            .Select(match => int.Parse(match.Groups[1].Value, CultureInfo.InvariantCulture)),
-        rows => Assert.InRange(rows, 0, 100));
+            .Select(match => int.Parse(match.Groups[1].Value, CultureInfo.InvariantCulture))
+            .ToArray();
+
+        Assert.True(Array.TrueForAll(rows, count => count <= 100), plan);
+    }
 
     private static async Task SwitchPlansAsync(
         DbCommand command,

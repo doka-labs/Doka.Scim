@@ -105,7 +105,7 @@ internal sealed class ScimAccountLabHost : IScimAccountHost<ScimAccountLabDb>,
     internal bool RefuseWithdrawal { get; set; }
 
     /// <summary>Gets or sets work of the application that fails or waits before a projection is applied.</summary>
-    internal Func<ScimAccountProjection, Task>? Applying { get; set; }
+    internal Func<ScimAccountLabDb, Task>? Applying { get; set; }
 
     /// <summary>Gets or sets the profile whose fields the application assigns.</summary>
     internal ScimProfileProjection<ScimLabAccount>? Profile { get; set; }
@@ -166,7 +166,7 @@ internal sealed class ScimAccountLabHost : IScimAccountHost<ScimAccountLabDb>,
     {
         if (Applying is { } applying)
         {
-            await applying(projection);
+            await applying(db);
         }
 
         if (RefuseWithdrawal && projection.RemoveProviderRights.Count > 0)

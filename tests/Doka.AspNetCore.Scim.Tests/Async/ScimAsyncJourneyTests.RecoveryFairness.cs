@@ -231,7 +231,12 @@ public sealed partial class ScimAsyncJourneyTests
             new AsyncHostOptions
             {
                 Clock = clock,
-                Configure = builder => builder.Services.AddSingleton(new ScimOperationBudgetOptions { Write = budget }),
+                Configure = builder => builder.Services.AddSingleton(
+                    new ScimOperationBudgetOptions
+                    {
+                        Read = budget,
+                        Write = budget,
+                    }),
             },
             cancellationToken);
 
@@ -243,6 +248,13 @@ public sealed partial class ScimAsyncJourneyTests
             if (owner.ActorId == "blocked"
                 && !restore.Released)
             {
+                // WHY: The clock jumps once. The worker may start again with this request before it reaches the other
+                // one, and a second wait would then never end.
+                if (cancelled.Task.IsCompleted)
+                {
+                    throw new TimeoutException("The authority still does not answer.");
+                }
+
                 try
                 {
                     blocked.TrySetResult();

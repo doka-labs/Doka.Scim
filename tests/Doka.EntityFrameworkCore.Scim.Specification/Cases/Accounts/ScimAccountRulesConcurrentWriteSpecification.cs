@@ -220,7 +220,7 @@ public abstract class ScimAccountRulesConcurrentWriteSpecification<TServer> : Sc
         }
     }
 
-    private static Func<ScimAccountProjection, Task> GrantTheReaderRight(
+    private static Func<ScimAccountLabDb, Task> GrantTheReaderRight(
         ScimAccountLab lab
     ) => _ => lab.EditAsync(db =>
     {
@@ -236,7 +236,7 @@ public abstract class ScimAccountRulesConcurrentWriteSpecification<TServer> : Sc
     });
 
     /// <summary>Starts the lock of the application beside the first link and keeps its task for the test.</summary>
-    private static Func<ScimAccountProjection, Task> LockTheAccountOnce(
+    private static Func<ScimAccountLabDb, Task> LockTheAccountOnce(
         ScimAccountLab lab,
         List<Task> locks
     ) => async _ =>
