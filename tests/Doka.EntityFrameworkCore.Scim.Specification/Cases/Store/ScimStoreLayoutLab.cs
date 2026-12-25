@@ -141,7 +141,7 @@ internal static class ScimStoreLayoutLab
     {
         var store = services.GetRequiredService<IScimCursorStateStore>();
         byte[] state = [1, 2, 3];
-        await store.SaveAsync(s_scope, "layout", state, DateTimeOffset.UtcNow.AddMinutes(5), cancellationToken);
+        await store.SaveAsync(s_scope, "layout", state, DateTimeOffset.UtcNow.AddDays(1), cancellationToken);
 
         Assert.Equal(state, await store.ReadAsync(s_scope, "layout", cancellationToken));
     }

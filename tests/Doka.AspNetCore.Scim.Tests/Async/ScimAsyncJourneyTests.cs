@@ -128,6 +128,7 @@ public sealed partial class ScimAsyncJourneyTests : IAsyncLifetime
     {
         _authority.CycleDiscovery = settings.CycleCatalog;
         var builder = WebApplication.CreateBuilder();
+        builder.Services.AddScimTestBudget();
         builder.Logging.ClearProviders();
         builder
             .WebHost
@@ -147,8 +148,8 @@ public sealed partial class ScimAsyncJourneyTests : IAsyncLifetime
 
         await App.StartAsync(cancellationToken);
         Client = settings.ClientHandler is null
-            ? new HttpClient()
-            : new HttpClient(settings.ClientHandler);
+            ? new HttpClient { Timeout = Timeout.InfiniteTimeSpan }
+            : new HttpClient(settings.ClientHandler) { Timeout = Timeout.InfiniteTimeSpan };
 
         Client.BaseAddress = new Uri(App.Urls.Single() + "/scim/");
     }
@@ -159,7 +160,7 @@ public sealed partial class ScimAsyncJourneyTests : IAsyncLifetime
     )
     {
         builder.Services.AddDbContext<Host>(options => options
-            .UseSqlite("Data Source=" + _db + ";Pooling=False", provider => provider.UseScim())
+            .UseSqlite("Data Source=" + _db + ";Pooling=False;Default Timeout=0", provider => provider.UseScim())
             .UseScimStore("Async_")
             .UseQueryTrackingBehavior(settings.Tracking));
 

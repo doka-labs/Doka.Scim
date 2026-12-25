@@ -55,12 +55,26 @@ public sealed partial class ScimSetDeliveryTests
             TimeSpan period
         )
         {
-            var timer = new ClockTimer(this, base.CreateTimer(callback, state, dueTime, period), callback, state);
+            var timer = new ClockTimer(
+                this,
+                base.CreateTimer(callback, state, PlatformDueTime(dueTime, period), period),
+                callback,
+                state);
+
             timer.Schedule(dueTime);
             _timers.Enqueue(timer);
 
             return timer;
         }
+
+        // WHY: A single deadline of a second or more belongs to the case, so that a busy machine does not end an
+        // attempt. The intervals of the workers and the short waits of the polls run in real time.
+        private static TimeSpan PlatformDueTime(
+            TimeSpan dueTime,
+            TimeSpan period
+        ) => dueTime >= TimeSpan.FromSeconds(1) && period == Timeout.InfiniteTimeSpan
+            ? Timeout.InfiniteTimeSpan
+            : dueTime;
 
         /// <summary>A timer of the platform that also knows when it falls due on the clock of the case.</summary>
         private sealed class ClockTimer : ITimer
@@ -91,7 +105,7 @@ public sealed partial class ScimSetDeliveryTests
             {
                 Schedule(dueTime);
 
-                return _platform.Change(dueTime, period);
+                return _platform.Change(PlatformDueTime(dueTime, period), period);
             }
 
             public void Dispose()

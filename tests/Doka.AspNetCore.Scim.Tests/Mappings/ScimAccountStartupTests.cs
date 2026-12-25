@@ -22,6 +22,7 @@ public sealed class ScimAccountStartupTests
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         var builder = WebApplication.CreateBuilder();
+        builder.Services.AddScimTestBudget();
         builder.Services.AddScimTestChallenge();
         builder
             .WebHost
@@ -99,6 +100,7 @@ public sealed class ScimAccountStartupTests
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         var builder = WebApplication.CreateBuilder();
+        builder.Services.AddScimTestBudget();
         builder.Services.AddScimTestChallenge();
         builder
             .WebHost
@@ -116,6 +118,7 @@ public sealed class ScimAccountStartupTests
         // WHY: The client serves exactly the one host this test started and is disposed together with it.
         // ReSharper disable once ShortLivedHttpClient
         using var client = new HttpClient();
+        client.Timeout = Timeout.InfiniteTimeSpan;
 
         // Act
         await using var running = await app.StartUntilDisposedAsync(cancellationToken);
@@ -136,6 +139,7 @@ public sealed class ScimAccountStartupTests
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         var builder = WebApplication.CreateBuilder();
+        builder.Services.AddScimTestBudget();
         builder.Services.AddScimTestChallenge();
         builder
             .WebHost
@@ -184,6 +188,7 @@ public sealed class ScimAccountStartupTests
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         var builder = WebApplication.CreateBuilder();
+        builder.Services.AddScimTestBudget();
         builder.Services.AddScimTestChallenge();
         builder
             .WebHost
@@ -197,6 +202,7 @@ public sealed class ScimAccountStartupTests
         // WHY: The client serves exactly the one host this test started and is disposed together with it.
         // ReSharper disable once ShortLivedHttpClient
         using var client = new HttpClient();
+        client.Timeout = Timeout.InfiniteTimeSpan;
 
         // Act
         await using var running = await app.StartUntilDisposedAsync(cancellationToken);
@@ -256,6 +262,7 @@ public sealed class ScimAccountStartupTests
         where THost : class, IScimAccountHost<One>
     {
         var builder = WebApplication.CreateBuilder();
+        builder.Services.AddScimTestBudget();
         builder.Services.AddScimTestChallenge();
         builder
             .WebHost

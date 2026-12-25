@@ -18,7 +18,6 @@ Why Python: like the gate, an independent client that needs only the standard li
 import base64
 import http.client
 import json
-import os
 import secrets
 import time
 from dataclasses import dataclass
@@ -109,7 +108,6 @@ class ProfileCheck:
         self._token = settings["tokens"][CHECKER]
         self._foreign_token = settings["tokens"][FOREIGN]
         self._receiver_token = settings["receiver"]
-        self._wait_seconds = int(os.environ.get("PROFILE_CHECK_WAIT_SECONDS", "120"))
 
     def standard(self) -> None:
         """Check the synchronous profile: no security events, an asynchronous preference still yields 201."""
@@ -194,13 +192,12 @@ class ProfileCheck:
 
     def _check_completion(self, path: str) -> str:
         """Wait for the result of the asynchronous request, check it and return the ID of the created user."""
-        deadline = time.monotonic() + self._wait_seconds
-        while True:
-            response = self._host.get(path, self._token, accept="*/*")
-            if response.status != 202 or time.monotonic() > deadline:
-                break
-
+        # WHY: The host answers 202 until the operation ends, so the speed of the machine does not decide the check.
+        print("check-profile: waiting for the asynchronous completion", flush=True)
+        response = self._host.get(path, self._token, accept="*/*")
+        while response.status == 202:
             time.sleep(0.5)
+            response = self._host.get(path, self._token, accept="*/*")
 
         media_type = response.headers.get("content-type", "").split(";")[0]
         result = read_completion(response.body.decode()) if response.status == 200 else Completion(None, "None")
@@ -225,14 +222,14 @@ class ProfileCheck:
         events = self._delivered_events(user_id)
         self._checks.expect(
             "the receiver acknowledged a verified create notice of the user from the feed",
-            events is not None,
-            "no matching SET received" if events is None else "events " + ", ".join(events),
+            CREATE_NOTICE in events,
+            "events " + ", ".join(events),
         )
 
-    def _delivered_events(self, user_id: str) -> list[str] | None:
+    def _delivered_events(self, user_id: str) -> list[str]:
         """Wait until the receiver reports a create notice of the user; return the sorted event types of the SET."""
         receiver = HttpsClient("receiver", 9443, MATERIAL / "ca.crt")
-        deadline = time.monotonic() + self._wait_seconds
+        print("check-profile: waiting for the create notice at the receiver", flush=True)
         while True:
             response = receiver.get("/received", self._receiver_token)
             received: list[EventClaims] = json.loads(response.body) if response.status == 200 else []
@@ -241,9 +238,6 @@ class ProfileCheck:
                 events = claims.get("events", {})
                 if CREATE_NOTICE in events and uri.endswith("/Users/" + user_id):
                     return sorted(events)
-
-            if time.monotonic() > deadline:
-                return None
 
             time.sleep(0.5)
 

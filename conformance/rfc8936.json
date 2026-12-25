@@ -1080,9 +1080,9 @@
             "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.AddScimProvider_SetClient_OffersOnlyTls12AndTls13"
           ],
           "review": {
-            "date": "2026-12-21",
+            "date": "2026-12-25",
             "verdict": "proven",
-            "digest": "2ea41d7411464e66"
+            "digest": "d84522e04a269c4a"
           },
           "note": "The provider leaves the certificate check, including the DNS-ID match, to the platform TLS stack and installs no validation callback of its own."
         },
@@ -1266,9 +1266,9 @@
             "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.AddScimProvider_SetClient_OffersOnlyTls12AndTls13"
           ],
           "review": {
-            "date": "2026-12-21",
+            "date": "2026-12-25",
             "verdict": "proven",
-            "digest": "8848f149cc5669ac"
+            "digest": "453ca19758f1ee92"
           },
           "note": "The provider leaves the certificate check, including the DNS-ID match, to the platform TLS stack and installs no validation callback of its own."
         },
@@ -1288,9 +1288,9 @@
             "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.Deliver_PeerCertificateThePlatformCannotValidate_FailsTheHandshakeAndAcknowledgesNothing"
           ],
           "review": {
-            "date": "2026-12-21",
+            "date": "2026-12-25",
             "verdict": "proven",
-            "digest": "6dc538c489749a46"
+            "digest": "3e0892eb21e3afa3"
           },
           "note": "The endpoints and the outbound client accept only TLS 1.2 and 1.3; the cipher suites are those of the platform TLS stack."
         }

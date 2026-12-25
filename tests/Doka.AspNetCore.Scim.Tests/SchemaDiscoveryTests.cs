@@ -22,6 +22,7 @@ public sealed partial class SchemaDiscoveryTests : IAsyncLifetime
     public async ValueTask InitializeAsync()
     {
         var builder = WebApplication.CreateBuilder();
+        builder.Services.AddScimTestBudget();
         builder
             .WebHost
             .UseKestrel()
@@ -73,7 +74,11 @@ public sealed partial class SchemaDiscoveryTests : IAsyncLifetime
             .MapScimSearch();
 
         await App.StartAsync(TestContext.Current.CancellationToken);
-        Client = new HttpClient { BaseAddress = new Uri(App.Urls.Single() + "/scim/v2/") };
+        Client = new HttpClient
+        {
+            Timeout = Timeout.InfiniteTimeSpan,
+            BaseAddress = new Uri(App.Urls.Single() + "/scim/v2/"),
+        };
     }
 
     public async ValueTask DisposeAsync()
@@ -131,7 +136,7 @@ public sealed partial class SchemaDiscoveryTests : IAsyncLifetime
         string basePath
     )
     {
-        var client = new HttpClient();
+        var client = new HttpClient { Timeout = Timeout.InfiniteTimeSpan };
         client.BaseAddress = new Uri(app.Urls.Single() + basePath);
 
         return client;

@@ -52,6 +52,7 @@ internal sealed class ScimChannelRig : IAsyncDisposable
     )
     {
         var services = new ServiceCollection();
+        services.AddScimTestBudget();
         services.AddScimChannels(
             s_catalog,
             builder =>

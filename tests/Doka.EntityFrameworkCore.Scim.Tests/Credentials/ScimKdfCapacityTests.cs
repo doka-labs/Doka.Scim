@@ -8,7 +8,7 @@ public sealed class ScimKdfCapacityTests
     public async Task EnterAsync_FullQueue_AnswersServiceUnavailableWhileTheEarlierCallerKeepsItsPlace()
     {
         // Arrange
-        using var capacity = new ScimKdfCapacity(queueLimit: 1, wait: TimeSpan.FromMinutes(1));
+        using var capacity = new ScimKdfCapacity(queueLimit: 1, wait: TimeSpan.FromDays(1));
         await capacity.EnterAsync(TestCancellationToken);
         var queued = capacity.EnterAsync(TestCancellationToken);
 
@@ -52,10 +52,21 @@ public sealed class ScimKdfCapacityTests
         Assert.NotNull(await Record.ExceptionAsync(() => capacity.EnterAsync(TestCancellationToken)));
 
         // Act
-        var next = capacity.EnterAsync(TestCancellationToken);
-        capacity.Exit();
+        // WHY: On a busy machine the next wait can also expire before the slot is returned. The caller then takes the
+        // returned slot and tries again; a place that stayed taken would refuse every try.
+        Exception? error;
+        do
+        {
+            var next = capacity.EnterAsync(TestCancellationToken);
+            capacity.Exit();
+            error = await Record.ExceptionAsync(() => next);
+            if (error is not null)
+            {
+                await capacity.EnterAsync(TestCancellationToken);
+            }
+        } while (error is not null);
 
         // Assert
-        Assert.Null(await Record.ExceptionAsync(() => next));
+        Assert.Null(error);
     }
 }

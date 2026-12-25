@@ -219,11 +219,12 @@ public sealed partial class ScimSetDeliveryTests
         )
         {
             var services = new ServiceCollection();
+            services.AddScimTestBudget();
             services.AddLogging();
             services.AddSingleton<TimeProvider>(Clock);
             services.AddSingleton(App.Services.GetRequiredService<IDataProtectionProvider>());
             services.AddDbContext<Host>(options => options
-                .UseSqlite("Data Source=" + _db + ";Pooling=False", provider => provider.UseScim())
+                .UseSqlite("Data Source=" + _db + ";Pooling=False;Default Timeout=0", provider => provider.UseScim())
                 .UseScimStore("Set_"));
 
             services.AddScimResourceStore<Host>();
@@ -272,6 +273,7 @@ public sealed partial class ScimSetDeliveryTests
 
             _certificate = certificate;
             var builder = WebApplication.CreateBuilder();
+            builder.Services.AddScimTestBudget();
             builder.Services.AddScimTestChallenge();
             builder.Logging.ClearProviders();
             builder.Logging.AddProvider(Log);
@@ -283,7 +285,7 @@ public sealed partial class ScimSetDeliveryTests
 
             builder.Services.AddSingleton<TimeProvider>(Clock);
             builder.Services.AddDbContext<Host>(options => options
-                .UseSqlite("Data Source=" + _db + ";Pooling=False", provider => provider.UseScim())
+                .UseSqlite("Data Source=" + _db + ";Pooling=False;Default Timeout=0", provider => provider.UseScim())
                 .UseScimStore("Set_")
                 .UseQueryTrackingBehavior(Tracking));
 
@@ -371,7 +373,12 @@ public sealed partial class ScimSetDeliveryTests
 
             await app.StartAsync(cancellationToken);
             Authority.Endpoint = Address("https");
-            _client = new HttpClient(ClientHandler()) { BaseAddress = Authority.Endpoint };
+            _client = new HttpClient(ClientHandler())
+            {
+                Timeout = Timeout.InfiniteTimeSpan,
+                BaseAddress = Authority.Endpoint,
+            };
+
             _client.DefaultRequestHeaders.Add("X-Test-Principal", "normal");
         }
 
@@ -382,7 +389,12 @@ public sealed partial class ScimSetDeliveryTests
         {
             var handler = ClientHandler();
             handler.SslProtocols = protocol;
-            var client = new HttpClient(handler) { BaseAddress = Authority.Endpoint };
+            var client = new HttpClient(handler)
+            {
+                Timeout = Timeout.InfiniteTimeSpan,
+                BaseAddress = Authority.Endpoint,
+            };
+
             client.DefaultRequestHeaders.Add("X-Test-Principal", "normal");
 
             return client;

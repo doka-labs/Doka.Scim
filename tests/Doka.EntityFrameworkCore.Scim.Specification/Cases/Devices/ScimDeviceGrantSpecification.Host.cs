@@ -27,6 +27,7 @@ public abstract partial class ScimDeviceGrantSpecification<TServer>
         type ??= ScimDeviceResourceTypes.Device;
         var database = await Server.CreateAsync(databaseLevel, efLevel, cancellationToken);
         var builder = WebApplication.CreateBuilder();
+        builder.Services.AddScimTestBudget();
         ScimChallengeAuthentication.Register(builder.Services);
         builder.Logging.ClearProviders();
         builder
@@ -216,7 +217,7 @@ public abstract partial class ScimDeviceGrantSpecification<TServer>
             // WHY: The client serves this case only and ends with its one in-process server, so no pooled handler is
             // reused.
             // ReSharper disable once ShortLivedHttpClient
-            Client = new HttpClient();
+            Client = new HttpClient { Timeout = Timeout.InfiniteTimeSpan };
         }
 
         internal Authority Authority { get; }

@@ -95,6 +95,7 @@ public abstract partial class ScimAsyncOperationSpecification<TServer> : ScimDat
         using var channel = new Channel(host.Provider, true);
         var tenant = ScimResourceOperationValues.Scope.TenantId;
         var services = new ServiceCollection();
+        services.AddScimTestBudget();
         services.AddLogging();
         services.AddScimChannels(
             ScimResourceCatalog.Standard,

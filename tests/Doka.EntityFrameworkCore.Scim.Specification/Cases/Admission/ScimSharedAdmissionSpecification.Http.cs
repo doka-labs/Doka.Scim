@@ -191,6 +191,7 @@ public abstract partial class ScimSharedAdmissionSpecification<TServer>
     )
     {
         var builder = WebApplication.CreateBuilder();
+        builder.Services.AddScimTestBudget();
         ScimChallengeAuthentication.Register(builder.Services);
         builder
             .WebHost

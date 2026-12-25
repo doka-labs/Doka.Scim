@@ -26,7 +26,7 @@ def main() -> None:
     headers = {"Accept": "application/scim+json", "Authorization": f"Bearer {os.environ['SCIM_AUTH_TOKEN']}"}
     request = urllib.request.Request(args.base_url + "/ServiceProviderConfig", headers=headers)
     try:
-        with urllib.request.urlopen(request, timeout=30) as response:
+        with urllib.request.urlopen(request) as response:
             document: dict[str, Any] = json.load(response)
     except (OSError, ValueError) as error:
         print("discovery-input:", error, file=sys.stderr)

@@ -34,6 +34,7 @@ internal static class ScimRestOperationValues
         var tenant = ScimResourceOperationValues.Scope.TenantId;
 
         return new ServiceCollection()
+            .AddScimTestBudget()
             .AddLogging()
             .AddScimChannels(
                 ScimResourceCatalog.Standard,

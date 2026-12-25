@@ -20,7 +20,7 @@ public sealed class ScimAccountMaintenanceWorkerTests
 
         // Assert
         var execution = Assert.IsType<Task>(worker.ExecuteTask, exactMatch: false);
-        await execution.WaitAsync(TimeSpan.FromMinutes(1), cancellationToken);
+        await execution.WaitAsync(cancellationToken);
         Assert.True(execution.IsCompletedSuccessfully);
     }
 
@@ -35,7 +35,7 @@ public sealed class ScimAccountMaintenanceWorkerTests
 
         // Act
         await worker.StartAsync(cancellationToken);
-        var usable = await removal.Ran.Task.WaitAsync(TimeSpan.FromMinutes(1), cancellationToken);
+        var usable = await removal.Ran.Task.WaitAsync(cancellationToken);
         await worker.StopAsync(cancellationToken);
 
         // Assert
@@ -53,10 +53,7 @@ public sealed class ScimAccountMaintenanceWorkerTests
 
         // Act
         await worker.StartAsync(cancellationToken);
-        await log
-            .WaitForAsync(FailureEvent, cancellationToken)
-            .WaitAsync(TimeSpan.FromMinutes(1), cancellationToken);
-
+        await log.WaitForAsync(FailureEvent, cancellationToken);
         await worker.StopAsync(cancellationToken);
 
         // Assert

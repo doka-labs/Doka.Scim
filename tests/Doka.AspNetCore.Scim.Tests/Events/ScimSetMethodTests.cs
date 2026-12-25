@@ -441,7 +441,11 @@ public sealed class ScimSetMethodTests
             _database = database;
             _signer = signer;
             _basePath = basePath;
-            _client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+            _client = new HttpClient
+            {
+                Timeout = Timeout.InfiniteTimeSpan,
+                BaseAddress = new Uri(app.Urls.Single()),
+            };
         }
 
         public async ValueTask DisposeAsync()
@@ -468,6 +472,7 @@ public sealed class ScimSetMethodTests
             var database = await ScimSqliteFile.CreateAsync(cancellationToken);
             var signer = ECDsa.Create(ECCurve.NamedCurves.nistP256);
             var builder = WebApplication.CreateBuilder();
+            builder.Services.AddScimTestBudget();
             builder.Logging.ClearProviders();
             builder
                 .WebHost

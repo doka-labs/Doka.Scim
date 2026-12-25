@@ -132,6 +132,7 @@ public abstract partial class ScimSetDeliveryOperationSpecification<TServer> : S
                 PublisherCredentials: new SigningCredentials(key, SecurityAlgorithms.EcdsaSha256));
 
             var services = new ServiceCollection();
+            services.AddScimTestBudget();
             services.AddDbContext<ScimAdapterContext>(host.ConfigureFixture);
             services.AddScimResourceStore<ScimAdapterContext>();
             services.AddSingleton<IDataProtectionProvider>(new ScimRetainedKeyRing());

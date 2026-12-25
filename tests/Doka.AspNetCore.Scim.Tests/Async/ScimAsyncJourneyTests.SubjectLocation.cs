@@ -74,6 +74,8 @@ public sealed partial class ScimAsyncJourneyTests
         // WHY: The fixture client follows redirects; this test needs one client that reports them instead.
         // ReSharper disable once ShortLivedHttpClient
         using var client = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false });
+        client.Timeout = Timeout.InfiniteTimeSpan;
+
         client.BaseAddress = Client.BaseAddress;
 
         // Act

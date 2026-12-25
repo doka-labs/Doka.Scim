@@ -55,7 +55,7 @@ public sealed partial class ReferenceHostTests
             // WHY: The client serves this host only and ends with its one in-process server, so no pooled handler is
             // reused.
             // ReSharper disable once ShortLivedHttpClient
-            Client = new HttpClient(_transport);
+            Client = new HttpClient(_transport) { Timeout = Timeout.InfiniteTimeSpan };
             Client.BaseAddress = new Uri(app.Urls.Single() + "/scim/v2/");
         }
 
@@ -166,6 +166,7 @@ public sealed partial class ReferenceHostTests
                 builder.Configuration.AddInMemoryCollection(settings.Values);
             }
 
+            builder.Services.AddScimTestBudget();
             settings.Services?.Invoke(builder.Services);
 
             builder.Services.PostConfigure<JwtBearerOptions>(

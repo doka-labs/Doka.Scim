@@ -306,6 +306,7 @@ public sealed partial class ScimSetDeliveryTests
     {
         // Arrange
         var services = new ServiceCollection();
+        services.AddScimTestBudget();
         services.AddLogging();
         services.AddScimProvider();
         await using var provider = services.BuildServiceProvider();

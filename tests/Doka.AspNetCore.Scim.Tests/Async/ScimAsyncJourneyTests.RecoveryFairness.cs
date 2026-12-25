@@ -214,25 +214,28 @@ public sealed partial class ScimAsyncJourneyTests
     }
 
     /// <summary>
-    /// Restarts with a one-second write budget, blocks the restore of the "blocked" actor until released, and waits
-    /// until the budget cancelled that restore while another request was accepted.
+    /// Restarts with a write budget that only a jump of the clock exhausts, blocks the restore of the "blocked" actor
+    /// until released, and jumps once another request was accepted, so that the budget cancels that restore.
     /// </summary>
     private async Task<TimedOutRestore> ArrangeTimedOutRestoreAsync(
         CancellationToken cancellationToken
     )
     {
+        // WHY: The asynchronous worker polls with this clock, so it has to run beside the jump.
+        var clock = new ScimJumpClock(runs: true);
+        var budget = TimeSpan.FromDays(1);
         Client.Dispose();
         await App.StopAsync(cancellationToken);
         await App.DisposeAsync();
         await StartAsync(
             new AsyncHostOptions
             {
-                Configure = builder
-                    => builder.Services.AddSingleton(
-                        new ScimOperationBudgetOptions { Write = TimeSpan.FromSeconds(1) }),
+                Clock = clock,
+                Configure = builder => builder.Services.AddSingleton(new ScimOperationBudgetOptions { Write = budget }),
             },
             cancellationToken);
 
+        var blocked = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var cancelled = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var restore = new TimedOutRestore();
         _authority.Restore = async (owner, callbackCancellationToken) =>
@@ -242,6 +245,7 @@ public sealed partial class ScimAsyncJourneyTests
             {
                 try
                 {
+                    blocked.TrySetResult();
                     await restore.WaitAsync(callbackCancellationToken);
                 }
                 catch (OperationCanceledException) when (callbackCancellationToken.IsCancellationRequested)
@@ -256,6 +260,8 @@ public sealed partial class ScimAsyncJourneyTests
 
         restore.Blocked = await AcceptRecoveryUserAsync("blocked", "blocked", cancellationToken);
         restore.Other = await AcceptRecoveryUserAsync("original", "other", cancellationToken);
+        await blocked.Task.WaitAsync(cancellationToken);
+        clock.Jump(budget);
         await cancelled.Task.WaitAsync(cancellationToken);
 
         return restore;

@@ -866,9 +866,9 @@
             "Doka.EntityFrameworkCore.Scim.Specification.ScimJournalSpecification.ReadAsync_NextPageAfterTheCreation_ReturnsTheDeletionWithTheLeafBeforeIt"
           ],
           "review": {
-            "date": "2026-12-21",
+            "date": "2026-12-25",
             "verdict": "proven",
-            "digest": "45b2d55b042b79f2"
+            "digest": "7a562f068115ce38"
           }
         },
         {
@@ -1174,9 +1174,9 @@
             "Doka.AspNetCore.Scim.Tests.Provisioning.ScimIdentityJourneyTests.ChangeUser_ThroughEveryGrant_JournalsOnlyTheCommittedWritesByTheirActors"
           ],
           "review": {
-            "date": "2026-12-21",
+            "date": "2026-12-25",
             "verdict": "proven",
-            "digest": "8b820b64ff50e717"
+            "digest": "bdc15aa339ef69ce"
           }
         },
         {
@@ -1515,9 +1515,9 @@
             "Doka.AspNetCore.Scim.Tests.Hosting.ScimHostAuthenticationTests.Map_HostWithoutAuthentication_ThrowsMissingPrerequisiteNamingTheEntryPoint"
           ],
           "review": {
-            "date": "2026-12-21",
+            "date": "2026-12-25",
             "verdict": "proven",
-            "digest": "d4b6c6ca52269195"
+            "digest": "931c21196b7c9456"
           }
         },
         {

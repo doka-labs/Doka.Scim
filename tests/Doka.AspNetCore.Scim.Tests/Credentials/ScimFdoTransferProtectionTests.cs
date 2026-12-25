@@ -253,6 +253,7 @@ public sealed class ScimFdoTransferProtectionTests
         using var ring = new Ring();
         var custom = ring.Protection();
         var services = new ServiceCollection();
+        services.AddScimTestBudget();
         services.AddSingleton<IScimFdoTransferProtection>(custom);
 
         // Act
@@ -379,6 +380,7 @@ public sealed class ScimFdoTransferProtectionTests
         private ServiceProvider Start()
         {
             var services = new ServiceCollection();
+            services.AddScimTestBudget();
             services
                 .AddDataProtection()
                 .SetApplicationName("scim-transfer")

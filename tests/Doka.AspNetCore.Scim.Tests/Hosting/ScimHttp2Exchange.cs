@@ -49,7 +49,7 @@ internal static class ScimHttp2Exchange
         string? body,
         IReadOnlyList<ScimHttp2Field>? trailers,
         CancellationToken cancellationToken,
-        TimeSpan trailerDelay = default,
+        Func<CancellationToken, Task>? beforeTheTrailers = null,
         bool completeBody = true
     )
     {
@@ -87,10 +87,10 @@ internal static class ScimHttp2Exchange
         }
 
         if (trailers is not null
-            && trailerDelay > TimeSpan.Zero)
+            && beforeTheTrailers is not null)
         {
             await stream.WriteAsync(output.ToArray(), cancellationToken);
-            await Task.Delay(trailerDelay, cancellationToken);
+            await beforeTheTrailers(cancellationToken);
             output.SetLength(0);
         }
 
@@ -159,7 +159,8 @@ internal static class ScimHttp2Exchange
         string completeBody,
         IReadOnlyList<ScimHttp2Field> stalledFields,
         string stalledBody,
-        CancellationToken cancellationToken
+        CancellationToken cancellationToken,
+        Func<CancellationToken, Task>? afterTheStall = null
     )
     {
         using var tcp = new TcpClient();
@@ -176,6 +177,11 @@ internal static class ScimHttp2Exchange
         WriteFrame(output, Headers, EndHeaders, 3, Block(stalledFields));
         WriteFrame(output, Data, 0, 3, Encoding.UTF8.GetBytes(stalledBody));
         await stream.WriteAsync(output.ToArray(), cancellationToken);
+        if (afterTheStall is not null)
+        {
+            await afterTheStall(cancellationToken);
+        }
+
         var second = await ReadOutcomeAsync(stream, acknowledgeSettings: true, cancellationToken, streamId: 3);
 
         return (first, second);

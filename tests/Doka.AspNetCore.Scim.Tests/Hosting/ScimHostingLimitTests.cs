@@ -233,15 +233,16 @@ public sealed class ScimHostingLimitTests
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
-        var services = new ServiceCollection();
-        services.AddSingleton(new ScimOperationBudgetOptions { Write = TimeSpan.FromMilliseconds(20) });
-        await using var provider = services.BuildServiceProvider();
+        var clock = new ScimJumpClock();
+        await using var provider = CreateBudgetProvider(clock);
         var admission = new ScimLocalAdmission(new ScimAdmissionOptions { Capacity = 1 }, TimeProvider.System);
         var cleanup = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var stopping = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
 
         // Act
         var pending = RunWriteUnderLeaseAsync(provider, admission, stopping, cleanup, cancellationToken);
+        await clock.PendingAsync(TimeSpan.FromSeconds(5), cancellationToken);
+        clock.Jump(TimeSpan.FromSeconds(5));
         await stopping.Task.WaitAsync(cancellationToken);
         var leaseDuringCleanup = await admission.TryEnterAsync(ScimAdmissionUse.Request, cancellationToken);
         cleanup.SetResult();
@@ -357,7 +358,7 @@ public sealed class ScimHostingLimitTests
         int major
     )
     {
-        var client = new HttpClient();
+        var client = new HttpClient { Timeout = Timeout.InfiniteTimeSpan };
         client.BaseAddress = new Uri(app.Urls.Single());
         client.DefaultRequestVersion = new Version(
             major,

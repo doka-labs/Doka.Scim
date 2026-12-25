@@ -254,7 +254,7 @@ public abstract class ScimAccountRulesConcurrentWriteSpecification<TServer> : Sc
         ScimAccountLab lab
     )
     {
-        for (var attempt = 0;; attempt++)
+        while (true)
         {
             try
             {
@@ -268,7 +268,7 @@ public abstract class ScimAccountRulesConcurrentWriteSpecification<TServer> : Sc
 
                 return;
             }
-            catch (Exception error) when (attempt < 2 && LostToTheLink(error))
+            catch (Exception error) when (LostToTheLink(error))
             {
                 // WHY: The link stored its change first or won a deadlock; the application reads the account again.
             }

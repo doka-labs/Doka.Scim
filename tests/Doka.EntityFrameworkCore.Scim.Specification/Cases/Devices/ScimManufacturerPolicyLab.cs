@@ -56,7 +56,7 @@ internal sealed partial class ScimManufacturerPolicyLab : IAsyncDisposable
         // WHY: The client serves this lab only and ends with its one in-process server, so no pooled handler is
         // reused.
         // ReSharper disable once ShortLivedHttpClient
-        _client = new HttpClient();
+        _client = new HttpClient { Timeout = Timeout.InfiniteTimeSpan };
     }
 
     private static ScimResourceTypeDefinition Standard => ScimDeviceResourceTypes.Device;
@@ -103,6 +103,7 @@ internal sealed partial class ScimManufacturerPolicyLab : IAsyncDisposable
     )
     {
         var builder = WebApplication.CreateBuilder();
+        builder.Services.AddScimTestBudget();
         ScimChallengeAuthentication.Register(builder.Services);
         builder
             .WebHost

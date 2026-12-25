@@ -103,7 +103,7 @@ public sealed class ScimCredentialTests
     public async Task PrepareAsync_PermissionWithdrawnWhileQueued_RechecksTheFieldPermissionBeforeDerivation()
     {
         // Arrange
-        using var capacity = new ScimKdfCapacity(queueLimit: 1, wait: TimeSpan.FromSeconds(10));
+        using var capacity = new ScimKdfCapacity(queueLimit: 1, wait: TimeSpan.FromDays(1));
         var crypto = new RecordingAdapter();
         var processor = new ScimCredentialProcessor(new ScimPasswordPreparation(), new HostPolicy(), crypto, capacity);
         var permitted = true;

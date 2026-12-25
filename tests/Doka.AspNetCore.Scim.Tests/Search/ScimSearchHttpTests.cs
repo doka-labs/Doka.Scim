@@ -57,6 +57,7 @@ public sealed partial class ScimSearchHttpTests : IAsyncLifetime
     {
         _database = await ScimSqliteFile.CreateAsync(cancellationToken);
         var builder = WebApplication.CreateBuilder();
+        builder.Services.AddScimTestBudget();
         builder
             .WebHost
             .UseKestrel()
@@ -81,7 +82,11 @@ public sealed partial class ScimSearchHttpTests : IAsyncLifetime
             .EnsureCreatedAsync(cancellationToken);
 
         await App.StartAsync(cancellationToken);
-        _client = new HttpClient { BaseAddress = new Uri(App.Urls.Single() + options.BasePath + "/") };
+        _client = new HttpClient
+        {
+            Timeout = Timeout.InfiniteTimeSpan,
+            BaseAddress = new Uri(App.Urls.Single() + options.BasePath + "/"),
+        };
     }
 
     private void RegisterServices(

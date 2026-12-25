@@ -4,7 +4,7 @@ namespace Doka.AspNetCore.Scim.Tests.Async;
 
 public sealed partial class ScimAsyncJourneyTests
 {
-    [Fact(Timeout = AttemptLimit)]
+    [Fact]
     public async Task Worker_HistoryLifetimeElapsed_ForgetsTheTransaction()
     {
         // Arrange
@@ -34,7 +34,7 @@ public sealed partial class ScimAsyncJourneyTests
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
 
-    [Fact(Timeout = AttemptLimit)]
+    [Fact]
     public async Task Worker_ResultExpiredWithinTheHistoryLifetime_KeepsTheEvidence()
     {
         // Arrange
@@ -85,7 +85,7 @@ public sealed partial class ScimAsyncJourneyTests
 
     // WHY: The two parts complete at different times, the first window ends, and the second result is read: only this
     // sequence shows that each part keeps its own window.
-    [Fact(Timeout = AttemptLimit)]
+    [Fact]
     public async Task GetBulkChild_EarlierCompletedPartExpired_KeepsTheResultOfTheLaterCompletedPart()
     {
         // Arrange

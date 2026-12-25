@@ -60,6 +60,7 @@ public abstract partial class ScimAsyncOperationSpecification<TServer>
     {
         using var channel = new Channel(host.Provider, true);
         var services = new ServiceCollection();
+        services.AddScimTestBudget();
         services.AddLogging();
         services.AddScimChannels(
             ScimResourceCatalog.Standard,

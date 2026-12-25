@@ -48,6 +48,7 @@ public sealed partial class ScimIdentityJourneyTests : IAsyncLifetime
         var cancellationToken = TestContext.Current.CancellationToken;
         Database = await ScimSqliteFile.CreateAsync(cancellationToken);
         var builder = WebApplication.CreateBuilder();
+        builder.Services.AddScimTestBudget();
         builder
             .WebHost
             .UseKestrel()
@@ -75,7 +76,11 @@ public sealed partial class ScimIdentityJourneyTests : IAsyncLifetime
             .EnsureCreatedAsync(cancellationToken);
 
         await App.StartAsync(cancellationToken);
-        Client = new HttpClient { BaseAddress = new Uri(App.Urls.Single() + "/scim/v2/") };
+        Client = new HttpClient
+        {
+            Timeout = Timeout.InfiniteTimeSpan,
+            BaseAddress = new Uri(App.Urls.Single() + "/scim/v2/"),
+        };
     }
 
     public async ValueTask DisposeAsync()

@@ -42,7 +42,12 @@ public abstract partial class ScimDeviceDeleteTransportSpecification<TServer>
             _key = key;
             _app = app;
             _cancellationToken = cancellationToken;
-            Client = new HttpClient { BaseAddress = new Uri(app.Urls.Single() + "/scim/") };
+            Client = new HttpClient
+            {
+                Timeout = Timeout.InfiniteTimeSpan,
+                BaseAddress = new Uri(app.Urls.Single() + "/scim/"),
+            };
+
             Key = new ECDsaSecurityKey(key);
         }
 
@@ -76,6 +81,7 @@ public abstract partial class ScimDeviceDeleteTransportSpecification<TServer>
             var key = ECDsa.Create(ECCurve.NamedCurves.nistP256);
             var authority = new Authority(new ECDsaSecurityKey(key));
             var builder = WebApplication.CreateBuilder();
+            builder.Services.AddScimTestBudget();
             ScimChallengeAuthentication.Register(builder.Services);
             builder.Logging.ClearProviders();
             builder

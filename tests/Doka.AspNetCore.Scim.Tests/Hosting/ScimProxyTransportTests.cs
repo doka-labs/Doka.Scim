@@ -54,7 +54,7 @@ public sealed partial class ScimProxyTransportTests
             handler.ClientCertificates.Add(credential);
         }
 
-        return new HttpClient(handler);
+        return new HttpClient(handler) { Timeout = Timeout.InfiniteTimeSpan };
     }
 
     private static bool Same(

@@ -193,12 +193,15 @@ public sealed class ScimHeaderCountTests
         Assert.Equal(0, await CountAsync(host, "h2-count-far-over", cancellationToken));
     }
 
+    // WHY: The provider starts the deadline of the body reception after it has checked the request, so the running
+    // deadline shows that processing has started.
     [Fact]
     public async Task PostUsers_Http2TrailersAfterProcessingStartedUpToTwiceTheLimitInTotal_CreatesTheUser()
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
-        await using var host = await StartAsync(HttpProtocols.Http2, cancellationToken);
+        var clock = new ScimJumpClock();
+        await using var host = await StartAsync(HttpProtocols.Http2, cancellationToken, clock);
         var fields = Http2Base(host, "h2-late-trailers");
         var trailers = Http2Trailers(2 * Limit - fields.Count);
 
@@ -209,7 +212,9 @@ public sealed class ScimHeaderCountTests
             Body("h2-late-trailers"),
             trailers,
             cancellationToken,
-            TimeSpan.FromSeconds(1));
+            trailersCancellationToken => clock.PendingAsync(
+                new ScimRequestBodyOptions().MaximumReceptionTime,
+                trailersCancellationToken));
 
         // Assert
         Assert.Equal(2 * Limit, fields.Count + trailers.Count);
@@ -255,7 +260,8 @@ public sealed class ScimHeaderCountTests
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
-        await using var host = await StartAsync(HttpProtocols.Http2, cancellationToken);
+        var clock = new ScimJumpClock();
+        await using var host = await StartAsync(HttpProtocols.Http2, cancellationToken, clock);
         var fields = Http2Base(host, "h2-trailer-count-over");
         var trailers = Http2Trailers(2 * Limit + 1 - fields.Count);
 
@@ -266,7 +272,9 @@ public sealed class ScimHeaderCountTests
             Body("h2-trailer-count-over"),
             trailers,
             cancellationToken,
-            TimeSpan.FromSeconds(1));
+            trailersCancellationToken => clock.PendingAsync(
+                new ScimRequestBodyOptions().MaximumReceptionTime,
+                trailersCancellationToken));
 
         // Assert
         Assert.Equal(2 * Limit + 1, fields.Count + trailers.Count);
@@ -276,12 +284,20 @@ public sealed class ScimHeaderCountTests
 
     private static Task<ScimProviderTestHost> StartAsync(
         HttpProtocols protocols,
-        CancellationToken cancellationToken
+        CancellationToken cancellationToken,
+        TimeProvider? clock = null
     ) => ScimProviderTestHost.StartAsync(
         new ScimProviderTestPolicy
         {
             KestrelLimits = limits => limits.MaxRequestHeaderCount = Limit,
             Protocols = protocols,
+            ConfigureServices = services =>
+            {
+                if (clock is not null)
+                {
+                    services.AddSingleton(clock);
+                }
+            },
         },
         cancellationToken);
 

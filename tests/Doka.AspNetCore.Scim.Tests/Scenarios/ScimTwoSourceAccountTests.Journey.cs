@@ -72,7 +72,12 @@ public sealed partial class ScimTwoSourceAccountTests
             _app = app;
             _binding = binding;
             _scope = app.Services.CreateAsyncScope();
-            _client = new HttpClient { BaseAddress = new Uri(app.Urls.Single() + "/scim/") };
+            _client = new HttpClient
+            {
+                Timeout = Timeout.InfiniteTimeSpan,
+                BaseAddress = new Uri(app.Urls.Single() + "/scim/"),
+            };
+
             Db = _scope.ServiceProvider.GetRequiredService<Host>();
             Admin = _scope.ServiceProvider.GetRequiredService<ScimAccountAdministration<Host>>();
         }
@@ -293,6 +298,7 @@ public sealed partial class ScimTwoSourceAccountTests
         {
             var database = await ScimSqliteFile.CreateAsync(cancellationToken);
             var builder = WebApplication.CreateBuilder();
+            builder.Services.AddScimTestBudget();
             builder.Services.AddScimTestChallenge();
             builder
                 .WebHost

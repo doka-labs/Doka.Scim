@@ -25,6 +25,7 @@ public sealed class ScimRepresentationTests : IAsyncLifetime
     public async ValueTask InitializeAsync()
     {
         var builder = WebApplication.CreateBuilder();
+        builder.Services.AddScimTestBudget();
         builder.Services.AddScimTestChallenge();
 
         // WHY: These tests cover the byte comparison of the HTTP rule; ScimPutValidatorTests covers the default.
@@ -99,7 +100,11 @@ public sealed class ScimRepresentationTests : IAsyncLifetime
             });
 
         await App.StartAsync(TestContext.Current.CancellationToken);
-        Client = new HttpClient { BaseAddress = new Uri(App.Urls.Single()) };
+        Client = new HttpClient
+        {
+            Timeout = Timeout.InfiniteTimeSpan,
+            BaseAddress = new Uri(App.Urls.Single()),
+        };
     }
 
     public async ValueTask DisposeAsync()

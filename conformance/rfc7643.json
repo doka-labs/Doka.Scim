@@ -1727,9 +1727,9 @@
             "Doka.AspNetCore.Scim.Tests.SearchRate.ScimSearchRateTests.Search_PasswordComparisonInAQueryString_Returns403EvenForAPermittedActor"
           ],
           "review": {
-            "date": "2026-12-21",
+            "date": "2026-12-25",
             "verdict": "proven",
-            "digest": "f12006bc688478af"
+            "digest": "1a80b9b32fb435ef"
           },
           "note": "The provider does not compare passwords: a comparison in a query string answers 403, and a comparison in a search body answers 400 with scimType invalidFilter, with and without the comparison grant (D-032, D-035)."
         },

@@ -226,6 +226,7 @@ public sealed class ScimDeviceDiagnosticsTests
         {
             _connection = connection;
             var builder = WebApplication.CreateBuilder();
+            builder.Services.AddScimTestBudget();
             builder
                 .Logging
                 .ClearProviders()
@@ -275,7 +276,7 @@ public sealed class ScimDeviceDiagnosticsTests
 
         internal VoucherOwner Owner { get; } = new();
 
-        internal HttpClient Client { get; } = new();
+        internal HttpClient Client { get; } = new() { Timeout = Timeout.InfiniteTimeSpan };
 
         public async ValueTask DisposeAsync()
         {

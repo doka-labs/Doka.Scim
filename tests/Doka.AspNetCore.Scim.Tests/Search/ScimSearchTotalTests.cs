@@ -64,17 +64,24 @@ public sealed class ScimSearchTotalTests
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
+        var clock = new ScimJumpClock();
         var count = new CountFault();
         await using var host = await StartAsync(
             new ScimProviderTestPolicy
             {
                 Interceptors = [count],
-                ConfigureServices = services => services.AddSingleton(
-                    new ScimOperationBudgetOptions { Read = TimeSpan.FromSeconds(5) }),
+                ConfigureServices = services => services
+                    .AddSingleton<TimeProvider>(clock)
+                    .AddSingleton(new ScimOperationBudgetOptions { Read = TimeSpan.FromSeconds(5) }),
             },
             cancellationToken);
 
-        count.Failure = token => Task.Delay(Timeout.InfiniteTimeSpan, token);
+        count.Failure = token =>
+        {
+            clock.Jump(TimeSpan.FromSeconds(5));
+
+            return Task.Delay(Timeout.InfiniteTimeSpan, token);
+        };
 
         // Act
         var answer = await ScimCursorRequests.SearchAsync(

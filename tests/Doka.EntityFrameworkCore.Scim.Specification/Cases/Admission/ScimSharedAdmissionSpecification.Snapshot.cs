@@ -134,7 +134,7 @@ public abstract partial class ScimSharedAdmissionSpecification<TServer>
         QueueCapacity = 1,
 
         // WHY: The queued entry must outlast a slow database; the default wait of one second does not.
-        MaximumWait = TimeSpan.FromMinutes(1),
+        MaximumWait = TimeSpan.FromDays(1),
     };
 
     private static ServiceProvider BuildNode(

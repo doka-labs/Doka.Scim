@@ -50,6 +50,7 @@ public abstract partial class ScimCoupledLifecycleSpecification<TServer>
                     PublisherCredentials: new SigningCredentials(Key, SecurityAlgorithms.EcdsaSha256)));
 
             var services = new ServiceCollection();
+            services.AddScimTestBudget();
             services.AddDbContext<ScimAdapterContext>(builder =>
             {
                 host.ConfigureFixture(builder);

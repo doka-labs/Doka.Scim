@@ -101,6 +101,10 @@ public sealed class PostgreSqlServer : IScimConcurrentWriteServer, IAsyncLifetim
         // WHY: Every test case has its own database; pooled connections would keep each of them open on the one
         // server after the case ended.
         Pooling = false,
+
+        // WHY: The speed of the machine must not decide a case; zero waits without a limit.
+        Timeout = 0,
+        CommandTimeout = 0,
     }.ConnectionString;
 }
 

@@ -132,7 +132,7 @@ public sealed class ScimSlowResponseTests
                     {
                         Capacity = 1,
                         AllowWaiting = true,
-                        MaximumWait = TimeSpan.FromSeconds(30),
+                        MaximumWait = TimeSpan.FromDays(1),
                     }),
             },
             cancellationToken);

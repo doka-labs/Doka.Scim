@@ -7,7 +7,7 @@ public abstract partial class ScimPasswordStoreSpecification<TServer>
     /// <summary>A store with the shipped Argon2id on its own database, for one User of one source.</summary>
     private sealed class Rig : IAsyncDisposable
     {
-        private readonly ScimKdfCapacity _capacity = new(queueLimit: 4, wait: TimeSpan.FromSeconds(30));
+        private readonly ScimKdfCapacity _capacity = new(queueLimit: 4, wait: TimeSpan.FromDays(1));
         private readonly DbConnection _connection;
         private readonly ScimTestDatabase _database;
         private readonly DbContext _db;

@@ -25,6 +25,7 @@ public abstract partial class ScimAccountProjectionHostSpecification<TServer>
         {
             _database = database;
             var builder = WebApplication.CreateBuilder();
+            builder.Services.AddScimTestBudget();
             ScimChallengeAuthentication.Register(builder.Services);
             builder
                 .WebHost
@@ -75,7 +76,7 @@ public abstract partial class ScimAccountProjectionHostSpecification<TServer>
         // WHY: The client serves this case only and ends with its one in-process server, so no pooled handler is
         // reused.
         // ReSharper disable once ShortLivedHttpClient
-        internal HttpClient Client { get; } = new();
+        internal HttpClient Client { get; } = new() { Timeout = Timeout.InfiniteTimeSpan };
 
         internal string Path { get; private set; } = string.Empty;
 

@@ -74,7 +74,7 @@ public sealed partial class ScimSearchRateTests
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         var host = await StartAsync(new ScimSearchRateOptions(), cancellationToken);
-        await using var db = new SqliteConnection("Data Source=" + _db + ";Pooling=False");
+        await using var db = new SqliteConnection("Data Source=" + _db + ";Pooling=False;Default Timeout=0");
         await db.OpenAsync(cancellationToken);
         await using var command = db.CreateCommand();
         command.CommandText = "DROP TABLE Rate_ScimSearchRateState";
@@ -227,7 +227,9 @@ public sealed partial class ScimSearchRateTests
             {
                 ReplaceStore(services, modes);
                 services.AddDbContext<EmergencyDb>(db => db
-                    .UseSqlite("Data Source=" + _db + "-offline;Pooling=False", provider => provider.UseScim())
+                    .UseSqlite(
+                        "Data Source=" + _db + "-offline;Pooling=False;Default Timeout=0",
+                        provider => provider.UseScim())
                     .UseScimStore("Rate_"));
 
                 services.AddScimSearchRateStorage<EmergencyDb>("emergency-search");

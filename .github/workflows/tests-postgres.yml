@@ -13,8 +13,6 @@ jobs:
   tests:
     name: ${{ matrix.name }}
     runs-on: ubuntu-26.04
-    # WHY: A bound against hangs; no CI duration is measured yet.
-    timeout-minutes: 60
     strategy:
       # WHY: Every engine reports its own result instead of stopping at the first failure.
       fail-fast: false
@@ -57,5 +55,4 @@ jobs:
         with:
           suites: ${{ matrix.suites }}
           artifact: ${{ matrix.artifact }}
-          timeout: 45m
           postgresql-target: ${{ matrix.target }}

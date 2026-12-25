@@ -341,6 +341,7 @@ public abstract class ScimJournalRetentionSpecification<TServer> : ScimDatabaseS
                 [new ScimFilterPath(null, "displayName", null)]);
 
             var builder = Host.CreateApplicationBuilder();
+            builder.Services.AddScimTestBudget();
             builder.Services.AddSingleton<TimeProvider>(clock);
             builder.Services.AddSingleton<ScimJournalPolicy, Audit>();
             builder.Services.AddSingleton(profile);

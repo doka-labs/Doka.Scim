@@ -139,9 +139,8 @@ public sealed class ScimAdmissionSnapshotTests
                 Capacity = 1,
                 AllowWaiting = true,
 
-                // WHY: Long enough that only the returned permit serves the queued entry, and short enough to end
-                // a defect.
-                MaximumWait = TimeSpan.FromMinutes(1),
+                // WHY: Long enough that only the returned permit serves the queued entry, whatever the machine does.
+                MaximumWait = TimeSpan.FromDays(1),
             },
             TimeProvider.System);
 
@@ -233,9 +232,7 @@ public sealed class ScimAdmissionSnapshotTests
         // Assert
         Assert.Equal(ScimAdmissionScope.Host, snapshot.Scope);
         Assert.Equal(new ScimAdmissionQueuePolicy(3, true, true, TimeSpan.FromMinutes(1)), snapshot.Queue);
-
-        // WHY: The clock jumps, but between the jumps it also runs with the real time.
-        Assert.InRange(snapshot.OldestWait ?? TimeSpan.Zero, TimeSpan.FromSeconds(20), TimeSpan.FromSeconds(50));
+        Assert.Equal(TimeSpan.FromSeconds(20), snapshot.OldestWait);
 
         Assert.Equal((0, 0, 0), (snapshot.ActiveAboveLimit, snapshot.WaitingAboveLimit, snapshot.Unreturned));
     }

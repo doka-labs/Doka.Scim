@@ -25,9 +25,6 @@ jobs:
   pack:
     name: Pack
     runs-on: ubuntu-26.04
-    # WHY: A bound against hangs; restore, build and pack of the nine packages and the consumer checks take a few
-    # minutes locally.
-    timeout-minutes: 30
     outputs:
       version: ${{ steps.pack.outputs.version }}
 
@@ -101,8 +98,6 @@ jobs:
     name: Consume with ${{ matrix.name }}
     needs: pack
     runs-on: ubuntu-26.04
-    # WHY: A bound against hangs; no CI duration is measured yet.
-    timeout-minutes: 40
     strategy:
       # WHY: Every engine reports its own result instead of stopping at the first failure.
       fail-fast: false

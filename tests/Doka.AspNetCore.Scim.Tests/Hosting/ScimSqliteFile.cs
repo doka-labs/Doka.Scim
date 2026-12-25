@@ -20,7 +20,14 @@ internal sealed class ScimSqliteFile : IAsyncDisposable
     )
     {
         _path = path;
-        ConnectionString = new SqliteConnectionStringBuilder { DataSource = path }.ToString();
+        ConnectionString = new SqliteConnectionStringBuilder
+        {
+            DataSource = path,
+
+            // WHY: SQLite repeats a command against a locked file until this timeout, and the speed of the machine must
+            // not decide a case; zero repeats without a limit.
+            DefaultTimeout = 0,
+        }.ToString();
     }
 
     /// <summary>Gets the connection string for the contexts of the host.</summary>

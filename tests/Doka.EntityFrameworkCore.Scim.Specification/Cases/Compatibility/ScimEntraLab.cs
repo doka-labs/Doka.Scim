@@ -32,7 +32,7 @@ internal sealed partial class ScimEntraLab : IAsyncDisposable
         // WHY: The client serves this lab only and ends with its one in-process server, so no pooled handler is
         // reused.
         // ReSharper disable once ShortLivedHttpClient
-        _client = new HttpClient();
+        _client = new HttpClient { Timeout = Timeout.InfiniteTimeSpan };
     }
 
     /// <summary>The administrator of the Entra profiles of the identity provider source.</summary>
@@ -57,6 +57,7 @@ internal sealed partial class ScimEntraLab : IAsyncDisposable
     )
     {
         var builder = WebApplication.CreateBuilder();
+        builder.Services.AddScimTestBudget();
         ScimChallengeAuthentication.Register(builder.Services);
         builder.Logging.ClearProviders();
         builder

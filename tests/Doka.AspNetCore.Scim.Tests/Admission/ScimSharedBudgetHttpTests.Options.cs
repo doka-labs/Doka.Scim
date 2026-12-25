@@ -81,7 +81,7 @@ public sealed partial class ScimSharedBudgetHttpTests
             AllowWaiting = true,
 
             // WHY: Were the replaced options in force, the request would stay queued long enough to be seen.
-            MaximumWait = TimeSpan.FromMinutes(1),
+            MaximumWait = TimeSpan.FromDays(1),
         };
 
         var held = await HoldAsync(host, policy, Describe("PATCH /Users/{id}", id, "in-flight"), cancellationToken);

@@ -4,7 +4,7 @@ namespace Doka.AspNetCore.Scim.Tests.Async;
 
 public sealed partial class ScimAsyncJourneyTests
 {
-    [Theory(Timeout = AttemptLimit)]
+    [Theory]
     [InlineData(false, false, 0)]
     [InlineData(true, false, 1)]
     [InlineData(false, true, 0)]
@@ -39,7 +39,7 @@ public sealed partial class ScimAsyncJourneyTests
     }
 
     // WHY: RFC 9967 section 2.5.1.2 requires a completion event for each operation of a Bulk request.
-    [Theory(Timeout = AttemptLimit)]
+    [Theory]
     [InlineData(BulkWithAPassword, 2)]
     [InlineData(CycleWithAPassword, 3)]
     public async Task Worker_BulkCatalogStillChangedBeyondTheRetryLifetime_CompletesEveryPartWith500(

@@ -17,7 +17,7 @@ public sealed partial class ScimAsyncJourneyTests
 
     // WHY: The worker removes evidence in the same pass that ends a later operation, so the later result proves that
     // the pass ran at the time of the clock.
-    [Theory(Timeout = AttemptLimit)]
+    [Theory]
     [InlineData(null, 89)]
     [InlineData(30, 29)]
     public async Task Evidence_WorkerPassBeforeTheHistoryLifetime_KeepsIt(
@@ -38,7 +38,7 @@ public sealed partial class ScimAsyncJourneyTests
         Assert.True(await HasEvidenceAsync(transaction, cancellationToken));
     }
 
-    [Theory(Timeout = AttemptLimit)]
+    [Theory]
     [InlineData(null, 90)]
     [InlineData(30, 30)]
     public async Task Evidence_WorkerPassAfterTheHistoryLifetime_RemovesIt(
@@ -60,7 +60,7 @@ public sealed partial class ScimAsyncJourneyTests
     }
 
     // WHY: The lifetime counts from the completion. Neither a read nor a restart may renew it.
-    [Fact(Timeout = AttemptLimit)]
+    [Fact]
     public async Task Evidence_ReadAndRestartedBeforeTheHistoryLifetime_StillEndsAtTheLifetime()
     {
         // Arrange
@@ -84,7 +84,7 @@ public sealed partial class ScimAsyncJourneyTests
         Assert.False(await HasEvidenceAsync(transaction, cancellationToken));
     }
 
-    [Fact(Timeout = AttemptLimit)]
+    [Fact]
     public async Task GetBulkChild_EvidenceOfAnEarlierPartRemoved_KeepsTheLaterPart()
     {
         // Arrange

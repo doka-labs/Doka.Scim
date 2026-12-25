@@ -23,6 +23,7 @@ internal sealed class ScimRequestStall
     // WHY: The budget only has to be shorter than a stall that never ends by itself, so its length decides nothing;
     // for the timeout of the provider it must not end first.
     private static readonly TimeSpan s_short = TimeSpan.FromMilliseconds(200);
+    private static readonly TimeSpan s_beyondAnyRun = TimeSpan.FromDays(1);
 
     private readonly ScimStallPoint _point;
     private readonly AsyncLocal<bool> _request = new();
@@ -38,7 +39,11 @@ internal sealed class ScimRequestStall
 
     /// <summary>Gets the budgets of the host: short ones when the budget has to end the stall.</summary>
     internal ScimOperationBudgetOptions Budget => _point == ScimStallPoint.CommandTimeout
-        ? new ScimOperationBudgetOptions()
+        ? new ScimOperationBudgetOptions
+        {
+            Read = s_beyondAnyRun,
+            Write = s_beyondAnyRun,
+        }
         : new ScimOperationBudgetOptions
         {
             Read = s_short,

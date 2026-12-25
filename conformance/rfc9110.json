@@ -4087,9 +4087,9 @@
             "Doka.AspNetCore.Scim.Tests.Provisioning.ScimIdentityJourneyTests.PutMe_RedirectingSubjectSendingAnUnsupportedMediaType_Returns308WithoutReadingTheBody"
           ],
           "review": {
-            "date": "2026-12-24",
+            "date": "2026-12-25",
             "verdict": "proven",
-            "digest": "e35d38dc8b0f6c3e"
+            "digest": "28588ac5e24bf874"
           }
         },
         {

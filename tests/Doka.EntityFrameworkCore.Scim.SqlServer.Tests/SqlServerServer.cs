@@ -173,7 +173,11 @@ public sealed class SqlServerServer : IScimConcurrentWriteServer, IAsyncDisposab
             await container.StartAsync(cancellationToken);
 
             var master = Connection(container, "master");
-            await DatabaseContainer.WaitUntilReadyAsync(() => new SqlConnection(master), cancellationToken);
+
+            // WHY: A starting server may never answer an attempt, so each attempt ends after a while and the next one
+            // finds the started server; the number of attempts has no limit.
+            var attempt = new SqlConnectionStringBuilder(master) { ConnectTimeout = 15 }.ConnectionString;
+            await DatabaseContainer.WaitUntilReadyAsync(() => new SqlConnection(attempt), cancellationToken);
             _container = container;
             _watch = SqlServerStallWatch.Start(master, _reports);
 
@@ -281,6 +285,12 @@ public sealed class SqlServerServer : IScimConcurrentWriteServer, IAsyncDisposab
         // the opens of every other case for these seconds.
         // https://learn.microsoft.com/dotnet/api/microsoft.data.sqlclient.sqlconnectionstringbuilder.connectretrycount
         ConnectRetryCount = 0,
+
+        // WHY: The speed of the machine must not decide a case. SqlClient also counts the wait for a free slot against
+        // the connect timeout; zero waits without a limit.
+        // https://learn.microsoft.com/dotnet/api/microsoft.data.sqlclient.sqlconnectionstringbuilder.connecttimeout
+        ConnectTimeout = 0,
+        CommandTimeout = 0,
     }.ConnectionString;
 }
 

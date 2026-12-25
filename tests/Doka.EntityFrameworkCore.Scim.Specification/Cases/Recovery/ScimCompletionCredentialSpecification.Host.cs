@@ -33,6 +33,7 @@ public abstract partial class ScimCompletionCredentialSpecification<TServer>
             Encryption = new ScimSetEncryption(new RsaSecurityKey(_recipient));
             var authority = new Authority(Signing, Encryption);
             var builder = WebApplication.CreateBuilder();
+            builder.Services.AddScimTestBudget();
             ScimChallengeAuthentication.Register(builder.Services);
             builder.Logging.ClearProviders();
             builder
@@ -93,7 +94,7 @@ public abstract partial class ScimCompletionCredentialSpecification<TServer>
 
         internal IScimResourceService Resources { get; }
 
-        private HttpClient Client { get; } = new();
+        private HttpClient Client { get; } = new() { Timeout = Timeout.InfiniteTimeSpan };
 
         internal string TransactionId => _transactionId
             ?? throw new InvalidOperationException("No creation was queued.");

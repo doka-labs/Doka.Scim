@@ -86,6 +86,7 @@ public abstract partial class ScimChannelFeedSpecification<TServer>
         private ServiceProvider Build()
         {
             var services = new ServiceCollection();
+            services.AddScimTestBudget();
             services.AddLogging();
             services.AddDbContext<ScimAdapterContext>(builder =>
             {

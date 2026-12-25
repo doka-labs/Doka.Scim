@@ -718,7 +718,11 @@ public sealed partial class ScimIdentityJourneyTests
                 ConnectCallback = (_, callbackCancellationToken) => ConnectAsync(callbackCancellationToken),
             };
 
-            return new HttpClient(handler, disposeHandler: true) { BaseAddress = new Uri("http://cache-proof.local/") };
+            return new HttpClient(handler, disposeHandler: true)
+            {
+                Timeout = Timeout.InfiniteTimeSpan,
+                BaseAddress = new Uri("http://cache-proof.local/"),
+            };
         }
 
         private static async Task<string> WriteConfigAsync(

@@ -15,6 +15,7 @@ public sealed partial class ScimIndexKeyProtectionTests
         internal PlainKeyRing()
         {
             var services = new ServiceCollection();
+            services.AddScimTestBudget();
             services
                 .AddDataProtection()
                 .PersistKeysToFileSystem(_directory);
@@ -83,6 +84,7 @@ public sealed partial class ScimIndexKeyProtectionTests
         )
         {
             var services = new ServiceCollection();
+            services.AddScimTestBudget();
             services
                 .AddDataProtection()
                 .SetApplicationName(application)

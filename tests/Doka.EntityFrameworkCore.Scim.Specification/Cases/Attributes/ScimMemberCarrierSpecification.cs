@@ -169,6 +169,7 @@ public abstract class ScimMemberCarrierSpecification<TServer> : ScimDatabaseSpec
                     .Options);
 
             _services = new ServiceCollection()
+                .AddScimTestBudget()
                 .AddSingleton(_db)
                 .AddSingleton<IScimUserNamePreparation, ScimUserNamePreparation>()
                 .AddSingleton(TimeProvider.System)

@@ -249,6 +249,7 @@ public sealed partial class SchemaDiscoveryTests
     )
     {
         var builder = WebApplication.CreateBuilder();
+        builder.Services.AddScimTestBudget();
         if (log is not null)
         {
             builder.Logging.AddProvider(log);

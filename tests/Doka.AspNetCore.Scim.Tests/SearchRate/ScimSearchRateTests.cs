@@ -60,6 +60,7 @@ public sealed partial class ScimSearchRateTests : IAsyncLifetime
     {
         // Arrange
         var services = new ServiceCollection();
+        services.AddScimTestBudget();
         var options = new ScimSearchRateOptions
         {
             MaximumWeight = 11,
@@ -93,6 +94,7 @@ public sealed partial class ScimSearchRateTests : IAsyncLifetime
     )
     {
         var builder = WebApplication.CreateBuilder();
+        builder.Services.AddScimTestBudget();
         builder
             .WebHost
             .UseKestrel()
@@ -125,7 +127,7 @@ public sealed partial class ScimSearchRateTests : IAsyncLifetime
                 + (offline
                     ? _db + "-offline"
                     : _db)
-                + ";Pooling=False",
+                + ";Pooling=False;Default Timeout=0",
                 provider => provider.UseScim())
             .UseScimStore("Rate_"));
 
@@ -159,7 +161,12 @@ public sealed partial class ScimSearchRateTests : IAsyncLifetime
             .EnsureCreatedAsync(cancellationToken);
 
         await app.StartAsync(cancellationToken);
-        var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single() + "/scim/") };
+        var client = new HttpClient
+        {
+            Timeout = Timeout.InfiniteTimeSpan,
+            BaseAddress = new Uri(app.Urls.Single() + "/scim/"),
+        };
+
         _clients.Add(client);
 
         return client;

@@ -46,7 +46,7 @@ class HttpsClient:
 
     def _send(self, method: str, path: str, body: str | None, sent: dict[str, str]) -> Response:
         """Send one request over a connection of its own."""
-        connection = http.client.HTTPSConnection(self.host, self.port, context=self.context, timeout=30)
+        connection = http.client.HTTPSConnection(self.host, self.port, context=self.context)
         try:
             connection.request(method, path, body, sent)
             response = connection.getresponse()

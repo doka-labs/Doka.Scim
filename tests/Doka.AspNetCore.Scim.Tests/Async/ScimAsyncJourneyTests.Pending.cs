@@ -142,7 +142,7 @@ public sealed partial class ScimAsyncJourneyTests
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         var gate = await RestartWithHeldResultAdmissionAsync(directory, cancellationToken);
-        _authority.BeforeHistoricalGrant = _ => gate.Clock.Advance(TimeSpan.FromMinutes(1));
+        _authority.BeforeHistoricalGrant = _ => gate.Clock.Advance(ScimTestBudget.Exceeded);
 
         // Act
         using var expired = await SendAsync(HttpMethod.Get, gate.Route, cancellationToken);
@@ -166,7 +166,7 @@ public sealed partial class ScimAsyncJourneyTests
         var gate = await RestartWithHeldResultAdmissionAsync(directory, cancellationToken);
         using var full = await ReadBehindTheHeldSlotAsync(gate, cancellationToken);
         RequireOutcome(HttpStatusCode.ServiceUnavailable, full.StatusCode);
-        _authority.BeforeHistoricalGrant = _ => gate.Clock.Advance(TimeSpan.FromMinutes(1));
+        _authority.BeforeHistoricalGrant = _ => gate.Clock.Advance(ScimTestBudget.Exceeded);
         using var expired = await SendAsync(HttpMethod.Get, gate.Route, cancellationToken);
         RequireOutcome(HttpStatusCode.ServiceUnavailable, expired.StatusCode);
 
@@ -434,7 +434,7 @@ public sealed partial class ScimAsyncJourneyTests
         _authority.CanRun = true;
         if (expire)
         {
-            _authority.BeforeHistoricalGrant = _ => clock.Advance(TimeSpan.FromMinutes(1));
+            _authority.BeforeHistoricalGrant = _ => clock.Advance(ScimTestBudget.Exceeded);
         }
     }
 

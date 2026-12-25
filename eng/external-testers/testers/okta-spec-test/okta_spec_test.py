@@ -130,7 +130,7 @@ def send(method: str, url: str, headers: dict[str, str], body: str | None = None
     request = urllib.request.Request(target, data=body.encode() if body else None, headers=headers, method=method)
     started = time.monotonic()
     try:
-        with urllib.request.urlopen(request, timeout=30, context=ssl.create_default_context()) as response:
+        with urllib.request.urlopen(request, context=ssl.create_default_context()) as response:
             status: int = response.status
             data: bytes = response.read()
     except urllib.error.HTTPError as error:

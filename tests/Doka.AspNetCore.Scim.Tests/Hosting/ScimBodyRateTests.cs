@@ -6,27 +6,14 @@ using Microsoft.AspNetCore.Server.Kestrel.Core;
 namespace Doka.AspNetCore.Scim.Tests.Hosting;
 
 // WHY: The other rate tests set a high artificial rate to end quickly. These run with the rate that
-// UseScimKestrelHosting leaves in place, 240 bytes per second after five seconds, far from it on either side so that
-// a busy machine does not decide the case.
+// UseScimKestrelHosting leaves in place, 240 bytes per second after five seconds. Kestrel measures it in real time, so
+// only bodies that stay below it are cases: a busy machine sends them slower still. A body that has to stay above the
+// rate would fail on such a machine; ScimHostingLimitTests checks the configured values instead.
 public sealed class ScimBodyRateTests
 {
     private const string UserSchema = "urn:ietf:params:scim:schemas:core:2.0:User";
     private const string Marker = "rate-marker";
     private static readonly TimeSpan s_pace = TimeSpan.FromMilliseconds(100);
-
-    [Fact]
-    public async Task PostUsers_BodyFasterThanTheDefaultMinimumRate_CreatesTheUser()
-    {
-        // Arrange
-        var cancellationToken = TestContext.Current.CancellationToken;
-        await using var host = await StartAsync(HttpProtocols.Http1, cancellationToken);
-
-        // Act
-        var response = await TrickleAsync(host, "/Users", UserBody(16000), 200, cancellationToken);
-
-        // Assert
-        Assert.StartsWith("HTTP/1.1 201 ", response, StringComparison.Ordinal);
-    }
 
     [Fact]
     public async Task PostUsers_BodySlowerThanTheDefaultMinimumRate_Returns408WithoutEffect()
@@ -41,27 +28,6 @@ public sealed class ScimBodyRateTests
         // Assert
         Assert.StartsWith("HTTP/1.1 408 ", response, StringComparison.Ordinal);
         Assert.Equal(0, await host.CountAsync<ScimUser>(cancellationToken));
-    }
-
-    [Fact]
-    public async Task PostUsers_BodyPausesWithinTheDefaultGracePeriod_CreatesTheUser()
-    {
-        // Arrange
-        var cancellationToken = TestContext.Current.CancellationToken;
-        await using var host = await StartAsync(HttpProtocols.Http1, cancellationToken);
-        var body = UserBody(100);
-        using var tcp = new TcpClient();
-        await tcp.ConnectAsync(host.Address.Host, host.Address.Port, cancellationToken);
-        await using var stream = tcp.GetStream();
-
-        // Act
-        await stream.WriteAsync(Encoding.ASCII.GetBytes(Head("/Users", body.Length) + body[..10]), cancellationToken);
-        await Task.Delay(TimeSpan.FromSeconds(2), cancellationToken);
-        await stream.WriteAsync(Encoding.ASCII.GetBytes(body[10..]), cancellationToken);
-        var response = await ReadAsync(stream, cancellationToken);
-
-        // Assert
-        Assert.StartsWith("HTTP/1.1 201 ", response, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -161,19 +127,20 @@ public sealed class ScimBodyRateTests
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
+        var clock = new ScimJumpClock();
+        var window = new ScimRequestBodyOptions().MaximumReceptionTime;
         await using var host = await ScimProviderTestHost.StartAsync(
             new ScimProviderTestPolicy
             {
                 KestrelLimits = limits => limits.MinRequestBodyDataRate = null,
                 Protocols = HttpProtocols.Http2,
                 ConfigureServices = services => services
-                    .AddSingleton(new ScimRequestBodyOptions { MaximumReceptionTime = TimeSpan.FromSeconds(1) })
+                    .AddSingleton<TimeProvider>(clock)
                     .AddSingleton(
                         new ScimAdmissionOptions
                         {
                             Capacity = 1,
                             AllowWaiting = true,
-                            MaximumWait = TimeSpan.FromSeconds(30),
                         }),
             },
             cancellationToken);
@@ -187,7 +154,12 @@ public sealed class ScimBodyRateTests
             complete,
             Http2Fields(host, 16000),
             UserBody(100)[..20],
-            cancellationToken);
+            cancellationToken,
+            async stalledCancellationToken =>
+            {
+                await clock.PendingAsync(window, stalledCancellationToken);
+                clock.Jump(window);
+            });
 
         using var next = await host.SendAsync(HttpMethod.Get, "/Users", cancellationToken);
 

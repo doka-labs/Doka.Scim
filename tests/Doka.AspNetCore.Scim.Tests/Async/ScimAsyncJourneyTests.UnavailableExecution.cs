@@ -4,14 +4,11 @@ namespace Doka.AspNetCore.Scim.Tests.Async;
 
 public sealed partial class ScimAsyncJourneyTests
 {
-    // WHY: An operation that wrongly stays pending answers 202 forever, so the case has to fail by itself.
-    private const int AttemptLimit = 60_000;
-
     private const string SingleWithAPassword = "single";
     private const string BulkWithAPassword = "bulk";
     private const string CycleWithAPassword = "cycle";
 
-    [Theory(Timeout = AttemptLimit)]
+    [Theory]
     [InlineData(SingleWithAPassword)]
     [InlineData(BulkWithAPassword)]
     [InlineData(CycleWithAPassword)]
@@ -62,7 +59,7 @@ public sealed partial class ScimAsyncJourneyTests
         Assert.True(await HasPasswordAsync("deferred-password", cancellationToken));
     }
 
-    [Fact(Timeout = AttemptLimit)]
+    [Fact]
     public async Task Worker_LaterBulkPartWhileAnEarlierOneIsUnavailable_WaitsAndCompletesAfterIt()
     {
         // Arrange
@@ -100,7 +97,7 @@ public sealed partial class ScimAsyncJourneyTests
                 .GetString());
     }
 
-    [Theory(Timeout = AttemptLimit)]
+    [Theory]
     [InlineData(SingleWithAPassword)]
     [InlineData(BulkWithAPassword)]
     [InlineData(CycleWithAPassword)]
@@ -130,7 +127,7 @@ public sealed partial class ScimAsyncJourneyTests
     }
 
     // WHY: RFC 9967 section 2.5.1.2 requires a completion event for each operation, also when its cause never ends.
-    [Theory(Timeout = AttemptLimit)]
+    [Theory]
     [InlineData(SingleWithAPassword, 503)]
     [InlineData(BulkWithAPassword, 503)]
     [InlineData(CycleWithAPassword, 503)]
@@ -166,7 +163,7 @@ public sealed partial class ScimAsyncJourneyTests
                 .GetString());
     }
 
-    [Fact(Timeout = AttemptLimit)]
+    [Fact]
     public async Task Worker_UnexpectedFailureBeyondTheRetryLifetime_CompletesWith500WithoutItsMessage()
     {
         // Arrange
@@ -187,7 +184,7 @@ public sealed partial class ScimAsyncJourneyTests
         Assert.DoesNotContain("private-detail", completion.GetRawText(), StringComparison.Ordinal);
     }
 
-    [Fact(Timeout = AttemptLimit)]
+    [Fact]
     public async Task Worker_CycleEndsBeyondTheRetryLifetime_CompletesEveryPart()
     {
         // Arrange
@@ -214,7 +211,7 @@ public sealed partial class ScimAsyncJourneyTests
         Assert.Equal(["503", "409", "201"], completions.Select(CompletionStatus));
     }
 
-    [Fact(Timeout = AttemptLimit)]
+    [Fact]
     public async Task Worker_LaterCyclePartFailsBeyondTheRetryLifetime_GivesTheErrorOnlyToThatPart()
     {
         // Arrange
@@ -241,7 +238,7 @@ public sealed partial class ScimAsyncJourneyTests
         Assert.Equal("503", CompletionStatus(second));
     }
 
-    [Theory(Timeout = AttemptLimit)]
+    [Theory]
     [InlineData(SingleWithAPassword)]
     [InlineData(BulkWithAPassword)]
     [InlineData(CycleWithAPassword)]

@@ -38,7 +38,11 @@ public abstract partial class ScimLiveCursorSpecification<TServer>
             _ownsHost = ownsHost;
             _app = app;
             _timeout = timeout;
-            _client = new HttpClient { BaseAddress = new Uri(app.Urls.Single() + "/scim/") };
+            _client = new HttpClient
+            {
+                Timeout = Timeout.InfiniteTimeSpan,
+                BaseAddress = new Uri(app.Urls.Single() + "/scim/"),
+            };
         }
 
         internal ScimWriteTransactionStart Started { get; } = new() { Armed = true };
@@ -103,6 +107,7 @@ public abstract partial class ScimLiveCursorSpecification<TServer>
             var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
             CursorHost? cursor = null;
             var builder = WebApplication.CreateBuilder();
+            builder.Services.AddScimTestBudget();
             ScimChallengeAuthentication.Register(builder.Services);
             builder.Logging.ClearProviders();
             builder

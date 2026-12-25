@@ -44,7 +44,11 @@ public abstract partial class ScimFileChannelSpecification<TServer>
             _catalog = catalog;
             _app = app;
             _token = token;
-            _client = new HttpClient { BaseAddress = new Uri(app.Urls.Single() + "/scim/") };
+            _client = new HttpClient
+            {
+                Timeout = Timeout.InfiniteTimeSpan,
+                BaseAddress = new Uri(app.Urls.Single() + "/scim/"),
+            };
         }
 
         public async ValueTask DisposeAsync()
@@ -62,6 +66,7 @@ public abstract partial class ScimFileChannelSpecification<TServer>
             var host = await ScimAdapterHost.StartAsync(database, cancellationToken);
             var catalog = new ScimResourceCatalog([ScimIdentityResourceTypes.User, ScimIdentityResourceTypes.Group]);
             var builder = WebApplication.CreateBuilder();
+            builder.Services.AddScimTestBudget();
             ScimChallengeAuthentication.Register(builder.Services);
             builder.Logging.ClearProviders();
             builder

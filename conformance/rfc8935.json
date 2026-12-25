@@ -644,9 +644,9 @@
             "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.Deliver_PeerWithoutTls_ThrowsTrustedPeerRequiredAndLeavesTheEventUnacknowledged"
           ],
           "review": {
-            "date": "2026-12-21",
+            "date": "2026-12-25",
             "verdict": "proven",
-            "digest": "c205d4d7b63c5b42"
+            "digest": "70e9ac3fa6f41964"
           },
           "note": "The provider leaves the certificate check, including the DNS-ID match, to the platform TLS stack and installs no validation callback of its own."
         },
@@ -874,9 +874,9 @@
             "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.AddScimProvider_SetClient_OffersOnlyTls12AndTls13"
           ],
           "review": {
-            "date": "2026-12-21",
+            "date": "2026-12-25",
             "verdict": "proven",
-            "digest": "f39583c26c729633"
+            "digest": "23bbfdecef5dd0c2"
           },
           "note": "The provider leaves the certificate check, including the DNS-ID match, to the platform TLS stack and installs no validation callback of its own."
         },
@@ -896,9 +896,9 @@
             "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.PostSet_ReportedHandshakeBelowVersion12_Returns404"
           ],
           "review": {
-            "date": "2026-12-24",
+            "date": "2026-12-25",
             "verdict": "proven",
-            "digest": "5c9d4423c23649f9"
+            "digest": "68ea9dd1fb0f5d83"
           }
         }
       ]

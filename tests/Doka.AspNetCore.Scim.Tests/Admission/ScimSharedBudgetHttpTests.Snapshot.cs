@@ -112,9 +112,9 @@ public sealed partial class ScimSharedBudgetHttpTests
                     Capacity = 1,
                     AllowWaiting = true,
 
-                    // WHY: Long enough that only the returned permit serves the queued entry, and short enough to
-                    // end a defect.
-                    MaximumWait = TimeSpan.FromMinutes(1),
+                    // WHY: Long enough that only the returned permit serves the queued entry, whatever the machine
+                    // does.
+                    MaximumWait = TimeSpan.FromDays(1),
                 }),
         };
 

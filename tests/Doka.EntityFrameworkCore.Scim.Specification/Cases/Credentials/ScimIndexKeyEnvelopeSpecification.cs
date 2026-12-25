@@ -582,6 +582,7 @@ public abstract partial class ScimIndexKeyEnvelopeSpecification<TServer> : ScimD
 
             var ring = Directory.CreateTempSubdirectory("scim-db-index-ring-");
             var services = new ServiceCollection();
+            services.AddScimTestBudget();
             services
                 .AddDataProtection()
                 .PersistKeysToFileSystem(ring);

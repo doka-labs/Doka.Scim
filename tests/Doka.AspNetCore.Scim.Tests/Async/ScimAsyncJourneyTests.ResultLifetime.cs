@@ -6,7 +6,7 @@ namespace Doka.AspNetCore.Scim.Tests.Async;
 /// <summary>How long a result stays readable, and what a changed lifetime does to results that already exist.</summary>
 public sealed partial class ScimAsyncJourneyTests
 {
-    [Theory(Timeout = AttemptLimit)]
+    [Theory]
     [InlineData(1)]
     [InlineData(14)]
     public async Task ReadResult_JustBeforeTheConfiguredLifetime_ReturnsTheResult(
@@ -26,7 +26,7 @@ public sealed partial class ScimAsyncJourneyTests
         Assert.Equal(token, read);
     }
 
-    [Theory(Timeout = AttemptLimit)]
+    [Theory]
     [InlineData(1)]
     [InlineData(14)]
     public async Task ReadResult_AtTheConfiguredLifetime_ReturnsNoResult(
@@ -48,7 +48,7 @@ public sealed partial class ScimAsyncJourneyTests
 
     // WHY: The lifetime counts from the completion. A client that reads the result again and again, or a host that
     // restarts, must not keep protected data for longer.
-    [Fact(Timeout = AttemptLimit)]
+    [Fact]
     public async Task ReadResult_ReadAcknowledgedAndRestartedBeforeTheLifetime_StillEndsAtTheLifetime()
     {
         // Arrange
@@ -70,7 +70,7 @@ public sealed partial class ScimAsyncJourneyTests
         AssertUnavailable(response);
     }
 
-    [Fact(Timeout = AttemptLimit)]
+    [Fact]
     public async Task ReadResult_LifetimeShortenedByARestart_AppliesToTheStoredResult()
     {
         // Arrange
@@ -87,7 +87,7 @@ public sealed partial class ScimAsyncJourneyTests
         AssertUnavailable(response);
     }
 
-    [Fact(Timeout = AttemptLimit)]
+    [Fact]
     public async Task ReadResult_LifetimeExtendedBeforeTheRemoval_ReturnsTheOriginalToken()
     {
         // Arrange
@@ -105,7 +105,7 @@ public sealed partial class ScimAsyncJourneyTests
         Assert.Equal(token, read);
     }
 
-    [Fact(Timeout = AttemptLimit)]
+    [Fact]
     public async Task ReadResult_LifetimeExtendedAfterTheRemoval_StaysGone()
     {
         // Arrange
@@ -123,7 +123,7 @@ public sealed partial class ScimAsyncJourneyTests
         Assert.Equal(HttpStatusCode.Gone, response.StatusCode);
     }
 
-    [Theory(Timeout = AttemptLimit)]
+    [Theory]
     [InlineData(false, HttpStatusCode.Gone)]
     [InlineData(true, HttpStatusCode.NotFound)]
     public async Task GetResult_Removed_ReturnsTheScimErrorWithoutResultHeaders(
@@ -161,7 +161,7 @@ public sealed partial class ScimAsyncJourneyTests
         Assert.False(error.TryGetProperty("scimType", out _));
     }
 
-    [Theory(Timeout = AttemptLimit)]
+    [Theory]
     [InlineData(false, HttpStatusCode.Gone)]
     [InlineData(true, HttpStatusCode.NotFound)]
     public async Task HeadResult_Removed_ReturnsTheStatusWithoutBodyOrResultHeaders(
@@ -184,7 +184,7 @@ public sealed partial class ScimAsyncJourneyTests
 
     // WHY: Part 0 ends on the first day. Part 1 has no grant and stays open, so that parts 2 and 3 only run once the
     // retry lifetime of part 1 is over. Every part keeps its own index and its own lifetime.
-    [Theory(Timeout = AttemptLimit)]
+    [Theory]
     [InlineData(0, "expired")]
     [InlineData(1, "pending")]
     [InlineData(2, "400")]
@@ -226,7 +226,7 @@ public sealed partial class ScimAsyncJourneyTests
         }
     }
 
-    [Fact(Timeout = AttemptLimit)]
+    [Fact]
     public async Task GetBulkDirectory_FirstPartExpired_KeepsTheIndexOfEveryPart()
     {
         // Arrange
@@ -243,7 +243,7 @@ public sealed partial class ScimAsyncJourneyTests
         Assert.Equal([0, 1, 2, 3], indexes);
     }
 
-    [Fact(Timeout = AttemptLimit)]
+    [Fact]
     public async Task GetBulkChild_LaterPartAtItsOwnLifetime_ReturnsNoResult()
     {
         // Arrange
@@ -260,7 +260,7 @@ public sealed partial class ScimAsyncJourneyTests
 
     // WHY: A lower limit governs new requests. The directory of accepted work must list every part or a client would
     // take a part that is missing for one that never existed.
-    [Fact(Timeout = AttemptLimit)]
+    [Fact]
     public async Task GetBulkDirectory_OperationLimitLoweredAfterTheAcceptance_ListsEveryPart()
     {
         // Arrange

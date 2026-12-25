@@ -29,7 +29,7 @@ def read_amalgamation(source_archive: Path | None) -> bytes:
     """Return the verified C source of SQLite 3.46.1 from the local archive, or else from the published one."""
     archive_file = source_archive
     if archive_file is None:
-        with urllib.request.urlopen(SOURCE_URL, timeout=60) as response:
+        with urllib.request.urlopen(SOURCE_URL) as response:
             archive_file = io.BytesIO(response.read())
 
     with zipfile.ZipFile(archive_file) as archive:

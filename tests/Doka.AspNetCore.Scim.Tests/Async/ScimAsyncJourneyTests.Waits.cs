@@ -21,7 +21,7 @@ public sealed partial class ScimAsyncJourneyTests
     /// <summary>The maximum wait in seconds: null for the default, and a shorter and a longer one.</summary>
     public static TheoryData<int?> MaximumWaits => [(int?)null, 10, 45];
 
-    [Theory(Timeout = AttemptLimit)]
+    [Theory]
     [MemberData(nameof(MaximumWaits))]
     public async Task PostUser_WaitAboveTheMaximum_Returns202AtTheMaximum(
         int? maximum
@@ -43,7 +43,7 @@ public sealed partial class ScimAsyncJourneyTests
         Assert.True(response.Headers.Contains("Set-Txn"));
     }
 
-    [Theory(Timeout = AttemptLimit)]
+    [Theory]
     [MemberData(nameof(MaximumWaits))]
     public async Task PostUser_CompletionJustBeforeTheMaximum_ReturnsTheResult(
         int? maximum
@@ -68,7 +68,7 @@ public sealed partial class ScimAsyncJourneyTests
 
     // WHY: A value that no number type holds is still a valid preference. The provider shortens it instead of
     // rejecting the request. https://www.rfc-editor.org/rfc/rfc7240#section-4.3
-    [Theory(Timeout = AttemptLimit)]
+    [Theory]
     [InlineData("31")]
     [InlineData("4294967296")]
     [InlineData("9223372036854775808")]
@@ -96,7 +96,7 @@ public sealed partial class ScimAsyncJourneyTests
 
     // WHY: Both hosts serve one store during a rolling change of the configuration. The bound of a request belongs to
     // the host that received it.
-    [Fact(Timeout = AttemptLimit)]
+    [Fact]
     public async Task PostUser_SecondHostWithALongerMaximum_EndsAtTheMaximumOfItsOwnHost()
     {
         // Arrange
@@ -116,7 +116,7 @@ public sealed partial class ScimAsyncJourneyTests
         Assert.Equal(HttpStatusCode.Accepted, response.StatusCode);
     }
 
-    [Fact(Timeout = AttemptLimit)]
+    [Fact]
     public async Task PostUser_CompletionWithinTheConfiguredWait_ReturnsTheResult()
     {
         // Arrange
@@ -136,7 +136,7 @@ public sealed partial class ScimAsyncJourneyTests
         Assert.False(response.Headers.Contains("Set-Txn"));
     }
 
-    [Fact(Timeout = AttemptLimit)]
+    [Fact]
     public async Task PostUser_OpenAfterTheConfiguredWait_Returns202()
     {
         // Arrange
@@ -156,7 +156,7 @@ public sealed partial class ScimAsyncJourneyTests
     }
 
     // WHY: The clock of the case stands still, so an answer proves that the request did not wait at all.
-    [Fact(Timeout = AttemptLimit)]
+    [Fact]
     public async Task PostUser_WaitZeroDespiteAConfiguredWait_Returns202WithoutWaiting()
     {
         // Arrange
@@ -175,7 +175,7 @@ public sealed partial class ScimAsyncJourneyTests
         Assert.Equal(HttpStatusCode.Accepted, response.StatusCode);
     }
 
-    [Fact(Timeout = AttemptLimit)]
+    [Fact]
     public async Task PostUser_QueueStayUsesUpTheConfiguredWait_Returns202WithoutWaitingAgain()
     {
         // Arrange
@@ -186,7 +186,7 @@ public sealed partial class ScimAsyncJourneyTests
             {
                 Capacity = 1,
                 AllowWaiting = true,
-                MaximumWait = TimeSpan.FromMinutes(1),
+                MaximumWait = TimeSpan.FromDays(1),
             },
             clock);
 
@@ -209,7 +209,7 @@ public sealed partial class ScimAsyncJourneyTests
         Assert.Equal(HttpStatusCode.Accepted, response.StatusCode);
     }
 
-    [Theory(Timeout = AttemptLimit)]
+    [Theory]
     [InlineData(false)]
     [InlineData(true)]
     public async Task Post_WaitWithoutAsyncPreferenceInRequestMode_StaysSynchronous(
@@ -240,7 +240,7 @@ public sealed partial class ScimAsyncJourneyTests
 
     // WHY: The threshold belongs to requests that the provider queues on its own. The clock stands still, so a request
     // that used it would never be answered.
-    [Theory(Timeout = AttemptLimit)]
+    [Theory]
     [InlineData(false)]
     [InlineData(true)]
     public async Task Post_AsyncPreferenceInLongMode_UsesTheConfiguredWaitInsteadOfTheThreshold(
@@ -263,7 +263,7 @@ public sealed partial class ScimAsyncJourneyTests
         Assert.Equal(HttpStatusCode.Accepted, response.StatusCode);
     }
 
-    [Theory(Timeout = AttemptLimit)]
+    [Theory]
     [InlineData(false)]
     [InlineData(true)]
     public async Task Post_LongModeWithoutAThreshold_Returns202AtOnce(
@@ -287,7 +287,7 @@ public sealed partial class ScimAsyncJourneyTests
         Assert.False(response.Headers.Contains("Preference-Applied"));
     }
 
-    [Theory(Timeout = AttemptLimit)]
+    [Theory]
     [InlineData(false)]
     [InlineData(true)]
     public async Task Post_LongModeOpenAtTheThreshold_Returns202(
@@ -310,7 +310,7 @@ public sealed partial class ScimAsyncJourneyTests
         Assert.Single(response.Headers.GetValues("Set-Txn"));
     }
 
-    [Theory(Timeout = AttemptLimit)]
+    [Theory]
     [InlineData(false, HttpStatusCode.Created)]
     [InlineData(true, HttpStatusCode.OK)]
     public async Task Post_LongModeCompletedBeforeTheThreshold_ReturnsTheOrdinaryAnswer(
@@ -338,7 +338,7 @@ public sealed partial class ScimAsyncJourneyTests
     }
 
     // WHY: The write is durable before the request waits. A client that gives up must not lose it or cause it twice.
-    [Fact(Timeout = AttemptLimit)]
+    [Fact]
     public async Task PostUser_ClientDisconnectsWhileWaiting_CompletesTheAcceptedWriteOnce()
     {
         // Arrange

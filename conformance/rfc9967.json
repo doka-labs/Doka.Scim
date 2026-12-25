@@ -1292,9 +1292,9 @@
             "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.Post_LongModeWithOnlyAWaitPreference_AcknowledgesTheAppliedWait"
           ],
           "review": {
-            "date": "2026-12-21",
+            "date": "2026-12-25",
             "verdict": "proven",
-            "digest": "7338f26471deaa55"
+            "digest": "793886bf3c8d2f64"
           }
         },
         {
@@ -1311,9 +1311,9 @@
             "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.PostBulk_AsyncPreferenceOnASynchronousConnection_RunsTheOperationsSynchronously"
           ],
           "review": {
-            "date": "2026-12-21",
+            "date": "2026-12-25",
             "verdict": "proven",
-            "digest": "c94c1fa49dbe427d"
+            "digest": "a8e684c7148fe331"
           }
         },
         {
@@ -1442,9 +1442,9 @@
             "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.Worker_BulkCatalogStillChangedBeyondTheRetryLifetime_CompletesEveryPartWith500"
           ],
           "review": {
-            "date": "2026-12-24",
+            "date": "2026-12-25",
             "verdict": "proven",
-            "digest": "4a93f57bac85e458"
+            "digest": "9fe7a0e528faef68"
           }
         },
         {
@@ -1686,9 +1686,9 @@
             "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.Worker_ProviderErrorBeyondTheRetryLifetime_CompletesWithThatError"
           ],
           "review": {
-            "date": "2026-12-24",
+            "date": "2026-12-25",
             "verdict": "proven",
-            "digest": "c6fecd3dcc01f52e"
+            "digest": "d5a88ef05d315de7"
           }
         },
         {
@@ -2099,9 +2099,9 @@
             "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.GetAsyncResult_BeforeTheCompletionByAnotherActor_Returns404"
           ],
           "review": {
-            "date": "2026-12-24",
+            "date": "2026-12-25",
             "verdict": "proven",
-            "digest": "452658afffb975c1"
+            "digest": "02a9e4976d0554af"
           }
         }
       ]

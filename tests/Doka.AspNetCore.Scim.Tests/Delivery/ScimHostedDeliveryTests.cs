@@ -168,6 +168,7 @@ public sealed class ScimHostedDeliveryTests
     )
     {
         var builder = Host.CreateApplicationBuilder(new HostApplicationBuilderSettings { DisableDefaults = true });
+        builder.Services.AddScimTestBudget();
         builder.Services.AddDbContext<HostDb>(options => options.UseSqlite(
             database.ConnectionString,
             sqlite => sqlite.UseScim()));
@@ -182,7 +183,14 @@ public sealed class ScimHostedDeliveryTests
                 "names",
                 1,
                 ScimIdentityResourceTypes.User,
-                [new ScimFilterPath(null, "userName", null)]));
+                [new ScimFilterPath(null, "userName", null)]),
+
+            // WHY: A busy machine must not let a running delivery lose its lease or use up its budget.
+            new ScimDeliveryOptions
+            {
+                Budget = TimeSpan.FromDays(2),
+                Lease = TimeSpan.FromDays(1),
+            });
 
         builder.Services.AddScimDeliveryWorker(TimeSpan.FromMilliseconds(20));
         if (worker is not null)

@@ -10,8 +10,8 @@ public sealed partial class ScimBulkAdmissionHttpTests
     private const string PatchSchema = "urn:ietf:params:scim:api:messages:2.0:PatchOp";
     private const string BulkSchema = "urn:ietf:params:scim:api:messages:2.0:BulkRequest";
 
-    // Long enough that only a test decides whether a queued entry is served, and short enough to end a defect.
-    private static readonly TimeSpan s_longWait = TimeSpan.FromMinutes(1);
+    // WHY: Long enough that only a test decides whether a queued entry is served, whatever the machine does.
+    private static readonly TimeSpan s_longWait = TimeSpan.FromDays(1);
 
     public static TheoryData<string> OtherRequests => ["POST /Bulk", "POST /Users", "GET /Users/{id}"];
 

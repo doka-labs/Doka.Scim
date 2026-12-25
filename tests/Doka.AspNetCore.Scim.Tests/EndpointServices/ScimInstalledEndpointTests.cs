@@ -360,7 +360,7 @@ public sealed class ScimInstalledEndpointTests
 
         // WHY: The platform validates the certificate against the system clock, and it may refuse a certificate with a
         // validity far longer than the run, so the window is placed around now.
-        return request.CreateSelfSigned(DateTimeOffset.UtcNow.AddMinutes(-1), DateTimeOffset.UtcNow.AddMinutes(1));
+        return request.CreateSelfSigned(DateTimeOffset.UtcNow.AddMinutes(-1), DateTimeOffset.UtcNow.AddDays(1));
     }
 
     private static Agreement AgreementAllowing(

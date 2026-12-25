@@ -28,6 +28,7 @@ internal sealed class ScimProviderTestHost : IAsyncDisposable
         _ownsDatabase = ownsDatabase;
         _client = new HttpClient
         {
+            Timeout = Timeout.InfiniteTimeSpan,
             BaseAddress = new Uri(app.Urls.Single()),
             DefaultRequestVersion = version,
             DefaultVersionPolicy = HttpVersionPolicy.RequestVersionExact,
@@ -63,6 +64,7 @@ internal sealed class ScimProviderTestHost : IAsyncDisposable
     {
         var database = policy.SharedDatabase ?? await ScimSqliteFile.CreateAsync(cancellationToken);
         var builder = WebApplication.CreateBuilder();
+        builder.Services.AddScimTestBudget();
         ConfigureHost(builder, policy, database.ConnectionString);
         var app = builder.Build();
         try

@@ -1,15 +1,28 @@
 namespace Doka.EntityFrameworkCore.Scim.Specification;
 
-/// <summary>Runs with the system clock and lets a test move its monotonic time forward at a chosen moment.</summary>
+/// <summary>Moves its monotonic time and its timers only when a test jumps forward.</summary>
 
-// WHY: A timer that is due after a jump fires before the jump returns, so a deadline has taken effect by the time the
-// code that jumped goes on.
+// WHY: The clock stands still between two jumps, so the speed of the machine cannot use up a deadline. A timer that is
+// due after a jump fires before the jump returns, so a deadline has taken effect by the time the code that jumped goes
+// on. A host whose background workers wait for this clock needs one that also runs with the system clock.
 internal sealed class ScimJumpClock : TimeProvider
 {
+    private readonly bool _runs;
     private readonly List<JumpTimer> _timers = [];
+    private TaskCompletionSource _changed = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private long _offset;
 
-    public override long GetTimestamp() => System.GetTimestamp() + Interlocked.Read(ref _offset);
+    internal ScimJumpClock(
+        bool runs = false
+    )
+    {
+        _runs = runs;
+    }
+
+    public override long GetTimestamp() => (_runs
+            ? System.GetTimestamp()
+            : 0)
+        + Interlocked.Read(ref _offset);
 
     public override ITimer CreateTimer(
         TimerCallback callback,
@@ -18,13 +31,40 @@ internal sealed class ScimJumpClock : TimeProvider
         TimeSpan period
     )
     {
-        var timer = new JumpTimer(this, callback, state, dueTime, period);
+        var timer = new JumpTimer(this, callback, state);
+
+        // WHY: The clock knows the timer before it is due at a time, so a jump in between cannot miss it.
         lock (_timers)
         {
             _timers.Add(timer);
         }
 
+        timer.Change(dueTime, period);
+
         return timer;
+    }
+
+    /// <summary>Completes once a deadline of exactly this length is running.</summary>
+    internal async Task PendingAsync(
+        TimeSpan dueTime,
+        CancellationToken cancellationToken
+    )
+    {
+        while (true)
+        {
+            Task changed;
+            lock (_timers)
+            {
+                if (_timers.Any(timer => timer.IsPending(dueTime)))
+                {
+                    return;
+                }
+
+                changed = _changed.Task;
+            }
+
+            await changed.WaitAsync(cancellationToken);
+        }
     }
 
     internal void Jump(
@@ -44,6 +84,18 @@ internal sealed class ScimJumpClock : TimeProvider
         }
     }
 
+    private void Report()
+    {
+        TaskCompletionSource changed;
+        lock (_timers)
+        {
+            changed = _changed;
+            _changed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        }
+
+        changed.TrySetResult();
+    }
+
     private void Forget(
         JumpTimer timer
     )
@@ -61,21 +113,19 @@ internal sealed class ScimJumpClock : TimeProvider
         private readonly ITimer _inner;
         private readonly object? _state;
         private long? _dueAt;
+        private TimeSpan _dueTime;
         private TimeSpan _period;
 
         internal JumpTimer(
             ScimJumpClock clock,
             TimerCallback callback,
-            object? state,
-            TimeSpan dueTime,
-            TimeSpan period
+            object? state
         )
         {
             _clock = clock;
             _callback = callback;
             _state = state;
             _inner = System.CreateTimer(_ => Fire(), null, Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
-            Change(dueTime, period);
         }
 
         public bool Change(
@@ -83,15 +133,21 @@ internal sealed class ScimJumpClock : TimeProvider
             TimeSpan period
         )
         {
+            bool changed;
             lock (_inner)
             {
                 _period = period;
+                _dueTime = dueTime;
                 _dueAt = dueTime == Timeout.InfiniteTimeSpan
                     ? null
                     : _clock.GetTimestamp() + (long)(dueTime.TotalSeconds * _clock.TimestampFrequency);
 
-                return _inner.Change(dueTime, Timeout.InfiniteTimeSpan);
+                changed = Arm(dueTime);
             }
+
+            _clock.Report();
+
+            return changed;
         }
 
         public void Dispose()
@@ -105,6 +161,25 @@ internal sealed class ScimJumpClock : TimeProvider
             _clock.Forget(this);
             return _inner.DisposeAsync();
         }
+
+        internal bool IsPending(
+            TimeSpan dueTime
+        )
+        {
+            lock (_inner)
+            {
+                return _dueAt is not null && _dueTime == dueTime;
+            }
+        }
+
+        // WHY: On a clock that stands still only a jump reaches a later due time.
+        private bool Arm(
+            TimeSpan dueTime
+        ) => _inner.Change(
+            _clock._runs || dueTime == TimeSpan.Zero
+                ? dueTime
+                : Timeout.InfiniteTimeSpan,
+            Timeout.InfiniteTimeSpan);
 
         internal void Catch()
         {
@@ -120,7 +195,7 @@ internal sealed class ScimJumpClock : TimeProvider
 
                 if (remaining > TimeSpan.Zero)
                 {
-                    _inner.Change(remaining, Timeout.InfiniteTimeSpan);
+                    Arm(remaining);
                     return;
                 }
             }
@@ -141,7 +216,7 @@ internal sealed class ScimJumpClock : TimeProvider
                     && _period != Timeout.InfiniteTimeSpan)
                 {
                     _dueAt = _clock.GetTimestamp() + (long)(_period.TotalSeconds * _clock.TimestampFrequency);
-                    _inner.Change(_period, Timeout.InfiniteTimeSpan);
+                    Arm(_period);
                 }
                 else
                 {

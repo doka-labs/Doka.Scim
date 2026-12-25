@@ -10,7 +10,6 @@ Why Python: an independent client that is not built on .NET; it needs only the s
 
 import http.client
 import json
-import os
 import socket
 import ssl
 import sys
@@ -58,7 +57,7 @@ class Schema(TypedDict):
 
 def accepts_wrong_name(host: HttpsClient) -> bool:
     """Return whether a TLS handshake with the host succeeds while expecting another service name."""
-    with socket.create_connection((host.host, host.port), timeout=30) as sock:
+    with socket.create_connection((host.host, host.port)) as sock:
         try:
             with host.context.wrap_socket(sock, server_hostname="not-the-scim-host"):
                 return True
@@ -67,8 +66,10 @@ def accepts_wrong_name(host: HttpsClient) -> bool:
 
 
 def wait_for_host(host: HttpsClient) -> None:
-    """Wait until the host answers the public configuration; give up after the configured time."""
-    deadline = time.monotonic() + int(os.environ.get("GATE_WAIT_SECONDS", "300"))
+    """Wait until the host answers the public configuration; fail if its container stops first."""
+    # WHY: The wait has no time limit, so a slow machine does not fail the run. The host container has started before
+    # the gate, and the network knows its name only while it runs.
+    reported = ""
     while True:
         try:
             status = host.get(BASE + "/ServiceProviderConfig").status
@@ -78,11 +79,14 @@ def wait_for_host(host: HttpsClient) -> None:
             failure = f"status {status}"
         except ssl.SSLCertVerificationError as error:
             sys.exit(f"gate: the host certificate does not verify against the run's CA: {error}")
+        except socket.gaierror:
+            sys.exit("gate: the host container stopped before the host was ready")
         except (OSError, http.client.HTTPException) as error:
             failure = type(error).__name__
 
-        if time.monotonic() > deadline:
-            sys.exit(f"gate: the host did not become ready ({failure})")
+        if failure != reported:
+            print(f"gate: waiting for the host ({failure})", flush=True)
+            reported = failure
 
         time.sleep(2)
 

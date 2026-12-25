@@ -51,16 +51,17 @@ public sealed partial class ScimBodyReceptionTests
 
     [Theory]
     [MemberData(nameof(Entries))]
-    public async Task SendOverHttp2_BodyTrickledBeyondTheWindow_Returns408AndServesAnotherStream(
+    public async Task SendOverHttp2_BodyIncompleteAfterTheWindow_Returns408AndServesAnotherStream(
         string entry
     )
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
-        await using var host = await StartAsync(cancellationToken, s_window, protocols: HttpProtocols.Http2);
+        var clock = new ScimJumpClock();
+        await using var host = await StartAsync(cancellationToken, clock: clock, protocols: HttpProtocols.Http2);
         var id = await ExistingAsync(host, cancellationToken);
         var (method, path) = Split(entry, id);
-        var body = new TrickledContent(
+        var body = new IncompleteContent(
             Encoding.UTF8.GetBytes(
                 Body(entry)
                     .PadLeft(TrickledLength)));
@@ -77,8 +78,10 @@ public sealed partial class ScimBodyReceptionTests
         // Act
         var trickling = host.Client.SendAsync(request, cancellationToken);
         await body.Started.WaitAsync(cancellationToken);
+        await clock.PendingAsync(s_window, cancellationToken);
         using var beside = await host.SendAsync(HttpMethod.Get, "/Users/" + id, cancellationToken);
         var answeredBeside = !trickling.IsCompleted;
+        clock.Jump(s_window);
         using var response = await trickling;
 
         // Assert
@@ -88,13 +91,13 @@ public sealed partial class ScimBodyReceptionTests
         await AssertNoEffectAsync(host, cancellationToken);
     }
 
-    /// <summary>Sends one byte of a body every 100 ms.</summary>
-    private sealed class TrickledContent : HttpContent
+    /// <summary>Sends the first byte of a body and then nothing until the request ends.</summary>
+    private sealed class IncompleteContent : HttpContent
     {
         private readonly byte[] _body;
         private readonly TaskCompletionSource _started = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
-        internal TrickledContent(
+        internal IncompleteContent(
             byte[] body
         )
         {
@@ -115,13 +118,10 @@ public sealed partial class ScimBodyReceptionTests
             CancellationToken cancellationToken
         )
         {
-            foreach (var value in _body)
-            {
-                await stream.WriteAsync(new[] { value }, cancellationToken);
-                await stream.FlushAsync(cancellationToken);
-                _started.TrySetResult();
-                await Task.Delay(TimeSpan.FromMilliseconds(100), cancellationToken);
-            }
+            await stream.WriteAsync(_body.AsMemory(0, 1), cancellationToken);
+            await stream.FlushAsync(cancellationToken);
+            _started.TrySetResult();
+            await Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken);
         }
 
         protected override bool TryComputeLength(

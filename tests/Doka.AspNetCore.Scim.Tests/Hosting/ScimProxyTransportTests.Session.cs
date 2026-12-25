@@ -180,6 +180,7 @@ public sealed partial class ScimProxyTransportTests
             var accountData = account.RawData;
             var clock = new SessionClock();
             var builder = WebApplication.CreateBuilder();
+            builder.Services.AddScimTestBudget();
             builder.WebHost.UseKestrel(options => options.Listen(
                 IPAddress.Loopback,
                 0,

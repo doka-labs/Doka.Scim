@@ -46,6 +46,7 @@ public abstract partial class ScimAccountProjectionHostConcurrentWriteSpecificat
                 .Compile());
 
         var builder = WebApplication.CreateBuilder();
+        builder.Services.AddScimTestBudget();
         ScimChallengeAuthentication.Register(builder.Services);
         builder
             .WebHost
@@ -187,7 +188,11 @@ public abstract partial class ScimAccountProjectionHostConcurrentWriteSpecificat
             // WHY: The client serves this case only and ends with its one in-process server, so no pooled handler is
             // reused.
             // ReSharper disable once ShortLivedHttpClient
-            Client = new HttpClient { BaseAddress = new Uri(app.Urls.Single() + "/scim/") };
+            Client = new HttpClient
+            {
+                Timeout = Timeout.InfiniteTimeSpan,
+                BaseAddress = new Uri(app.Urls.Single() + "/scim/"),
+            };
         }
 
         private HttpClient Client { get; }

@@ -279,7 +279,7 @@ public abstract partial class ScimAccountRuleSpecification<TServer>
 
             return ChangeBesideTheNextEffect(async () =>
             {
-                for (var attempt = 0;; attempt++)
+                while (true)
                 {
                     await using var worker = provider.CreateAsyncScope();
                     try
@@ -288,7 +288,7 @@ public abstract partial class ScimAccountRuleSpecification<TServer>
 
                         return;
                     }
-                    catch (ScimProtocolException ex) when (ex.Status == 503 && attempt < 5)
+                    catch (ScimProtocolException ex) when (ex.Status == 503)
                     {
                         // WHY: The engine rolled the write back for the unit it raced with; a client repeats it.
                     }

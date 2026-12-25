@@ -13,8 +13,6 @@ jobs:
   tests:
     name: ${{ matrix.name }}
     runs-on: ubuntu-26.04
-    # WHY: A bound against hangs; no CI duration is measured yet.
-    timeout-minutes: 90
     strategy:
       # WHY: Every engine reports its own result instead of stopping at the first failure.
       fail-fast: false
@@ -62,5 +60,4 @@ jobs:
         with:
           suites: ${{ matrix.suites }}
           artifact: ${{ matrix.artifact }}
-          timeout: 60m
           mysql-target: ${{ matrix.target }}

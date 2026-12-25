@@ -10,7 +10,7 @@ public sealed partial class ScimDeviceCredentialTests
     private sealed class DeliveryJourney : IAsyncDisposable
     {
         private readonly WebApplication _app;
-        private readonly HttpClient _client = new();
+        private readonly HttpClient _client = new() { Timeout = Timeout.InfiniteTimeSpan };
         private readonly ScimSqliteFile _database;
         private readonly AsyncServiceScope _scope;
         private readonly ScimResourceTypeDefinition _selected;
@@ -24,6 +24,7 @@ public sealed partial class ScimDeviceCredentialTests
         {
             _database = database;
             var builder = WebApplication.CreateBuilder();
+            builder.Services.AddScimTestBudget();
             builder.Services.AddScimTestChallenge();
             builder
                 .WebHost

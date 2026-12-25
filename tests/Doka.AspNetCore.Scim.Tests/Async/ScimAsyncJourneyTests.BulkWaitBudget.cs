@@ -314,7 +314,7 @@ public sealed partial class ScimAsyncJourneyTests
         {
             if (Interlocked.Increment(ref reads.Value) == 2 && expire)
             {
-                clock.Advance(TimeSpan.FromMinutes(1));
+                clock.Advance(ScimTestBudget.Exceeded);
             }
 
             return true;

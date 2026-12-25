@@ -145,7 +145,7 @@ public sealed partial class ScimSearchRateTests
         // Act
         await journey.ReplayAsync(8, cancellationToken);
         List<string> payloads = [];
-        await using var connection = new SqliteConnection("Data Source=" + _db + ";Pooling=False");
+        await using var connection = new SqliteConnection("Data Source=" + _db + ";Pooling=False;Default Timeout=0");
         await connection.OpenAsync(cancellationToken);
         await using var cmd = connection.CreateCommand();
         cmd.CommandText = "SELECT Payload FROM Rate_ScimSearchRateState";

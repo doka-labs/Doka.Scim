@@ -37,6 +37,7 @@ public sealed class ScimProvisioningDispatchTests : IAsyncLifetime
         var cancellationToken = TestContext.Current.CancellationToken;
         Database = await ScimSqliteFile.CreateAsync(cancellationToken);
         var builder = WebApplication.CreateBuilder();
+        builder.Services.AddScimTestBudget();
         builder.Services.AddScimTestChallenge();
         builder.Logging.ClearProviders();
         builder
@@ -86,7 +87,11 @@ public sealed class ScimProvisioningDispatchTests : IAsyncLifetime
             .EnsureCreatedAsync(cancellationToken);
 
         await App.StartAsync(cancellationToken);
-        Client = new HttpClient { BaseAddress = new Uri(App.Urls.Single() + "/scim/") };
+        Client = new HttpClient
+        {
+            Timeout = Timeout.InfiniteTimeSpan,
+            BaseAddress = new Uri(App.Urls.Single() + "/scim/"),
+        };
     }
 
     public async ValueTask DisposeAsync()

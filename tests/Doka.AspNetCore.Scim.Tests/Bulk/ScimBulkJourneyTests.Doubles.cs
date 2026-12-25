@@ -12,7 +12,9 @@ public sealed partial class ScimBulkJourneyTests
 
         public override long GetTimestamp() => Interlocked.Increment(ref _calls) < ExpireAt
             ? 0
-            : checked(301 * TimestampFrequency);
+            : checked((long)TimeSpan.FromDays(2)
+                    .TotalSeconds
+                * TimestampFrequency);
     }
 
     private sealed class Isolation : IScimBulkHostIsolation, IAsyncDisposable

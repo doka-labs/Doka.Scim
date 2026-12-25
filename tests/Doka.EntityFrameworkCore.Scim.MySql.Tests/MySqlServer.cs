@@ -181,6 +181,10 @@ public sealed class MySqlServer : IScimConcurrentWriteServer, IAsyncLifetime
             Database = database,
             UserID = "root",
             Password = _password,
+
+            // WHY: The speed of the machine must not decide a case; zero waits without a limit.
+            ConnectionTimeout = 0,
+            DefaultCommandTimeout = 0,
         };
 
         if (!pooled)

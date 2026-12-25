@@ -19,7 +19,7 @@ public sealed partial class ScimSetDeliveryTests
         )
         {
             _host = host;
-            _connectionString = $"Data Source={_path};Pooling=False";
+            _connectionString = $"Data Source={_path};Pooling=False;Default Timeout=0";
             _target = new SqliteConnection(_connectionString);
             EffectTime = host
                 .Clock

@@ -167,7 +167,7 @@ public sealed class ScimQuicLimitTests
             _handler.ServerCertificateCustomValidationCallback = (request, received, _, _)
                 => request.RequestUri?.IsLoopback == true && received?.Thumbprint == thumbprint;
 
-            Client = new HttpClient(_handler);
+            Client = new HttpClient(_handler) { Timeout = Timeout.InfiniteTimeSpan };
             Client.BaseAddress = new Uri(app.Urls.Single());
             Client.DefaultRequestVersion = HttpVersion.Version30;
             Client.DefaultVersionPolicy = HttpVersionPolicy.RequestVersionExact;
@@ -215,6 +215,7 @@ public sealed class ScimQuicLimitTests
                     TimeSpan.Zero));
 
             var builder = WebApplication.CreateBuilder();
+            builder.Services.AddScimTestBudget();
             builder.Services.AddScimTestChallenge();
             builder.Services.AddScimTestTransport();
             builder

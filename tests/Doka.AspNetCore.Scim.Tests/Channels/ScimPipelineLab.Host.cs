@@ -82,6 +82,7 @@ internal sealed partial class ScimPipelineLab
             IServiceCollection services
         ) => services
             .AddSingleton<TimeProvider>(Clock)
+            .AddSingleton(new ScimOperationBudgetOptions())
             .AddSingleton<IScimAdmissionCoordinator>(Admission)
             .AddSingleton<IStartupFilter>(this);
 
