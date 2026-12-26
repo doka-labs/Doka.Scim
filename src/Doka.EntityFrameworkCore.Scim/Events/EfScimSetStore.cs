@@ -109,7 +109,7 @@ internal sealed partial class EfScimSetStore<TContext> : IScimSetStore, IScimLif
             cancellationToken);
     }
 
-    public Task StageAsync(
+    public async Task StageAsync(
         ScimSetFeed feed,
         bool incoming,
         ScimSetItem item,
@@ -125,17 +125,41 @@ internal sealed partial class EfScimSetStore<TContext> : IScimSetStore, IScimLif
             throw new ArgumentException("Expected SHA-256.", nameof(contentDigest));
         }
 
-        return _owner.RunMutationAsync(
-            feed.Scope,
-            async (session, unitCancellationToken) =>
-            {
-                await StageItemAsync(feed, incoming, item, contentDigest, session, unitCancellationToken)
-                    .ConfigureAwait(false);
+        // WHY: Inside the serializable unit, a read that finds no row covers the place of other new items too. A
+        // second publisher would then wait for the first or fail because of it. The read therefore comes before the
+        // unit, and the primary key decides between two publishers of the same item.
+        _owner.RequireCleanUnit();
+        if (await IsStagedAsync(feed, incoming, item, contentDigest, cancellationToken)
+            .ConfigureAwait(false))
+        {
+            return;
+        }
 
-                return true;
-            },
-            null,
-            cancellationToken);
+        try
+        {
+            await _owner
+                .RunReplayableMutationAsync(
+                    feed.Scope,
+                    async (session, unitCancellationToken) =>
+                    {
+                        await AddItemAsync(feed, incoming, item, contentDigest, session, unitCancellationToken)
+                            .ConfigureAwait(false);
+
+                        return true;
+                    },
+                    cancellationToken)
+                .ConfigureAwait(false);
+        }
+        catch (Exception error) when (error is DbUpdateException or ScimProtocolException)
+        {
+            // WHY: Another publisher may have committed the same item since the read. Its row makes this call a
+            // repetition; without the row the original failure stands.
+            if (!await IsStagedAsync(feed, incoming, item, contentDigest, cancellationToken)
+                .ConfigureAwait(false))
+            {
+                throw;
+            }
+        }
     }
 
     public async Task<ScimSetPage> DeliverAsync(

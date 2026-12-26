@@ -419,7 +419,10 @@ public sealed partial class EfScimStore<TContext>
             .ConfigureAwait(false);
     }
 
-    private void RequireCleanUnit()
+    /// <summary>
+    ///     Refuses a context with pending host changes or an open transaction, and detaches the rows of earlier units.
+    /// </summary>
+    internal void RequireCleanUnit()
     {
         _context.ChangeTracker.DetectChanges();
         if (_context.ChangeTracker.HasChanges()

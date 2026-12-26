@@ -1,7 +1,7 @@
 ---
 id: D-012
 status: implemented
-date: 2026-12-24
+date: 2026-12-25
 decision-makers: ["Dominic Kalkbrenner"]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
@@ -52,6 +52,12 @@ The provisions of this decision are:
 
 - A publication stores its items without an order. A separate unit numbers the
   committed items before a push lease, a poll page or an order proof.
+- A publisher looks for its item before its unit, not inside it. The primary key
+  decides between two publishers of the same item, and the loser takes the
+  stored row for its own.
+- A unit that loses a conflict to another unit is repeated a limited number of
+  times. This covers the publications that also decide on the deletion row of a
+  subject or on the sequence of an application effect.
 - A poll page follows the feed order and returns only items a push lease could
   take.
 - A page orders only the events its receiver can see. An event of another
@@ -133,6 +139,13 @@ The provisions of this decision are:
   (`ScimPushOrderingSpecification.Sequencing`). A poll without `maxEvents`
   above the byte limit returns a page and signals more
   (`ScimSetDeliveryTests.PollWithoutMaximum`).
+- Performed 2026-12-25: the first publisher is held at its insert until the
+  second one has finished, on PostgreSQL and MariaDB. Before, only MariaDB and
+  MySQL held it. On SQLite the publishers run one after the other. Two
+  publishers of the same item store it once and both succeed
+  (`ScimPushOrderingSpecification.Staging`). Counter-probe: with the read inside
+  the unit, one publisher on PostgreSQL ends with HTTP 503. SQL Server runs the
+  same cases in CI.
 
 ## Pros and Cons of the Options
 
@@ -164,6 +177,14 @@ the recipient. The sentence has no BCP 14 keyword, and section 2.2 lets the
 transmitter decide which events come first. The rules for `moreAvailable` and
 `setErrs` apply RFC 8936 sections 2.2 and 2.3. A publication that commits after
 a sequencing run receives its order in the next run.
+
+At serializable isolation, a read that finds no row covers the place where the
+row would be. On SQL Server this locks the gap between two index entries. On
+PostgreSQL it is a dependency that can end one of the two units. Two different
+items can share that place, so the read stands outside the unit. A publication
+that announces a deletion, removes a subject from the feed or confirms an
+application effect still reads inside its unit. On SQL Server it can therefore
+wait briefly for another one.
 
 ### Re-evaluation Triggers
 
@@ -199,6 +220,9 @@ a sequencing run receives its order in the next run.
 - 2026-12-24: Sequencing works in batches; it loaded every unnumbered item
   before. The record names the reading of a poll without `maxEvents`.
   `ScimSetDeliveryTests.PollWithoutMaximum` covers the byte limit.
+- 2026-12-25: The read for an existing item left the serializable unit. It could
+  make a publisher wait on SQL Server and end one on PostgreSQL. The test had
+  not held the first publisher on these engines and hid this.
 
 ### Implementation References
 

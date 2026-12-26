@@ -102,8 +102,10 @@ The store assigns the feed order once a publication has committed, before a
 push worker, a poll or an order proof reads the feed. It orders committed
 publications by publication time. Publications of one process with the same
 time follow the order in which the process staged them. The revisions of one
-resource follow the revision order. A publisher never waits for another
-publisher of the feed. Ordered operations for the same subject wait for earlier
+resource follow the revision order. A publisher does not wait for another
+publisher of the feed. On SQL Server, an event that announces a deletion,
+removes a subject from the feed or confirms an application effect can wait
+briefly for another one. Ordered operations for the same subject wait for earlier
 operations. `SerializeFeed` applies this rule to the entire feed. Set it only
 for a receiver that needs a total order: one stopped event then holds every
 later event of the feed. A change of the setting applies from the next attempt.
