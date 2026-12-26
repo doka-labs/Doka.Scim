@@ -40,12 +40,10 @@ public sealed partial class ScimAsyncJourneyTests
     }
 
     [Theory]
-    [InlineData(63, 201)]
-    [InlineData(64, 201)]
-    [InlineData(65, 400)]
-    public async Task PostUser_UnknownPropertyContainers_CountTowardsTheDefaultDepth(
-        int depth,
-        int status
+    [InlineData(63)]
+    [InlineData(64)]
+    public async Task PostUser_UnknownPropertyContainersWithinTheDefaultDepth_CreatesTheUser(
+        int depth
     )
     {
         // Arrange
@@ -56,11 +54,21 @@ public sealed partial class ScimAsyncJourneyTests
         using var response = await SendAsync(HttpMethod.Post, "Users", body, cancellationToken);
 
         // Assert
-        Assert.Equal(status, (int)response.StatusCode);
-        if (status == 400)
-        {
-            await AssertDepthRejectionAsync(response, cancellationToken);
-        }
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task PostUser_UnknownPropertyContainersBeyondTheDefaultDepth_IsRejected()
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var body = CreateDeepUser(65);
+
+        // Act
+        using var response = await SendAsync(HttpMethod.Post, "Users", body, cancellationToken);
+
+        // Assert
+        await AssertDepthRejectionAsync(response, cancellationToken);
     }
 
     [Theory]
@@ -114,7 +122,7 @@ public sealed partial class ScimAsyncJourneyTests
 
         // Assert
         Assert.Equal(HttpStatusCode.Accepted, accepted.StatusCode);
-        var claims = await ScimSetCodec.VerifyAsync(token, Authority.Issuer, Authority.Audience, _authority.Key);
+        var claims = ScimSetCodec.Verify(token, Authority.Issuer, Authority.Audience, _authority.Key);
         Assert.Equal(
             expectedCompletion.ToString(CultureInfo.InvariantCulture),
             claims
@@ -607,7 +615,7 @@ public sealed partial class ScimAsyncJourneyTests
                 : ""),
             cancellationToken);
 
-        var claims = await ScimSetCodec.VerifyAsync(result, Authority.Issuer, Authority.Audience, _authority.Key);
+        var claims = ScimSetCodec.Verify(result, Authority.Issuer, Authority.Audience, _authority.Key);
 
         return claims
             .GetProperty("events")

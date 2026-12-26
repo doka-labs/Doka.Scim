@@ -57,5 +57,6 @@ public sealed class ScimSetDelivery : IScimStorageMetadata
     internal long? Delay { get; set; }
     internal string? AttemptPolicy { get; set; }
     internal int? Outcome { get; set; }
+    internal int? Failure { get; set; }
     internal string? Paths { get; set; }
 }

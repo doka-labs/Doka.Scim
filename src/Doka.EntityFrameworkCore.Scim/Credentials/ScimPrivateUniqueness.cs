@@ -97,9 +97,7 @@ internal static class ScimPrivateUniqueness
         {
             var segments = location[1..]
                 .Split('/')
-                .Select(segment => segment
-                    .Replace("~1", "/", StringComparison.Ordinal)
-                    .Replace("~0", "~", StringComparison.Ordinal))
+                .Select(ScimJsonPointer.Unescape)
                 .ToArray();
 
             JsonNode? parent = document;

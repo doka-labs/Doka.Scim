@@ -1,7 +1,7 @@
 ---
 id: D-016
 status: implemented
-date: 2026-12-17
+date: 2026-12-24
 decision-makers: ["Dominic Kalkbrenner"]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
@@ -53,8 +53,9 @@ duration of the optional wait queue bounded?
 
 Chosen option: "One permit per logical operation, an opt-in reservation for a
 serial Bulk request, and an opt-in bounded queue", because it counts the work
-that actually runs, gives hosts with long serial Bulk requests a single-place
-alternative, and keeps the default answer to a full budget immediate.
+that actually runs. It gives hosts with long serial Bulk requests a
+single-place alternative. It keeps the default answer to a full budget
+immediate.
 
 The provisions of this decision are:
 
@@ -73,11 +74,15 @@ The provisions of this decision are:
   independent of later capacity changes.
 - A waiter waits at most `MaximumWait`, one second by default, measured from
   its entry into the queue. Obtaining a permit ends the wait.
+- Every host measures a wait with its own monotonic clock. Clock readings of two
+  hosts are never compared. Only durations and signs of life cross hosts.
+- `ScimAdmissionSnapshot` shows the effective queue, the oldest wait, work above
+  a reduced limit and permits that were not returned.
 
 ### Consequences
 
-- Good, because the budget limits the work that really runs, so a Bulk request
-  with 1000 operations does not hold 1000 permits and a pair cannot exceed the
+- Good, because the budget limits the work that really runs. A Bulk request with
+  1000 operations does not hold 1000 permits and a pair cannot exceed the
   budget.
 - Good, because a host can make a serial Bulk request occupy one place with a
   single option.
@@ -87,6 +92,9 @@ The provisions of this decision are:
   enabled.
 - Bad, because a serial Bulk request without the reservation can lose capacity
   between its operations and report HTTP 503 for a later operation.
+- Good, because setting the system time neither extends nor ends a wait.
+- Bad, because the shared queue keeps the caller of a stopped host until another
+  host has watched its missing signs of life.
 - Bad, because `NewestFirst` can leave older waiters until their deadline under
   steady load.
 
@@ -94,24 +102,27 @@ The provisions of this decision are:
 
 Checks already performed by the test suites:
 
-- `ScimBulkAdmissionHttpTests` shows that a Bulk request without reservation
-  holds one permit at a time, that a reserved request completes under a single
-  entry, that other requests receive HTTP 503 while a reserved Bulk request
-  holds the only permit, and that missing capacity for two operations counts
-  each rejection towards `failOnErrors`.
-- `ScimLocalAdmissionBoundaryTests` checks the boundaries: 31 of 32 held
-  permits grant the last one, 32 reject with HTTP 503, many racing callers are
-  admitted exactly up to the capacity, the queue accepts exactly its effective
-  capacity, and a permit returned one tick before the deadline admits the
-  waiter while one returned exactly at the deadline rejects it.
+- `ScimBulkAdmissionHttpTests` shows these cases. A Bulk request without
+  reservation holds one permit at a time. A reserved request completes under a
+  single entry. Other requests receive HTTP 503 while a reserved Bulk request
+  holds the only permit. Missing capacity for two operations counts each
+  rejection towards `failOnErrors`.
+- `ScimLocalAdmissionBoundaryTests` checks the boundaries: 31 of 32 held permits
+  grant the last one. 32 held permits reject with HTTP 503. Many racing callers
+  are admitted exactly up to the capacity. The queue accepts exactly its
+  effective capacity. A permit returned one tick before the deadline admits the
+  waiter. One returned exactly at the deadline rejects it.
 - `ScimAdmissionTests` checks that a full queue rejects the newcomer and still
-  serves the waiters in the configured order, and that the maximum wait ends
-  with HTTP 503 without a lease.
-- `ScimAdmissionWaitHttpTests` checks expired and satisfied waits over HTTP,
-  including a Bulk operation whose wait expires and a reserved Bulk request
+  serves the waiters in the configured order. It also checks that the maximum
+  wait ends with HTTP 503 without a lease.
+- `ScimAdmissionWaitHttpTests` checks expired and satisfied waits over HTTP.
+  This includes a Bulk operation whose wait expires and a reserved Bulk request
   whose wait expires before any operation.
 - `ScimAdmissionQueueSpecification` runs the order cases against the shared
-  budget on each engine, including a change of the order while callers wait.
+  budget on each engine, including a change of the order while callers wait. It
+  also covers a system time that is set forward or back during a wait.
+- `ScimAdmissionSnapshotTests` checks the snapshot of the host budget.
+  `ScimAdmissionTelemetryTests` checks the metrics of waits and held permits.
 
 ## Pros and Cons of the Options
 
@@ -139,10 +150,9 @@ Checks already performed by the test suites:
 ## More Information
 
 The admission options, the permit uses and the failure responses are described
-in [Bulk operations and admission](../reference/bulk-and-admission.md).
-The equal number 32 of other limits, such as the outgoing push attempts of a
-feed, is a separate limit with a different unit and is not shared with this
-budget.
+in [Bulk operations and admission](../reference/bulk-and-admission.md). The
+equal number 32 of other limits, such as the outgoing push attempts of a feed,
+is a separate limit with a different unit. It is not shared with this budget.
 
 ### Re-evaluation Triggers
 
@@ -160,6 +170,9 @@ budget.
   the project specification before implementation.
 - 2026-12-17: Status changed from accepted to implemented.
 - 2026-12-17: Implementation confirmed by the checks under Confirmation in the test suites run on 2026-12-17.
+- 2026-12-24: Shared waits use the monotonic clock of the host instead of its
+  wall clock. The snapshot shows the queue, the oldest wait, work above a reduced
+  limit and unreturned permits.
 
 ### Implementation References
 

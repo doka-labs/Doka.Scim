@@ -64,7 +64,7 @@ public abstract partial class ScimBulkIsolationSpecification<TServer>
     private sealed class Lab : IAsyncDisposable
     {
         private readonly WebApplication _app;
-        private readonly HttpClient _client = new();
+        private readonly HttpClient _client = new() { Timeout = Timeout.InfiniteTimeSpan };
 
         private Lab(
             WebApplication app,
@@ -116,6 +116,7 @@ public abstract partial class ScimBulkIsolationSpecification<TServer>
             var gate = new Gate();
             var receiver = new Receiver();
             var builder = WebApplication.CreateBuilder();
+            builder.Services.AddScimTestBudget();
             builder.Logging.ClearProviders();
             ScimChallengeAuthentication.Register(builder.Services);
             builder

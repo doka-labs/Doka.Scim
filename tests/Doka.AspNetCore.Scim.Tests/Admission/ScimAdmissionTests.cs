@@ -4,6 +4,9 @@ namespace Doka.AspNetCore.Scim.Tests.Admission;
 
 public sealed class ScimAdmissionTests
 {
+    // WHY: Only the clock of a case ends a wait in the queue, whatever the machine does.
+    private static readonly TimeSpan s_queueWait = TimeSpan.FromDays(1);
+
     [Fact]
     public async Task TryEnterAsync_LeaseHolderTokenCancelled_ReturnsNoLease()
     {
@@ -200,7 +203,7 @@ public sealed class ScimAdmissionTests
             .EnterAsync(ScimAdmissionUse.Request, cancellationToken)
             .AsTask();
 
-        clock.Timestamp = clock.TimestampFrequency * 60;
+        clock.Elapse(s_queueWait);
         var next = admission
             .EnterAsync(ScimAdmissionUse.Request, cancellationToken)
             .AsTask();
@@ -233,12 +236,12 @@ public sealed class ScimAdmissionTests
             .EnterAsync(ScimAdmissionUse.Request, cancellationToken)
             .AsTask();
 
-        clock.Timestamp = clock.TimestampFrequency * 30;
+        clock.Elapse(s_queueWait / 2);
         var existing = admission
             .EnterAsync(ScimAdmissionUse.Request, cancellationToken)
             .AsTask();
 
-        clock.Timestamp = clock.TimestampFrequency * 60;
+        clock.Elapse(s_queueWait);
 
         // Act
         var incoming = admission
@@ -270,12 +273,12 @@ public sealed class ScimAdmissionTests
             .EnterAsync(ScimAdmissionUse.Request, cancellationToken)
             .AsTask();
 
-        clock.Timestamp = clock.TimestampFrequency * 30;
+        clock.Elapse(s_queueWait / 2);
         _ = admission
             .EnterAsync(ScimAdmissionUse.Request, cancellationToken)
             .AsTask();
 
-        clock.Timestamp = clock.TimestampFrequency * 60;
+        clock.Elapse(s_queueWait);
         _ = admission
             .EnterAsync(ScimAdmissionUse.Request, cancellationToken)
             .AsTask();
@@ -307,12 +310,12 @@ public sealed class ScimAdmissionTests
             .EnterAsync(ScimAdmissionUse.Request, cancellationToken)
             .AsTask();
 
-        clock.Timestamp = clock.TimestampFrequency * 30;
+        clock.Elapse(s_queueWait / 2);
         var existing = admission
             .EnterAsync(ScimAdmissionUse.Request, cancellationToken)
             .AsTask();
 
-        clock.Timestamp = clock.TimestampFrequency * 60;
+        clock.Elapse(s_queueWait);
         var incoming = admission
             .EnterAsync(ScimAdmissionUse.Request, cancellationToken)
             .AsTask();
@@ -431,7 +434,7 @@ public sealed class ScimAdmissionTests
             QueueCapacity = 2,
             AllowWaiting = true,
             NewestFirst = newest,
-            MaximumWait = TimeSpan.FromMinutes(1),
+            MaximumWait = s_queueWait,
         },
         clock);
 
@@ -458,8 +461,13 @@ public sealed class ScimAdmissionTests
 
     private sealed class QueueClock : TimeProvider
     {
-        internal long Timestamp { get; set; }
-        public override long GetTimestamp() => Timestamp;
+        private long _timestamp;
+
+        internal void Elapse(
+            TimeSpan total
+        ) => _timestamp = (long)(total.TotalSeconds * TimestampFrequency);
+
+        public override long GetTimestamp() => _timestamp;
     }
 
     private sealed class ControlledTimerClock : TimeProvider

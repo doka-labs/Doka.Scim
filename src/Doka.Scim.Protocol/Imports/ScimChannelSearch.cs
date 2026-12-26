@@ -28,7 +28,8 @@ internal static class ScimChannelSearch
                     KeyValuePair.Create(ScimMessageMembers.Count, "2"),
                 ],
                 cancellationToken,
-                key)
+                key,
+                ownQuery: true)
             .ConfigureAwait(false);
 
         var ids = Ids(page);
@@ -45,6 +46,11 @@ internal static class ScimChannelSearch
     ///     Lists every resource of a type the channel can see, with the given attributes and the key, which the
     ///     channel reads for key resolution without a read grant.
     /// </summary>
+    /// <remarks>
+    ///     WHY: Each page starts behind the last id of the page before it. An index would grow more expensive with
+    ///     every page, and it would skip or repeat a resource when another writer deletes or creates one in between. A
+    ///     cursor would do as well, but it needs data protection, which a file job does not have to configure.
+    /// </remarks>
     internal static async Task<List<JsonObject>> ListAsync(
         ScimChannelCalls calls,
         ScimResourceTypeDefinition type,
@@ -54,19 +60,24 @@ internal static class ScimChannelSearch
     )
     {
         List<JsonObject> resources = [];
+        string? last = null;
         while (true)
         {
-            var page = await SearchAsync(
-                    calls,
-                    type,
-                    [
-                        KeyValuePair.Create(ScimMessageMembers.Attributes, attributes),
-                        KeyValuePair.Create(
-                            ScimMessageMembers.StartIndex,
-                            (resources.Count + 1).ToString(CultureInfo.InvariantCulture)),
-                    ],
-                    cancellationToken,
-                    key)
+            var query = new List<KeyValuePair<string, string>>
+            {
+                KeyValuePair.Create(ScimMessageMembers.Attributes, attributes),
+                KeyValuePair.Create(ScimMessageMembers.SortBy, ScimAttributeNames.Id),
+            };
+
+            if (last is not null)
+            {
+                query.Add(
+                    KeyValuePair.Create(
+                        ScimMessageMembers.Filter,
+                        ScimAttributeNames.Id + " gt " + JsonSerializer.Serialize(last)));
+            }
+
+            var page = await SearchAsync(calls, type, query.ToArray(), cancellationToken, key, ownQuery: true)
                 .ConfigureAwait(false);
 
             var found = (page[ScimMessageMembers.Resources] as JsonArray ?? [])
@@ -75,13 +86,14 @@ internal static class ScimChannelSearch
 
             resources.AddRange(found);
             if (found.Count == 0
-                || resources.Count
-                >= (page[ScimMessageMembers.TotalResults]
-                        ?.GetValue<int>()
-                    ?? 0))
+                || (page[ScimMessageMembers.TotalResults]
+                        ?.GetValue<int>() is { } total
+                    && found.Count >= total))
             {
                 return resources;
             }
+
+            last = Ids(page)[^1];
         }
     }
 
@@ -117,6 +129,9 @@ internal static class ScimChannelSearch
                 ScimHttpStatusCodes.InternalServerError,
                 null,
                 "The search returned a match without an id."))
+
+        // WHY: The fluent chain stays an explicit materialization instead of a spread.
+        // ReSharper disable once UseCollectionExpression
         .ToArray();
 
     private static async Task<JsonObject> SearchAsync(
@@ -125,7 +140,8 @@ internal static class ScimChannelSearch
         KeyValuePair<string, string>[] query,
         CancellationToken cancellationToken,
         ScimChannelKey? key = null,
-        Func<int, int, int>? cursorBudget = null
+        Func<int, int, int>? cursorBudget = null,
+        bool ownQuery = false
     )
     {
         var search = new ScimSearchOperationRequest
@@ -158,6 +174,7 @@ internal static class ScimChannelSearch
             ? null
             : key.Names;
 
+        context.OwnQuery = ownQuery;
         var outcome = await ScimSearchOperation
             .ExecuteAsync(context, search, cancellationToken)
             .ConfigureAwait(false);

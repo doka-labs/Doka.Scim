@@ -1,7 +1,7 @@
 using Doka.AspNetCore.Scim.Hosting;
 using Doka.AspNetCore.Scim.Search;
+using Doka.AspNetCore.Scim.Tests.Hosting;
 using Microsoft.AspNetCore.DataProtection;
-using Microsoft.Data.Sqlite;
 
 namespace Doka.AspNetCore.Scim.Tests.Search;
 
@@ -21,9 +21,13 @@ public sealed partial class ScimSearchHttpTests : IAsyncLifetime
         "cursor",
     };
 
-    private readonly SqliteConnection _connection = new("Data Source=:memory:");
     private WebApplication? _app;
     private HttpClient? _client;
+
+    private ScimSqliteFile? _database;
+
+    private ScimSqliteFile Database
+        => _database ?? throw new InvalidOperationException("The search host has not been started.");
 
     private WebApplication App => _app ?? throw new InvalidOperationException("The search host has not been started.");
 
@@ -40,7 +44,10 @@ public sealed partial class ScimSearchHttpTests : IAsyncLifetime
             await app.DisposeAsync();
         }
 
-        await _connection.DisposeAsync();
+        if (_database is { } database)
+        {
+            await database.DisposeAsync();
+        }
     }
 
     private async ValueTask StartAsync(
@@ -48,8 +55,9 @@ public sealed partial class ScimSearchHttpTests : IAsyncLifetime
         CancellationToken cancellationToken
     )
     {
-        await _connection.OpenAsync(cancellationToken);
+        _database = await ScimSqliteFile.CreateAsync(cancellationToken);
         var builder = WebApplication.CreateBuilder();
+        builder.Services.AddScimTestBudget();
         builder
             .WebHost
             .UseKestrel()
@@ -74,7 +82,11 @@ public sealed partial class ScimSearchHttpTests : IAsyncLifetime
             .EnsureCreatedAsync(cancellationToken);
 
         await App.StartAsync(cancellationToken);
-        _client = new HttpClient { BaseAddress = new Uri(App.Urls.Single() + options.BasePath + "/") };
+        _client = new HttpClient
+        {
+            Timeout = Timeout.InfiniteTimeSpan,
+            BaseAddress = new Uri(App.Urls.Single() + options.BasePath + "/"),
+        };
     }
 
     private void RegisterServices(
@@ -115,7 +127,7 @@ public sealed partial class ScimSearchHttpTests : IAsyncLifetime
             "other");
 
         services.AddDbContext<HostContext>(context => context
-            .UseSqlite(_connection, provider => provider.UseScim())
+            .UseSqlite(Database.ConnectionString, provider => provider.UseScim())
             .UseScimStore("Search_"));
 
         services.AddSingleton<IScimUserNamePreparation, ScimUserNamePreparation>();
@@ -128,7 +140,7 @@ public sealed partial class ScimSearchHttpTests : IAsyncLifetime
             services.AddSingleton(options.ResourceService);
         }
 
-        services.AddSingleton(options.Protection ?? new EphemeralDataProtectionProvider());
+        services.AddSingleton(options.Protection ?? new ScimReplaceableKeyRing());
         options.ConfigureServices?.Invoke(services);
     }
 

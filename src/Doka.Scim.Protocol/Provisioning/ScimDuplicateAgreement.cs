@@ -93,11 +93,7 @@ public sealed class ScimDuplicateAgreement
             return true;
         }
 
-        if (caller.Identities.All(identity => !identity.IsAuthenticated)
-            || services
-                .GetService<IScimClientAgreementAuthority>()
-                ?.IdentifyClient(caller, scope.TenantId, scope.SourceId)
-            != usage.Client)
+        if (!ScimAgreementClient.IsStill(usage.Client, services, caller, scope))
         {
             return false;
         }
@@ -260,8 +256,7 @@ public sealed class ScimDuplicateAgreement
     {
         var authority = context.Services.GetService<IScimClientAgreementAuthority>();
         if (authority is null
-            || context.Caller.Identities.All(identity => !identity.IsAuthenticated)
-            || authority.IdentifyClient(context.Caller, tenant, source) is not { Length: > 0 } client)
+            || ScimAgreementClient.Identify(authority, context.Caller, tenant, source) is not { } client)
         {
             return null;
         }

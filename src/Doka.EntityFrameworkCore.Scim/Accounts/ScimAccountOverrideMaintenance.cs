@@ -60,10 +60,10 @@ internal sealed class ScimAccountOverrideMaintenance<TContext> : IScimAccountOve
             var completed = await _store
                 .RunMutationAsync(
                     scope,
-                    async session =>
+                    async (session, unitCancellationToken) =>
                     {
                         var account = await ScimAccountMapping<TContext>
-                            .AccountAsync(_store.Context, item.Id, cancellationToken)
+                            .AccountAsync(_store.Context, item.Id, unitCancellationToken)
                             .ConfigureAwait(false);
 
                         if (account.Generation != _mapping.Policy.Generation
@@ -87,7 +87,7 @@ internal sealed class ScimAccountOverrideMaintenance<TContext> : IScimAccountOve
                                 session.OperationId,
                                 "override-expiry",
                                 false,
-                                cancellationToken)
+                                unitCancellationToken)
                             .ConfigureAwait(false);
 
                         return true;

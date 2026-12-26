@@ -67,9 +67,17 @@ public sealed class ScimReferenceSource : IScimStorageMetadata
     {
         var typeKey = ScimIdentityReservation.KeyFor(scope.TenantId, scope.SourceId, type.Name);
         var endpointKey = ScimIdentityReservation.KeyFor(type.Name, type.BaseSchema.Id, type.Endpoint);
-        if (await db
+        var bound = db
             .Set<ScimResourceRecord>()
-            .AnyAsync(item => item.ScopeTypeKey == typeKey && item.EndpointKey != endpointKey, cancellationToken)
+            .Where(item => item.ScopeTypeKey == typeKey)
+            .Select(item => item.EndpointKey);
+
+        // WHY: No index can seek an inequality, so it would read every resource of the type when all of them match.
+        // The keys before and after the expected one are two ranges of the index on type and endpoint.
+        if (await bound
+            .Where(key => key.CompareTo(endpointKey) < 0)
+            .Concat(bound.Where(key => key.CompareTo(endpointKey) > 0))
+            .AnyAsync(cancellationToken)
             .ConfigureAwait(false))
         {
             throw EndpointMismatch();

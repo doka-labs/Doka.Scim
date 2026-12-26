@@ -401,11 +401,18 @@ public abstract partial class ScimCredentialSpecification<TServer> : ScimDatabas
 
     private sealed class HostPolicy : IScimPasswordAssignmentPolicy
     {
+        internal List<string[]> Contexts { get; } = [];
+
         public bool Allows(
             ScimProvisioningScope scope,
             ReadOnlySpan<byte> prepared,
             IReadOnlyList<string> context
-        ) => true;
+        )
+        {
+            Contexts.Add(context.ToArray());
+
+            return !context.Contains(Encoding.UTF8.GetString(prepared), StringComparer.Ordinal);
+        }
     }
 
     private sealed class RecordingAdapter : IScimPasswordCryptography

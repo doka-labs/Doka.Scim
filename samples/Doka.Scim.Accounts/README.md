@@ -23,7 +23,9 @@ server's major.minor or major.minor.patch version, for example `10.11` or
 `11.8.10`. Omitting it selects MariaDB 12.3. The quickstart, the import
 commands, the directory examples and the EF design-time factory all read
 this setting, so the store and the recipient databases stay on one line.
-The sample targets MariaDB only.
+The quickstart and the import commands use the checked-in migration, which
+targets MariaDB. The directory examples create their tables themselves and run
+on [every supported engine](#run-the-directory-examples-on-another-engine).
 
 ## Import customer JSON and extra fields by CSV
 
@@ -191,8 +193,8 @@ engine. The checked-in migration and executable example target MariaDB.
 
 ## Two contexts, a separate recipient, and custom resources
 
-The examples use the Doka MySQL provider with MariaDB, 12.3 LTS unless
-`SCIM_DEMO_MARIADB_VERSION` names another line. Supply the connection
+The examples run on MariaDB 12.3 LTS unless `SCIM_DEMO_ENGINE` names another
+engine or `SCIM_DEMO_MARIADB_VERSION` another MariaDB line. Supply the connection
 string of a pre-created, empty demonstration database through `SCIM_DEMO_DATABASE`.
 Each database-backed invocation creates its own tables and requires a fresh database.
 The outbox variants also need `SCIM_DEMO_RECIPIENT` for a second empty database.
@@ -213,6 +215,32 @@ dotnet run --project samples/Doka.Scim.Accounts -- custom
 | `outbox` | Only the released extension field enters the durable message. After the source commit a separate recipient context still has zero entries. A fresh delivery scope applies the same compiled converter under a target-local sequence fence and records the result. |
 | `outbox-retry` | Drops the first acknowledgement after the recipient commits. Repeating the same message confirms the earlier effect through the durable target receipt. |
 | `custom` | Creates a Room with its own base schema and a capacity extension, patches that extension from 4 to 12, and finds the room through an authorized SQL-backed numeric filter and sort. It uses the generic typed store without registering an account mapping. |
+
+### Run the directory examples on another engine
+
+Set `SCIM_DEMO_ENGINE` and pass a connection string of that engine.
+[DemoAdapter.cs](Integrations/DemoAdapter.cs) shows the registration of each
+engine for the SCIM store, for a separate application context and for a context
+on the shared connection.
+
+| `SCIM_DEMO_ENGINE` | Target of the generated SQL |
+| --- | --- |
+| `mariadb` or omitted | MariaDB 12.3, or the line of `SCIM_DEMO_MARIADB_VERSION` |
+| `mysql` | MySQL 9.7 |
+| `postgresql` | PostgreSQL 18 |
+| `sqlserver` | SQL Server 2025 with EF compatibility level 150 |
+| `sqlite` | SQLite, with the native library of the EF Core package |
+
+On SQL Server, two levels exist. The database has a compatibility level that
+the server administrator sets, 170 on SQL Server 2025. EF generates its SQL for
+a level of its own, and the sample selects 150 for it.
+
+```sh
+export SCIM_DEMO_ENGINE=sqlite
+export SCIM_DEMO_DATABASE="Data Source=demo.db"
+export SCIM_DEMO_RECIPIENT="Data Source=recipient.db"
+dotnet run --project samples/Doka.Scim.Accounts -- outbox
+```
 
 The examples bind one tenant and source. Version 1 of the directory mapping
 owns the local label when the application has no override. The mapping targets

@@ -81,7 +81,7 @@ internal static class ScimUniqueAttributes
         ScimResourceTypeDefinition type
     )
     {
-        var unique = new Dictionary<(string Schema, string Path), ScimUniqueness>();
+        Dictionary<(string Schema, string Path), ScimUniqueness> unique = [];
         foreach (var schema in type
             .Extensions
             .Select(entry => entry.Schema)

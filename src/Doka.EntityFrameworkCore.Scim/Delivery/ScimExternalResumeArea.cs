@@ -225,6 +225,7 @@ public sealed class ScimExternalResumeArea<TStore, TTarget> : IScimRecoveryArea<
                 null,
                 operationId.ToString("N"),
                 false,
+                ScimDeliveryCause.None,
                 null,
                 approved,
                 _clock.GetUtcNow()

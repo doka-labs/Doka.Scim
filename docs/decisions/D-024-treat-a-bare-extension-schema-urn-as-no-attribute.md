@@ -18,12 +18,12 @@ doka-profile-version: "1.0"
 
 ## Context and Problem Statement
 
-RFC 7644 section 3.10 describes a schema URN as a prefix of an attribute name:
-an extension attribute is written as the URN, a colon and the attribute name.
-Some clients and test tools also send the URN alone, for example as the `path`
-of a PATCH operation to replace the whole extension, or in `attributes` and
+RFC 7644 section 3.10 describes a schema URN as a prefix of an attribute name.
+An extension attribute is written as the URN, a colon and the attribute name.
+Some clients and test tools also send the URN alone. It appears as the `path` of
+a PATCH operation to replace the whole extension, or in `attributes` and
 `excludedAttributes`. RFC 7644 sections 3.4.2.2, 3.5.2 and 3.10 do not define
-this form, and erratum 7122, which touches the PATCH path grammar, is held for
+this form. Erratum 7122, which touches the PATCH path grammar, is held for
 document update.
 
 What does the provider do with an extension schema URN that names no
@@ -45,8 +45,9 @@ attribute?
 ## Decision Outcome
 
 Chosen option: "Reject a bare URN as a PATCH path and let it select nothing in
-attribute lists", because the provider then accepts only the paths RFC 7644
-defines and keeps the defined path-less form for whole extensions.
+attribute lists", because of two effects. The provider then accepts only the
+paths RFC 7644 defines. It keeps the defined path-less form for whole
+extensions.
 
 The provisions of this decision are:
 
@@ -75,11 +76,12 @@ The provisions of this decision are:
 
 Checks already performed by the test suites:
 
-- `ScimExtensionAttributeRequestTests` writes the extension attribute through
-  a path-less value key made of URN and attribute name, rejects a path that is
-  only the extension URN with HTTP 400 `invalidPath` and keeps the user, keeps
-  the extension when `excludedAttributes` lists its bare URN beside `emails`,
-  and returns only `userName` when `attributes` lists the bare URN beside it.
+- `ScimExtensionAttributeRequestTests` writes the extension attribute through a
+  path-less value key made of URN and attribute name. It rejects a path that is
+  only the extension URN with HTTP 400 `invalidPath` and keeps the user. It
+  keeps the extension when `excludedAttributes` lists its bare URN beside
+  `emails`. It returns only `userName` when `attributes` lists the bare URN
+  beside it.
 - `ScimPatchQualifiedValueKeyTests` parses and applies the path-less form under
   the default and the Entra profile and rejects a bare URN path with
   `invalidPath`.

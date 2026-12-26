@@ -46,9 +46,9 @@ public static partial class ScimSearchHosting
         }
 
         List<ScimFeatureDiagnostic> rows = [];
-        var grants = new List<(ScimProvisioningAccess Access, ScimSearchGrant Grant, bool Device)>();
+        List<(ScimProvisioningAccess Access, ScimSearchGrant Grant, bool Device)> grants = [];
         ScimFeatureDiagnostic? unavailableBinding = null;
-        var rootBindings = new List<(ScimSearchGrant Grant, ScimSearchOptions Options)>();
+        List<(ScimSearchGrant Grant, ScimSearchOptions Options)> rootBindings = [];
         var resourceTypes = catalog.ResourceTypes;
 
         // WHY: The indexable collection is walked by index; the body leaves it unchanged.
@@ -95,6 +95,10 @@ public static partial class ScimSearchHosting
         if (grants.Count > 0)
         {
             rows.Add(RootDiagnostic(scoped, grants, rootBindings, unavailableBinding));
+            if (inspectRuntimeState)
+            {
+                rows.Add(Rate(scoped));
+            }
         }
 
         return rows.AsReadOnly();
@@ -132,10 +136,11 @@ public static partial class ScimSearchHosting
             }
             catch (ScimProtocolException error) when (error.Status == ScimHttpStatusCodes.ServiceUnavailable)
             {
-                return Missing(
+                return new ScimFeatureDiagnostic(
                     feature,
-                    "an active Entra connection in the authorized source",
-                    "Verify activation for this connection.");
+                    ScimFeatureState.ApprovalRequired,
+                    "The Entra connection of this binding is not active in its source.",
+                    "Activate the connection with EfScimEntraProfiles after its inventory scan.");
             }
         }
 

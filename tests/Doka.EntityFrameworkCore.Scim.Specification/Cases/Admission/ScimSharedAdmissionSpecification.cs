@@ -81,7 +81,7 @@ public abstract partial class ScimSharedAdmissionSpecification<TServer> : ScimDa
                 Capacity = 1,
                 AllowWaiting = true,
                 QueueCapacity = 1,
-                MaximumWait = TimeSpan.FromSeconds(5),
+                MaximumWait = TimeSpan.FromDays(1),
             },
             cancellationToken);
 

@@ -5,6 +5,8 @@ public sealed partial class SchemaDiscoveryTests
     private const string UserSchemaId = "urn:ietf:params:scim:schemas:core:2.0:User";
     private const string GroupSchemaId = "urn:ietf:params:scim:schemas:core:2.0:Group";
     private const string EnterpriseSchemaId = "urn:ietf:params:scim:schemas:extension:enterprise:2.0:User";
+    private const string DeviceSchemaId = "urn:ietf:params:scim:schemas:core:2.0:Device";
+    private const string EndpointAppsSchemaId = "urn:ietf:params:scim:schemas:extension:endpointAppsExt:2.0:Device";
 
     [Theory]
     [InlineData(
@@ -675,6 +677,16 @@ public sealed partial class SchemaDiscoveryTests
         false,
         "none")]
     [InlineData(
+        GroupSchemaId,
+        "members.display",
+        "string",
+        false,
+        false,
+        "immutable",
+        "default",
+        false,
+        "none")]
+    [InlineData(
         EnterpriseSchemaId,
         "employeeNumber",
         "string",
@@ -879,11 +891,11 @@ public sealed partial class SchemaDiscoveryTests
         .EnumerateArray()
         .Single(item => Text(item, "name") == name);
 
-    // WHY: The member-identities grant serves the User and Group types a group names; the enterprise grant serves
-    // every other schema.
+    // WHY: The member-identities grant serves the User and Group types that the two core schemas name; the enterprise
+    // grant serves every other schema.
     private static string RepresentationGrant(
         string schemaId
-    ) => schemaId == GroupSchemaId
+    ) => schemaId is GroupSchemaId or UserSchemaId
         ? "member-identities"
         : "enterprise";
 

@@ -84,7 +84,8 @@ public static class ScimReplacement
                 new Kept(canWrite, string.Empty));
 
             if (target.Count > 0
-                && result[id] is null)
+                && result[id] is null
+                && !IsLeftOut(extension.Schema, target))
             {
                 result[id] = target;
                 if (schemas.All(entry => entry?.GetValue<string>() != id))
@@ -96,6 +97,16 @@ public static class ScimReplacement
 
         return new ScimResourceInput(JsonSerializer.SerializeToElement(result), privateInputs.ToImmutable());
     }
+
+    /// <summary>
+    ///     Tells whether an omitted extension ends with the request. Values the server assigned belong to the values
+    ///     of the client, so they cannot stay alone when the extension requires a value that only the client supplies.
+    /// </summary>
+    private static bool IsLeftOut(
+        ScimSchemaDefinition extension,
+        JsonObject kept
+    ) => extension.Attributes.All(field => field.Mutability == ScimMutability.ReadOnly || !kept.ContainsKey(field.Name))
+        && extension.Attributes.Any(field => field.Required && field.Mutability != ScimMutability.ReadOnly);
 
     private static void Merge(
         IEnumerable<ScimAttributeDefinition> fields,
@@ -223,7 +234,7 @@ public static class ScimReplacement
             string? Identify(
                 JsonElement member
             ) => resolveGroupMemberId?.Invoke(member)
-                ?? (Member(member, ScimAttributeNames.Value) is { ValueKind: JsonValueKind.String } id
+                ?? (member.MemberOrDefault(ScimAttributeNames.Value) is { ValueKind: JsonValueKind.String } id
                     ? id.GetString()
                     : null);
 
@@ -348,13 +359,6 @@ public static class ScimReplacement
         return owners;
     }
 
-    private static JsonElement Member(
-        JsonElement item,
-        string name
-    ) => item.ValueKind == JsonValueKind.Object && item.TryGetProperty(name, out var value)
-        ? value
-        : default;
-
     /// <summary>Compares assigned values according to the registered primitive and complex field semantics.</summary>
     public static bool Equal(
         ScimAttributeDefinition field,
@@ -398,7 +402,12 @@ public static class ScimReplacement
             return left.ValueKind == JsonValueKind.Object
                 && right.ValueKind == JsonValueKind.Object
                 && field.SubAttributes.All(child => (ignoreReadOnly && child.Mutability == ScimMutability.ReadOnly)
-                    || Equal(child, Member(left, child.Name), Member(right, child.Name), evaluator, ignoreReadOnly));
+                    || Equal(
+                        child,
+                        left.MemberOrDefault(child.Name),
+                        right.MemberOrDefault(child.Name),
+                        evaluator,
+                        ignoreReadOnly));
         }
 
         return left.ValueKind != JsonValueKind.Array

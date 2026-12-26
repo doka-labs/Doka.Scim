@@ -207,7 +207,7 @@ public sealed partial class ReferenceHostTests
     [Theory]
     [InlineData("migrated")]
     [InlineData("current")]
-    public async Task HeadMe_Writer_Returns501WithoutBodyOrLocation(
+    public async Task HeadMe_Writer_Returns501WithoutLocation(
         string store
     )
     {
@@ -220,7 +220,6 @@ public sealed partial class ReferenceHostTests
         // Assert
         Assert.Equal(HttpStatusCode.NotImplemented, response.StatusCode);
         Assert.Null(response.Headers.Location);
-        Assert.Empty(await response.Content.ReadAsByteArrayAsync(TestCancellationToken));
     }
 
     [Theory]

@@ -60,6 +60,9 @@ context. These points set it apart:
 - **Traceable conformance:** every statement of RFC 7642, 7643, 7644, 9865,
   9944, 9967, 8935 and 8936 is listed with its state and tests in the
   [conformance view](docs/conformance/README.md).
+- **External testers:** four SCIM testers of other projects check the reference
+  host. Every check that does not pass is listed with its reason and RFC text in
+  [External SCIM testers](docs/reference/external-testers.md).
 - **Documented client conventions:** behavior that a client needs but the RFCs
   do not allow is an opt-in per channel, not a general relaxation. See
   [Activate the Entra profile of a connection](docs/guides/entra-profile.md).
@@ -275,12 +278,10 @@ public sealed class EmployeeMapping : IScimResourceMapping<ApplicationContext>
     public async Task StageAsync(
         ApplicationContext context,
         ScimProvisioningScope scope,
-        ScimResourceTypeDefinition type,
-        ScimResourceSnapshot? before,
-        ScimResourceSnapshot? after,
+        ScimResourceChange change,
         CancellationToken cancellationToken)
     {
-        if (type.Name != "User" || after is null)
+        if (change.Type.Name != "User" || change.After is not { } after)
         {
             return;
         }
@@ -298,7 +299,8 @@ public sealed class EmployeeMapping : IScimResourceMapping<ApplicationContext>
 }
 ```
 
-`before` is null for a new resource and `after` is null for a deleted one. For
+`change` also carries the operation, both revisions and the changed attributes.
+`Before` is null for a new resource and `After` is null for a deleted one. For
 a mapping that writes through a second context, see
 [Doka.EntityFrameworkCore.Scim](src/Doka.EntityFrameworkCore.Scim/README.md#examples).
 

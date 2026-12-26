@@ -27,6 +27,14 @@ public sealed partial class ScimAccountMapping<TContext> : IScimResourceMapping<
         ScimGroupRightIndex groupRights
     )
     {
+        if (policy.LeadingTenant is { } leader
+            && (policy.LeadingSource is null || !policy.Covers(leader)))
+        {
+            throw new ArgumentException(
+                "The leading tenant needs a leading source and must be the home tenant or a linked tenant.",
+                nameof(policy));
+        }
+
         Policy = policy;
         Host = host ?? throw new ArgumentNullException(nameof(host));
         _clock = clock ?? throw new ArgumentNullException(nameof(clock));
@@ -115,31 +123,21 @@ public sealed partial class ScimAccountMapping<TContext> : IScimResourceMapping<
     public async Task StageAsync(
         TContext context,
         ScimProvisioningScope scope,
-        ScimResourceTypeDefinition type,
-        ScimResourceSnapshot? before,
-        ScimResourceSnapshot? after,
+        ScimResourceChange change,
         CancellationToken cancellationToken
     )
     {
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(scope);
-        ArgumentNullException.ThrowIfNull(type);
+        ArgumentNullException.ThrowIfNull(change);
+        var type = change.Type;
         if (!Policy.Covers(scope.TenantId)
             || type.BaseSchema.Id != ScimIdentitySchemas.User.Id)
         {
             return;
         }
 
-        var changed = after
-            ?? before
-            ?? throw new ArgumentException("A resource change has a state before or after it.", nameof(after));
-
-        var user = changed
-                .Resource
-                .GetProperty(ScimAttributeNames.Id)
-                .GetString()
-            ?? throw new InvalidOperationException("A stored resource has a text id.");
-
+        var user = change.ResourceId;
         var entry = context
             .ChangeTracker
             .Entries<ScimJournalEntry>()
@@ -154,7 +152,7 @@ public sealed partial class ScimAccountMapping<TContext> : IScimResourceMapping<
         var link = await LinkAsync(context, scope, user, operation, cancellationToken)
             .ConfigureAwait(false);
 
-        if (after is null)
+        if (change.After is not { } after)
         {
             await DisconnectAsync(context, scope, link, entry, operation, cancellationToken)
                 .ConfigureAwait(false);
@@ -168,7 +166,7 @@ public sealed partial class ScimAccountMapping<TContext> : IScimResourceMapping<
 
         var oldActive = link.Active;
         var wasPaused = link.Paused;
-        UpdateSource(link, active, operation, scope);
+        UpdateSource(link, active, after.Revision, operation, scope);
         if (!Bound(link))
         {
             Approve(context, link);
@@ -242,6 +240,7 @@ public sealed partial class ScimAccountMapping<TContext> : IScimResourceMapping<
                     identity,
                     operation,
                     after,
+                    false,
                     cancellationToken)
                 .ConfigureAwait(false);
         }
@@ -263,7 +262,14 @@ public sealed partial class ScimAccountMapping<TContext> : IScimResourceMapping<
         if (change.OldActive != change.Active
             && IsLeader(link))
         {
-            account.Desired = change.Active ?? Policy.RemovedActiveStatus ?? account.Desired;
+            var (desired, origin) = (change.Active, Policy.RemovedActiveStatus) switch
+            {
+                ({ } supplied, _) => (supplied, ScimAccountStatusOrigin.SourceValue),
+                (null, { } replaced) => (replaced, ScimAccountStatusOrigin.RemovedActiveRule),
+                _ => (account.Desired, ScimAccountStatusOrigin.Retained),
+            };
+
+            account.Desire(desired, origin, change.After.Revision);
         }
 
         await ProjectAsync(
@@ -280,7 +286,7 @@ public sealed partial class ScimAccountMapping<TContext> : IScimResourceMapping<
             .ConfigureAwait(false);
     }
 
-    private static string RightKey(
+    internal static string RightKey(
         string link,
         ScimGroupRight rule
     ) => ScimIdentityReservation.KeyFor(
@@ -290,7 +296,7 @@ public sealed partial class ScimAccountMapping<TContext> : IScimResourceMapping<
 
     private bool IsLeader(
         ScimAccountLink link
-    ) => link.Source == Policy.LeadingSource;
+    ) => Policy.Leads(link.Tenant, link.Source);
 
     private static bool Bound(
         ScimAccountLink link
@@ -301,14 +307,32 @@ public sealed partial class ScimAccountMapping<TContext> : IScimResourceMapping<
         ScimAccountLink link
     ) => link.AccountId ?? throw new InvalidOperationException("The account link is bound to no account.");
 
+    /// <summary>
+    ///     Refuses work on a row of another generation, and on a row whose rules differ from the configured rules of
+    ///     the same generation. A rule that is missing by mistake must not act like an approved removal.
+    /// </summary>
     private void EnsureGeneration(
-        long generation
+        long generation,
+        string fingerprint
     )
     {
         if (generation != Policy.Generation)
         {
             throw new InvalidOperationException(
                 "The account mapping generation requires an authorized reconciliation.");
+        }
+
+        EnsureRules(fingerprint);
+    }
+
+    /// <summary>Refuses rules that changed without a new generation.</summary>
+    internal void EnsureRules(
+        string fingerprint
+    )
+    {
+        if (fingerprint != Policy.Fingerprint)
+        {
+            throw new InvalidOperationException("Account rules changed without an authorized new generation.");
         }
     }
 

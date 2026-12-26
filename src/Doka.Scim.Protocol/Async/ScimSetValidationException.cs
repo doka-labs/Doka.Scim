@@ -6,7 +6,7 @@ public sealed class ScimSetValidationException : ScimProtocolException
 {
     internal ScimSetValidationException(
         string errorCode
-    ) : base(ScimHttpStatusCodes.BadRequest, null, "The security event could not be accepted.")
+    ) : base(ScimHttpStatusCodes.BadRequest, null, ScimSetErrorCodes.Describe(errorCode))
     {
         ErrorCode = errorCode;
     }

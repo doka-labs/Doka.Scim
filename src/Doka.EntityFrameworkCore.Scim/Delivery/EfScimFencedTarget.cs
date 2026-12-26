@@ -12,10 +12,9 @@ public sealed partial class EfScimFencedTarget<TContext> : IScimTargetReceiver, 
     private readonly IDbContextFactory<TContext> _contexts;
     private readonly IScimFencedTargetProjection<TContext> _projection;
 
-    /// <summary>
-    ///     Fences late operations at the independent target database and atomically commits the application effects and
-    ///     their proof.
-    /// </summary>
+    /// <summary>Creates the receiver on the target database.</summary>
+    /// <param name="contexts">Creates one context of the target database for each operation.</param>
+    /// <param name="projection">Authorizes an operation and applies its values to the target model.</param>
     public EfScimFencedTarget(
         IDbContextFactory<TContext> contexts,
         IScimFencedTargetProjection<TContext> projection

@@ -14,6 +14,10 @@ public sealed class ScimAdmissionOptions
     /// <summary>Maximum waiting callers. The default equals the active capacity.</summary>
     public int? QueueCapacity { get; init; }
 
+    /// <summary>Gets the queue limit in force: the explicit one, otherwise the active capacity.</summary>
+    [JsonIgnore]
+    internal int EffectiveQueueCapacity => QueueCapacity ?? Capacity;
+
     /// <summary>Maximum waiting time before a controlled overload response.</summary>
     public TimeSpan MaximumWait { get; init; } = TimeSpan.FromSeconds(1);
 

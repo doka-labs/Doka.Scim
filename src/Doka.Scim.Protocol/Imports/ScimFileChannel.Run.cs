@@ -12,7 +12,10 @@ public sealed partial class ScimFileChannel
 
         private readonly ScimChannelCalls _calls;
         private readonly ScimFileChannel _channel;
+        private readonly Guid _correlation = Guid.NewGuid();
         private readonly ScimFileRunHost _host;
+        private readonly ScimAccessTrail _trail;
+        private ScimAccessEvidence _evidence = new();
 
         internal Run(
             ScimFileChannel channel,
@@ -23,6 +26,7 @@ public sealed partial class ScimFileChannel
         {
             _channel = channel;
             _host = host;
+            _trail = ScimAccessTrail.Of(host.Services);
             RunRole = role;
             Complete = mode == ScimSourceSyncMode.Complete;
             var limits = new ScimBodyLimits(
@@ -46,25 +50,53 @@ public sealed partial class ScimFileChannel
 
         private Role RunRole { get; }
 
+        /// <summary>Gets or sets the write of the current record, or null outside of a write.</summary>
+        private ScimFileWrite? Write { get; set; }
+
         private ScimOperationContext CreateContext(
             string method
-        ) => new(_host.Caller, _host.Services, method)
+        )
         {
-            Catalog = _host.Catalog,
-            ChannelId = _channel.ChannelId,
-            RunAdmitted = true,
-            Input = ScimChannelKind.File,
-        };
+            var context = new ScimOperationContext(_host.Caller, _host.Services, method)
+            {
+                Catalog = _host.Catalog,
+                ChannelId = _channel.ChannelId,
+                RunAdmitted = true,
+                Input = ScimChannelKind.File,
+            };
+
+            context.Set(_evidence);
+
+            return context;
+        }
+
+        /// <summary>Runs one operation of the file and audits it under the id of the run.</summary>
+        private Task<TResult> ObserveAsync<TResult>(
+            string operation,
+            Func<Task<TResult>> run,
+            CancellationToken cancellationToken
+        )
+        {
+            _evidence = new ScimAccessEvidence();
+            var call = new ScimAccessCall(
+                ScimAccessOrigin.File,
+                _correlation,
+                operation,
+                _host.Caller.Identities.Any(identity => identity.IsAuthenticated));
+
+            return _trail.ObserveAsync(call, _evidence, run, cancellationToken);
+        }
 
         /// <summary>Runs one SCIM operation on a resource of the run.</summary>
-        private Task<ScimResourceOperationOutcome> ExecuteAsync(
+        private async Task<ScimResourceOperationOutcome> ExecuteAsync(
             ScimResourceTypeDefinition type,
             string method,
             string? id,
             JsonNode? body,
             CancellationToken cancellationToken,
             ScimConditionFields? conditions = null,
-            string? creationClaim = null
+            string? creationClaim = null,
+            ScimKeptValues? keptValues = null
         )
         {
             var bytes = body is null
@@ -83,9 +115,33 @@ public sealed partial class ScimFileChannel
                 ReadBodyAsync = _ => Task.FromResult(bytes),
                 ResponseStarted = _calls.ResponseStarted,
                 CreationClaim = creationClaim,
+                KeptValues = keptValues,
+                FileWrite = Write,
             };
 
-            return ScimResourceOperation.ExecuteAsync(CreateContext(method), request, cancellationToken);
+            // WHY: The store names the operation inside its transaction. Until the operation has returned its outcome
+            // the name could belong to a write that was rolled back, so a failed or unchanged write keeps the name of
+            // the write before it.
+            var written = Write?.OperationId;
+            try
+            {
+                var outcome = await ObserveAsync(
+                        ScimAccessOperations.Of(method),
+                        () => ScimResourceOperation.ExecuteAsync(CreateContext(method), request, cancellationToken),
+                        cancellationToken)
+                    .ConfigureAwait(false);
+
+                if (outcome.Write?.Unchanged == false)
+                {
+                    written = Write?.OperationId;
+                }
+
+                return outcome;
+            }
+            finally
+            {
+                Write?.OperationId = written;
+            }
         }
 
         /// <summary>Resolves a customer key through the normal SCIM search.</summary>
@@ -93,14 +149,24 @@ public sealed partial class ScimFileChannel
             ScimFileResource format,
             string key,
             CancellationToken cancellationToken
-        ) => ScimChannelSearch.FindAsync(_calls, format.Type, format.Key, key, cancellationToken);
+        ) => ObserveAsync(
+            ScimAccessOperations.Search,
+            () => ScimChannelSearch.FindAsync(_calls, format.Type, format.Key, key, cancellationToken),
+            cancellationToken);
 
         private void Add(
             ScimSourceSyncKind kind,
             long? position,
             string? id,
-            ScimSourceSyncOutcome outcome
-        ) => Results.Add(new ScimSourceSyncResult(kind, position, id, outcome));
+            ScimSourceSyncOutcome outcome,
+            string? errorCode = null,
+            string? operationId = null
+        ) => Results.Add(
+            new ScimSourceSyncResult(kind, position, id, outcome)
+            {
+                ErrorCode = errorCode,
+                OperationId = operationId,
+            });
 
         /// <summary>Gets whether a failed operation is a fault of the record rather than of the run.</summary>
         /// <remarks>

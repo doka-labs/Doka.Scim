@@ -253,7 +253,13 @@ public static class ScimIdentitySchemas
         description: description,
         subAttributes:
         [
-            value, Text(ScimAttributeNames.Display, "Human-readable label for this entry."),
+            value,
+            new ScimAttributeDefinition(
+                ScimAttributeNames.Display,
+                ScimAttributeType.Text,
+                caseExact: false,
+                mutability: ScimMutability.ReadWrite,
+                description: "Human-readable label for this entry."),
             new ScimAttributeDefinition(
                 ScimAttributeNames.Type,
                 ScimAttributeType.Text,

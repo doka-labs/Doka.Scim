@@ -59,11 +59,7 @@ public sealed partial class ReferenceHostTests
         // Act
         var id = await host.CreateAsync("Users", "writer", UserJson);
         var received = await receiver.NextAsync(cancellationToken);
-        var claims = await ScimSetCodec.VerifyAsync(
-            received.Token,
-            ServiceBase,
-            FeedAudience,
-            material.VerificationKey);
+        var claims = ScimSetCodec.Verify(received.Token, ServiceBase, FeedAudience, material.VerificationKey);
 
         // Assert
         Assert.Equal(
@@ -171,5 +167,8 @@ public sealed partial class ReferenceHostTests
         .GetProperty("eventUris")
         .EnumerateArray()
         .Select(uri => uri.GetString() ?? string.Empty)
+
+        // WHY: The fluent chain stays an explicit materialization instead of a spread.
+        // ReSharper disable once UseCollectionExpression
         .ToArray();
 }

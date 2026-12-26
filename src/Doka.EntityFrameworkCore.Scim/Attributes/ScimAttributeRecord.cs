@@ -33,14 +33,14 @@ public sealed partial class ScimAttributeRecord
     /// <summary>Gets the text stored directly in the relational text column.</summary>
     public string? TextValue { get; internal set; }
 
-    /// <summary>Gets a Boolean value.</summary>
+    /// <summary>Gets the value of a Boolean attribute, or null for every other type.</summary>
     public bool? BooleanValue { get; internal set; }
 
     /// <summary>Gets the original validated reference URI.</summary>
     public string? ReferenceValue { get; internal set; }
 
     /// <summary>Gets the target storage key for an Enterprise manager ID or local reference, or a marker for a nonlocal
-    /// reference.</summary>
+    /// reference. The ID of an endpoint application that a Device names has its target storage key here too.</summary>
     public string? ManagerTargetKey { get; internal set; }
 
     /// <summary>Gets binary octets or the UTF-8 payload of a text value containing U+0000.</summary>

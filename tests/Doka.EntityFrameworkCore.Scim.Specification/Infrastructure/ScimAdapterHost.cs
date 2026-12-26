@@ -1,3 +1,4 @@
+using Doka.EntityFrameworkCore.Scim.Specification.Infrastructure;
 using Microsoft.AspNetCore.DataProtection;
 
 namespace Doka.EntityFrameworkCore.Scim.Specification;
@@ -53,12 +54,17 @@ internal sealed class ScimAdapterHost : IAsyncDisposable
         CancellationToken cancellationToken
     ) => StartAsync(database, _ => { }, _ => { }, cancellationToken);
 
-    /// <summary>Starts a host whose Entity Framework services and host context options a test extends.</summary>
+    /// <summary>
+    ///     Starts a host whose Entity Framework services, host context options and application services a test extends;
+    ///     without the creation of the tables it is the restart of a host on the same database.
+    /// </summary>
     internal static async Task<ScimAdapterHost> StartAsync(
         ScimTestDatabase database,
         Action<IServiceCollection> extendEf,
         Action<DbContextOptionsBuilder> extendHost,
-        CancellationToken cancellationToken
+        CancellationToken cancellationToken,
+        Action<IServiceCollection>? extendServices = null,
+        bool createTables = true
     )
     {
         var adapterOptions = new DbContextOptionsBuilder();
@@ -78,15 +84,21 @@ internal sealed class ScimAdapterHost : IAsyncDisposable
             extendHost(builder);
         });
 
-        services.AddSingleton<IDataProtectionProvider>(new EphemeralDataProtectionProvider());
+        services.AddSingleton<IDataProtectionProvider>(new ScimRetainedKeyRing());
         services.AddScimResourceStore<ScimAdapterContext>();
         ScimHostAllocation.Configure(services);
+        extendServices?.Invoke(services);
         var host = new ScimAdapterHost(
             database,
             efRoot,
             adapterOptions.Options,
             returnedFields,
             services.BuildServiceProvider());
+
+        if (!createTables)
+        {
+            return host;
+        }
 
         await using var creation = host.Provider.CreateAsyncScope();
         await creation

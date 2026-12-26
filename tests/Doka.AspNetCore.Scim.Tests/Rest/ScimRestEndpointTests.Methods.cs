@@ -1,4 +1,3 @@
-using System.IO;
 using Doka.AspNetCore.Scim.Tests.Hosting;
 
 namespace Doka.AspNetCore.Scim.Tests.Rest;
@@ -115,9 +114,12 @@ public sealed partial class ScimRestEndpointTests
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
-        await using var host = await ScimRestTestHost.StartAsync(cancellationToken);
+        var written = new ScimWrittenBody();
+        var policy = new ScimProviderTestPolicy { EndpointConvention = written.Capture };
+        await using var host = await ScimRestTestHost.StartAsync(cancellationToken, policy);
         await host.CreateScimUserAsync("alice", cancellationToken, AliceUser);
         var read = await host.SendAsync(HttpMethod.Get, "/users/P-1", cancellationToken);
+        var before = written.Bytes;
 
         // Act
         var answer = await host.SendAsync(HttpMethod.Head, "/users/P-1", cancellationToken);
@@ -128,58 +130,7 @@ public sealed partial class ScimRestEndpointTests
         Assert.Equal(read.EntityTag, answer.EntityTag);
         Assert.NotEmpty(read.Text);
         Assert.Equal(read.Headers["Content-Length"], answer.Headers["Content-Length"]);
-
-        Assert.Empty(answer.Text);
-    }
-
-    [Fact]
-    public async Task Head_KeyOfOneUser_WritesNoBodyBytesToTheResponse()
-    {
-        // Arrange
-        var cancellationToken = TestContext.Current.CancellationToken;
-        var written = new long[1];
-
-        // WHY: Kestrel drops a body written for HEAD, so only a capture inside the endpoint sees the writes.
-        var policy = new ScimProviderTestPolicy
-        {
-            EndpointConvention = endpoint =>
-            {
-                if (endpoint.RequestDelegate is not { } inner)
-                {
-                    return;
-                }
-
-                endpoint.RequestDelegate = async http =>
-                {
-                    var original = http.Response.Body;
-                    await using var capture = new MemoryStream();
-                    http.Response.Body = capture;
-                    try
-                    {
-                        await inner(http);
-                    }
-                    finally
-                    {
-                        http.Response.Body = original;
-                    }
-
-                    Interlocked.Add(ref written[0], capture.Length);
-                    capture.Position = 0;
-                    await capture.CopyToAsync(original, http.RequestAborted);
-                };
-            },
-        };
-
-        await using var host = await ScimRestTestHost.StartAsync(cancellationToken, policy);
-        await host.CreateScimUserAsync("alice", cancellationToken, AliceUser);
-        var before = Interlocked.Read(ref written[0]);
-
-        // Act
-        var answer = await host.SendAsync(HttpMethod.Head, "/users/P-1", cancellationToken);
-
-        // Assert
-        Assert.Equal(HttpStatusCode.OK, answer.Status);
-        Assert.Equal(before, Interlocked.Read(ref written[0]));
+        Assert.Equal(before, written.Bytes);
     }
 
     [Fact]
@@ -187,14 +138,16 @@ public sealed partial class ScimRestEndpointTests
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
-        await using var host = await ScimRestTestHost.StartAsync(cancellationToken);
+        var written = new ScimWrittenBody();
+        var policy = new ScimProviderTestPolicy { EndpointConvention = written.Capture };
+        await using var host = await ScimRestTestHost.StartAsync(cancellationToken, policy);
 
         // Act
         var answer = await host.SendAsync(HttpMethod.Head, "/users/P-9", cancellationToken);
 
         // Assert
         Assert.Equal(HttpStatusCode.NotFound, answer.Status);
-        Assert.Empty(answer.Text);
+        Assert.Equal(0, written.Bytes);
     }
 
     [Fact]

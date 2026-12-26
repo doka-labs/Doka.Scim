@@ -100,22 +100,12 @@ internal static partial class ScimAsyncRequests
                 return null;
             }
 
-            var clock = reception.Clock;
             while (!RequiresProtectedResult
                 && reception.Elapsed < wait)
             {
-                var remaining = wait - reception.Elapsed;
-                if (remaining > TimeSpan.Zero)
-                {
-                    await Task
-                        .Delay(
-                            remaining < TimeSpan.FromMilliseconds(50)
-                                ? remaining
-                                : TimeSpan.FromMilliseconds(50),
-                            clock,
-                            cancellationToken)
-                        .ConfigureAwait(false);
-                }
+                await reception
+                    .WaitForNextLookAsync(wait, cancellationToken)
+                    .ConfigureAwait(false);
 
                 var result = await TryReadResultAsync(
                         _context.Services,
@@ -252,6 +242,9 @@ internal static partial class ScimAsyncRequests
                 {
                     headers[key] = lines
                         .Select(line => line ?? string.Empty)
+
+                        // WHY: The fluent chain stays an explicit materialization instead of a spread.
+                        // ReSharper disable once UseCollectionExpression
                         .ToArray();
                 }
             }

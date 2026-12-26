@@ -1,7 +1,7 @@
 ---
 id: D-007
 status: implemented
-date: 2026-12-21
+date: 2026-12-24
 decision-makers: ["Dominic Kalkbrenner"]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
@@ -19,7 +19,8 @@ doka-profile-version: "1.0"
 ## Context and Problem Statement
 
 Doka.Scim implements eight RFCs: RFC 7642, RFC 7643, RFC 7644, RFC 9865,
-RFC 9944, RFC 9967, RFC 8935 and RFC 8936. A claim of conformance is only
+RFC 9944, RFC 9967, RFC 8935 and RFC 8936. Its HTTP and REST behavior also
+follows six further documents, such as RFC 9110. A claim of conformance is only
 useful if a reader can see three things for every section. These are the
 statements that apply to this provider, why the others do not, and which
 tests prove each applicable statement. How does the
@@ -32,8 +33,6 @@ text and from the tests?
   no obligation on the provider.
 - Each statement that applies names the tests that prove it, and each named
   test exists in the built test assemblies.
-- A statement counts as covered only when a test proves it, as defined by
-  [D-059](D-059-count-a-statement-as-covered-only-when-a-test-proves-it.md).
 - The record pins the exact RFC text it was made from.
 - The human-readable view is derived from the data and cannot be edited out of
   step with it.
@@ -53,14 +52,9 @@ generated from it, and the conformance tests check both.
 
 The provisions of this decision are:
 
-- Each binding RFC has one catalog file in `conformance/`, including
-  RFC 8935 and RFC 8936.
-- Each statement keeps every requirement of its RFC lines and names only the
-  tests that prove it.
-- A statement counts as covered only after a recorded proof review with the
-  verdict proven, as
-  [D-059](D-059-count-a-statement-as-covered-only-when-a-test-proves-it.md)
-  defines. A named test alone does not make a statement covered.
+- Each of these 14 documents has one catalog file in `conformance/`.
+- [D-059](D-059-count-a-statement-as-covered-only-when-a-test-proves-it.md)
+  defines when a statement counts as covered.
 - The view in `docs/conformance/` is generated from the catalog.
 
 ### Consequences
@@ -73,8 +67,6 @@ The provisions of this decision are:
   catalog; `DOKA_SCIM_WRITE_CONFORMANCE=1` regenerates it.
 - Bad, because renaming or removing a test that the catalog names fails the
   conformance tests until the catalog is updated in the same change.
-- Bad, because each statement needs a recorded proof review, and a changed
-  test can require a new review of the statements it proves.
 
 ### Confirmation
 
@@ -87,18 +79,8 @@ Checks performed by the conformance tests on 2026-12-21:
 - It checks that statements that do not apply give a reason and name no
   test.
 - It checks that every named test exists in the built test assemblies.
-- `ConformanceCatalogTests.CommittedView_MatchesTheCatalog` compares the
+- `ConformanceCatalogTests.Render_CommittedView_MatchesTheCatalog` compares the
   committed view with the view rendered from the catalog.
-- `ConformanceCatalogTests.ApplicableStatements_AreProven` fails for an
-  applicable statement without a proven verdict.
-  `ApplicableStatements_CarryAProofReviewWithVerdictAndDate` fails for one
-  without a valid review date.
-- Every applicable statement carries a proven verdict, and the summary
-  reports zero open statements.
-
-The summary of 2026-12-17 counted named tests, not proofs. A review on
-2026-12-19 found statements that contradict the code or whose tests do not
-prove them. That earlier summary is no confirmation.
 
 ## Pros and Cons of the Options
 
@@ -124,10 +106,9 @@ prove them. That earlier summary is no confirmation.
 ## More Information
 
 The view starts at [docs/conformance/README.md](../conformance/README.md) with
-one page per RFC. A statement counts as open while it applies to this provider
-and has no proven verdict from a recorded proof review.
+one page per RFC.
 [D-059](D-059-count-a-statement-as-covered-only-when-a-test-proves-it.md)
-amends this record with that rule.
+amends this record with the rule for covered statements.
 
 ### Re-evaluation Triggers
 
@@ -149,6 +130,8 @@ amends this record with that rule.
 - 2026-12-21: All 14 catalogs exist, including RFC 8935 and RFC 8936. Every
   applicable statement carries a proven review, and the conformance tests
   enforce it.
+- 2026-12-24: The rule for covered statements and its checks stand only in
+  D-059. The context names the 14 documents with a catalog.
 
 ### Implementation References
 

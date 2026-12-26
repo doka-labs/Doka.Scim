@@ -71,6 +71,26 @@ public sealed class ScimCertificateDirectoryTests
         Assert.Equal(expected, matches);
     }
 
+    [Theory]
+    [InlineData("STREET", "2.5.4.9")]
+    [InlineData("L", "2.5.4.7")]
+    [InlineData("ST", "2.5.4.8")]
+    public void MatchesDistinguishedName_AddressDescriptor_MatchesItsObjectIdentifier(
+        string descriptor,
+        string identifier
+    )
+    {
+        // Arrange
+        var builder = new X500DistinguishedNameBuilder();
+        builder.Add(identifier, "Harbor");
+
+        // Act
+        var matches = ScimCertificateSubjectName.MatchesDistinguishedName(descriptor + "=Harbor", builder.Build());
+
+        // Assert
+        Assert.True(matches);
+    }
+
     [Fact]
     public void MatchesDistinguishedName_EveryRdnAndMultivaluedMemberGiven_ReturnsTrue()
     {

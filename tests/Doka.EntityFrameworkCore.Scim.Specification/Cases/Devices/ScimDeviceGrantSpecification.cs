@@ -154,7 +154,7 @@ public abstract partial class ScimDeviceGrantSpecification<TServer> : ScimDataba
 
         // Assert
         Assert.Equal(HttpStatusCode.OK, result.Status);
-        var claims = await ScimSetCodec.VerifyAsync(result.Body, "issuer", "idp", host.Authority.Key);
+        var claims = ScimSetCodec.Verify(result.Body, "issuer", "idp", host.Authority.Key);
         Assert.Equal(
             "404",
             claims

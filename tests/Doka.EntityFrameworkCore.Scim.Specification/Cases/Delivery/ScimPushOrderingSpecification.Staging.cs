@@ -33,6 +33,34 @@ public abstract partial class ScimPushOrderingSpecification<TServer>
             await race.ReadOrdersAsync());
     }
 
+    // WHY: Both publishers find no row before their units, so the primary key decides. The held one loses its insert
+    // and must take the stored row for its own.
+    [Theory]
+    [DatabaseLines]
+    public async Task StageAsync_SecondPublisherOfTheSameItemWhileTheFirstIsUncommitted_StoresItOnce(
+        int databaseLevel,
+        int efLevel
+    )
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await Server.CreateAsync(databaseLevel, efLevel, cancellationToken);
+        await using var race = await PublisherRace.StartAsync(database, cancellationToken);
+
+        // Act
+        var errors = await race.RunAsync(ScimPushOrderingValues.PushLab.Dependent);
+
+        // Assert
+        Assert.True(race.SecondFinishedFirst);
+        Assert.Equal([null, null], errors);
+        Assert.Equal(
+            [
+                (ScimPushOrderingValues.PushLab.First.Id, (long?)null),
+                (ScimPushOrderingValues.PushLab.Dependent.Id, null),
+            ],
+            await race.ReadOrdersAsync());
+    }
+
     // WHY: The feed order follows the publication time, not the commit order: the first publisher publishes earlier
     // but commits after the second one.
     [Theory]
@@ -111,7 +139,9 @@ public abstract partial class ScimPushOrderingSpecification<TServer>
             var hold = new ScimCommandHold(
                 command => ScimDecisionGate.IsStatement(command, "INSERT", "ScimSecurityEventDeliveries"),
                 gate,
-                ScimDecisionGate.HasLockingReads(database));
+
+                // WHY: SQLite admits one writer, so there the first publisher commits before the second one starts.
+                database.Engine is not "sqlite");
 
             var host = await ScimAdapterHost.StartAsync(
                 database,
@@ -134,15 +164,20 @@ public abstract partial class ScimPushOrderingSpecification<TServer>
             return race;
         }
 
-        /// <summary>Runs both publishers and returns their errors, the held one first.</summary>
-        internal async Task<Exception?[]> RunAsync()
+        /// <summary>
+        /// Runs both publishers and returns their errors, the held one first; the second publishes its own item unless
+        /// the case names another one.
+        /// </summary>
+        internal async Task<Exception?[]> RunAsync(
+            ScimSetItem? secondItem = null
+        )
         {
             await using var first = _host.CreateScope();
             await using var second = _host.CreateScope();
             _hold.Start();
             var leading = Stage(first, ScimPushOrderingValues.PushLab.Dependent);
             await _hold.Holding.WaitAsync(_cancellationToken);
-            var racing = Stage(second, ScimPushOrderingValues.PushLab.Independent);
+            var racing = Stage(second, secondItem ?? ScimPushOrderingValues.PushLab.Independent);
             await ScimLockWait.BlockedOrDoneAsync(Observer, racing, _cancellationToken);
             SecondFinishedFirst = racing.IsCompleted;
             _gate.Reach();

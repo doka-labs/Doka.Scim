@@ -1,7 +1,7 @@
 ---
 id: D-032
 status: accepted
-date: 2026-12-22
+date: 2026-12-24
 decision-makers: ["Dominic Kalkbrenner"]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
@@ -19,10 +19,10 @@ doka-profile-version: "1.0"
 ## Context and Problem Statement
 
 RFC 7643 section 4.1.1 describes `password` as a means to set, replace or
-compare a password, the comparison being a filter for equality such as
-`password eq "x"`. Each such filter
-tests a candidate password against every reachable user, so it can be used to
-guess passwords at scale. The general search budgets of
+compare a password. The comparison is a filter for equality such as
+`password eq "x"`. Each such filter tests a candidate password against every
+reachable user, so it can be used to guess passwords at scale. The general
+search budgets of
 [D-030](D-030-limit-searches-with-coordinated-token-buckets.md) count requests,
 not the number of candidate passwords a request carries.
 
@@ -47,38 +47,37 @@ candidates bounded?
 ## Decision Outcome
 
 Chosen option: "Explicit comparison grant plus separate candidate budgets per
-occurrence", because a password comparison then needs a grant of its own and
-every candidate draws on a budget sized for guessing, independent of the
-general search traffic.
+occurrence", because a password comparison then needs a grant of its own. Every
+candidate draws on a budget sized for guessing, independent of the general
+search traffic.
 
 The provisions of this decision are:
 
-- No identity receives the comparison grant automatically. The host assigns
-  it explicitly to an authenticated identity within its tenant, source and
-  attribute scope; general read, write, filter, password-setting or
+- No identity receives the comparison grant automatically. The host assigns it
+  explicitly to an authenticated identity within its tenant, source and
+  attribute scope. General read, write, filter, password-setting or
   administration rights do not imply it. HTTP, local and every further cursor
   page check the grant that is current; an old cursor does not replace it.
 - A password comparison in a query string returns HTTP 403 even for a
   permitted actor, so the candidate never appears in a URL.
 - Every syntactic password candidate in the complete schema-resolved filter
   counts one unit per admitted call, before optimization and before password
-  preparation. Equal candidates, AND, OR, NOT, repetitions, further pages,
-  GET and POST, cursor and offset, `count=0` and local calls all count; the
-  number of users and internal SQL subqueries do not multiply the unit, and
-  there is no discount by result.
+  preparation. Equal candidates, AND, OR, NOT, repetitions, further pages, GET
+  and POST, cursor and offset, `count=0` and local calls all count. The number
+  of users and internal SQL subqueries do not multiply the unit. There is no
+  discount by result.
 - The provider supports no password comparison until the search state of
   [D-035](D-035-keep-protected-password-search-state-in-the-ef-store.md) is
   delivered. A comparison in a search body then returns HTTP 400 with
   `invalidFilter`. A caller without the grant receives that answer before any
   charge, a caller with the grant after it.
 - Candidates draw on their own token buckets in addition to the general search
-  budgets: per client 100 units capacity with 10 units per minute, and for the
-  installation 100 units capacity with 100 units per minute, each configurable.
-  The installation reserve is 100 in total, not per client, and there is no
-  bonus for restarts, aliases, new credentials or replicas.
-- Regular cursor and offset searches use the same general client and
-  installation budgets; no method, page direction, `count=0` or empty result
-  forms a free class.
+  budgets. Per client the capacity is 100 units with 10 units per minute. For
+  the installation it is 100 units with 100 units per minute. Each value is
+  configurable. The installation reserve is 100 in total, not per client, and
+  there is no bonus for restarts, aliases, new credentials or replicas.
+- The general search budgets are defined in
+  [D-030](D-030-limit-searches-with-coordinated-token-buckets.md).
 - Admission logs tenant, source, actor, number of occurrences and the outcome,
   never the candidate.
 
@@ -103,11 +102,10 @@ Checks already performed by the tests in
 - `ScimSearchRateTests.Candidates` returns HTTP 403 for a comparison in a query
   string, even for a permitted actor.
 - `ScimSearchRateTests.Candidates` and `.CandidateBudget` admit comparisons
-  within the candidate budget and return HTTP 400 `invalidFilter` for them.
-  They return HTTP 429 beyond it and for another
-  client after the shared reserve was spent, count repeated candidates on
-  another host against the shared budget, and keep the plain search budget
-  apart.
+  within the candidate budget and return HTTP 400 `invalidFilter` for them. They
+  return HTTP 429 beyond it and for another client after the shared reserve was
+  spent. They count repeated candidates on another host against the shared
+  budget and keep the plain search budget apart.
 - `ScimPasswordCandidatesTests` counts the core password equality occurrences
   of a filter and ignores password filters on groups.
 - The tests show that no candidate literal is stored or logged.
@@ -146,14 +144,16 @@ How verifiers are stored is recorded in
 ### Decision History
 
 - 2026-12-15: Decision recorded with status accepted.
-- 2026-12-15: Accepted by Dominic Kalkbrenner on 2026-10-31 as closed
-  decisions of the project specification on the comparison grant, the
-  candidate counting and budgets, and the shared cursor and offset budgets.
+- 2026-12-15: Accepted by Dominic Kalkbrenner on 2026-10-31 as closed decisions
+  of the project specification. They cover the comparison grant, the candidate
+  counting and budgets, and the shared cursor and offset budgets.
 - 2026-12-20: The comparison is recorded as deferred since 2026-12-18; the
   record no longer describes an HTTP 503 answer as its contract.
 - 2026-12-22: A comparison in a search body returns HTTP 400 `invalidFilter`,
   because the provider does not support it. It replaces HTTP 403 without the
   grant and HTTP 503 with it.
+- 2026-12-24: The rule on the general budgets of cursor and offset searches
+  stands in D-030 alone. Behavior is unchanged.
 
 ### Implementation References
 

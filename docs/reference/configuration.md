@@ -1,13 +1,13 @@
 # Configuration
 
-This reference lists the settings of the Doka.Scim packages: every option type
-(`*Options`), the service capabilities, the channel configuration, the
-per-request access settings, the registration parameters and the configuration
-keys of the samples, each with its type, default, allowed range, check and
-effect. Configuration objects that a host builds for one feature, such as
-policies, grants and agreements, are listed at the end. Each entry links the
-guide that describes its members. The guides linked per section explain the
-behavior in context.
+This reference lists the settings of the Doka.Scim packages. It covers every
+option type (`*Options`), the service capabilities, the channel configuration
+and the per-request access settings. It also covers the registration parameters
+and the configuration keys of the samples. Each entry has its type, default,
+allowed range, check and effect. Configuration objects that a host builds for
+one feature, such as policies, grants and agreements, are listed at the end.
+Each entry links the guide that describes its members. The guides linked per
+section explain the behavior in context.
 
 ## How options are registered
 
@@ -20,12 +20,11 @@ builder.Services.AddSingleton(new ScimBulkOptions { MaxOperations = 200 });
 ```
 
 Without a registration the defaults below apply. "Checked at startup" means a
-`Map...` entry point (or `WithScimRequestTargetLimit()`) stops the host with
-an error naming the option, the value and the range; see
-[Option values](startup-checks.md#option-values).
-Time limits checked at startup accept at most 4294967294 milliseconds, the
-longest delay a .NET timer accepts. Option types passed to a registration
-method or constructor are checked there.
+`Map...` entry point (or `WithScimRequestTargetLimit()`) stops the host with an
+error naming the option, the value and the range. See [Option
+values](startup-checks.md#option-values). Time limits checked at startup accept
+at most 4294967294 milliseconds, the longest delay a .NET timer accepts. Option
+types passed to a registration method or constructor are checked there.
 
 ## ScimAdmissionOptions
 
@@ -60,6 +59,7 @@ points while an `IScimAsyncAuthority` is registered. Guides:
 | `WaitWithoutPreference` | `TimeSpan` | zero | zero or more | Waiting interval for an asynchronous preference without a wait. |
 | `MaximumWait` | `TimeSpan` | 30 seconds | more than zero | Longest requested synchronous wait after acceptance. |
 | `SensitiveInputLifetime` | `TimeSpan` | 24 hours | more than zero | Lifetime of a separately protected sensitive request body. |
+| `RetryLifetime` | `TimeSpan` | 24 hours | more than zero | Time from acceptance in which the worker repeats an attempt that failed with HTTP 500 or 503, or waits for the original reference catalog. Later parts of a Bulk request wait at most this long for a part without a grant. |
 | `ResultLifetime` | `TimeSpan` | 7 days | more than zero | Retention of completed results from their completion. |
 | `HistoryLifetime` | `TimeSpan` | 90 days | more than zero | Retention of data-minimized terminal evidence. |
 | `UseResourceLocation` | `bool` | false | - | Uses the permanent resource URI as the acceptance `Location` when allowed. |
@@ -110,7 +110,7 @@ invalid policy throws `ArgumentOutOfRangeException`. Guide:
 | `Escalation` | `TimeSpan` | 5 minutes | more than zero | Time from detection to the first high-priority notice. |
 | `Reminder` | `TimeSpan` | 15 minutes | more than zero | Reminder cadence after the first escalation. |
 | `ManualClearance` | `bool` | false | - | Requires a host acknowledgement before the all-clear notice. |
-| `MaximumAge` | `TimeSpan?` | null | more than zero or null | Maximum age of ordinary work; expiry requests reconciliation. |
+| `MaximumAge` | `TimeSpan?` | null | more than zero or null | Maximum age of ordinary work, counted from the creation of the message; retries and restarts do not extend it. Expiry requests reconciliation. |
 | `RetiredPayloadRetention` | `TimeSpan` | zero | zero or more | Payload retention after a proven supersession or cancellation. |
 | `RetiredHistoryRetention` | `TimeSpan` | 90 days | more than zero | Metadata retention after such a proof. |
 
@@ -186,7 +186,8 @@ its constructor. Guide: [REST channel](../guides/rest-channel.md).
 | `Prefix` | `string` | required | one path segment of letters, digits, `-`, `_` or `.` | Route prefix of `/{prefix}/users`, `/{prefix}/users/{key}`, `/{prefix}/groups` and `/{prefix}/groups/{key}`. |
 | `Users` | `ScimRestResource?` | required argument | User base schema, or null | The user collection. |
 | `Groups` | `ScimRestResource?` | required argument | Group base schema, or null; member keys need `Users` | The group collection. At least one of `Users` and `Groups` is set. |
-| `IdempotencyRetention` | `TimeSpan` | 24 hours | more than zero | How long a POST answer stays replayable under its idempotency key. |
+| `IdempotencyRetention` | `TimeSpan` | 24 hours | more than zero | How long a write stays replayable under its idempotency key, counted from its first use. |
+| `ProblemTypeBase` | `Uri` | the REST channel guide of the project | absolute URI | Base of the `type` of each problem with a `code`; the code follows it directly, so it ends with `/` or `#`. |
 
 `ScimRestResource(map, keyField, keyAttribute, memberKeysField)` names the
 record format, the key field of the record and the SCIM attribute the key
@@ -219,7 +220,7 @@ Any other parameter, a repeated parameter or an unfit value receives HTTP
 ## ScimSearchOptions
 
 Namespace `Doka.Scim.Protocol.Search`. Part of the `ScimSearchGrant` a host
-access resolver returns for a request, so it cannot be checked at startup; a
+access resolver returns for a request, so it cannot be checked at startup. A
 value outside its range answers the search with HTTP 503 and logs event 4014.
 `ScimSearchHosting.ValidateAsync` checks a configured binding before requests
 arrive. Guides: [Search and
@@ -291,12 +292,58 @@ is registered. Guide: [Publish Security Event Tokens](../guides/set-push.md).
 | --- | --- | --- | --- | --- |
 | `Enabled` | `bool` | true | - | False switches publication, reception, polling, push and recovery off; retention still runs. |
 | `MaximumBytes` | `int` | 10485760 | positive | Maximum compact SET or poll document. |
-| `MaximumItems` | `int` | 100 | positive, below `int.MaxValue` | Items of a poll that names `maxEvents`. |
+| `MaximumItems` | `int` | 100 | positive, below `int.MaxValue` | Items of a poll that names `maxEvents`. A poll without it is limited by `MaximumBytes` only. |
 | `PollTimeout` | `TimeSpan` | 30 seconds | zero or more | Longest long poll. |
-| `ReceiverHold` | `TimeSpan` | zero | zero or more; positive needs `ReceiverHoldPolicy` | Additional retention after proof that a receiver original is unnecessary. |
+| `ReceiverHold` | `TimeSpan` | zero | zero or more; positive needs `ReceiverHoldPolicy` | How long a [received original](../guides/set-push.md#read-a-stored-original-or-its-evidence) stays after its processing proved that it is no longer needed. |
 | `ReceiverHoldPolicy` | `string?` | null | required when `ReceiverHold` is positive | Names the investigation or recovery policy. |
 | `HistoryLifetime` | `TimeSpan` | 90 days | more than zero | Retention of terminal diagnostics. |
 | `RecoveryWindow` | `TimeSpan` | 7 days | zero or more | Recovery time after the first valid acknowledgment. |
+
+### ScimPushPolicy
+
+Namespace `Doka.Scim.Protocol.Events`. `ScimSetFeedGrant.PushPolicy` binds it to
+a feed. Its constructor takes the stable identities of the installation and the
+receiver group, and the revision of the shared limits. Every host of an
+installation needs the same values. Guide: [Publish
+directly](../guides/set-push.md#publish-directly).
+
+| Property | Type | Default | Allowed range | Effect |
+| --- | --- | --- | --- | --- |
+| `ReceiverLimit` | `int` | 4 | positive | Simultaneous attempts to the receiver group. |
+| `InstallationLimit` | `int` | 32 | positive | Simultaneous attempts of the installation. |
+| `AttemptTimeout` | `TimeSpan` | 30 seconds | more than zero, timer limit | Longest attempt, including the check of the answer. |
+| `InitialWindow` | `TimeSpan` | 2 seconds | more than zero | Retry window after the first failure. |
+| `MaximumWindow` | `TimeSpan` | 5 minutes | at least `InitialWindow` | Longest retry window. |
+| `GrowthFactor` | `decimal` | 2 | more than 1 | Growth of the window with each failure. |
+| `JitterMinimum`, `JitterMaximum` | `decimal` | 0.5, 1 | more than 0 up to 1, ascending | Part of the window that is drawn as the delay. |
+| `HonorRetryAfter` | `bool` | true | - | Waits at least as long as the receiver asks. |
+| `MaximumAttempts` | `int?` | null | positive or null | Attempts before the delivery stops. |
+| `RetryBudget` | `TimeSpan?` | null | more than zero or null | Time since the first attempt before the delivery stops. |
+| `ReplayUnknownOutcome` | `bool` | false | - | Repeats after an unknown outcome; the receiver must ignore duplicates. |
+| `SerializeFeed` | `bool` | false | - | Sends an event only after every earlier event of the feed is acknowledged. |
+| `PreviousInstallations`, `PreviousReceiverGroups` | `IReadOnlyList<string>` | empty | - | Earlier identities whose running attempts still count. |
+
+### ScimSetEventPolicy
+
+Namespace `Doka.Scim.Protocol.Async`. The policy states which Security Event
+Tokens a feed accepts and which subject identifiers it sends. A token that
+breaks the policy is refused as a whole. Guide: [Publish Security Event
+Tokens](../guides/set-push.md).
+
+| Property | Type | Default | Allowed range | Effect |
+| --- | --- | --- | --- | --- |
+| `MaximumPatchOperations` | `int` | 100 | positive | Operations in one Full PATCH event. |
+| `PatchPathLimits` | `ScimFilterLimits` | [defaults](#scimfilterlimits) | not null | Limits of each path in a Full PATCH or Notice event. |
+| `AdditionalNoticeNames` | `ImmutableArray<string>` | empty | ASCII letters, digits, `_`, `-` and `$`, with at least one letter or digit | Further attribute names agreed for Notice events; compared exactly. |
+| `Clock` | `TimeProvider` | system clock | - | Clock that checks `exp` and `nbf`. |
+| `ClockSkew` | `TimeSpan` | 5 minutes | zero or more; a negative value refuses every token | Tolerated clock difference for `exp` and `nbf`. |
+| `RequiresTransaction` | `bool` | false | - | Requires `txn` on every event. An `asyncresp` event always needs it. |
+| `AllowsSubjectIdentifier` | `Func<string, JsonElement, bool>?` | null | - | Confirms that a further subject identifier is unique on the server or globally. |
+| `SelectOutboundIdentifiers` | `Func<string, JsonObject?>?` | null | - | Returns the further identifiers the receiver may read. Without it, a subject carries only `format` and `uri`. |
+| `SingleAudienceIssuer` | `bool` | false | - | Accepts tokens without `aud` from an issuer that serves only this receiver. |
+| `ForbidExpiration` | `bool` | false | - | Refuses tokens with `exp`, for a deployment whose ID token check could accept a SET. |
+| `PermitsEvent` | `Func<string, bool>` | permits all | - | Decides which known event URIs the feed may carry. |
+| `CanIgnoreSupplement` | `Func<string, JsonElement, bool>?` | null | - | Lets the feed ignore a named unknown event URI beside a valid known event. Without it, a token with an unknown URI is refused. |
 
 ## Value types used by the options
 
@@ -309,15 +356,16 @@ Each value must be positive; the constructor checks it.
 
 ### ScimSearchRateBudget
 
-Namespace `Doka.Scim.Protocol.Search`. `ScimSearchRateBudget(Capacity,
-Replenishment, Period)`: a budget with its capacity and the tokens replenished
-per period. `Algorithm` selects `TokenBucket` (default), `DiscreteTokenBucket`,
-`FixedWindow` or `SlidingWindow`; window algorithms grant `Capacity` per
-`Period`. `InitialCredit` (null, full) sets the first credit of a new token
-bucket and `Segments` (4) the segments of a sliding window. `AddScimSearchRate`
-checks each budget: capacity, replenishment and period positive, the initial
-credit between zero and the capacity and only for token buckets, and for a
-sliding window at most 10000 segments that divide the period evenly.
+Namespace `Doka.Scim.Protocol.Search`.
+`ScimSearchRateBudget(Capacity, Replenishment, Period)`: a budget with its
+capacity and the tokens replenished per period. `Algorithm` selects
+`TokenBucket` (default), `DiscreteTokenBucket`, `FixedWindow` or
+`SlidingWindow`; window algorithms grant `Capacity` per `Period`.
+`InitialCredit` (null, full) sets the first credit of a new token bucket and
+`Segments` (4) the segments of a sliding window. `AddScimSearchRate` checks each
+budget. Capacity, replenishment and period must be positive. The initial credit
+applies only to token buckets and lies between zero and the capacity. A sliding
+window has at most 10000 segments, which divide the period evenly.
 
 ## Service capabilities
 
@@ -357,12 +405,16 @@ publishes the RFC 9865 pagination details; a null detail is omitted.
 
 `AddScimChannels(catalog, configure)` (namespace `Doka.Scim.Protocol.Channels`)
 registers the channels. Every SCIM, REST and file operation runs as exactly one
-channel. The host start fails with an `OptionsValidationException` for an
-unknown resource type or field path, a write grant on a `readOnly` attribute, a
-grant per type value on an attribute without a `type` sub-attribute, a duplicate
-channel id, an identical caller match of two channels, a channel without
-operations, a field several channels write without a rank for each, and a SET
-feed bound to an unknown channel or to two channels of one tenant. Guides:
+channel. The host start fails with an `OptionsValidationException` in these
+cases. Names and values: an unknown resource type or field path, a duplicate
+channel id, or an undefined value of `Kind`, `Operations` or
+`CompatibilityProfile`. Grants: a write grant on a `readOnly` attribute, or a
+grant per type value on an attribute without a `type` sub-attribute. Channels:
+an identical caller match of two channels, or a channel without operations. A
+channel with `Create` also fails when its write grants cover the required
+attributes of none of its resource types. Fields: a field several channels write
+without a rank for each. Feeds: a SET feed bound to an unknown channel or to two
+channels of one tenant. Guides:
 [D-054](../decisions/D-054-route-every-input-channel-through-scim-as-a-configured-client.md),
 [D-055](../decisions/D-055-resolve-concurrent-writers-by-a-configured-rank-per-field.md),
 [D-056](../decisions/D-056-version-each-resource-per-channel.md).
@@ -400,7 +452,7 @@ matches a claim of a caller authenticated by the named scheme. An
 `ScimChannelResourceGrant(resourceType, read, write, ranks)` grants the field
 paths a channel may read and write on one resource type, such as
 `name.givenName` or `emails[type eq "work"]`. `ranks` maps a written field to
-its rank; a higher rank always overwrites, a lower rank writes only an empty
+its rank. A higher rank always overwrites. A lower rank writes only an empty
 field or one written by an equal or lower rank.
 
 ### File channels
@@ -440,6 +492,12 @@ per operation. Besides the scope and the grants, it can set:
 | `ProtectedWriteCommitment` | `Func<...>?` | null | Keyed commitment for comparisons involving protected data; see [Protected values](conditional-requests.md#protected-values). |
 | `AllowDirectBulkCredentials` | `bool` | false | Lets synchronous Bulk return native credentials directly to this recipient. |
 
+The scope of the access can disclose a denial. A
+`ScimProvisioningScope` with `discloseObjectDenial: true` answers a read of a
+known resource with HTTP 403 when only its specific grant is missing. The default
+is false: the caller receives HTTP 404, as for a resource that does not exist.
+Set it only for callers that may learn which resources exist in their inventory.
+
 ## Registration parameters
 
 | Call | Parameter | Default | Effect |
@@ -450,20 +508,27 @@ per operation. Besides the scope and the grants, it can set:
 | `MapScimSchemas` | `allowAnonymous` | false | Same for a separately mapped `/Schemas`. |
 | `UseScimKestrelHosting` | `configure` | none | Overrides Kestrel's native limits; `ScimKestrelLimits` reports the effective values. |
 | `AddScimResourceStore<TContext>` | `tablePrefix` | from the adapter | Prefix of every SCIM table. |
-| Adapters `UseScimMySql`, `UseScimPostgreSql`, `UseScimSqlite`, `UseScimSqlServer` | `tablePrefix`, server version or compatibility level | MariaDB 12.3, PostgreSQL 18, SQL Server level 150 | See [Configure a database adapter](../guides/database-adapters.md). |
+| Adapters `UseScimMySql`, `UseScimPostgreSql`, `UseScimSqlite`, `UseScimSqlServer` | `tablePrefix`, server version or compatibility level | MariaDB 12.3, PostgreSQL 18, SQL Server level 150 | See [Configure a database adapter](../guides/database-adapters.md). MariaDB, MySQL, PostgreSQL and SQLite refuse a server older than the configured or supported one; see [Match the connected server](../guides/database-adapters.md#match-the-connected-server). |
 | `UseScimTextOrder` on the context options | `order` | `ScimTextOrder.CodePoint` | Order of `caseExact: true` strings and references in sorting and `gt`, `ge`, `lt`, `le`: `CodePoint` (`A B C a b`) or `UnicodeCollation` (UTS #10, `a A b B C`). See [Select the order of case-exact strings](../guides/database-adapters.md#select-the-order-of-case-exact-strings). |
 
 The account projection takes a `ScimAccountPolicy` (namespace
 `Doka.Scim.Protocol.Accounts`) with the home tenant, target, generation, leading
-source and group rights, and the settings `LinkedTenants`, `Takeover`,
+source and group rights. Settings of links and rights are `LinkedTenants`,
+`LeadingTenant` (null), `Takeover`, `WithdrawnRights` (`Withdraw`), `Retention`
+(null) and `AutomaticallyRelink` (false). Settings of the status are
 `NewAccountActive` (false), `ExistingAccountActive` (null),
-`RemovedActiveStatus` (null), `LostLeaderStatus` (false), `PauseWhenInactive`
-(true), `RetainPauseWhenMissing` (true), `IncludeWhenMissing` (true),
-`AutomaticallyRelink` (false), `DeleteOwnedAccountOnLastSource` (false),
-`TransferWithdrawnRightsOnDetach` (false), `DetachMarker`, `DeletionMarker`,
-`ReleaseDeletionOriginToTarget` (false), `HandoverStatus`, `AggregateStatus` and
-`AggregateRights`. The guide [Link users of separate tenants to an application
-account](../guides/account-links.md) and [Accounts, imports and file
+`RemovedActiveStatus` (null) and `LostLeaderStatus` (false). Settings of pauses
+are `PauseWhenInactive` (true), `RetainPauseWhenMissing` (true) and
+`IncludeWhenMissing` (true). Settings of the end of a link are
+`DeleteOwnedAccountOnLastSource` (false), `TransferWithdrawnRightsOnDetach`
+(false), `DetachMarker`, `DeletionMarker` and `ReleaseDeletionOriginToTarget`
+(false). Host callbacks are `HandoverStatus`, `AggregateStatus` and
+`AggregateRights`. `DeleteOwnedAccountOnLastSource` and
+`TransferWithdrawnRightsOnDetach` need a host that implements
+`IScimAccountOwnershipHost<TContext>`; the host start fails without it. A
+durable projection leaves both to its receiver. The guide [Link users of
+separate tenants to an application account](../guides/account-links.md) and
+[Accounts, imports and file
 channels](../architecture/accounts-and-file-channels.md#account-status) describe
 them.
 
@@ -488,10 +553,10 @@ members, defaults and checks.
 | `ScimDeliveryProfile` | `Doka.EntityFrameworkCore.Scim` | Fields a target recipient receives and its mapping generation. | [Events and deliveries](../architecture/events-and-deliveries.md) |
 | `ScimPasswordProfile` | `Doka.EntityFrameworkCore.Scim` | Argon2id parameters of new verifiers and accepted historical profiles. | [Password verifiers](password-verifiers.md) |
 | `ScimDeviceDeleteTarget` | `Doka.EntityFrameworkCore.Scim` | Service mapping of a Device deletion policy. | [Decide network access when a Device is deleted](../guides/device-deletion.md) |
-| `ScimFdoOwnerRoute` | `Doka.EntityFrameworkCore.Scim` | Assignment of an FDO owner to a source inventory. | [Device and EndpointApp services](../architecture/device-services.md) |
+| `ScimFdoOwnerRoute` | `Doka.EntityFrameworkCore.Scim` | Assignment of an FDO owner to a source inventory. `TransferLifetime` keeps an unconfirmed voucher for 24 hours by default, `CompletedRetention` the record of a confirmed transfer for 90 days. | [Route FDO vouchers](../guides/endpoint-services.md#route-fdo-vouchers-from-custom-device-collections) |
 | `ScimEndpointCertificate` | `Doka.EntityFrameworkCore.Scim` | Anchors, peer name, revocation and name matching of a certificate enrollment. | [Admit EndpointApps at control and telemetry services](../guides/endpoint-services.md) |
 | `ScimPushPolicy`, `ScimSetFeedGrant`, `ScimPublicationTarget` | `Doka.Scim.Protocol.Events` | Push installation binding, feed keys and authorization, and publication recipients. | [Publish Security Event Tokens](../guides/set-push.md) |
-| `ScimAsyncGrant`, `ScimSetEventPolicy` | `Doka.Scim.Protocol.Async` | Feed keys and disclosure revision of asynchronous completions, and the receiver's event agreement. | [Bulk and asynchronous requests](../architecture/bulk-and-async.md) |
+| `ScimAsyncGrant` | `Doka.Scim.Protocol.Async` | Feed keys and disclosure revision of asynchronous completions. [ScimSetEventPolicy](#scimseteventpolicy) holds the event agreement. | [Bulk and asynchronous requests](../architecture/bulk-and-async.md) |
 | `ScimResourceTypeDefinition`, `ScimSchemaDefinition`, `ScimSchemaExtension`, `ScimAttributeDefinition`, `ScimResourceCatalog` | `Doka.Scim` | Resource types, schemas, extensions and attributes the host mounts. | [Add custom resource types and attributes](../guides/custom-resource-types.md) |
 
 ## Configuration keys of the samples
@@ -515,13 +580,13 @@ binds these keys from the ASP.NET Core configuration:
 | `Scim:SecurityEvents:SigningKey` | with `AsyncRequest` or a feed | Path of a PEM P-256 private key that signs completion and feed SETs. |
 | `Scim:DataProtection:KeyDirectory` | with `AsyncRequest` or a feed | Durable directory of the data protection key ring. |
 | `Scim:ConformanceTypes` | no | `TestResource` mounts the TestResource type of scim2/test-suite; `true` also requires the extension `urn:example:scim:schemas:extension:conformance:2.0:Group` with its `costCenter` on Group; for conformance runs only. |
-| `Scim:Limits` | no | `BulkMaxOperations` (1000), `BulkMaxPayloadBytes` (10485760), `DefaultPageSize` (100) and `MaxPageSize` (1000), each a positive whole number; the values are published in `/ServiceProviderConfig`, with `filter.maxResults` equal to `MaxPageSize`, and enforced. |
+| `Scim:Limits` | no | `BulkMaxOperations` (1000), `BulkMaxPayloadBytes` (10485760), `DefaultPageSize` (100) and `MaxPageSize` (1000), each a positive whole number. The values are published in `/ServiceProviderConfig`, with `filter.maxResults` equal to `MaxPageSize`, and enforced. |
 | `Scim:Clients` | yes | List of client entries. |
 
-Each entry of `Scim:SecurityEvents:Feeds` has the keys `Id` (feed ID, unique),
-`Client` (`Subject` of the client whose channel the feed serves), `Endpoint`
-(HTTPS address of the RFC 8935 receiver), `Audience` (`aud` of its SETs) and
-`Token` (bearer token sent to the receiver); all are required.
+Each entry of `Scim:SecurityEvents:Feeds` has these keys, all required: `Id`
+(feed ID, unique), `Client` (`Subject` of the client whose channel the feed
+serves) and `Endpoint` (HTTPS address of the RFC 8935 receiver). `Audience` is
+the `aud` of its SETs, and `Token` the bearer token sent to the receiver.
 
 Each entry of `Scim:Clients` has the keys:
 
@@ -540,8 +605,9 @@ Each entry of `Scim:Clients` has the keys:
 
 ### Account sample
 
-[samples/Doka.Scim.Accounts](../../samples/Doka.Scim.Accounts/README.md)
-reads the environment variables `SCIM_DEMO_DATABASE` (connection string of an
-empty MariaDB database), `SCIM_DEMO_RECIPIENT` (second database of the outbox
-examples) and `SCIM_DEMO_MARIADB_VERSION` (server version, MariaDB 12.3 when
-omitted).
+[samples/Doka.Scim.Accounts](../../samples/Doka.Scim.Accounts/README.md) reads
+these environment variables: `SCIM_DEMO_DATABASE` (connection string of an empty
+database) and `SCIM_DEMO_RECIPIENT` (second database of the outbox examples).
+`SCIM_DEMO_ENGINE` selects the engine (`mariadb`, `mysql`, `postgresql`,
+`sqlserver` or `sqlite` ) for the directory examples, MariaDB when omitted.
+`SCIM_DEMO_MARIADB_VERSION` is the server version, MariaDB 12.3 when omitted.

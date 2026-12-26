@@ -176,13 +176,11 @@ public abstract partial class ScimBulkIsolationSpecification<TServer>
         public Task StageAsync(
             Store context,
             ScimProvisioningScope scope,
-            ScimResourceTypeDefinition type,
-            ScimResourceSnapshot? before,
-            ScimResourceSnapshot? after,
+            ScimResourceChange change,
             CancellationToken cancellationToken
         )
         {
-            if (Effect.From(before, after) is { } effect)
+            if (Effect.From(change.Before, change.After) is { } effect)
             {
                 context.Effects.Add(effect);
                 _gate.StagingContexts.Enqueue(context.ContextId.InstanceId);
@@ -210,13 +208,11 @@ public abstract partial class ScimBulkIsolationSpecification<TServer>
         public Task StageAsync(
             Application context,
             ScimProvisioningScope scope,
-            ScimResourceTypeDefinition type,
-            ScimResourceSnapshot? before,
-            ScimResourceSnapshot? after,
+            ScimResourceChange change,
             CancellationToken cancellationToken
         )
         {
-            if (Effect.From(before, after) is { } effect)
+            if (Effect.From(change.Before, change.After) is { } effect)
             {
                 context.Effects.Add(effect);
                 _gate.StagedInTheWriteUnit.Enqueue(context.Database.CurrentTransaction is not null);

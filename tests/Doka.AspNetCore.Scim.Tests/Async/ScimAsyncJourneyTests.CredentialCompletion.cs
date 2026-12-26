@@ -33,24 +33,37 @@ public sealed partial class ScimAsyncJourneyTests
         { true, true, true, true, false, "201" },
     };
 
-    [Theory]
-    [InlineData(true, "201")]
-    [InlineData(false, "403")]
-    public async Task GetAsyncResult_CertificateEnrollment_CompletesOnlyWhenTheSubjectNameIsReleasable(
-        bool visible,
-        string status
-    )
+    [Fact]
+    public async Task GetAsyncResult_CertificateEnrollmentWithAReleasableSubjectName_Completes()
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
-        var route = await AcceptCertificateEnrollmentAsync(visible, cancellationToken);
+        var route = await AcceptCertificateEnrollmentAsync(true, cancellationToken);
 
         // Act
         var completion = await ReadSignedCompletionAsync(route, cancellationToken);
 
         // Assert
         Assert.Equal(
-            status,
+            "201",
+            completion
+                .GetProperty("status")
+                .GetString());
+    }
+
+    [Fact]
+    public async Task GetAsyncResult_CertificateEnrollmentWithAHiddenSubjectName_CompletesWith403()
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var route = await AcceptCertificateEnrollmentAsync(false, cancellationToken);
+
+        // Act
+        var completion = await ReadSignedCompletionAsync(route, cancellationToken);
+
+        // Assert
+        Assert.Equal(
+            "403",
             completion
                 .GetProperty("status")
                 .GetString());
@@ -349,11 +362,8 @@ public sealed partial class ScimAsyncJourneyTests
     private async Task<JsonElement> ReadSignedCompletionAsync(
         string route,
         CancellationToken cancellationToken
-    ) => (await ScimSetCodec.VerifyAsync(
-            await ResultAsync(route, cancellationToken),
-            Authority.Issuer,
-            Authority.Audience,
-            _authority.Key))
+    ) => ScimSetCodec
+        .Verify(await ResultAsync(route, cancellationToken), Authority.Issuer, Authority.Audience, _authority.Key)
         .GetProperty("events")
         .GetProperty(ScimEventUris.AsyncResponse);
 
@@ -361,11 +371,8 @@ public sealed partial class ScimAsyncJourneyTests
         ScimSetEncryption encryption,
         string route,
         CancellationToken cancellationToken
-    ) => (await encryption.VerifyAsync(
-            await ResultAsync(route, cancellationToken),
-            Authority.Issuer,
-            Authority.Audience,
-            _authority.Key))
+    ) => encryption
+        .Verify(await ResultAsync(route, cancellationToken), Authority.Issuer, Authority.Audience, _authority.Key)
         .GetProperty("events")
         .GetProperty(ScimEventUris.AsyncResponse);
 

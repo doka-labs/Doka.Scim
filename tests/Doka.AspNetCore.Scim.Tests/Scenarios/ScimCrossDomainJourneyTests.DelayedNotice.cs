@@ -70,7 +70,7 @@ public sealed partial class ScimCrossDomainJourneyTests
     }
 
     [Fact]
-    public async Task Poll_RegionWithoutFeedGrant_Returns404WithoutBody()
+    public async Task Poll_RegionWithoutFeedGrant_Returns404WithoutNamingTheResource()
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
@@ -78,11 +78,12 @@ public sealed partial class ScimCrossDomainJourneyTests
 
         // Act
         using var deniedFeed = await PollAsync(journey.Peer, "region-b", cancellationToken);
-        var content = await deniedFeed.Content.ReadAsByteArrayAsync(cancellationToken);
+        var diagnostic = (await BodyAsync(deniedFeed, cancellationToken)).ToJsonString();
 
         // Assert
         Assert.Equal(HttpStatusCode.NotFound, deniedFeed.StatusCode);
-        Assert.Empty(content);
+        Assert.DoesNotContain(journey.Id, diagnostic, StringComparison.Ordinal);
+        Assert.DoesNotContain("Private", diagnostic, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -103,7 +104,7 @@ public sealed partial class ScimCrossDomainJourneyTests
                 .IsType<JsonNode>(body["sets"], exactMatch: false)
                 .AsObject());
 
-        var claims = await ScimSetCodec.VerifyAsync(
+        var claims = ScimSetCodec.Verify(
             Assert
                 .IsType<JsonNode>(original.Value, exactMatch: false)
                 .GetValue<string>(),

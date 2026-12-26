@@ -33,18 +33,12 @@ public sealed partial class ScimBulkJourneyTests
         Assert.Equal(4, journal);
     }
 
-    [Theory]
-    [InlineData(false, "201", 2)]
-    [InlineData(true, "409", 1)]
-    public async Task PostBulk_TwoGroupsWithEquivalentNames_ReportsTheSecondCreateByTheEntraBinding(
-        bool active,
-        string expected,
-        int groups
-    )
+    [Fact]
+    public async Task PostBulk_TwoGroupsWithEquivalentNamesWithoutTheEntraBinding_CreatesBoth()
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
-        await using var host = await StartWithEntraAsync(active, cancellationToken);
+        await using var host = await StartWithEntraAsync(false, cancellationToken);
 
         // Act
         using var result = await host.PostAsync(
@@ -57,10 +51,34 @@ public sealed partial class ScimBulkJourneyTests
         // Assert
         Assert.Equal(HttpStatusCode.OK, result.Status);
         Assert.Equal("201", Text(rows[0], "status"));
-        Assert.Equal(expected, Text(rows[1], "status"));
+        Assert.Equal("201", Text(rows[1], "status"));
         Assert.Equal("b", Text(rows[1], "bulkId"));
         Assert.Equal(0, host.Isolation.Attempts);
-        Assert.Equal(groups, stored.Count);
+        Assert.Equal(2, stored.Count);
+    }
+
+    [Fact]
+    public async Task PostBulk_TwoGroupsWithEquivalentNamesUnderTheEntraBinding_RefusesTheSecond()
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var host = await StartWithEntraAsync(true, cancellationToken);
+
+        // Act
+        using var result = await host.PostAsync(
+            GroupCreate("a", "Team") + "," + GroupCreate("b", "TEAM"),
+            cancellationToken);
+
+        var rows = result.Operations;
+        var stored = await StoredRecordsAsync(host, cancellationToken);
+
+        // Assert
+        Assert.Equal(HttpStatusCode.OK, result.Status);
+        Assert.Equal("201", Text(rows[0], "status"));
+        Assert.Equal("409", Text(rows[1], "status"));
+        Assert.Equal("b", Text(rows[1], "bulkId"));
+        Assert.Equal(0, host.Isolation.Attempts);
+        Assert.Single(stored);
     }
 
     [Fact]

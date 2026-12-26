@@ -49,11 +49,11 @@ options.UseScimMySqlConnection(connection, tablePrefix: "MyApp_");
 
 ### Target a MySQL server
 
-Pass the deployed server version when generating migrations and when starting the application.
+Select MySQL when generating migrations and when starting the application. The selection generates SQL for MySQL 9.7.
+Pass the version of the deployed server instead for an older line.
 
 ```csharp
-options.UseScimMySql(connectionString, tablePrefix: "MyApp_",
-    serverVersion: Doka.EntityFrameworkCore.MySql.MySqlServerVersion.MySql(new Version(9, 7, 4)));
+options.UseScimMySql(connectionString, tablePrefix: "MyApp_", serverVersion: ScimMySqlServers.MySql);
 ```
 
 ## Related packages

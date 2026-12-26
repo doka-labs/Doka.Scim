@@ -40,7 +40,7 @@ internal sealed class ScimRestRecordShape
     ///     A value that is no object, or a list, where the record keeps members below it is left to
     /// <see cref="ScimMergePatch.Read" />, which refuses it on the path of the field it would replace.
     /// </remarks>
-    /// <exception cref="ScimProtocolException">Status 400 for a value the record cannot hold.</exception>
+    /// <exception cref="ScimProtocolException">Status 422 for a value the record cannot hold.</exception>
     internal void Require(
         JsonElement value
     )
@@ -84,9 +84,7 @@ internal sealed class ScimRestRecordShape
     }
 
     /// <summary>Creates the error for a body value the record has no field for.</summary>
-    internal static ScimProtocolException Unheld() => new(
-        ScimHttpStatusCodes.BadRequest,
-        ScimErrorKeywords.InvalidValue,
+    internal static ScimProtocolException Unheld() => ScimRestProblemException.InvalidRow(
         "The body carries a value the record has no field for.");
 
     private void Add(

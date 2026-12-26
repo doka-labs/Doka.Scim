@@ -34,7 +34,12 @@ public static partial class ScimAccountServices
         ) => ScimSharedTransactionMapping.ExecuteAsync(
             db,
             _create,
-            context => _host.ResolveAsync(context, scope, target, userId, cancellationToken),
+            (context, stageCancellationToken) => _host.ResolveAsync(
+                context,
+                scope,
+                target,
+                userId,
+                stageCancellationToken),
             cancellationToken);
 
         public Task<ScimLocalAccount> ReadAsync(
@@ -46,7 +51,12 @@ public static partial class ScimAccountServices
         ) => ScimSharedTransactionMapping.ExecuteAsync(
             db,
             _read,
-            context => _host.ReadAsync(context, scope, target, account, cancellationToken),
+            (context, stageCancellationToken) => _host.ReadAsync(
+                context,
+                scope,
+                target,
+                account,
+                stageCancellationToken),
             true,
             cancellationToken);
 
@@ -60,14 +70,14 @@ public static partial class ScimAccountServices
             CancellationToken cancellationToken
         ) => StageAsync(
             db,
-            context => _host.AuthorizeAsync(
+            (context, stageCancellationToken) => _host.AuthorizeAsync(
                 context,
                 scope,
                 target,
                 operation,
                 userId,
                 account,
-                cancellationToken),
+                stageCancellationToken),
             true,
             cancellationToken);
 
@@ -78,7 +88,7 @@ public static partial class ScimAccountServices
             CancellationToken cancellationToken
         ) => StageAsync(
             db,
-            context => _host.ApplyAsync(context, scope, projection, cancellationToken),
+            (context, stageCancellationToken) => _host.ApplyAsync(context, scope, projection, stageCancellationToken),
             cancellationToken);
 
         public Task<bool> TryStageOwnedDeletionAsync(
@@ -89,10 +99,10 @@ public static partial class ScimAccountServices
         ) => ScimSharedTransactionMapping.ExecuteAsync(
             db,
             _create,
-            async context =>
+            async (context, stageCancellationToken) =>
             {
                 var staged = await Ownership
-                    .TryStageOwnedDeletionAsync(context, scope, projection, cancellationToken)
+                    .TryStageOwnedDeletionAsync(context, scope, projection, stageCancellationToken)
                     .ConfigureAwait(false);
 
                 if (staged)
@@ -109,25 +119,29 @@ public static partial class ScimAccountServices
             },
             cancellationToken);
 
-        public Task TransferRightsOnDetachAsync(
+        public Task TransferRightsAsync(
             TStore db,
             ScimProvisioningScope scope,
             ScimAccountProjection projection,
             CancellationToken cancellationToken
         ) => StageAsync(
             db,
-            context => Ownership.TransferRightsOnDetachAsync(context, scope, projection, cancellationToken),
+            (context, stageCancellationToken) => Ownership.TransferRightsAsync(
+                context,
+                scope,
+                projection,
+                stageCancellationToken),
             cancellationToken);
 
         private Task<bool> StageAsync(
             TStore db,
-            Func<TTarget, Task> stage,
+            Func<TTarget, CancellationToken, Task> stage,
             CancellationToken cancellationToken
         ) => StageAsync(db, stage, false, cancellationToken);
 
         private Task<bool> StageAsync(
             TStore db,
-            Func<TTarget, Task> stage,
+            Func<TTarget, CancellationToken, Task> stage,
             bool readOnly,
             CancellationToken cancellationToken
         ) => ScimSharedTransactionMapping.ExecuteAsync(
@@ -135,9 +149,9 @@ public static partial class ScimAccountServices
             readOnly
                 ? _read
                 : _create,
-            async context =>
+            async (context, stageCancellationToken) =>
             {
-                await stage(context)
+                await stage(context, stageCancellationToken)
                     .ConfigureAwait(false);
 
                 return true;

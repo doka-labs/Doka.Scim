@@ -114,16 +114,16 @@ public sealed partial class ScimSearchRequest
     /// <summary>Fields whose body value replaced a URL value under the client exception.</summary>
     internal IReadOnlyList<string> BodyPrecedenceFields { get; }
 
-    /// <summary>Sort attribute.</summary>
+    /// <summary>Path of the attribute to sort by, or null for the default order.</summary>
     public string? SortBy { get; private set; }
 
-    /// <summary>Sort direction.</summary>
+    /// <summary>Whether <c>sortOrder</c> is <c>descending</c>; ascending is the default.</summary>
     public bool Descending { get; }
 
-    /// <summary>Attribute inclusion.</summary>
+    /// <summary>Paths of the attributes to return, or null when the client named none.</summary>
     public IReadOnlyList<string>? Attributes { get; private set; }
 
-    /// <summary>Attribute exclusion.</summary>
+    /// <summary>Paths of the attributes to leave out, or null when the client named none.</summary>
     public IReadOnlyList<string>? ExcludedAttributes { get; private set; }
 
     /// <summary>
@@ -342,12 +342,7 @@ public sealed partial class ScimSearchRequest
     )
     {
         var limits = options.FilterLimits;
-        if (ScimFilterParser.TryParse(
-                text,
-                limits,
-                options.AcceptElementComparison,
-                out var filter,
-                out var error))
+        if (ScimFilterParser.TryParse(text, limits, options.AcceptElementComparison, out var filter, out var error))
         {
             return filter;
         }

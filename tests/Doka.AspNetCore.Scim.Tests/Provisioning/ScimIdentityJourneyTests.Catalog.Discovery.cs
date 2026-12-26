@@ -270,13 +270,28 @@ public sealed partial class ScimIdentityJourneyTests
                 .GetString();
     }
 
+    [Fact]
+    public async Task GetResourceType_CallerSeesTheMountedDescriptor_ReturnsTheType()
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+
+        // Act
+        using var type = await SendAsync(
+            HttpMethod.Get,
+            "/custom/ResourceTypes/Asset",
+            "matching-catalog",
+            cancellationToken);
+
+        // Assert
+        Assert.Equal(HttpStatusCode.OK, type.StatusCode);
+    }
+
     [Theory]
-    [InlineData("matching-catalog", HttpStatusCode.OK)]
-    [InlineData("different-type", HttpStatusCode.NotFound)]
-    [InlineData("different-schema", HttpStatusCode.NotFound)]
-    public async Task GetResourceType_MountedDescriptorPerCaller_ReturnsTheTypeOnlyWhenItMatches(
-        string actor,
-        HttpStatusCode typeStatus
+    [InlineData("different-type")]
+    [InlineData("different-schema")]
+    public async Task GetResourceType_CallerSeesAnotherDescriptor_Returns404(
+        string actor
     )
     {
         // Arrange
@@ -286,16 +301,14 @@ public sealed partial class ScimIdentityJourneyTests
         using var type = await SendAsync(HttpMethod.Get, "/custom/ResourceTypes/Asset", actor, cancellationToken);
 
         // Assert
-        Assert.Equal(typeStatus, type.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, type.StatusCode);
     }
 
     [Theory]
-    [InlineData("matching-catalog", HttpStatusCode.OK)]
-    [InlineData("different-type", HttpStatusCode.OK)]
-    [InlineData("different-schema", HttpStatusCode.NotFound)]
-    public async Task GetCustomSchema_MountedDescriptorPerCaller_ReturnsTheSchemaOnlyWhenItMatches(
-        string actor,
-        HttpStatusCode schemaStatus
+    [InlineData("matching-catalog")]
+    [InlineData("different-type")]
+    public async Task GetCustomSchema_CallerSeesTheMountedDescriptor_ReturnsTheSchema(
+        string actor
     )
     {
         // Arrange
@@ -309,7 +322,24 @@ public sealed partial class ScimIdentityJourneyTests
             cancellationToken);
 
         // Assert
-        Assert.Equal(schemaStatus, schema.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, schema.StatusCode);
+    }
+
+    [Fact]
+    public async Task GetCustomSchema_CallerSeesAnotherDescriptor_Returns404()
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+
+        // Act
+        using var schema = await SendAsync(
+            HttpMethod.Get,
+            "/custom/Schemas/" + s_assetFields.Id,
+            "different-schema",
+            cancellationToken);
+
+        // Assert
+        Assert.Equal(HttpStatusCode.NotFound, schema.StatusCode);
     }
 
     [Fact]
@@ -347,13 +377,8 @@ public sealed partial class ScimIdentityJourneyTests
         Assert.Equal(HttpStatusCode.NotFound, hidden.StatusCode);
     }
 
-    [Theory]
-    [InlineData("source-a", HttpStatusCode.OK)]
-    [InlineData("restricted", HttpStatusCode.NotFound)]
-    public async Task GetCustomSchema_ScopedExtensionPerCaller_ReturnsItOnlyWithTheExtensionRight(
-        string caller,
-        HttpStatusCode status
-    )
+    [Fact]
+    public async Task GetCustomSchema_CallerWithTheExtensionRight_ReturnsTheExtension()
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
@@ -362,11 +387,28 @@ public sealed partial class ScimIdentityJourneyTests
         using var schema = await SendAsync(
             HttpMethod.Get,
             "/custom/Schemas/" + s_details.Id,
-            caller,
+            "source-a",
             cancellationToken);
 
         // Assert
-        Assert.Equal(status, schema.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, schema.StatusCode);
+    }
+
+    [Fact]
+    public async Task GetCustomSchema_CallerWithoutTheExtensionRight_Returns404()
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+
+        // Act
+        using var schema = await SendAsync(
+            HttpMethod.Get,
+            "/custom/Schemas/" + s_details.Id,
+            "restricted",
+            cancellationToken);
+
+        // Assert
+        Assert.Equal(HttpStatusCode.NotFound, schema.StatusCode);
     }
 
     [Fact]

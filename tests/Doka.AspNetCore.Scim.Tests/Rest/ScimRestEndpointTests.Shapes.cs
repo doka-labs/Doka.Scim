@@ -6,7 +6,7 @@ public sealed partial class ScimRestEndpointTests
     [InlineData("""{"login":"changed","unmapped":"x"}""")]
     [InlineData("""{"login":"changed","aliases":["Ali","Second"]}""")]
     [InlineData("""{"login":"changed","aliases":{"0":"Ali"}}""")]
-    public async Task Patch_ValueTheRecordHasNoFieldFor_Returns400ProblemAndChangesNothing(
+    public async Task Patch_ValueTheRecordHasNoFieldFor_Returns422ProblemAndChangesNothing(
         string body
     )
     {
@@ -19,7 +19,7 @@ public sealed partial class ScimRestEndpointTests
         var answer = await host.SendAsync(HttpMethod.Patch, "/users/P-1", cancellationToken, body);
 
         // Assert
-        Assert.Equal(HttpStatusCode.BadRequest, answer.Status);
+        Assert.Equal(HttpStatusCode.UnprocessableContent, answer.Status);
         Assert.Equal("application/problem+json", answer.MediaType);
         Assert.Equal(
             "The body carries a value the record has no field for.",
@@ -38,8 +38,9 @@ public sealed partial class ScimRestEndpointTests
 
     [Theory]
     [InlineData("""{"login":"changed","person":{"bogus":"x"}}""")]
+    [InlineData("""{"login":"changed","mails":[{"value":"b@example.test","bogus":"x"}]}""")]
     [InlineData("""{"login":{"first":"changed"}}""")]
-    public async Task Patch_ValueTheMappedFieldCannotTake_Returns400ProblemAndChangesNothing(
+    public async Task Patch_ValueTheMappedFieldCannotTake_Returns422ProblemAndChangesNothing(
         string body
     )
     {
@@ -52,7 +53,7 @@ public sealed partial class ScimRestEndpointTests
         var answer = await host.SendAsync(HttpMethod.Patch, "/users/P-1", cancellationToken, body);
 
         // Assert
-        Assert.Equal(HttpStatusCode.BadRequest, answer.Status);
+        Assert.Equal(HttpStatusCode.UnprocessableContent, answer.Status);
         Assert.Equal("application/problem+json", answer.MediaType);
         var user = await host.ReadScimAsync("/Users/" + id, cancellationToken);
         Assert.Equal(
@@ -68,7 +69,7 @@ public sealed partial class ScimRestEndpointTests
     }
 
     [Fact]
-    public async Task Put_ValueTheRecordHasNoFieldFor_Returns400ProblemAndKeepsTheUser()
+    public async Task Put_ValueTheRecordHasNoFieldFor_Returns422ProblemAndKeepsTheUser()
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
@@ -83,7 +84,7 @@ public sealed partial class ScimRestEndpointTests
             """{"number":"P-1","login":"changed","unmapped":"x"}""");
 
         // Assert
-        Assert.Equal(HttpStatusCode.BadRequest, answer.Status);
+        Assert.Equal(HttpStatusCode.UnprocessableContent, answer.Status);
         Assert.Equal("application/problem+json", answer.MediaType);
         var user = await host.ReadScimAsync("/Users/" + id, cancellationToken);
         Assert.Equal(
@@ -94,7 +95,7 @@ public sealed partial class ScimRestEndpointTests
     }
 
     [Fact]
-    public async Task Put_KeyOfNoUserWithAValueTheRecordHasNoFieldFor_Returns400ProblemAndCreatesNothing()
+    public async Task Put_KeyOfNoUserWithAValueTheRecordHasNoFieldFor_Returns422ProblemAndCreatesNothing()
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
@@ -108,7 +109,7 @@ public sealed partial class ScimRestEndpointTests
             """{"login":"grace","unmapped":"x"}""");
 
         // Assert
-        Assert.Equal(HttpStatusCode.BadRequest, answer.Status);
+        Assert.Equal(HttpStatusCode.UnprocessableContent, answer.Status);
         Assert.Equal("application/problem+json", answer.MediaType);
         Assert.Equal(0, await host.CountScimUsersAsync(cancellationToken));
     }
@@ -118,7 +119,9 @@ public sealed partial class ScimRestEndpointTests
     [InlineData("POST", false, """{"login":"grace","name":"text"}""")]
     [InlineData("PUT", true, """{"number":"P-7","login":"grace","person":{"bogus":"x"}}""")]
     [InlineData("POST", true, """{"number":"P-7","login":"grace","person":{"bogus":"x"}}""")]
-    public async Task Create_ValueTheRecordCannotHold_Returns400ProblemAndCreatesNothing(
+    [InlineData("PUT", true, """{"number":"P-7","login":"grace","mails":[{"value":"g@x.test","bogus":"x"}]}""")]
+    [InlineData("POST", true, """{"number":"P-7","login":"grace","mails":[{"value":"g@x.test","bogus":"x"}]}""")]
+    public async Task Create_ValueTheRecordCannotHold_Returns422ProblemAndCreatesNothing(
         string method,
         bool formatChannel,
         string body
@@ -143,7 +146,7 @@ public sealed partial class ScimRestEndpointTests
                 : null);
 
         // Assert
-        Assert.Equal(HttpStatusCode.BadRequest, answer.Status);
+        Assert.Equal(HttpStatusCode.UnprocessableContent, answer.Status);
         Assert.Equal(
             "The body carries a value the record has no field for.",
             answer
@@ -178,5 +181,54 @@ public sealed partial class ScimRestEndpointTests
                 .GetProperty("name")
                 .GetProperty("first")
                 .GetString());
+    }
+
+    [Theory]
+    [InlineData("POST")]
+    [InlineData("PUT")]
+    public async Task Create_RecordWithARepeatedMember_Returns422AndCreatesNothing(
+        string method
+    )
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var host = await ScimRestTestHost.StartAsync(cancellationToken);
+
+        // Act
+        var answer = await host.SendAsync(
+            new HttpMethod(method),
+            "/users/P-9",
+            cancellationToken,
+            """{"login":"grace","login":"mallory"}""",
+            null,
+            "\"k-1\"");
+
+        // Assert
+        Assert.Equal((HttpStatusCode.UnprocessableContent, "invalid-row"), (answer.Status, Text(answer.Body, "code")));
+
+        Assert.Equal(0, await host.CountScimUsersAsync(cancellationToken));
+    }
+
+    [Fact]
+    public async Task Patch_RepeatedMember_Returns422AndKeepsTheUser()
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var host = await ScimRestTestHost.StartAsync(cancellationToken);
+        await host.CreateScimUserAsync("alice", cancellationToken, AliceUser);
+        var before = await host.SendAsync(HttpMethod.Get, "/users/P-1", cancellationToken);
+
+        // Act
+        var answer = await host.SendAsync(
+            HttpMethod.Patch,
+            "/users/P-1",
+            cancellationToken,
+            """{"display":"First","display":"Second"}""");
+
+        // Assert
+        Assert.Equal((HttpStatusCode.UnprocessableContent, "invalid-row"), (answer.Status, Text(answer.Body, "code")));
+
+        var after = await host.SendAsync(HttpMethod.Get, "/users/P-1", cancellationToken);
+        Assert.Equal(before.Text, after.Text);
     }
 }

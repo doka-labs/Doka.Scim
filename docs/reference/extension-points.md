@@ -7,13 +7,14 @@ resource store. "Without an implementation" describes the behavior when nothing
 is registered.
 
 Register a host implementation in the service collection like any other service,
-for example `builder.Services.AddScoped<IScimAsyncAuthority,
-ApplicationAsyncAuthority>()`. Most registrations of `AddScimResourceStore` and
-`AddScimProvider` use `TryAdd`, so a host registration made before them replaces
-the default; the registration methods of mappings, deliveries, accounts, shared
-admission and search rate add their services unconditionally.
-[Configuration](configuration.md) lists the option types, and the [feature
-matrix](features.md) shows which contracts switch a capability on.
+for example
+`builder.Services.AddScoped<IScimAsyncAuthority, ApplicationAsyncAuthority>()`.
+Most registrations of `AddScimResourceStore` and `AddScimProvider` use `TryAdd`,
+so a host registration made before them replaces the default. The registration
+methods of mappings, deliveries, accounts, shared admission and search rate add
+their services unconditionally. [Configuration](configuration.md) lists the
+option types, and the [feature matrix](features.md) shows which contracts switch
+a capability on.
 
 ## Access, channels and transport
 
@@ -26,7 +27,7 @@ matrix](features.md) shows which contracts switch a capability on.
 | `IScimMeResolver` | Host, optional | Authenticated operations on `/Me` return HTTP 501. | [Register an authenticated subject through /Me](../guides/subject-registration.md) |
 | `IScimClientAgreementAuthority` | Host, needed for client agreements | Registered `ScimDuplicateAgreement` and `ScimMemberAgreement` instances apply to no client. | [Duplicate JSON members](../guides/json-duplicate-agreements.md), [client member agreements](../guides/client-member-agreements.md) |
 | `IScimProxyTransportAuthority` | Host, optional | Only a direct TLS 1.2 or 1.3 connection is accepted; every other request receives HTTP 403. Without `UseScimTransportSecurity()`, the push and poll routes of security events answer HTTP 404. | [Host the provider behind a reverse proxy](../guides/hosting-behind-a-proxy.md) |
-| `IScimAccessAudit` | Host, optional | No access observations are recorded. | [Audit access to SCIM endpoints](../guides/access-audit.md) |
+| `IScimAccessAudit` | Host, optional | No access observations are recorded, neither for requests nor for deliveries, file runs and local calls. | [Audit access to SCIM endpoints](../guides/access-audit.md) |
 
 ## Resource store
 
@@ -99,13 +100,14 @@ the store behavior described in
 | `IScimSetProcessingStore` | `AddScimResourceStore` | Always registered by `AddScimResourceStore`; a custom store supplies its own. | [Events and deliveries](../architecture/events-and-deliveries.md) |
 | `IScimSetTerminationStore` | `AddScimResourceStore` | Always registered by `AddScimResourceStore`; a custom store supplies its own. | [Events and deliveries](../architecture/events-and-deliveries.md) |
 | `IScimPushStore` | `AddScimResourceStore` | Always registered by `AddScimResourceStore`; a custom store supplies its own. | [Events and deliveries](../architecture/events-and-deliveries.md) |
+| `IScimSetInspectionStore` | `AddScimResourceStore` | Always registered by `AddScimResourceStore`; a custom store supplies its own. | [Watch a feed](../guides/set-push.md#watch-a-feed) |
 | `IScimLifecycleAcceptanceStore` | The EF SET store | Not a host extension; the library supplies it. | [Events and deliveries](../architecture/events-and-deliveries.md) |
 
 ## Mappings and accounts
 
 | Interface | Who implements it | Without an implementation | Guide |
 | --- | --- | --- | --- |
-| `IScimResourceMapping<TContext>` | Host, optional; registered by the mapping, delivery, device and account registration methods | No application effect runs with a resource change. | [Apply SCIM operations without the HTTP provider](../guides/without-http-provider.md) |
+| `IScimResourceMapping<TContext>` | Host, optional; registered by the mapping, delivery, device and account registration methods. `StageAsync` receives a `ScimResourceChange` with the operation, revisions, changed attributes and both states. Several mappings run in registration order; the first one that throws rolls the write back. | No application effect runs with a resource change. | [Apply SCIM operations without the HTTP provider](../guides/without-http-provider.md) |
 | `IScimCreateMapping<TContext>` | Host, optional | No application change runs with a creation. | [Architecture](../architecture.md#store-unit-flow) |
 | `IScimMembershipMapping<TContext>` | Host, optional; registered by `AddScimDurableAccountProjection` | No application change runs with a membership change. | [Accounts, imports and file channels](../architecture/accounts-and-file-channels.md) |
 | `IScimReadOnlyAttributeGenerator<TContext>` | Host, optional | A required `readOnly` custom attribute cannot be assigned and creation fails. | [Generate a read-only value](../guides/custom-resource-types.md#generate-a-read-only-value) |
@@ -114,6 +116,7 @@ the store behavior described in
 | `IScimAccountOwnershipHost<TContext>` | Host, optional | A source deletion keeps the local account. | [Link users of separate tenants to an application account](../guides/account-links.md) |
 | `IScimAccountDeliveryProof` | Library, for fenced account targets | Not a host extension; the library supplies it. | [Resume a detached link or a mapping generation](../guides/administrative-recovery.md) |
 | `IScimAccountOverrideMaintenance` | Registered with the account projection | Expired local status overrides are not ended. | [Accounts, imports and file channels](../architecture/accounts-and-file-channels.md#account-status) |
+| `IScimAccountDataMaintenance` | Registered with the account projection | Account data whose retention period ended is not removed. | [Link users of separate tenants to an application account](../guides/account-links.md#retain-and-erase-account-data) |
 | `IScimProfileManagerAccess` | Host, optional | A profile mapping cannot resolve an employee's manager. | [Link users of separate tenants to an application account](../guides/account-links.md) |
 
 ## Delivery and recovery
@@ -139,7 +142,7 @@ the store behavior described in
 | `IScimPasswordCryptography` | `AddScimResourceStore` (managed Argon2id) or `AddScimPasswordProcessing<T>()` | The managed Argon2id implementation of `AddScimResourceStore` applies. | [Password verifiers](password-verifiers.md) |
 | `IScimPasswordAssignmentPolicy` | `AddScimPasswordProcessing` | The default assignment policy with the offline blocklist applies. | [Password verifiers](password-verifiers.md) |
 | `IScimPasswordPepper` | Host, optional | Verifiers carry no pepper. | [Password verifiers](password-verifiers.md) |
-| `IScimPasswordContextGrant` | Host, optional | No context values are released to the assignment policy. | [Password verifiers](password-verifiers.md) |
+| `IScimPasswordContextGrant` | Host, optional | The assignment policy compares the password with the `userName` only; emails and service names need this grant. | [Password verifiers](password-verifiers.md) |
 | `IScimPrivateUniquenessAuthority` | Host, optional | Private uniqueness claims are unavailable. | [Enforce uniqueness of custom attributes](../guides/custom-attribute-uniqueness.md) |
 | `IScimProtectedPatchSelectorAuthority` | Host, optional | A PATCH selector on a never-returned field is denied with HTTP 403. | [Selectors on protected fields](resource-writes.md#selectors-on-protected-fields) |
 | `IScimCustomFieldDisclosure` | Host, optional | Protected custom fields are not released. | [Selectors on protected fields](resource-writes.md#selectors-on-protected-fields) |
@@ -162,7 +165,7 @@ the store behavior described in
 | `IScimEnterpriseReferenceDeletion` | Host, optional | Deleting an EndpointApp keeps the Device references to it. | [Decide network access when a Device is deleted](../guides/device-deletion.md) |
 | `IScimManufacturerIrkCodec` | Host, optional | Only the standard IRK representation counts for uniqueness. | [Device and EndpointApp services](../architecture/device-services.md) |
 | `IScimFdoOwner` | Host, with `AddScimFdoOwner` | Required type argument of `AddScimFdoOwner`; without that registration no voucher transfer runs. | [Device and EndpointApp services](../architecture/device-services.md) |
-| `IScimFdoVoucherProcessor` | `AddScimFdoOwner` | Not a host extension; the library supplies it. | [Device and EndpointApp services](../architecture/device-services.md) |
+| `IScimFdoVoucherProcessor` | `AddScimFdoOwner`, or the host to process vouchers directly | A write that carries a voucher receives HTTP 503. | [Device and EndpointApp services](../architecture/device-services.md) |
 | `IScimEndpointAccessPolicy` | Consuming service | Required by `ScimEndpointAccessEvaluator`; without it no EndpointApp connection is admitted. | [Admit EndpointApps at control and telemetry services](../guides/endpoint-services.md) |
 | `IScimEndpointAuthenticationPolicy` | Consuming service | The authentication of an EndpointApp follows from its stored credential: a certificate or token where one is present. | [Admit EndpointApps at control and telemetry services](../guides/endpoint-services.md) |
 | `IScimEndpointCredentials` | Consuming service | Required by `ScimEndpointAccessEvaluator`; without it no token or external authentication is validated. | [Admit EndpointApps at control and telemetry services](../guides/endpoint-services.md) |

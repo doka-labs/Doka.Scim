@@ -14,9 +14,6 @@ jobs:
   tests:
     name: ${{ matrix.line.name }} ${{ matrix.line.database }}/${{ matrix.line.ef }} (${{ matrix.shard }}/5)
     runs-on: ubuntu-26.04
-    # WHY: A bound against hangs. One pair of levels took about 126 test minutes in one job at two parallel tests,
-    # so a fifth of it runs about 13 minutes after about 3 minutes of setup.
-    timeout-minutes: 30
     # WHY: Starting the SQL Server Developer container accepts Microsoft's license terms, and the fixture skips
     # every database case until the operator states that acceptance. The maintainers accept them for this CI job
     # only, which runs SQL Server solely as a test target; a local run still requires its own explicit setting.

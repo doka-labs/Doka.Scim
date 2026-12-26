@@ -76,11 +76,14 @@ internal static class ScimLockWait
             FROM pg_stat_activity
             WHERE datname = current_database() AND wait_event_type = 'Lock'
             """),
+
+        // WHY: SQL Server also names a blocking session, -5, while a request waits for its own input or output. Only
+        // the wait type tells a lock from a slow disk, as the documentation of sys.dm_exec_requests explains.
         "Microsoft.EntityFrameworkCore.SqlServer" => observer.Database.SqlQuery<int>(
             $"""
             SELECT COUNT(*) AS [Value]
             FROM sys.dm_exec_requests
-            WHERE database_id = DB_ID() AND blocking_session_id <> 0
+            WHERE database_id = DB_ID() AND wait_type LIKE 'LCK[_]%'
             """),
         _ => throw new InvalidOperationException("The engine of the test database lists no lock waits."),
     }).SingleAsync(cancellationToken);

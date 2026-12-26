@@ -201,7 +201,8 @@ the exact subject, tenant and source. Reading the state preserves its revision.
 
 The activation command checks the current inventory for conflicts
 before committing the binding. An Entra client receives HTTP 503 until activation
-succeeds. The [private Docker provisioning example](Docker/README.md) exercises
+succeeds. A later write that breaks a rule of the binding receives the error of
+that rule, which `ReferenceEntraConflicts.cs` words. The [private Docker provisioning example](Docker/README.md) exercises
 the default and activated Entra behavior through HTTPS against MariaDB.
 
 ## Database access
@@ -341,7 +342,7 @@ ServiceProviderConfig read list must include `securityEvents` and
 `securityEvents.asyncRequest` once asynchronous requests are on; without
 them the host cannot describe the active mode to that client and answers its
 ServiceProviderConfig request with 404. The
-[conformance run](../../docker/conformance/compose.yml) and the
+[external tester run](../../eng/external-testers/README.md) and the
 [playground](../Doka.Scim.Playground/README.md) use this section in their
 extended profile.
 

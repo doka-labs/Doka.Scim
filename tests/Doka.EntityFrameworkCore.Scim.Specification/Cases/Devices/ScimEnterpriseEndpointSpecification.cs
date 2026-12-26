@@ -1,5 +1,6 @@
 using System.Collections.Immutable;
 using System.Text.Json.Nodes;
+using Doka.EntityFrameworkCore.Scim.Specification.Infrastructure;
 using Doka.Scim.Protocol.Patch;
 using Microsoft.AspNetCore.DataProtection;
 using static Doka.EntityFrameworkCore.Scim.Specification.ScimEnterpriseRouting;
@@ -542,7 +543,7 @@ public abstract partial class ScimEnterpriseEndpointSpecification<TServer> : Sci
         var routing = new Routing();
         var provider = new ServiceCollection()
             .AddDbContext<Host>(options => useHost(options, connection))
-            .AddSingleton<IDataProtectionProvider>(new EphemeralDataProtectionProvider())
+            .AddSingleton<IDataProtectionProvider>(new ScimRetainedKeyRing())
             .AddScimResourceStore<Host>()
             .AddSingleton<IScimEnterpriseEndpointResolver>(routing)
             .AddSingleton<IScimEndpointAuthenticationPolicy>(routing)

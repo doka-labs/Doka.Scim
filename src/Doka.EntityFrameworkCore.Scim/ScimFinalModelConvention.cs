@@ -23,8 +23,7 @@ internal sealed class ScimFinalModelConvention : IConventionSetPlugin, IModelFin
         // WHY: The last convention of the graph library captures the final names of keys and indexes and rejects a
         // model that changes afterwards. This convention shortens such names, so it runs before the capture.
         var graph = typeof(GraphAccess).Assembly;
-        var capture = conventions.ModelFinalizingConventions.FindLastIndex(convention
-            => convention.GetType()
+        var capture = conventions.ModelFinalizingConventions.FindLastIndex(convention => convention.GetType()
                 .Assembly
             == graph);
 
@@ -61,7 +60,6 @@ internal sealed class ScimFinalModelConvention : IConventionSetPlugin, IModelFin
             ScimIdOrderPrefix.BindFinalColumn(model);
         }
 
-        ScimAccessPathIndexes.Configure(model, provider);
         ScimPhysicalIdentifiers.Apply(model, provider);
 
         _binding.Validate(model);

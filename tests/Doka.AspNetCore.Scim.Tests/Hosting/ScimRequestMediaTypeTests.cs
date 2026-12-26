@@ -95,12 +95,55 @@ public sealed class ScimRequestMediaTypeTests
         Assert.Equal("application/scim+json", response.Content.Headers.ContentType?.ToString());
         ScimTestExchange.AssertError(error, "415", null, "The request media type is unsupported.");
         Assert.Equal(Formats, string.Join(", ", response.Headers.GetValues("Accept")));
+        Assert.False(response.Headers.Contains("Accept-Encoding"));
         Assert.Equal(
             acceptPatch,
             response.Headers.TryGetValues("Accept-Patch", out var patchFormats)
                 ? string.Join(", ", patchFormats)
                 : null);
 
+        Assert.Equal(before, await StoredAsync(host, cancellationToken));
+    }
+
+    [Theory]
+    [InlineData("POST /Bulk")]
+    [InlineData("POST /Contractors")]
+    [InlineData("PUT /Users/{id}")]
+    [InlineData("PATCH /Users/{id}")]
+    [InlineData("POST /.search")]
+    public async Task Send_BodyWithAnUnknownContentCoding_Returns415WithTheAcceptedCodingsWithoutEffect(
+        string entry
+    )
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var host = await StartAsync(cancellationToken);
+        var (method, path, body) = await PrepareAsync(host, entry, cancellationToken);
+        var before = await StoredAsync(host, cancellationToken);
+        using var content = new StringContent(body, Encoding.UTF8, "application/scim+json");
+        content.Headers.ContentEncoding.Add("compress");
+        using var request = new HttpRequestMessage(
+            method,
+            new Uri(ScimProviderTestHost.BasePath + path, UriKind.Relative));
+
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", "client");
+        request.Content = content;
+
+        // Act
+        using var response = await host.Client.SendAsync(request, cancellationToken);
+        var error = await response.ReadJsonAsync(cancellationToken);
+
+        // Assert
+        Assert.Equal(HttpStatusCode.UnsupportedMediaType, response.StatusCode);
+        Assert.Equal("application/scim+json", response.Content.Headers.ContentType?.ToString());
+        Assert.Equal(
+            "415",
+            error
+                .GetProperty("status")
+                .GetString());
+
+        Assert.Equal("br, deflate, gzip", string.Join(", ", response.Headers.GetValues("Accept-Encoding")));
+        Assert.False(response.Headers.Contains("Accept"));
         Assert.Equal(before, await StoredAsync(host, cancellationToken));
     }
 

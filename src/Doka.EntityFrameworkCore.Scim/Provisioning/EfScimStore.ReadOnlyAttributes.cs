@@ -6,11 +6,10 @@ public sealed partial class EfScimStore<TContext>
         ScimProvisioningScope scope,
         ScimResourceTypeDefinition type,
         string resourceId,
-        JsonElement draft,
-        CancellationToken cancellationToken
+        JsonElement draft
     ) => _attributeGenerators.Length == 0
         ? null
-        : new AttributeGeneration(this, scope, type, resourceId, draft, cancellationToken);
+        : new AttributeGeneration(this, scope, type, resourceId, draft);
 
     private static async ValueTask<(JsonElement Fields, ImmutableArray<ScimWriteOnlyInput> Private, bool Generated)>
         AssignReadOnlyAttributesAsync(
@@ -19,8 +18,9 @@ public sealed partial class EfScimStore<TContext>
             Func<string, bool> hasProtectedValue,
             ScimFilterEvaluator evaluator,
             AttributeGeneration? generation,
-            bool fillMissingOnly = false,
-            IReadOnlySet<string>? newOwnerPaths = null
+            bool fillMissingOnly,
+            IReadOnlySet<string>? newOwnerPaths,
+            CancellationToken cancellationToken
         )
     {
         if (generation is null)
@@ -30,7 +30,7 @@ public sealed partial class EfScimStore<TContext>
         }
 
         var assignments = await generation
-            .GeneralAsync()
+            .GeneralAsync(cancellationToken)
             .ConfigureAwait(false);
 
         var generated = ScimResourceInputValidator.ApplyProtectedServerValues(
@@ -52,9 +52,6 @@ public sealed partial class EfScimStore<TContext>
 
     private sealed class AttributeGeneration
     {
-        // WHY: The generation callbacks of the private credential store carry no token, so the generation keeps the
-        // token of the write that created it.
-        private readonly CancellationToken _cancellationToken;
         private readonly JsonElement _draft;
         private readonly string _resourceId;
         private readonly ScimProvisioningScope _scope;
@@ -68,8 +65,7 @@ public sealed partial class EfScimStore<TContext>
             ScimProvisioningScope scope,
             ScimResourceTypeDefinition type,
             string resourceId,
-            JsonElement draft,
-            CancellationToken cancellationToken
+            JsonElement draft
         )
         {
             _store = store;
@@ -77,18 +73,19 @@ public sealed partial class EfScimStore<TContext>
             _type = type;
             _resourceId = resourceId;
             _draft = draft;
-            _cancellationToken = cancellationToken;
         }
 
         internal bool WasInvoked => _assignments is not null;
 
-        internal async Task<IReadOnlyDictionary<string, JsonElement>> GeneralAsync() => _assignments ??=
-            await CollectAsync(null, _cancellationToken)
-                .ConfigureAwait(false);
+        internal async Task<IReadOnlyDictionary<string, JsonElement>> GeneralAsync(
+            CancellationToken cancellationToken
+        ) => _assignments ??= await CollectAsync(null, cancellationToken)
+            .ConfigureAwait(false);
 
         internal Task<IReadOnlyDictionary<string, JsonElement>> PrivateAsync(
-            IReadOnlyList<string> targets
-        ) => CollectAsync(targets, _cancellationToken);
+            IReadOnlyList<string> targets,
+            CancellationToken cancellationToken
+        ) => CollectAsync(targets, cancellationToken);
 
         private async Task<IReadOnlyDictionary<string, JsonElement>> CollectAsync(
             IReadOnlyList<string>? targets,

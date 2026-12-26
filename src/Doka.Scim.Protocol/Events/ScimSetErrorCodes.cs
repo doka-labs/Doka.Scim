@@ -21,4 +21,17 @@ public static class ScimSetErrorCodes
 
     /// <summary>The transmitter is not authorized to send the Security Event Token.</summary>
     public const string AccessDenied = "access_denied";
+
+    /// <summary>Explains a code to the transmitter without naming a key, a claim value or a stored event.</summary>
+    internal static string Describe(
+        string code
+    ) => code switch
+    {
+        InvalidKey => "The key that signed or encrypted the event is unknown or not accepted here.",
+        InvalidIssuer => "The issuer of the event is not the one agreed for this feed.",
+        InvalidAudience => "The audience of the event does not name this receiver.",
+        AuthenticationFailed => "The transmitter could not be authenticated.",
+        AccessDenied => "The transmitter may not send this event to this feed.",
+        _ => "The body is not a security event that this feed accepts. Check its form, claims and event types.",
+    };
 }

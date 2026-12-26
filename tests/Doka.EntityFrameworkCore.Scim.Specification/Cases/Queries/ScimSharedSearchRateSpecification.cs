@@ -147,8 +147,16 @@ public abstract class ScimSharedSearchRateSpecification<TServer> : ScimDatabaseS
             _second = second;
             _clients =
             [
-                new HttpClient { BaseAddress = new Uri(first.Urls.Single() + "/scim/") },
-                new HttpClient { BaseAddress = new Uri(second.Urls.Single() + "/scim/") },
+                new HttpClient
+                {
+                    Timeout = Timeout.InfiniteTimeSpan,
+                    BaseAddress = new Uri(first.Urls.Single() + "/scim/"),
+                },
+                new HttpClient
+                {
+                    Timeout = Timeout.InfiniteTimeSpan,
+                    BaseAddress = new Uri(second.Urls.Single() + "/scim/"),
+                },
             ];
         }
 
@@ -240,6 +248,7 @@ public abstract class ScimSharedSearchRateSpecification<TServer> : ScimDatabaseS
         )
         {
             var builder = WebApplication.CreateBuilder();
+            builder.Services.AddScimTestBudget();
             builder
                 .WebHost
                 .UseKestrel()

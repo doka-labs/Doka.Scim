@@ -63,20 +63,12 @@ internal static partial class ScimSearchOperation
                 .ConfigureAwait(false);
 
             budgetCancellationToken.ThrowIfCancellationRequested();
-            try
-            {
-                return await SearchAsync(context, request, grants, query, ordered, budget)
-                    .ConfigureAwait(false);
-            }
-            catch (OperationCanceledException error) when (!request.ResponseStarted())
-            {
-                throw budget.GetTimeout(error);
-            }
+            return await SearchAsync(context, request, grants, query, ordered, budget)
+                .ConfigureAwait(false);
         }
-        catch (OperationCanceledException error) when (!request.ResponseStarted()
-            && budget.GetTimeout(error) is ScimProtocolException timeout)
+        catch (Exception error) when (!request.ResponseStarted() && budget.IsTimeout(error))
         {
-            throw timeout;
+            throw budget.GetTimeout(error);
         }
     }
 

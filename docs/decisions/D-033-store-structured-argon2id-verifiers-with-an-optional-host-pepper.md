@@ -1,7 +1,7 @@
 ---
 id: D-033
 status: implemented
-date: 2026-12-18
+date: 2026-12-24
 decision-makers: ["Dominic Kalkbrenner"]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
@@ -19,12 +19,13 @@ doka-profile-version: "1.0"
 ## Context and Problem Statement
 
 RFC 7643 says a password the provider holds locally SHOULD be hashed and must
-never be returned. [D-014](D-014-derive-argon2id-password-verifiers-with-bouncycastle.md)
-chooses the Argon2id implementation. Still open are the target algorithm for
-all engines, its parameters, how verifiers are stored, whether a host secret
-strengthens them, and what happens when several derivations compete for the
-memory one derivation needs. RFC 9106 gives recommended Argon2id parameter
-sets; OWASP gives smaller sets for servers with less memory.
+never be returned.
+[D-014](D-014-derive-argon2id-password-verifiers-with-bouncycastle.md) chooses
+the Argon2id implementation. Still open are the target algorithm for all
+engines, its parameters, and how verifiers are stored. It is also open whether a
+host secret strengthens them. The same holds for several derivations that
+compete for the memory one derivation needs. RFC 9106 gives recommended Argon2id
+parameter sets; OWASP gives smaller sets for servers with less memory.
 
 How does the provider derive, store and protect password verifiers?
 
@@ -50,8 +51,8 @@ How does the provider derive, store and protect password verifiers?
 
 Chosen option: "Argon2id in the application with structured columns, a 19 MiB
 default and an optional HMAC-SHA256 pepper", because the same code writes the
-same verifiers on every engine, the default fits small servers, and a host can
-add a secret and stronger parameters.
+same verifiers on every engine. The default fits small servers. A host can add
+a secret and stronger parameters.
 
 The provisions of this decision are:
 
@@ -63,18 +64,23 @@ The provisions of this decision are:
   16-byte CSPRNG salt per verifier and a full 32-byte tag. Hosts can configure
   other qualified profiles; earlier profiles stay readable as historical
   profiles, never weakened automatically.
-- The verifier is stored as an internal EF complex type in structured columns.
-  A PHC string is produced only at adapter boundaries that need it; there is
-  no second stored copy.
+- The verifier is stored as an EF complex type in structured columns. There is
+  no second stored copy and no PHC string.
 - When the host supplies a suitable key, the prepared password is first
   processed with HMAC-SHA256 (full 32-byte output) under that key, then
   derived with Argon2id. Without a key, the salted Argon2id verifier applies.
   The HMAC message is versioned and unambiguously encoded from a fixed
   purpose, the construction version, the stable trusted protection context and
-  the full prepared password. The context is per tenant and source by default;
-  wider host bindings per tenant or installation are supported. New operative
-  keys are 32 bytes of random material; independently generated keys are the
-  reference, a qualified derivation from a context is equivalent.
+  the full prepared password. The context is per tenant and source by default.
+  A host can bind a key to a wider context, per tenant or per installation. All
+  sources under one context then share the loss or exposure of its key. New
+  operative keys are 32 bytes of random material; independently generated keys
+  are the reference, a qualified derivation from a context is equivalent.
+- A derivation runs before the write transaction, after the request has passed
+  authorization, its preconditions and the password policy. A repeated
+  transaction reuses its verifier. When the inputs of the policy changed in the
+  meantime, the transaction checks the policy again. When they no longer match
+  the derivation, the write answers HTTP 503.
 - One derivation runs at a time per host by default; a further attempt
   receives an immediate HTTP 503 while capacity is occupied. Bounded waiting
   can be configured. Capacity is released only after a derivation actually
@@ -87,9 +93,10 @@ The provisions of this decision are:
 - Good, because with a pepper a leaked database alone does not allow offline
   guessing.
 - Good, because a burst of password writes cannot allocate unbounded memory.
+- Good, because no database lock is held while a password is derived.
 - Bad, because 19 MiB with two passes and one lane is below both RFC 9106
-  recommendations (2 GiB, and 64 MiB with three passes and four lanes); it
-  equals the OWASP minimum, and hosts with the resources should configure a
+  recommendations. These are 2 GiB, and 64 MiB with three passes and four lanes.
+  It equals the OWASP minimum. Hosts with the resources should configure a
   stronger profile.
 - Bad, because concurrent password writes beyond one derivation receive
   HTTP 503 until the host allows waiting.
@@ -101,15 +108,21 @@ Checks already performed by the test suites:
 - `ScimArgon2IdTests` checks the implementation against the RFC 9106 test
   vector.
 - `ScimCredentialSpecification` stores an Argon2id verifier while keeping the
-  password out of rows and journal, uses a different salt for the same
-  password in another source, and stores no verifier when the grant is revoked
+  password out of rows and journal. It uses a different salt for the same
+  password in another source. It stores no verifier when the grant is revoked
   during the derivation.
-- `ScimCredentialTests` verifies historic verifiers after a pepper rotation,
-  refuses a verifier of another source after the exact pepper lookup, refuses
-  a corrupt recorded cost without a pepper lookup, length-delimits context and
-  password in the HMAC message, separates tenant and source contexts, rejects a
-  second derivation with HTTP 503 while one runs and keeps the capacity until
-  a cancelled derivation finished, and redacts host derivation errors.
+- `ScimCredentialTests` verifies historic verifiers after a pepper rotation. It
+  refuses a verifier of another source after the exact pepper lookup. It refuses
+  a corrupt recorded cost without a pepper lookup. It length-delimits context
+  and password in the HMAC message and separates tenant and source contexts. It
+  rejects a second derivation with HTTP 503 while one runs and keeps the
+  capacity until a cancelled derivation finished. It redacts host derivation
+  errors.
+- `ScimPasswordPepperTests` binds a key without a context to the tenant and
+  source, and shares a key across the sources of a chosen context.
+- `ScimCredentialSpecification` also derives outside the transaction, derives
+  nothing for a refused request, and reuses the verifier when the transaction
+  is repeated.
 
 ## Pros and Cons of the Options
 
@@ -133,9 +146,9 @@ Checks already performed by the test suites:
 
 ### PBKDF2-HMAC-SHA256 from the .NET base library
 
-`Rfc2898DeriveBytes.Pbkdf2` ships with .NET. NIST SP 800-63B names PBKDF2 as
-a suitable key derivation function for stored passwords, and OWASP recommends
-it with HMAC-SHA256 where FIPS 140 compliance is required.
+`Rfc2898DeriveBytes.Pbkdf2` ships with .NET. NIST SP 800-63B names PBKDF2 as a
+suitable key derivation function for stored passwords. OWASP recommends it with
+HMAC-SHA256 where FIPS 140 compliance is required.
 
 - Good, because it needs no third-party library and is available in
   FIPS-validated cryptographic modules.
@@ -160,16 +173,21 @@ implementation in favor of the database-independent path.
 ### Decision History
 
 - 2026-12-15: Decision recorded with status accepted.
-- 2026-12-15: Accepted by Dominic Kalkbrenner as closed decisions of
-  the project specification: Argon2id as target, the structured model and the
-  pepper mode before implementation, the salt and tag widths on 2026-10-31,
-  the 19 MiB profile on 2026-10-31 replacing an earlier 64 MiB qualification
-  default that remains readable as a historical profile, and the busy behavior
-  on 2026-11-03.
+- 2026-12-15: Accepted by Dominic Kalkbrenner as closed decisions of the project
+  specification: The decisions were accepted at these times. Argon2id as target,
+  the structured model and the pepper mode were accepted before implementation,
+  and the salt and tag widths on 2026-10-31. The 19 MiB profile followed on
+  2026-10-31. It replaced an earlier 64 MiB qualification default that remains
+  readable as a historical profile. The busy behavior was accepted on
+  2026-11-03.
 - 2026-12-17: Status changed from accepted to implemented.
 - 2026-12-17: Implementation confirmed by the checks under Confirmation in the test suites run on 2026-12-17.
 - 2026-12-18: Wording of the options made project-centered; the decision is
   unchanged.
+- 2026-12-24: The verifier type is public with a read-only property, and no
+  adapter produces a PHC string. The text now says so.
+- 2026-12-24: PUT and PATCH derive before their transaction, as create already
+  did. A pepper key without a context is bound to the tenant and source.
 
 ### Implementation References
 

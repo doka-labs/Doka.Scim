@@ -1,4 +1,6 @@
+using Doka.EntityFrameworkCore.Scim.Specification.Infrastructure;
 using Doka.Scim.Protocol.Async;
+using Doka.Scim.Protocol.Events;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.IdentityModel.Tokens;
@@ -14,19 +16,23 @@ public abstract partial class ScimAsyncOperationSpecification<TServer>
     private sealed class Channel : IServiceScopeFactory, IDisposable
     {
         private readonly Authority _authority;
-        private readonly IDataProtectionProvider _protection = new EphemeralDataProtectionProvider();
+        private readonly IDataProtectionProvider _protection = new ScimRetainedKeyRing();
 
         internal Channel(
             ServiceProvider root,
-            bool grants
+            bool grants,
+            bool publishes = false
         )
         {
             Root = root;
-            _authority = new Authority(grants);
+            _authority = new Authority(grants, publishes);
             Admission = new RecordingAdmission(Clock);
         }
 
         internal ServiceProvider Root { get; }
+
+        /// <summary>Gets the key that verifies the results of the channel.</summary>
+        internal SecurityKey Key => _authority.Key;
 
         internal ScimResourceCatalog Catalog { get; } = new([ScimIdentityResourceTypes.User]);
 
@@ -160,13 +166,28 @@ public abstract partial class ScimAsyncOperationSpecification<TServer>
     {
         private readonly bool _grants;
         private readonly ECDsa _key = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        private readonly bool _publishes;
 
         internal Authority(
-            bool grants
+            bool grants,
+            bool publishes
         )
         {
             _grants = grants;
+            _publishes = publishes;
+            Key = new ECDsaSecurityKey(_key);
         }
+
+        internal SecurityKey Key { get; }
+
+        /// <summary>Gets the feed that receives the completion SETs of a publishing channel.</summary>
+        internal static ScimSetFeed CompletionFeed => new(
+            ScimResourceOperationValues.Scope,
+            "completions",
+            "revision",
+            "issuer",
+            "audience",
+            ScimResourceOperationValues.Scope.ActorId);
 
         public void Dispose() => _key.Dispose();
 
@@ -198,7 +219,10 @@ public abstract partial class ScimAsyncOperationSpecification<TServer>
                     "revision",
                     "issuer",
                     "audience",
-                    new SigningCredentials(new ECDsaSecurityKey(_key), SecurityAlgorithms.EcdsaSha256))
+                    new SigningCredentials(Key, SecurityAlgorithms.EcdsaSha256),
+                    CompletionFeed: _publishes
+                        ? CompletionFeed
+                        : null)
                 : null);
 
         public ValueTask<ScimDiscoveryAccess?> ResolveAsync(

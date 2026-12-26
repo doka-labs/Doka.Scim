@@ -1,5 +1,3 @@
-using Microsoft.AspNetCore.Http;
-
 namespace Doka.AspNetCore.Scim.Tests.Hosting;
 
 /// <summary>Authenticates a bearer token as the caller of that name and challenges every other request.</summary>
@@ -16,7 +14,10 @@ internal sealed class ScimTestBearerAuthentication : AuthenticationHandler<Authe
         AuthenticationProperties properties
     )
     {
-        Response.Headers.WWWAuthenticate = "Bearer";
+        Response.Headers.WWWAuthenticate = Context.RequestServices.GetService<ScimProviderTestPolicy>()
+                ?.Challenge
+            ?? "Bearer";
+
         return base.HandleChallengeAsync(properties);
     }
 

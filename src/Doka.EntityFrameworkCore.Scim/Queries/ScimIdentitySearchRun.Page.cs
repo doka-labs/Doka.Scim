@@ -30,7 +30,7 @@ internal sealed partial class ScimIdentitySearchRun
             return new ScimIdentityPage([], total, null, Snapshots: [], Positions: [], CountEvidence: count.Evidence);
         }
 
-        var (pageRows, pageOffset) = await LimitPageRowsAsync(query.Sorted, offset, count.Observed, cancellationToken)
+        var (pageRows, pageOffset) = await LimitPageRowsAsync(query, offset, count.Observed, cancellationToken)
             .ConfigureAwait(false);
 
         var result = await Project(Sort(pageRows, offset), pageOffset)
@@ -38,13 +38,7 @@ internal sealed partial class ScimIdentitySearchRun
             .ConfigureAwait(false);
 
         var more = TrimPage(result);
-        var (next, previous) = await NavigateAsync(
-                query.Sorted,
-                result,
-                offset,
-                count.Observed,
-                more,
-                cancellationToken)
+        var (next, previous) = await NavigateAsync(query.Edges, result, offset, count.Observed, more, cancellationToken)
             .ConfigureAwait(false);
 
         var page = StoredResources(result);
@@ -173,14 +167,15 @@ internal sealed partial class ScimIdentitySearchRun
         return new SearchCount(observedCount, evidence, false);
     }
 
-    /// <summary>Narrows the sorted rows to a bounded candidate set on MariaDB and MySQL where that is exact.</summary>
+    /// <summary>Narrows the sorted rows to a bounded candidate set where that is exact.</summary>
     private async Task<(IQueryable<ScimSearchRow> Rows, long Offset)> LimitPageRowsAsync(
-        IQueryable<ScimSearchRow> rows,
+        ScimSearchRows query,
         long offset,
         long? observedCount,
         CancellationToken cancellationToken
     )
     {
+        var rows = query.Sorted;
         var pageRows = rows;
         var pageOffset = offset;
         if (UsesRestrictedSortPage(offset, observedCount))
@@ -222,7 +217,30 @@ internal sealed partial class ScimIdentitySearchRun
             pageRows = await ScimIdentitySearchOrder
                 .LimitIdBucketsAsync(
                     rows,
+                    query.Edges,
                     _request.Descending != _request.Backward,
+                    _after,
+                    _request.Count,
+                    _collation,
+                    cancellationToken)
+                .ConfigureAwait(false);
+        }
+        else if (offset == 0
+            && UsesKeyIndex())
+        {
+            pageRows = await LimitKeysAsync(rows, query.Edges, cancellationToken)
+                .ConfigureAwait(false);
+        }
+
+        if (UsesTextIndex(offset))
+        {
+            pageRows = await ScimIdentitySearchOrder
+                .LimitTextsAsync(
+                    rows,
+                    query.Edges,
+                    _order,
+                    _request.Descending != _request.Backward,
+                    _request.Backward,
                     _after,
                     _request.Count,
                     _collation,
@@ -261,8 +279,7 @@ internal sealed partial class ScimIdentitySearchRun
             else if (!observedCount.HasValue
                 || observedCount.Value > (long)result.Count + 1)
             {
-                opposite = await OppositeRows(rows, result)
-                    .AnyAsync(cancellationToken)
+                opposite = await HasOppositeRowsAsync(rows, result, cancellationToken)
                     .ConfigureAwait(false);
             }
         }
@@ -368,15 +385,18 @@ internal sealed partial class ScimIdentitySearchRun
         && _request.Count <= ScimDenseIdPage.MaximumPointKeys
         && (observedCount is null || observedCount > _request.Count + 1);
 
+    /// <summary>Reports whether every branch sorts by the same stored column of the resource.</summary>
+    private bool HasPlainSort() => _absentSort.Count == 0
+        && _typedTypes.Count == 0
+        && _metadata.Count == 0
+        && _constants.Count == 0
+        && _membershipSort.Count == 0;
+
     private bool UsesIdBuckets(
         long offset
     ) => _provider == "Doka.EntityFrameworkCore.MySql"
         && _order == ScimSearchField.Id
-        && _absentSort.Count == 0
-        && _typedTypes.Count == 0
-        && _metadata.Count == 0
-        && _constants.Count == 0
-        && _membershipSort.Count == 0
+        && HasPlainSort()
         && _request.Filter is null
         && offset == 0
         && _request.Count < int.MaxValue

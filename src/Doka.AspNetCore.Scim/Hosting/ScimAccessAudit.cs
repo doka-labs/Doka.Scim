@@ -1,6 +1,6 @@
 namespace Doka.AspNetCore.Scim.Hosting;
 
-internal static partial class ScimAccessAudit
+internal static class ScimAccessAudit
 {
     internal static RouteGroupBuilder ForEndpoints(
         IEndpointRouteBuilder endpoints
@@ -36,8 +36,8 @@ internal static partial class ScimAccessAudit
                 .OfType<ScimAuditRoute>()
                 .LastOrDefault();
 
-            endpoint.RequestDelegate = http => http.RequestServices.GetService<IScimAccessAudit>() is { } consumer
-                ? RecordAsync(http, next, consumer, route)
+            endpoint.RequestDelegate = http => http.RequestServices.GetService<IScimAccessAudit>() is not null
+                ? RecordAsync(http, next, route)
                 : next(http);
         });
 
@@ -47,24 +47,17 @@ internal static partial class ScimAccessAudit
     private static async Task RecordAsync(
         HttpContext http,
         RequestDelegate next,
-        IScimAccessAudit consumer,
         ScimAuditRoute route
     )
     {
         var context = ScimHttpOperationContext.For(http);
         var state = new ScimAccessEvidence();
         context.Set(state);
-        var correlation = http.Features.Get<ScimRequestCorrelation>()
-                ?.Id
-            ?? Guid.Empty;
+        var correlation = ScimRequestCorrelation.For(http)
+            .Id;
 
-        if (correlation == Guid.Empty)
-        {
-            correlation = Guid.NewGuid();
-            http.Features.Set(new ScimRequestCorrelation(correlation));
-        }
-
-        var outcome = "Unknown";
+        ScimAccessTrail.MarkObserved();
+        var outcome = ScimAccessOutcomes.Unknown;
         int? status = null;
         try
         {
@@ -72,59 +65,26 @@ internal static partial class ScimAccessAudit
                 .ConfigureAwait(false);
 
             status = http.Response.StatusCode;
-            outcome = status switch
-            {
-                ScimHttpStatusCodes.Accepted => "Accepted",
-                ScimHttpStatusCodes.Unauthorized or ScimHttpStatusCodes.Forbidden => "Denied",
-                ScimHttpStatusCodes.NotFound => "Unavailable",
-                >= ScimHttpStatusCodes.InternalServerError => "TechnicalFailure",
-                >= ScimHttpStatusCodes.BadRequest => "Rejected",
-                ScimHttpStatusCodes.NotModified => "NotModified",
-                _ => "ResponsePrepared",
-            };
+            outcome = ScimAccessOutcomes.Of(http.Response.StatusCode);
         }
         catch (OperationCanceledException) when (http.RequestAborted.IsCancellationRequested)
         {
-            outcome = "ClientAborted";
+            outcome = ScimAccessOutcomes.ClientAborted;
             throw;
         }
         finally
         {
             context.Set<ScimAccessEvidence>(null);
-            var clock = http.RequestServices.GetService<TimeProvider>() ?? TimeProvider.System;
-            var observation = new ScimAccessObservation(
+            var call = new ScimAccessCall(
+                ScimAccessOrigin.Request,
                 correlation,
-                clock.GetUtcNow(),
                 Operation(http.Request.Method, route),
-                outcome,
-                status,
-                http.User.Identities.Any(identity => identity.IsAuthenticated),
-                state.Tenant,
-                state.Source,
-                state.Actor,
-                state.Effect
-                ?? (state.Transaction.Outcome == ScimTransactionOutcome.Unknown
-                    ? null
-                    : state.Transaction.Outcome.ToString()));
+                http.User.Identities.Any(identity => identity.IsAuthenticated));
 
-            try
-            {
-                await consumer
-                    .RecordAsync(observation, CancellationToken.None)
-                    .ConfigureAwait(false);
-            }
-            catch
-            {
-                // WHY: The audit runs after the response was prepared, and a failing audit consumer must not replace
-                // the outcome or the original error of the request. Only the correlation is logged, because consumer
-                // exceptions can carry the observed request data.
-                AuditFailed(
-                    http
-                        .RequestServices
-                        .GetRequiredService<ILoggerFactory>()
-                        .CreateLogger(typeof(ScimAccessAudit)),
-                    correlation);
-            }
+            await ScimAccessTrail
+                .Of(http.RequestServices)
+                .RecordAsync(call, outcome, status, state)
+                .ConfigureAwait(false);
         }
     }
 
@@ -136,29 +96,11 @@ internal static partial class ScimAccessAudit
         if (route == ScimAuditRoute.Search
             || (route == ScimAuditRoute.Collection && method is ScimHttpMethods.Get or ScimHttpMethods.Head))
         {
-            return "Search";
+            return ScimAccessOperations.Search;
         }
 
-        if (route == ScimAuditRoute.Bulk)
-        {
-            return "Bulk";
-        }
-
-        return method switch
-        {
-            ScimHttpMethods.Get => "Get", ScimHttpMethods.Post => "Post", ScimHttpMethods.Put => "Put",
-            ScimHttpMethods.Patch => "Patch", ScimHttpMethods.Delete => "Delete",
-            ScimHttpMethods.Head => "Head", ScimHttpMethods.Options => "Options", _ => "Other",
-        };
+        return route == ScimAuditRoute.Bulk
+            ? ScimAccessOperations.Bulk
+            : ScimAccessOperations.Of(method);
     }
-
-    [LoggerMessage(
-        EventId = 1600,
-        EventName = "ScimAccessAuditFailure",
-        Level = LogLevel.Error,
-        Message = "Access audit failed for SCIM correlation {CorrelationId}.")]
-    private static partial void AuditFailed(
-        ILogger logger,
-        Guid correlationId
-    );
 }

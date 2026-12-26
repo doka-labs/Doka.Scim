@@ -180,7 +180,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "0c7b13ce4c2cd33f"
           }
         },
         {
@@ -198,7 +199,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "384df442130d8ebb"
           }
         },
         {
@@ -217,7 +219,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "6419c3d83e5832cf"
           }
         },
         {
@@ -257,15 +260,21 @@
           "statement": "The server applies the entire set of changes atomically and never provides a partially modified representation; if the entire patch document cannot be applied, it applies none of the changes.",
           "applies": true,
           "tests": [
-            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Patch_ValidFieldAndAFieldThatFailsTheSchema_Returns400AndChangesNothing",
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Patch_ValidFieldAndAFieldThatFailsTheSchema_Returns422AndChangesNothing",
             "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Patch_StaleIfMatchWithAMemberKeyOfNoUser_Returns412BeforeResolvingTheMembers",
             "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Patch_UserChangedAfterTheConditionsHeld_Returns412AndKeepsTheOtherChange",
             "Doka.Scim.Protocol.Tests.Patch.ScimPatchApplicatorTests.Apply_FailureInALaterOperation_LeavesTheOriginalResourceUnchanged",
-            "Doka.EntityFrameworkCore.Scim.Specification.ScimPatchSelectorSpecification.GetAsync_WhileAPatchHoldsItsWrittenChanges_ReturnsTheResourceBeforeOrAfterTheWholePatch"
+            "Doka.EntityFrameworkCore.Scim.Specification.ScimPatchSelectorSpecification.GetAsync_WhileAPatchHoldsItsWrittenChanges_ReturnsTheResourceBeforeOrAfterTheWholePatch",
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Patch_FieldTheChannelCanNeitherReadNorWrite_AnswersLikeAnUnmappedFieldAndChangesNothing",
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Patch_MembersTheChannelCannotSee_AreNeverChanged",
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Patch_ListElementOfAType_IsRefusedWhenTheChannelCannotSeeTheType",
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Patch_NoMembersWhileTheChannelCannotSeeThem_KeepsTheStoredMembers",
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Patch_ListElementOfATypeTheChannelSees_ChangesTheElement"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "f46b32b26b24ff6c"
           }
         },
         {
@@ -296,7 +305,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "0788b7e0f27e6032"
           }
         },
         {
@@ -315,7 +325,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "f55cfa002dbc2ea3"
           }
         },
         {
@@ -383,7 +394,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "3322a33ffc6e655f"
           }
         },
         {
@@ -401,7 +413,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "c4f4fbe434cb182c"
           }
         },
         {
@@ -419,7 +432,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "0af71ba82ab01072"
           }
         },
         {
@@ -437,7 +451,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "406f21ed23c5570d"
           }
         },
         {
@@ -455,7 +470,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "5ebd4d03e86ffe53"
           }
         },
         {
@@ -475,8 +491,9 @@
             "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Patch_MemberKeysWhileANestedGroupJoinsWithoutAPrecondition_Returns409AndKeepsTheNestedGroup"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "9c8cba9d14f4c2e6"
           },
           "note": "Without a precondition a merge patch of fields applies to the current state, so no modification conflicts and it answers 200, never 412. A change of the member keys of a group joins the member groups read before it; a change in between is detected and answered with 409."
         },
@@ -509,7 +526,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "a7cccbe717f5b039"
           }
         }
       ]
@@ -543,7 +561,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "9d9a235cd3b11709"
           },
           "note": "OPTIONS lists the methods the caller may apply to the record and carries Accept-Patch only when it lists PATCH; a key of no record lists PUT and POST, because PATCH creates nothing."
         }
@@ -579,7 +598,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "efadfe2c0f466b5e"
           },
           "note": "OPTIONS lists the methods the caller may apply to the record and carries Accept-Patch only when it lists PATCH; a key of no record lists PUT and POST, because PATCH creates nothing."
         },
@@ -598,7 +618,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "464705c3bd04ed8f"
           }
         }
       ]
@@ -693,7 +714,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "bc80d6c1b504ce8c"
           }
         },
         {
@@ -724,7 +746,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "20f195540fc652b7"
           }
         }
       ]

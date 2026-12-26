@@ -7,7 +7,7 @@ namespace Doka.Scim.Tests.Credentials;
 public sealed class ScimPasswordPreparationTests
 {
     [Fact]
-    public void Vectors_IndependentSet_HasSeventyEntries()
+    public void Vectors_IndependentSet_HasSeventyOneEntries()
     {
         // Act
         var count = ScimPasswordVectors
@@ -15,7 +15,7 @@ public sealed class ScimPasswordPreparationTests
             .Count();
 
         // Assert
-        Assert.Equal(70, count);
+        Assert.Equal(71, count);
     }
 
     [Theory]
@@ -59,6 +59,25 @@ public sealed class ScimPasswordPreparationTests
     }
 
     [Theory]
+    [MemberData(nameof(VectorsWithoutPreparedForm))]
+    public void TryPrepareForComparison_VectorWithoutPreparedForm_ReturnsFalse(
+        bool hybrid,
+        string id
+    )
+    {
+        // Arrange
+        var preparation = new ScimPasswordPreparation(hybrid);
+        var vector = Vector(id);
+
+        // Act
+        var valid = preparation.TryPrepareForComparison(vector.Input, out var prepared);
+
+        // Assert
+        Assert.False(valid);
+        Assert.Null(prepared);
+    }
+
+    [Theory]
     [MemberData(nameof(VectorsWithAcceptedLength))]
     public void PrepareForAssignment_VectorWithAcceptedLength_ReturnsPreparedUtf8(
         bool hybrid,
@@ -78,6 +97,25 @@ public sealed class ScimPasswordPreparationTests
             assignment
                 .GetUtf8Bytes()
                 .ToArray());
+    }
+
+    [Theory]
+    [MemberData(nameof(VectorsWithRejectedLength))]
+    public void TryPrepareForAssignment_VectorWithRejectedLength_ReturnsFalse(
+        bool hybrid,
+        string id
+    )
+    {
+        // Arrange
+        var preparation = new ScimPasswordPreparation(hybrid);
+        var vector = Vector(id);
+
+        // Act
+        var valid = preparation.TryPrepareForAssignment(vector.Input, 15, 1024, out var prepared);
+
+        // Assert
+        Assert.False(valid);
+        Assert.Null(prepared);
     }
 
     [Theory]

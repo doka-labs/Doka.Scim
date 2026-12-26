@@ -1,10 +1,10 @@
 # Architecture
 
 This page explains how the parts of Doka.Scim fit together and what happens
-inside the provider when a request arrives. The RFCs describe the protocol;
-this page describes the implementation. SCIM over HTTP, the REST channel and
-file channels are adapters of one pipeline in `Doka.Scim.Protocol`, so every
-channel passes the same field rights, ranks, versions, validation,
+inside the provider when a request arrives. The RFCs describe the protocol; this
+page describes the implementation. SCIM over HTTP, the REST channel and file
+channels are adapters of one pipeline in `Doka.Scim.Protocol`. Every channel
+therefore passes the same field rights, ranks, versions, validation,
 preconditions and events
 ([D-057](decisions/D-057-run-every-channel-through-one-scim-pipeline-without-http.md)).
 
@@ -74,7 +74,7 @@ flowchart LR
 | Package | Responsibility |
 | --- | --- |
 | `Doka.Scim` | Schemas, resource types, resource descriptors and the string rules for comparison and credentials. |
-| `Doka.Scim.Protocol` | The pipeline of every channel: parsing, validation, grants, search, Bulk planning, asynchronous execution, file and REST channels, the Security Event Token codec, and the store contracts. |
+| `Doka.Scim.Protocol` | The pipeline of every channel: parsing, validation, grants, search, Bulk planning, asynchronous execution, and file and REST channels. It also holds the Security Event Token codec and the store contracts. |
 | `Doka.AspNetCore.Scim` | The HTTP endpoints, request limits, transport checks and background workers. |
 | `Doka.EntityFrameworkCore.Scim` | The store in the DbContext of the application: resources, journal, memberships, accounts, events, deliveries and device credentials. |
 | `Doka.EntityFrameworkCore.Scim.MySql` | Registration of the store on MariaDB and MySQL. |
@@ -120,7 +120,7 @@ flowchart TB
 | Concern | Host | Provider |
 | --- | --- | --- |
 | Identity of the caller | Authenticates the request and sets `HttpContext.User`. | Rejects unauthenticated resource, search, Bulk, result and event requests with the host's challenge and HTTP 401. `/ServiceProviderConfig` is public by default when the discovery resolver releases it; `/Schemas` and `/ResourceTypes` need authentication unless the host allows them anonymously ([D-046](decisions/D-046-publish-service-provider-config-anonymously-and-protect-schemas-and-resource-types.md)). |
-| Tenant and rights | Declares the channels with `AddScimChannels`: per channel the caller match, tenant, operations, field grants and ranks. An optional `IScimProvisioningAccessResolver` decides object access and may only narrow a channel's rights ([D-054](decisions/D-054-route-every-input-channel-through-scim-as-a-configured-client.md)). | Maps every request to exactly one channel, refuses an operation the channel does not list with 403, and authorizes before the write, again before the commit, and again before the response is released. |
+| Tenant and rights | Declares the channels with `AddScimChannels`: per channel the caller match, tenant, operations, field grants and ranks. An optional `IScimProvisioningAccessResolver` decides object access and may only narrow a channel's rights ([D-054](decisions/D-054-route-every-input-channel-through-scim-as-a-configured-client.md)). | Maps every request to exactly one channel, refuses an operation the channel does not list with 403. It authorizes before the write, again before the commit, and again before the response is released. |
 | Storage | Owns the DbContext, its migrations, connection and execution strategy. | Adds its tables to the host model and runs each change as one unit in that context. |
 | Transport | Terminates TLS or vouches for a proxy through `IScimProxyTransportAuthority`. | `UseScimTransportSecurity()` admits only TLS 1.2 or 1.3, or what the proxy authority confirms. |
 | Keys | Configures ASP.NET Core Data Protection. | Protects cursors, async results and other short-lived secrets with it. |
@@ -158,7 +158,7 @@ asynchronous requests off, the worker keeps completing accepted operations.
 | `ScimSetRetention` | `IScimPublicationSubscriptions` or `IScimSetFeedAuthority` is registered, also with security events switched off | Removes acknowledged and processed token content after the retention windows. |
 | `ScimAsyncWorker` | `IScimAsyncAuthority` is registered, also with asynchronous requests switched off | Executes accepted asynchronous requests and signs their completion events. |
 | `ScimJournalWorker` | always | Removes journal entries after their retention. |
-| `ScimAccountOverrideWorker` | an account projection is registered | Ends expired local status overrides and projects the account again. |
+| `ScimAccountMaintenanceWorker` | an account projection is registered | Ends expired local status overrides, projects the account again and removes account data after its configured retention. |
 
 The topic pages show the states these workers move their rows through.
 
@@ -196,7 +196,7 @@ erDiagram
 | Table | Content |
 | --- | --- |
 | `ScimJournalInventories` | One row per tenant and source inventory; every resource and membership belongs to one. |
-| `ScimIdentityReservations` | The identity claim of a scoped SCIM identifier; it outlives the resource after a DELETE, which is why a resource has at most one and a reservation may have none, and journal entries refer to it. |
+| `ScimIdentityReservations` | The identity claim of a scoped SCIM identifier. It outlives the resource after a DELETE. A resource therefore has at most one, and a reservation may have none. Journal entries refer to it. |
 | `ScimResources` | One row per SCIM resource with its identity, version and common attributes. |
 | `ScimAttributeValues` | Typed values of extension and custom attributes, as a tree per resource. |
 | `ScimGroupMembers` | Direct group memberships, the edges of the membership graph. |
@@ -290,7 +290,7 @@ sequenceDiagram
 | Method | Status | Body | Headers |
 | --- | --- | --- | --- |
 | POST | 201 | Resource | `Location`, `Content-Location`, `ETag` |
-| PUT | 200 | Resource | `Content-Location`; `ETag` and `Last-Modified` only when the stored representation equals the received one |
+| PUT | 200 | Resource | `Content-Location`; `ETag` and `Last-Modified` as [Validators after a PUT](reference/conditional-requests.md#validators-after-a-put) describes |
 | PATCH | 200, or 204 under `PreferNoContentForPatch` without `attributes` | Resource, none for 204 | `Content-Location`, `ETag` |
 | DELETE | 204 | None | No validator |
 
@@ -334,17 +334,17 @@ flowchart TB
    MySQL and PostgreSQL and `UPDLOCK, HOLDLOCK` on SQL Server; SQLite
    serializes writers through its immediate transaction
    ([D-011](decisions/D-011-run-mariadb-and-mysql-units-at-repeatable-read-with-explicit-locks.md)).
-2. It stages everything the change causes in the same transaction: the
-   resource, the journal entry, the membership edges, the account projection,
-   the delivery messages and the Security Event Token rows.
+2. It stages everything the change causes in the same transaction. This covers
+   the resource, the journal entry, the membership edges, the account
+   projection, the delivery messages and the Security Event Token rows.
 3. It commits. Nothing is sent before that, so a rollback never leaves a
    message that was already sent. Background workers pick the staged rows up
    once the commit is visible, which can be before the request has ended.
 4. A conflict can end the unit at any statement, not only at the commit; the
    unit is rolled back either way. Only stages that are idempotent and whose
-   host callbacks only read are repeated, at most four times after the first
-   attempt, each time as a new unit. A mapping of the host therefore never sees
-   the same transaction twice.
+   host callbacks only read are repeated. This happens at most four times after
+   the first attempt, each time as a new unit. A mapping of the host therefore
+   never sees the same transaction twice.
 5. When the execution strategy of the host retries failures itself, it repeats
    the whole unit and the local loop stays out of the way
    ([D-010](decisions/D-010-run-provider-units-through-the-host-execution-strategy.md)).
@@ -505,10 +505,10 @@ the rules for main and extra sources.
 ```mermaid
 flowchart LR
     accTitle: REST channel flow
-    accDescr: The REST endpoint runs ScimRestOperation, which resolves the customer key through ScimSearchOperation and changes the record through ScimResourceOperation. A POST also passes ScimRestIdempotency.
+    accDescr: The REST endpoint runs ScimRestOperation, which resolves the customer key through ScimSearchOperation and changes the record through ScimResourceOperation. A write with an Idempotency-Key also passes ScimRestIdempotency.
     endpoint["ScimRestEndpoints"] --> operation["ScimRestOperation"]
     operation -->|"resolve the key"| search["ScimSearchOperation"]
-    operation -->|POST| idempotency["ScimRestIdempotency"]
+    operation -->|"write with a key"| idempotency["ScimRestIdempotency"]
     idempotency --> keys["IScimIdempotencyStore"]
     operation --> resource["ScimResourceOperation"]
     resource --> store["EfScimStore"]
@@ -520,9 +520,10 @@ flowchart LR
 2. The method is authorized, then the content type and the conditions are
    checked before the body is read.
 3. A PUT runs as a SCIM PUT, a merge patch as a SCIM PATCH.
-4. A POST needs an `Idempotency-Key`. A retry receives the stored answer, and a
-   key reused for another request answers HTTP 422.
-5. Failures are answered as problem details.
+4. A POST needs an `Idempotency-Key`; PUT, PATCH and DELETE accept one. A retry
+   receives the recorded status with the current record, and a key reused for
+   another request answers HTTP 422. The stored receipt holds no record.
+5. Failures are answered as problem details with a stable `code`.
 
 [Serve customer records through the REST channel](guides/rest-channel.md)
 describes the configuration.
@@ -572,14 +573,37 @@ flowchart LR
 [Admit an EndpointApp connection](architecture/device-services.md#admit-an-endpointapp-connection)
 shows the checks.
 
+## Tests of the request flows
+
+Each row names one test of the normal case and one of the abort case, as class
+and method.
+
+| Transition | Normal case | Abort case |
+| --- | --- | --- |
+| Write request | `ReferenceHostTests.PostUsers_PasswordAssignment_Returns201WithoutThePassword` | `ReferenceHostTests.PostUsers_Anonymous_Returns401WithoutLocation` |
+| Store unit | `EfScimStoreSpecification.CreateGroupAsync_HostMapping_CommitsTheHostRowWithTheGroup` | `EfScimStoreSpecification.CreateGroupAsync_CommitConflict_Returns503WithAnUnknownOutcome` |
+| REST request | `ScimRestEndpointTests.Post_NewKeyWithAnIdempotencyKey_CreatesTheUser` | `ScimRestEndpointTests.Post_SameKeyWithADifferentBody_Returns422ProblemAndKeepsTheFirstUser` |
+| Discovery | `ReferenceHostTests.GetServiceProviderConfig_Anonymous_Returns200` | `ReferenceHostTests.GetServiceProviderConfig_ClientThatCannotReadIt_Returns404WithoutLocationOrETag` |
+
+These pages have the tables of the other flows: [Search and
+pagination](architecture/search-and-pagination.md#tests-of-the-critical-transitions),
+[Bulk and asynchronous
+requests](architecture/bulk-and-async.md#tests-of-the-critical-transitions),
+[Events and
+deliveries](architecture/events-and-deliveries.md#tests-of-the-critical-transitions),
+[Accounts, imports and file
+channels](architecture/accounts-and-file-channels.md#tests-of-the-critical-transitions)
+and [Device and EndpointApp
+services](architecture/device-services.md#tests-of-the-critical-transitions).
+
 ## Cross-cutting boundaries
 
 ### Security and privacy
 
-The host authenticates callers and declares their rights; the provider enforces
-them on every channel and protects cursors, results and stored secrets with the
-Data Protection keys of the host. The
-[security design](security/security-design.md) describes the boundaries.
+The host authenticates callers and declares their rights. The provider enforces
+them on every channel. It protects cursors, results and stored secrets with the
+Data Protection keys of the host. The [security
+design](security/security-design.md) describes the boundaries.
 
 ### Diagnostics
 
@@ -661,6 +685,7 @@ flowchart LR
   area_Accounts["Accounts"]
   area_Admission["Admission"]
   area_Async["Async"]
+  area_Auditing["Auditing"]
   area_Bulk["Bulk"]
   area_Channels["Channels"]
   area_Conditions["Conditions"]
@@ -679,6 +704,7 @@ flowchart LR
   area_Rest["Rest"]
   area_Search["Search"]
   area_SearchRate["SearchRate"]
+  area__root_ --> area_Admission
   area_Accounts --> area_Filters
   area_Accounts --> area_Mapping
   area_Admission --> area__root_
@@ -686,6 +712,7 @@ flowchart LR
   area_Admission --> area_Provisioning
   area_Async --> area__root_
   area_Async --> area_Admission
+  area_Async --> area_Auditing
   area_Async --> area_Bulk
   area_Async --> area_Channels
   area_Async --> area_Conditions
@@ -696,6 +723,8 @@ flowchart LR
   area_Async --> area_Projection
   area_Async --> area_Provisioning
   area_Async --> area_Resources
+  area_Auditing --> area__root_
+  area_Auditing --> area_Provisioning
   area_Bulk --> area__root_
   area_Bulk --> area_Conditions
   area_Bulk --> area_Discovery
@@ -722,6 +751,8 @@ flowchart LR
   area_Discovery --> area_Search
   area_Events --> area__root_
   area_Events --> area_Async
+  area_Events --> area_Auditing
+  area_Events --> area_Channels
   area_Events --> area_Filters
   area_Events --> area_Patch
   area_Events --> area_Projection
@@ -731,6 +762,7 @@ flowchart LR
   area_Filters --> area_Resources
   area_Imports --> area__root_
   area_Imports --> area_Admission
+  area_Imports --> area_Auditing
   area_Imports --> area_Channels
   area_Imports --> area_Conditions
   area_Imports --> area_Filters
@@ -794,19 +826,20 @@ flowchart LR
 
 | Area | Uses |
 | --- | --- |
-| `(root)` | - |
+| `(root)` | `Admission` |
 | `Accounts` | `Filters`, `Mapping` |
 | `Admission` | `(root)`, `Bulk`, `Provisioning` |
-| `Async` | `(root)`, `Admission`, `Bulk`, `Channels`, `Conditions`, `Discovery`, `Events`, `Filters`, `Patch`, `Projection`, `Provisioning`, `Resources` |
+| `Async` | `(root)`, `Admission`, `Auditing`, `Bulk`, `Channels`, `Conditions`, `Discovery`, `Events`, `Filters`, `Patch`, `Projection`, `Provisioning`, `Resources` |
+| `Auditing` | `(root)`, `Provisioning` |
 | `Bulk` | `(root)`, `Conditions`, `Discovery`, `Filters`, `Patch`, `Provisioning`, `Resources` |
 | `Channels` | `(root)`, `Discovery`, `Events`, `Filters`, `Provisioning` |
 | `Conditions` | `(root)`, `Provisioning` |
 | `Credentials` | `Delivery` |
 | `Delivery` | `Provisioning` |
 | `Discovery` | `(root)`, `Admission`, `Async`, `Bulk`, `Channels`, `Conditions`, `Provisioning`, `Search` |
-| `Events` | `(root)`, `Async`, `Filters`, `Patch`, `Projection`, `Provisioning`, `Resources` |
+| `Events` | `(root)`, `Async`, `Auditing`, `Channels`, `Filters`, `Patch`, `Projection`, `Provisioning`, `Resources` |
 | `Filters` | `(root)`, `Resources` |
-| `Imports` | `(root)`, `Admission`, `Channels`, `Conditions`, `Filters`, `Patch`, `Provisioning`, `Resources`, `Rest`, `Search`, `SearchRate` |
+| `Imports` | `(root)`, `Admission`, `Auditing`, `Channels`, `Conditions`, `Filters`, `Patch`, `Provisioning`, `Resources`, `Rest`, `Search`, `SearchRate` |
 | `Mapping` | `(root)`, `Filters` |
 | `Patch` | `(root)`, `Filters`, `Provisioning`, `Resources` |
 | `Projection` | `(root)`, `Filters`, `Provisioning`, `Resources` |
@@ -821,8 +854,9 @@ flowchart LR
 | --- | --- |
 | `(root)` | - |
 | `Accounts` | [D-019](decisions/D-019-keep-account-status-rights-and-overrides-under-explicit-defaults.md) |
-| `Admission` | [D-003](decisions/D-003-admit-work-per-host-with-an-optional-shared-budget.md), [D-005](decisions/D-005-run-bulk-operations-in-request-order-unless-proven-independent.md), [D-016](decisions/D-016-admit-each-logical-operation-and-bound-the-optional-wait.md) |
+| `Admission` | [D-003](decisions/D-003-admit-work-per-host-with-an-optional-shared-budget.md), [D-005](decisions/D-005-run-bulk-operations-in-request-order-unless-proven-independent.md), [D-013](decisions/D-013-publish-telemetry-through-net-sources-and-continue-handed-over-traces.md), [D-016](decisions/D-016-admit-each-logical-operation-and-bound-the-optional-wait.md) |
 | `Async` | [D-017](decisions/D-017-return-permitted-success-bodies-by-default.md), [D-018](decisions/D-018-answer-asynchronous-bulk-requests-with-a-result-directory.md), [D-028](decisions/D-028-sign-and-verify-security-events-with-strict-profiles.md), [D-044](decisions/D-044-read-ambiguous-rfc-7644-rules-for-filters-patch-preconditions-and-bulk.md) |
+| `Auditing` | - |
 | `Bulk` | [D-005](decisions/D-005-run-bulk-operations-in-request-order-unless-proven-independent.md), [D-016](decisions/D-016-admit-each-logical-operation-and-bound-the-optional-wait.md), [D-017](decisions/D-017-return-permitted-success-bodies-by-default.md), [D-044](decisions/D-044-read-ambiguous-rfc-7644-rules-for-filters-patch-preconditions-and-bulk.md) |
 | `Channels` | [D-004](decisions/D-004-select-client-conventions-per-connection.md), [D-054](decisions/D-054-route-every-input-channel-through-scim-as-a-configured-client.md), [D-055](decisions/D-055-resolve-concurrent-writers-by-a-configured-rank-per-field.md), [D-056](decisions/D-056-version-each-resource-per-channel.md) |
 | `Conditions` | - |
@@ -833,18 +867,18 @@ flowchart LR
 | `Filters` | - |
 | `Imports` | [D-054](decisions/D-054-route-every-input-channel-through-scim-as-a-configured-client.md), [D-057](decisions/D-057-run-every-channel-through-one-scim-pipeline-without-http.md) |
 | `Mapping` | - |
-| `Patch` | [D-004](decisions/D-004-select-client-conventions-per-connection.md), [D-053](decisions/D-053-map-undefined-client-members-through-named-agreements.md) |
+| `Patch` | [D-025](decisions/D-025-read-ambiguous-rfc-9944-device-attribute-rules.md), [D-027](decisions/D-027-limit-client-conventions-to-named-profiles-and-agreements.md), [D-053](decisions/D-053-map-undefined-client-members-through-named-agreements.md) |
 | `Projection` | - |
 | `Properties` | - |
-| `Provisioning` | [D-002](decisions/D-002-persist-resources-in-the-host-dbcontext.md), [D-004](decisions/D-004-select-client-conventions-per-connection.md), [D-037](decisions/D-037-confirm-proven-repeats-of-conditional-writes.md), [D-047](decisions/D-047-process-me-requests-directly-with-a-host-bound-subject.md), [D-053](decisions/D-053-map-undefined-client-members-through-named-agreements.md), [D-055](decisions/D-055-resolve-concurrent-writers-by-a-configured-rank-per-field.md), [D-057](decisions/D-057-run-every-channel-through-one-scim-pipeline-without-http.md) |
-| `Resources` | [D-004](decisions/D-004-select-client-conventions-per-connection.md), [D-053](decisions/D-053-map-undefined-client-members-through-named-agreements.md) |
+| `Provisioning` | [D-002](decisions/D-002-persist-resources-in-the-host-dbcontext.md), [D-004](decisions/D-004-select-client-conventions-per-connection.md), [D-023](decisions/D-023-validate-references-lists-and-language-values-by-their-own-rules.md), [D-037](decisions/D-037-confirm-proven-repeats-of-conditional-writes.md), [D-047](decisions/D-047-process-me-requests-directly-with-a-host-bound-subject.md), [D-053](decisions/D-053-map-undefined-client-members-through-named-agreements.md), [D-055](decisions/D-055-resolve-concurrent-writers-by-a-configured-rank-per-field.md), [D-057](decisions/D-057-run-every-channel-through-one-scim-pipeline-without-http.md) |
+| `Resources` | [D-023](decisions/D-023-validate-references-lists-and-language-values-by-their-own-rules.md), [D-053](decisions/D-053-map-undefined-client-members-through-named-agreements.md) |
 | `Rest` | [D-054](decisions/D-054-route-every-input-channel-through-scim-as-a-configured-client.md), [D-055](decisions/D-055-resolve-concurrent-writers-by-a-configured-rank-per-field.md) |
-| `Search` | [D-004](decisions/D-004-select-client-conventions-per-connection.md), [D-008](decisions/D-008-keep-rfc-7644-index-pagination-next-to-cursors.md), [D-034](decisions/D-034-protect-cursor-state-and-temporary-secrets-with-data-protection.md), [D-036](decisions/D-036-define-cursor-pagination-rules-left-open-by-rfc-9865.md), [D-040](decisions/D-040-share-audit-transport-and-transfer-duties-with-the-host.md), [D-042](decisions/D-042-search-the-whole-inventory-when-the-host-passes-no-search-grant.md) |
+| `Search` | [D-008](decisions/D-008-keep-rfc-7644-index-pagination-next-to-cursors.md), [D-027](decisions/D-027-limit-client-conventions-to-named-profiles-and-agreements.md), [D-034](decisions/D-034-protect-cursor-state-and-temporary-secrets-with-data-protection.md), [D-036](decisions/D-036-define-cursor-pagination-rules-left-open-by-rfc-9865.md), [D-042](decisions/D-042-search-the-whole-inventory-when-the-host-passes-no-search-grant.md), [D-061](decisions/D-061-refuse-personal-data-in-get-filters.md) |
 | `SearchRate` | [D-030](decisions/D-030-limit-searches-with-coordinated-token-buckets.md), [D-032](decisions/D-032-gate-password-equality-searches-by-grant-and-candidate-budgets.md) |
 
 It builds on `Doka.Scim`. Its areas refer to each other because one operation
-passes most of them; the operations of `Provisioning`, `Search`, `Bulk`,
-`Rest`, `Imports` and `Async` depend on no transport.
+passes most of them. The operations of `Provisioning`, `Search`, `Bulk`, `Rest`,
+`Imports` and `Async` depend on no transport.
 
 #### Doka.AspNetCore.Scim
 
@@ -880,6 +914,7 @@ flowchart LR
   area__root_ --> area_Hosting
   area__root_ --> area_Journal
   area__root_ --> area_Provisioning
+  area__root_ --> area_Rest
   area__root_ --> area_Search
   area_Admission --> area_Provisioning
   area_Async --> area__root_
@@ -918,6 +953,7 @@ flowchart LR
   area_Rest --> area_Provisioning
   area_Rest --> area_Search
   area_Rest --> area_SearchRate
+  area_Rest --> area_Transport
   area_Search --> area__root_
   area_Search --> area_Admission
   area_Search --> area_Conditions
@@ -930,7 +966,7 @@ flowchart LR
 
 | Area | Uses |
 | --- | --- |
-| `(root)` | `Accounts`, `Admission`, `Async`, `Bulk`, `Conditions`, `Credentials`, `Delivery`, `Events`, `Hosting`, `Journal`, `Provisioning`, `Search` |
+| `(root)` | `Accounts`, `Admission`, `Async`, `Bulk`, `Conditions`, `Credentials`, `Delivery`, `Events`, `Hosting`, `Journal`, `Provisioning`, `Rest`, `Search` |
 | `Accounts` | - |
 | `Admission` | `Provisioning` |
 | `Async` | `(root)`, `Admission`, `Conditions`, `Hosting`, `Provisioning`, `Telemetry` |
@@ -942,7 +978,7 @@ flowchart LR
 | `Hosting` | `(root)`, `Delivery`, `Events`, `Provisioning` |
 | `Journal` | - |
 | `Provisioning` | `(root)`, `Admission`, `Async`, `Conditions`, `Hosting`, `Search`, `Transport` |
-| `Rest` | `(root)`, `Admission`, `Conditions`, `Hosting`, `Provisioning`, `Search`, `SearchRate` |
+| `Rest` | `(root)`, `Admission`, `Conditions`, `Hosting`, `Provisioning`, `Search`, `SearchRate`, `Transport` |
 | `Search` | `(root)`, `Admission`, `Conditions`, `Hosting`, `Provisioning`, `SearchRate`, `Transport` |
 | `SearchRate` | `Search` |
 | `Telemetry` | - |
@@ -950,7 +986,7 @@ flowchart LR
 
 | Area | Decisions |
 | --- | --- |
-| `(root)` | [D-020](decisions/D-020-accept-both-json-media-types-and-read-every-body-as-utf-8.md), [D-021](decisions/D-021-answer-unsupported-methods-paths-and-capabilities-with-scim-errors.md), [D-046](decisions/D-046-publish-service-provider-config-anonymously-and-protect-schemas-and-resource-types.md) |
+| `(root)` | [D-020](decisions/D-020-accept-both-json-media-types-and-read-every-body-as-utf-8.md), [D-021](decisions/D-021-answer-unsupported-methods-paths-and-capabilities-with-scim-errors.md), [D-046](decisions/D-046-publish-service-provider-config-anonymously-and-protect-schemas-and-resource-types.md), [D-062](decisions/D-062-publish-the-mounted-endpoints-as-default-catalog.md) |
 | `Accounts` | - |
 | `Admission` | - |
 | `Async` | - |
@@ -1039,6 +1075,7 @@ flowchart LR
   area_Admission --> area_Queries
   area_Async --> area__root_
   area_Async --> area_Accounts
+  area_Async --> area_Engines
   area_Async --> area_Events
   area_Async --> area_Provisioning
   area_Async --> area_Telemetry
@@ -1082,6 +1119,7 @@ flowchart LR
   area_Delivery --> area_Accounts
   area_Delivery --> area_Engines
   area_Delivery --> area_Mappings
+  area_Delivery --> area_Profiles
   area_Delivery --> area_Provisioning
   area_Delivery --> area_Queries
   area_Delivery --> area_Recovery
@@ -1145,6 +1183,7 @@ flowchart LR
   area_Provisioning --> area_Memberships
   area_Provisioning --> area_Queries
   area_Provisioning --> area_Recovery
+  area_Provisioning --> area_Rest
   area_Provisioning --> area_Telemetry
   area_Queries --> area__root_
   area_Queries --> area_Attributes
@@ -1171,13 +1210,13 @@ flowchart LR
 | `(root)` | `Accounts`, `Admission`, `Async`, `Collation`, `Compatibility`, `Credentials`, `Cursors`, `Delivery`, `Devices`, `Engines`, `Events`, `Journal`, `Memberships`, `Provisioning`, `Queries`, `Recovery`, `Rest`, `SearchRate` |
 | `Accounts` | `(root)`, `Credentials`, `Delivery`, `Engines`, `Journal`, `Mappings`, `Memberships`, `Profiles`, `Provisioning`, `Queries`, `Recovery` |
 | `Admission` | `(root)`, `Accounts`, `Attributes`, `Provisioning`, `Queries` |
-| `Async` | `(root)`, `Accounts`, `Events`, `Provisioning`, `Telemetry` |
+| `Async` | `(root)`, `Accounts`, `Engines`, `Events`, `Provisioning`, `Telemetry` |
 | `Attributes` | `(root)`, `Collation`, `Credentials`, `Devices`, `Engines`, `Journal`, `Provisioning`, `Queries` |
 | `Collation` | `(root)`, `Attributes`, `Compatibility`, `Engines`, `Memberships`, `Provisioning`, `Queries`, `Telemetry` |
 | `Compatibility` | `(root)`, `Accounts`, `Attributes`, `Engines`, `Journal`, `Memberships`, `Provisioning`, `Queries` |
 | `Credentials` | `(root)`, `Accounts`, `Async`, `Attributes`, `Delivery`, `Devices`, `Mappings`, `Memberships`, `Provisioning`, `Queries` |
 | `Cursors` | `(root)`, `Provisioning` |
-| `Delivery` | `(root)`, `Accounts`, `Engines`, `Mappings`, `Provisioning`, `Queries`, `Recovery`, `Telemetry` |
+| `Delivery` | `(root)`, `Accounts`, `Engines`, `Mappings`, `Profiles`, `Provisioning`, `Queries`, `Recovery`, `Telemetry` |
 | `Devices` | `(root)`, `Accounts`, `Attributes`, `Compatibility`, `Credentials`, `Delivery`, `Engines`, `Journal`, `Mappings`, `Provisioning`, `Queries` |
 | `EndpointServices` | `(root)`, `Attributes`, `Credentials`, `Provisioning` |
 | `Engines` | `(root)` |
@@ -1188,7 +1227,7 @@ flowchart LR
 | `Memberships` | `(root)`, `Collation`, `Journal`, `Provisioning`, `Queries` |
 | `Profiles` | `(root)`, `Accounts`, `Attributes`, `Credentials`, `Mappings`, `Provisioning`, `Queries` |
 | `Properties` | - |
-| `Provisioning` | `(root)`, `Accounts`, `Async`, `Attributes`, `Collation`, `Compatibility`, `Credentials`, `Delivery`, `Devices`, `Engines`, `Events`, `Journal`, `Mappings`, `Memberships`, `Queries`, `Recovery`, `Telemetry` |
+| `Provisioning` | `(root)`, `Accounts`, `Async`, `Attributes`, `Collation`, `Compatibility`, `Credentials`, `Delivery`, `Devices`, `Engines`, `Events`, `Journal`, `Mappings`, `Memberships`, `Queries`, `Recovery`, `Rest`, `Telemetry` |
 | `Queries` | `(root)`, `Attributes`, `Collation`, `Compatibility`, `Credentials`, `Devices`, `Engines`, `Memberships`, `Provisioning`, `Telemetry` |
 | `Recovery` | `(root)`, `Accounts`, `Provisioning` |
 | `Rest` | `(root)`, `Provisioning` |
@@ -1203,10 +1242,10 @@ flowchart LR
 | `Async` | - |
 | `Attributes` | - |
 | `Collation` | - |
-| `Compatibility` | [D-004](decisions/D-004-select-client-conventions-per-connection.md) |
+| `Compatibility` | [D-027](decisions/D-027-limit-client-conventions-to-named-profiles-and-agreements.md) |
 | `Credentials` | [D-014](decisions/D-014-derive-argon2id-password-verifiers-with-bouncycastle.md), [D-029](decisions/D-029-check-new-passwords-against-length-and-an-offline-blocklist.md), [D-033](decisions/D-033-store-structured-argon2id-verifiers-with-an-optional-host-pepper.md) |
 | `Cursors` | [D-034](decisions/D-034-protect-cursor-state-and-temporary-secrets-with-data-protection.md) |
-| `Delivery` | [D-038](decisions/D-038-recover-blocked-security-relevant-deliveries-and-escalate.md) |
+| `Delivery` | [D-038](decisions/D-038-recover-blocked-security-relevant-deliveries-and-escalate.md), [D-041](decisions/D-041-declare-utf8mb4-on-every-scim-table-of-mariadb-and-mysql.md) |
 | `Devices` | - |
 | `EndpointServices` | [D-026](decisions/D-026-bind-device-service-access-to-one-authorized-enrollment.md) |
 | `Engines` | [D-011](decisions/D-011-run-mariadb-and-mysql-units-at-repeatable-read-with-explicit-locks.md) |
@@ -1217,10 +1256,10 @@ flowchart LR
 | `Memberships` | [D-052](decisions/D-052-write-group-memberships-through-the-graph-write-path.md) |
 | `Profiles` | - |
 | `Properties` | - |
-| `Provisioning` | [D-002](decisions/D-002-persist-resources-in-the-host-dbcontext.md), [D-010](decisions/D-010-run-provider-units-through-the-host-execution-strategy.md), [D-011](decisions/D-011-run-mariadb-and-mysql-units-at-repeatable-read-with-explicit-locks.md), [D-052](decisions/D-052-write-group-memberships-through-the-graph-write-path.md), [D-053](decisions/D-053-map-undefined-client-members-through-named-agreements.md), [D-054](decisions/D-054-route-every-input-channel-through-scim-as-a-configured-client.md), [D-055](decisions/D-055-resolve-concurrent-writers-by-a-configured-rank-per-field.md), [D-056](decisions/D-056-version-each-resource-per-channel.md) |
+| `Provisioning` | [D-002](decisions/D-002-persist-resources-in-the-host-dbcontext.md), [D-008](decisions/D-008-keep-rfc-7644-index-pagination-next-to-cursors.md), [D-010](decisions/D-010-run-provider-units-through-the-host-execution-strategy.md), [D-011](decisions/D-011-run-mariadb-and-mysql-units-at-repeatable-read-with-explicit-locks.md), [D-052](decisions/D-052-write-group-memberships-through-the-graph-write-path.md), [D-053](decisions/D-053-map-undefined-client-members-through-named-agreements.md), [D-054](decisions/D-054-route-every-input-channel-through-scim-as-a-configured-client.md), [D-055](decisions/D-055-resolve-concurrent-writers-by-a-configured-rank-per-field.md), [D-056](decisions/D-056-version-each-resource-per-channel.md) |
 | `Queries` | [D-008](decisions/D-008-keep-rfc-7644-index-pagination-next-to-cursors.md), [D-009](decisions/D-009-version-each-authorized-representation.md), [D-056](decisions/D-056-version-each-resource-per-channel.md) |
 | `Recovery` | - |
-| `Rest` | - |
+| `Rest` | [D-054](decisions/D-054-route-every-input-channel-through-scim-as-a-configured-client.md) |
 | `SearchRate` | - |
 | `Telemetry` | [D-013](decisions/D-013-publish-telemetry-through-net-sources-and-continue-handed-over-traces.md) |
 
@@ -1236,15 +1275,18 @@ flowchart LR
   accTitle: Areas of Doka.EntityFrameworkCore.Scim.MySql
   accDescr: The areas of Doka.EntityFrameworkCore.Scim.MySql and which area depends on which.
   area__root_["(root)"]
+  area_Properties["Properties"]
 ```
 
 | Area | Uses |
 | --- | --- |
 | `(root)` | - |
+| `Properties` | - |
 
 | Area | Decisions |
 | --- | --- |
 | `(root)` | [D-002](decisions/D-002-persist-resources-in-the-host-dbcontext.md), [D-052](decisions/D-052-write-group-memberships-through-the-graph-write-path.md) |
+| `Properties` | - |
 
 It registers the store on the EF provider and the membership graph of MariaDB
 and MySQL.
@@ -1256,15 +1298,18 @@ flowchart LR
   accTitle: Areas of Doka.EntityFrameworkCore.Scim.PostgreSql
   accDescr: The areas of Doka.EntityFrameworkCore.Scim.PostgreSql and which area depends on which.
   area__root_["(root)"]
+  area_Properties["Properties"]
 ```
 
 | Area | Uses |
 | --- | --- |
 | `(root)` | - |
+| `Properties` | - |
 
 | Area | Decisions |
 | --- | --- |
 | `(root)` | - |
+| `Properties` | - |
 
 It registers the store on the EF provider and the membership graph of
 PostgreSQL.
@@ -1276,15 +1321,18 @@ flowchart LR
   accTitle: Areas of Doka.EntityFrameworkCore.Scim.Sqlite
   accDescr: The areas of Doka.EntityFrameworkCore.Scim.Sqlite and which area depends on which.
   area__root_["(root)"]
+  area_Properties["Properties"]
 ```
 
 | Area | Uses |
 | --- | --- |
 | `(root)` | - |
+| `Properties` | - |
 
 | Area | Decisions |
 | --- | --- |
 | `(root)` | - |
+| `Properties` | - |
 
 It registers the store on the EF provider and the membership graph of SQLite.
 
@@ -1364,6 +1412,7 @@ flowchart LR
   pkg_Doka_EntityFrameworkCore_Scim_MySql_Tests --> pkg_Doka_AspNetCore_Scim
   pkg_Doka_EntityFrameworkCore_Scim_MySql_Tests --> pkg_Doka_EntityFrameworkCore_Scim
   pkg_Doka_EntityFrameworkCore_Scim_MySql_Tests --> pkg_Doka_EntityFrameworkCore_Scim_MySql
+  pkg_Doka_EntityFrameworkCore_Scim_MySql_Tests --> pkg_Doka_EntityFrameworkCore_Scim_Sqlite
   pkg_Doka_EntityFrameworkCore_Scim_MySql_Tests --> pkg_Doka_Scim
   pkg_Doka_EntityFrameworkCore_Scim_MySql_Tests --> pkg_Doka_Scim_Protocol
   pkg_Doka_EntityFrameworkCore_Scim_PostgreSql_Tests --> pkg_Doka_EntityFrameworkCore_Scim
@@ -1376,6 +1425,7 @@ flowchart LR
   pkg_Doka_EntityFrameworkCore_Scim_Specification --> pkg_Doka_Scim_Protocol
   pkg_Doka_EntityFrameworkCore_Scim_SqlServer_Tests --> pkg_Doka_EntityFrameworkCore_Scim
   pkg_Doka_EntityFrameworkCore_Scim_SqlServer_Tests --> pkg_Doka_EntityFrameworkCore_Scim_SqlServer
+  pkg_Doka_EntityFrameworkCore_Scim_SqlServer_Tests --> pkg_Doka_Scim_Protocol
   pkg_Doka_EntityFrameworkCore_Scim_Sqlite_Tests --> pkg_Doka_EntityFrameworkCore_Scim
   pkg_Doka_EntityFrameworkCore_Scim_Sqlite_Tests --> pkg_Doka_EntityFrameworkCore_Scim_Sqlite
   pkg_Doka_EntityFrameworkCore_Scim_Sqlite_Tests --> pkg_Doka_Scim
@@ -1385,6 +1435,9 @@ flowchart LR
   pkg_Doka_EntityFrameworkCore_Scim_Tests --> pkg_Doka_Scim_Protocol
   pkg_Doka_Scim_Accounts --> pkg_Doka_EntityFrameworkCore_Scim
   pkg_Doka_Scim_Accounts --> pkg_Doka_EntityFrameworkCore_Scim_MySql
+  pkg_Doka_Scim_Accounts --> pkg_Doka_EntityFrameworkCore_Scim_PostgreSql
+  pkg_Doka_Scim_Accounts --> pkg_Doka_EntityFrameworkCore_Scim_SqlServer
+  pkg_Doka_Scim_Accounts --> pkg_Doka_EntityFrameworkCore_Scim_Sqlite
   pkg_Doka_Scim_Accounts --> pkg_Doka_Scim
   pkg_Doka_Scim_Accounts --> pkg_Doka_Scim_Protocol
   pkg_Doka_Scim_Protocol_Tests --> pkg_Doka_Scim
@@ -1411,7 +1464,7 @@ flowchart LR
 | `Doka.Scim.Conformance.Tests` | The statement catalog against the test inventory | - |
 
 `tests/Shared/Database` owns the container start and the image selection of the
-MySQL, PostgreSQL and SQL Server projects. `tests/PackageConsumer` qualifies the
+MySQL, PostgreSQL and SQL Server projects. `eng/package-consumer` qualifies the
 packed packages in a separate host with its own package cache and database.
 
 ## Architectural invariants

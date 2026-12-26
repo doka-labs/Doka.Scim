@@ -8,6 +8,7 @@ public sealed partial class ScimIdentityJourneyTests
     [InlineData("ims", "aim gtalk icq xmpp msn skype qq yahoo other")]
     [InlineData("entitlements", "")]
     [InlineData("roles", "")]
+    [InlineData("x509Certificates", "")]
     [InlineData("addresses", "work home other")]
     public async Task GetUserSchema_ContactType_PublishesTheCanonicalSuggestions(
         string attribute,

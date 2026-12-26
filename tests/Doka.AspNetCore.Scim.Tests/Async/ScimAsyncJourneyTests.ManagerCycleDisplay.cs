@@ -263,6 +263,6 @@ public sealed partial class ScimAsyncJourneyTests
             "AsyncResults/" + directory + "/" + index.ToString(CultureInfo.InvariantCulture),
             cancellationToken);
 
-        return await ScimSetCodec.VerifyAsync(jwt, Authority.Issuer, Authority.Audience, _authority.Key);
+        return ScimSetCodec.Verify(jwt, Authority.Issuer, Authority.Audience, _authority.Key);
     }
 }

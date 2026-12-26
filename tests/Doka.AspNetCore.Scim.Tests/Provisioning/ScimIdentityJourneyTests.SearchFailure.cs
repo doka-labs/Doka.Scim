@@ -12,7 +12,7 @@ public sealed partial class ScimIdentityJourneyTests
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         await CreateUserAsync("cache", "search-member", cancellationToken);
-        await using var command = await BreakResourceStoreAsync(cancellationToken);
+        await BreakResourceStoreAsync(cancellationToken);
 
         // Act
         using var failed = await SearchAllUsersAsync(usePost, cancellationToken);
@@ -53,10 +53,11 @@ public sealed partial class ScimIdentityJourneyTests
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         var id = await CreateUserAsync("cache", "search-member", cancellationToken);
-        await using var command = await BreakResourceStoreAsync(cancellationToken);
+        await BreakResourceStoreAsync(cancellationToken);
         using var failed = await SearchAllUsersAsync(usePost, cancellationToken);
-        command.CommandText = "DROP VIEW temp.MyApp_ScimResources";
-        await command.ExecuteNonQueryAsync(cancellationToken);
+        await Database.ExecuteAsync(
+            "DROP VIEW MyApp_ScimResources; ALTER TABLE MyApp_KeptResources RENAME TO MyApp_ScimResources",
+            cancellationToken);
 
         // Act
         using var recovered = await SearchAllUsersAsync(usePost, cancellationToken);
@@ -76,15 +77,16 @@ public sealed partial class ScimIdentityJourneyTests
                 .GetString());
     }
 
-    private async Task<DbCommand> BreakResourceStoreAsync(
+    private async Task BreakResourceStoreAsync(
         CancellationToken cancellationToken
     )
     {
-        var command = _connection.CreateCommand();
-        command.CommandText = "CREATE TEMP VIEW MyApp_ScimResources AS SELECT * FROM UnavailableSearchTable";
-        await command.ExecuteNonQueryAsync(cancellationToken);
-
-        return command;
+        await Database.ExecuteAsync(
+            """
+            ALTER TABLE MyApp_ScimResources RENAME TO MyApp_KeptResources;
+            CREATE VIEW MyApp_ScimResources AS SELECT * FROM UnavailableSearchTable;
+            """,
+            cancellationToken);
     }
 
     private Task<HttpResponseMessage> SearchAllUsersAsync(

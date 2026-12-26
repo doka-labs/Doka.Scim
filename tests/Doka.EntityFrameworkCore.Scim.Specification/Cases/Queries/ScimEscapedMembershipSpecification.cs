@@ -17,13 +17,13 @@ public abstract class ScimEscapedMembershipSpecification<TServer> : ScimDatabase
     ) : base(server) { }
 
     [Theory]
-    [DatabaseLines(ScimEscapedMembershipValues.Members, "%53")]
-    [DatabaseLines(ScimEscapedMembershipValues.Groups, "%54")]
-    public async Task GetAsync_ReferenceBelowAnEscapedEndpoint_KeepsTheEscape(
+    [DatabaseLines(ScimEscapedMembershipValues.Members, "/Staff%3APeople/")]
+    [DatabaseLines(ScimEscapedMembershipValues.Groups, "/%54eams%3aUnits/")]
+    public async Task GetAsync_ReferenceBelowAnEscapedEndpoint_NormalizesOnlyTheValueOfTheClient(
         int databaseLevel,
         int efLevel,
         string field,
-        string raw
+        string expected
     )
     {
         // Arrange
@@ -35,7 +35,7 @@ public abstract class ScimEscapedMembershipSpecification<TServer> : ScimDatabase
         var stored = await lab.ReadAsync(field, 0, cancellationToken);
 
         // Assert
-        Assert.Contains(raw, EscapedLab.Reference(stored, field), StringComparison.Ordinal);
+        Assert.Contains(expected, EscapedLab.Reference(stored, field), StringComparison.Ordinal);
     }
 
     [Theory]
@@ -322,7 +322,7 @@ public abstract class ScimEscapedMembershipSpecification<TServer> : ScimDatabase
             var (raw, letter) = ScimEscapedMembershipValues.EscapedLab.Escapes[field];
             var arguments = new Dictionary<string, string>(StringComparer.Ordinal)
             {
-                [Wire] = first,
+                [Wire] = first.Replace("/Staff%3APeople/", "/%53taff%3aPeople/", StringComparison.Ordinal),
                 [Canonical] = first
                     .Replace(raw, letter, StringComparison.Ordinal)
                     .Replace("%3a", "%3A", StringComparison.Ordinal),

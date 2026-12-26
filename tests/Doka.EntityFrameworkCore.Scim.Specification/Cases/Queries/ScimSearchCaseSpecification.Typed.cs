@@ -121,6 +121,17 @@ public abstract partial class ScimSearchCaseSpecification<TServer>
     [DatabaseLines("stamp le \"2000-01-01T20:00:00Z\"")]
     [DatabaseLines("stamp gt \"1999-12-30T00:00:00Z\"")]
     [DatabaseLines("payload co \"EQ\"")]
+    [DatabaseLines("payload sw \"AB\"")]
+    [DatabaseLines("payload ew \"Ig\"")]
+    [DatabaseLines("payload ew \"ESI\"")]
+    [DatabaseLines("payload co \"\"")]
+    [DatabaseLines("payload sw \"\"")]
+    [DatabaseLines("payload ew \"\"")]
+    [DatabaseLines("parts eq \"Ag\"")]
+    [DatabaseLines("parts co \"AQI\"")]
+    [DatabaseLines("parts sw \"AA\"")]
+    [DatabaseLines("parts ew \"Ag\"")]
+    [DatabaseLines("parts eq \"\"")]
     [DatabaseLines("target eq \"https://scim.example/Devices/AbC\"")]
     [DatabaseLines("target sw \"../Devices/\"")]
     [DatabaseLines("flag eq null")]
@@ -532,6 +543,30 @@ public abstract partial class ScimSearchCaseSpecification<TServer>
                 .ScimType);
 
         Assert.Empty(lab.Observer.Reads);
+    }
+
+    [Theory]
+    [DatabaseLines("payload co null")]
+    [DatabaseLines("payload sw null")]
+    [DatabaseLines("payload ew null")]
+    [DatabaseLines("payload eq \"!\"")]
+    [DatabaseLines("parts co \"!\"")]
+    public async Task SearchAsync_InvalidBinaryLiteralInAnEmptyInventory_ReturnsInvalidFilter(
+        int databaseLevel,
+        int efLevel,
+        string filter
+    )
+    {
+        // Arrange
+        await using var lab = await StartLabAsync(databaseLevel, efLevel);
+
+        // Act
+        var error = await Record.ExceptionAsync(() => lab.FindAsync(TypedLab.Request with { Filter = Parse(filter) }));
+
+        // Assert
+        var refused = Assert.IsType<ScimProtocolException>(error);
+        Assert.Equal(400, refused.Status);
+        Assert.Equal("invalidFilter", refused.ScimType);
     }
 
     [Theory]

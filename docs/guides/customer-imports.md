@@ -104,14 +104,14 @@ var report = await personnel.RunAsync(
     cancellationToken);
 ```
 
-If the personnel file arrives before the directory created the User, its
-record reports `MissingTarget` and changes nothing; run the file again after
-the directory file. A complete personnel file clears the locale it wrote on
-the Users it no longer lists; the store tells the run which fields this
-channel wrote.
+If the personnel file arrives before the directory created the User, its record
+reports `MissingTarget` and changes nothing. Run the file again after the
+directory file. A complete personnel file clears the locale it wrote on the
+Users it no longer lists. The store tells the run which fields this channel
+wrote.
 
-The locale is a field of the SCIM User like any other: a SCIM reader with a
-read grant sees it, and a change raises the events of the User.
+The locale is a field of the SCIM User like any other. A SCIM reader with a read
+grant sees it, and a change raises the events of the User.
 
 The sample [Doka.Scim.Accounts](../../samples/Doka.Scim.Accounts/README.md)
 runs both files with `import-json` and `import-csv`.

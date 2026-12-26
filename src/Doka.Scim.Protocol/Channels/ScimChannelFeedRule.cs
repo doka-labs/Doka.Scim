@@ -22,7 +22,7 @@ internal static class ScimChannelFeedRule
                     ?? ScimChannelRegistry.DefaultTenant,
                 StringComparer.Ordinal);
 
-        var bound = new Dictionary<(string TenantId, string FeedId), string>();
+        Dictionary<(string TenantId, string FeedId), string> bound = [];
         foreach (var (feedId, channelId) in feeds)
         {
             if (!tenants.TryGetValue(channelId, out var tenant))

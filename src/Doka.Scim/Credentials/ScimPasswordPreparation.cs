@@ -16,27 +16,62 @@ public sealed class ScimPasswordPreparation
     }
 
     /// <summary>Prepares an existing credential comparison without imposing a new assignment policy.</summary>
+    /// <exception cref="ArgumentException">The value is no valid password.</exception>
     public ScimPreparedPassword PrepareForComparison(
         ReadOnlySpan<char> value
-    ) => Prepare(value, 1, int.MaxValue);
+    ) => TryPrepareForComparison(value, out var prepared)
+        ? prepared
+        : throw InvalidValue();
+
+    /// <summary>
+    ///     Prepares an existing credential comparison without imposing a new assignment policy; false when the value
+    ///     is no valid password.
+    /// </summary>
+    public bool TryPrepareForComparison(
+        ReadOnlySpan<char> value,
+        [NotNullWhen(true)] out ScimPreparedPassword? prepared
+    )
+    {
+        prepared = Prepare(value, 1, int.MaxValue);
+
+        return prepared is not null;
+    }
 
     /// <summary>Prepares an assignment and checks its length in Unicode scalars after NFC.</summary>
     /// <remarks>
     ///     Blocklist, context and host policies are applied separately before any assignment is committed.
     /// </remarks>
+    /// <exception cref="ArgumentException">The value is no valid password or outside the length limits.</exception>
     public ScimPreparedPassword PrepareForAssignment(
         ReadOnlySpan<char> value,
         int minimumCodePoints = 15,
         int maximumCodePoints = 1024
+    ) => TryPrepareForAssignment(value, minimumCodePoints, maximumCodePoints, out var prepared)
+        ? prepared
+        : throw InvalidValue();
+
+    /// <summary>
+    ///     Prepares an assignment and checks its length in Unicode scalars after NFC; false when the value is no valid
+    ///     password or outside the length limits.
+    /// </summary>
+    /// <remarks>
+    ///     Blocklist, context and host policies are applied separately before any assignment is committed.
+    /// </remarks>
+    public bool TryPrepareForAssignment(
+        ReadOnlySpan<char> value,
+        int minimumCodePoints,
+        int maximumCodePoints,
+        [NotNullWhen(true)] out ScimPreparedPassword? prepared
     )
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(minimumCodePoints);
         ArgumentOutOfRangeException.ThrowIfLessThan(maximumCodePoints, minimumCodePoints);
+        prepared = Prepare(value, minimumCodePoints, maximumCodePoints);
 
-        return Prepare(value, minimumCodePoints, maximumCodePoints);
+        return prepared is not null;
     }
 
-    private ScimPreparedPassword Prepare(
+    private ScimPreparedPassword? Prepare(
         ReadOnlySpan<char> value,
         int minimum,
         int maximum
@@ -47,7 +82,7 @@ public sealed class ScimPasswordPreparation
         if (value.IsEmpty
             || value.Length > 8L * maximum)
         {
-            throw InvalidValue();
+            return null;
         }
 
         if (Ascii.IsValid(value))
@@ -60,21 +95,22 @@ public sealed class ScimPasswordPreparation
         List<int>? normalized = null;
         try
         {
-            MapSpaces(value, data, mapped, maximum);
+            if (!TryMapSpaces(value, data, mapped, maximum))
+            {
+                return null;
+            }
+
             normalized = _useQualifiedHostNormalization
                 ? ScimPasswordHostNormalization.TryNormalize(value)
                 : null;
 
             normalized ??= new PrecisNormalizer(data).Normalize(mapped);
-            if (normalized.Count < minimum
-                || normalized.Count > maximum)
-            {
-                throw InvalidValue();
-            }
 
-            PrecisIdentifier.Validate(normalized, data, freeform: true);
-
-            return new ScimPreparedPassword(EncodeUtf8(normalized));
+            return normalized.Count >= minimum
+                && normalized.Count <= maximum
+                && PrecisIdentifier.IsValid(normalized, data, freeform: true)
+                    ? new ScimPreparedPassword(EncodeUtf8(normalized))
+                    : null;
         }
         finally
         {
@@ -87,7 +123,7 @@ public sealed class ScimPasswordPreparation
     }
 
     /// <summary>Checks a printable ASCII password, which needs neither mapping nor normalization.</summary>
-    private static ScimPreparedPassword PrepareAscii(
+    private static ScimPreparedPassword? PrepareAscii(
         ReadOnlySpan<char> value,
         int minimum,
         int maximum
@@ -97,7 +133,7 @@ public sealed class ScimPasswordPreparation
             || value.Length > maximum
             || value.ContainsAnyExceptInRange(' ', '~'))
         {
-            throw InvalidValue();
+            return null;
         }
 
         var bytes = new byte[value.Length];
@@ -107,7 +143,7 @@ public sealed class ScimPasswordPreparation
     }
 
     /// <summary>Decodes the UTF-16 input into scalars and maps every space character to U+0020.</summary>
-    private static void MapSpaces(
+    private static bool TryMapSpaces(
         ReadOnlySpan<char> value,
         PrecisUnicodeData data,
         List<int> mapped,
@@ -119,7 +155,7 @@ public sealed class ScimPasswordPreparation
         {
             if (Rune.DecodeFromUtf16(input, out var rune, out var consumed) != OperationStatus.Done)
             {
-                throw InvalidValue();
+                return false;
             }
 
             mapped.Add(
@@ -130,11 +166,13 @@ public sealed class ScimPasswordPreparation
 
             if (mapped.Count > 4L * maximum)
             {
-                throw InvalidValue();
+                return false;
             }
 
             input = input[consumed..];
         }
+
+        return true;
     }
 
     /// <summary>Encodes the normalized scalars as UTF-8.</summary>

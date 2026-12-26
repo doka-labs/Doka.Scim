@@ -1,5 +1,4 @@
 using System.Security.Cryptography;
-using System.Threading.Tasks;
 using Doka.Scim.Protocol.Async;
 using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Tokens;
@@ -52,7 +51,7 @@ public sealed class ScimSetResourceIdTests
     [InlineData("POST", "before-BulkId-after", "before-BulkId-after")]
     [InlineData("PUT", "bulkID", "bulkID")]
     [InlineData("POST", ".", ".")]
-    public async Task VerifyAsync_ConsistentIdentifiersSignedByTheCodec_ReturnsTheSubject(
+    public void VerifyAsync_ConsistentIdentifiersSignedByTheCodec_ReturnsTheSubject(
         string method,
         string? resourceId,
         string? subjectId
@@ -66,7 +65,7 @@ public sealed class ScimSetResourceIdTests
         var token = Sign(Events(method, resourceId), signing, policy);
 
         // Act
-        var result = await ScimSetCodec.VerifyAsync(token, "issuer", "receiver", key, eventPolicy: policy);
+        var result = ScimSetCodec.Verify(token, "issuer", "receiver", key, eventPolicy: policy);
 
         // Assert
         Assert.Equal(
@@ -84,7 +83,7 @@ public sealed class ScimSetResourceIdTests
     [InlineData("POST", "before-BulkId-after", "before-BulkId-after")]
     [InlineData("PUT", "bulkID", "bulkID")]
     [InlineData("POST", ".", ".")]
-    public async Task VerifyAsync_ConsistentIdentifiersSignedIndependently_ReturnsTheSubject(
+    public void VerifyAsync_ConsistentIdentifiersSignedIndependently_ReturnsTheSubject(
         string method,
         string? resourceId,
         string? subjectId
@@ -99,7 +98,7 @@ public sealed class ScimSetResourceIdTests
         var token = SignIndependently(Events(method, resourceId), identifiers, signing);
 
         // Act
-        var result = await ScimSetCodec.VerifyAsync(token, "issuer", "receiver", key, eventPolicy: policy);
+        var result = ScimSetCodec.Verify(token, "issuer", "receiver", key, eventPolicy: policy);
 
         // Assert
         Assert.Equal(
@@ -161,7 +160,7 @@ public sealed class ScimSetResourceIdTests
     [InlineData("PUT", "before-bulkId-after", null)]
     [InlineData("PUT", null, "before-bulkId-after")]
     [InlineData("PUT", "record-A", "record-a")]
-    public async Task VerifyAsync_InvalidOrInconsistentIdentifiers_ThrowsWithoutEchoingTheIdentifier(
+    public void VerifyAsync_InvalidOrInconsistentIdentifiers_ThrowsWithoutEchoingTheIdentifier(
         string method,
         string? resourceId,
         string? subjectId
@@ -176,7 +175,7 @@ public sealed class ScimSetResourceIdTests
         var independent = SignIndependently(Events(method, resourceId), identifiers, signing);
 
         // Act
-        var error = await Record.ExceptionAsync(() => ScimSetCodec.VerifyAsync(
+        var error = Record.Exception(() => ScimSetCodec.Verify(
             independent,
             "issuer",
             "receiver",

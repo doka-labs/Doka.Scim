@@ -138,5 +138,8 @@ public sealed partial class ScimUserAttributeHttpTests
             + email
                 .GetProperty("value")
                 .GetString())
+
+        // WHY: The fluent chain stays an explicit materialization instead of a spread.
+        // ReSharper disable once UseCollectionExpression
         .ToArray();
 }

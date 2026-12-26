@@ -51,6 +51,37 @@ public sealed class ScimPartialPutTests
                 .GetString());
     }
 
+    [Theory]
+    [InlineData("PATCH", HttpStatusCode.OK, "Renamed")]
+    [InlineData("DELETE", HttpStatusCode.NoContent, null)]
+    public async Task Write_ContentRangeOnAMethodWithoutPartialContent_IgnoresTheField(
+        string method,
+        HttpStatusCode expected,
+        string? remaining
+    )
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var host = await ScimProviderTestHost.StartAsync(new ScimProviderTestPolicy(), cancellationToken);
+        var id = await CreateAliceAsync(host, cancellationToken);
+        const string patch = """
+            {"schemas":["urn:ietf:params:scim:api:messages:2.0:PatchOp"],
+             "Operations":[{"op":"replace","path":"displayName","value":"Renamed"}]}
+            """;
+
+        // Act
+        var status = await SendAsync(host, new HttpMethod(method), id, patch, "bytes 0-9/100", cancellationToken);
+
+        // Assert
+        Assert.Equal(expected, status);
+        var (_, user) = await host.AnswerAsync(HttpMethod.Get, "/Users/" + id, cancellationToken);
+        Assert.Equal(
+            remaining,
+            user.TryGetProperty("displayName", out var name)
+                ? name.GetString()
+                : null);
+    }
+
     private static async Task<string> CreateAliceAsync(
         ScimProviderTestHost host,
         CancellationToken cancellationToken
@@ -71,19 +102,28 @@ public sealed class ScimPartialPutTests
             ?? throw new InvalidOperationException("The user has no id.");
     }
 
-    private static async Task<HttpStatusCode> PutAsync(
+    private static Task<HttpStatusCode> PutAsync(
         ScimProviderTestHost host,
         string id,
+        string? range,
+        CancellationToken cancellationToken
+    ) => SendAsync(host, HttpMethod.Put, id, Replacement, range, cancellationToken);
+
+    private static async Task<HttpStatusCode> SendAsync(
+        ScimProviderTestHost host,
+        HttpMethod method,
+        string id,
+        string body,
         string? range,
         CancellationToken cancellationToken
     )
     {
         using var request = new HttpRequestMessage(
-            HttpMethod.Put,
+            method,
             new Uri(ScimProviderTestHost.BasePath + "/Users/" + id, UriKind.Relative));
 
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", "client");
-        request.Content = new StringContent(Replacement, Encoding.UTF8, "application/scim+json");
+        request.Content = new StringContent(body, Encoding.UTF8, "application/scim+json");
         if (range is not null)
         {
             request.Content.Headers.TryAddWithoutValidation("Content-Range", range);

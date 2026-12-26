@@ -13,20 +13,28 @@ public sealed partial class EfScimStore<TContext>
         ArgumentNullException.ThrowIfNull(scope);
         ArgumentNullException.ThrowIfNull(type);
         ArgumentNullException.ThrowIfNull(input);
-        ScimGrantedSnapshot.RequireIdentity(scope, type);
 
-        return CreateResourceAsync(
+        return ObserveAsync(
             scope,
-            type,
-            input,
-            null,
-            (snapshot, reader) => ScimGrantedSnapshot.Project(snapshot, reader, type),
-            true,
+            ScimHttpMethods.Post,
+            observed =>
+            {
+                ScimGrantedSnapshot.RequireIdentity(observed, type);
+
+                return CreateResourceAsync(
+                    observed,
+                    type,
+                    input,
+                    null,
+                    (snapshot, reader) => ScimGrantedSnapshot.Project(snapshot, reader, type),
+                    true,
+                    cancellationToken);
+            },
             cancellationToken);
     }
 
     /// <inheritdoc />
-    public async Task<ScimResourceSnapshot?> GetAsync(
+    public Task<ScimResourceSnapshot?> GetAsync(
         ScimProvisioningScope scope,
         ScimResourceTypeDefinition type,
         string id,
@@ -36,6 +44,100 @@ public sealed partial class EfScimStore<TContext>
         ArgumentNullException.ThrowIfNull(scope);
         ArgumentNullException.ThrowIfNull(type);
         ArgumentNullException.ThrowIfNull(id);
+
+        return ObserveAsync(
+            scope,
+            ScimHttpMethods.Get,
+            observed => GetResourceAsync(observed, type, id, cancellationToken),
+            cancellationToken);
+    }
+
+    /// <inheritdoc />
+    public Task<ScimResourceSnapshot> ReplaceAsync(
+        ScimProvisioningScope scope,
+        ScimResourceTypeDefinition type,
+        string id,
+        ScimResourceInput input,
+        ScimWriteGuard? guard,
+        CancellationToken cancellationToken
+    )
+    {
+        ArgumentNullException.ThrowIfNull(scope);
+        ArgumentNullException.ThrowIfNull(type);
+        ArgumentNullException.ThrowIfNull(id);
+        ArgumentNullException.ThrowIfNull(input);
+
+        return ObserveAsync(
+            scope,
+            ScimHttpMethods.Put,
+            observed => UpdateAsync(
+                observed,
+                type,
+                id,
+                guard,
+                input,
+                "replace",
+                default,
+                cancellationToken),
+            cancellationToken);
+    }
+
+    /// <inheritdoc />
+    public Task<ScimResourceSnapshot> PatchAsync(
+        ScimProvisioningScope scope,
+        ScimResourceTypeDefinition type,
+        string id,
+        ImmutableArray<ScimPatchOperation> operations,
+        ScimWriteGuard? guard,
+        CancellationToken cancellationToken
+    )
+    {
+        ArgumentNullException.ThrowIfNull(scope);
+        ArgumentNullException.ThrowIfNull(type);
+        ArgumentNullException.ThrowIfNull(id);
+
+        return ObserveAsync(
+            scope,
+            ScimHttpMethods.Patch,
+            observed => UpdateAsync(
+                observed,
+                type,
+                id,
+                guard,
+                null,
+                "patch",
+                operations,
+                cancellationToken),
+            cancellationToken);
+    }
+
+    /// <inheritdoc />
+    public Task DeleteAsync(
+        ScimProvisioningScope scope,
+        ScimResourceTypeDefinition type,
+        string id,
+        ScimWriteGuard? guard,
+        CancellationToken cancellationToken
+    )
+    {
+        ArgumentNullException.ThrowIfNull(scope);
+        ArgumentNullException.ThrowIfNull(type);
+        ArgumentNullException.ThrowIfNull(id);
+
+        return ObserveAsync(
+            scope,
+            ScimHttpMethods.Delete,
+            observed => DeleteResourceAsync(observed, type, id, guard, cancellationToken),
+            cancellationToken);
+    }
+
+    private async Task<ScimResourceSnapshot?> GetResourceAsync(
+        ScimProvisioningScope scope,
+        ScimResourceTypeDefinition type,
+        string id,
+        CancellationToken cancellationToken
+    )
+    {
         _context
             .GetService<ScimCreateSession>()
             .ThrowIfQuarantined();
@@ -74,168 +176,109 @@ public sealed partial class EfScimStore<TContext>
         }
     }
 
-    /// <inheritdoc />
-    public Task<ScimResourceSnapshot> ReplaceAsync(
-        ScimProvisioningScope scope,
-        ScimResourceTypeDefinition type,
-        string id,
-        ScimResourceInput input,
-        ScimWriteGuard? guard,
-        CancellationToken cancellationToken
-    )
-    {
-        ArgumentNullException.ThrowIfNull(scope);
-        ArgumentNullException.ThrowIfNull(type);
-        ArgumentNullException.ThrowIfNull(id);
-        ArgumentNullException.ThrowIfNull(input);
-
-        return UpdateAsync(
-            scope,
-            type,
-            id,
-            guard,
-            input,
-            "replace",
-            default,
-            cancellationToken);
-    }
-
-    /// <inheritdoc />
-    public Task<ScimResourceSnapshot> PatchAsync(
-        ScimProvisioningScope scope,
-        ScimResourceTypeDefinition type,
-        string id,
-        ImmutableArray<ScimPatchOperation> operations,
-        ScimWriteGuard? guard,
-        CancellationToken cancellationToken
-    )
-    {
-        ArgumentNullException.ThrowIfNull(scope);
-        ArgumentNullException.ThrowIfNull(type);
-        ArgumentNullException.ThrowIfNull(id);
-
-        return UpdateAsync(
-            scope,
-            type,
-            id,
-            guard,
-            null,
-            "patch",
-            operations,
-            cancellationToken);
-    }
-
-    /// <inheritdoc />
-    public Task DeleteAsync(
+    private Task<bool> DeleteResourceAsync(
         ScimProvisioningScope scope,
         ScimResourceTypeDefinition type,
         string id,
         ScimWriteGuard? guard,
         CancellationToken cancellationToken
-    )
-    {
-        ArgumentNullException.ThrowIfNull(scope);
-        ArgumentNullException.ThrowIfNull(type);
-        ArgumentNullException.ThrowIfNull(id);
-
-        return RunTargetUnitAsync(
-            scope,
-            type,
-            id,
-            async session =>
+    ) => RunTargetUnitAsync(
+        scope,
+        type,
+        id,
+        async (session, unitCancellationToken) =>
+        {
+            if (session.AsyncExecution is { } active
+                && (active.Intent.Method != ScimHttpMethods.Delete
+                    || active.Intent.ResourceType != type.Name
+                    || active.Intent.SubjectId != id))
             {
-                if (session.AsyncExecution is { } active
-                    && (active.Intent.Method != ScimHttpMethods.Delete
-                        || active.Intent.ResourceType != type.Name
-                        || active.Intent.SubjectId != id))
-                {
-                    throw new InvalidOperationException("The asynchronous delete target changed.");
-                }
+                throw new InvalidOperationException("The asynchronous delete target changed.");
+            }
 
-                await ScimReferenceSource
-                    .EnsureAsync(_context, scope, session, cancellationToken)
-                    .ConfigureAwait(false);
+            await ScimReferenceSource
+                .EnsureAsync(_context, scope, session, unitCancellationToken)
+                .ConfigureAwait(false);
 
-                var current = await RequiredAsync(
-                        scope,
-                        type,
-                        id,
-                        guard,
-                        ScimDeviceAccessMode.Delete,
-                        cancellationToken)
-                    .ConfigureAwait(false);
+            var current = await RequiredAsync(
+                    scope,
+                    type,
+                    id,
+                    guard,
+                    ScimDeviceAccessMode.Delete,
+                    unitCancellationToken)
+                .ConfigureAwait(false);
 
-                if (type.BaseSchema.Id == ScimDeviceSchemas.EndpointApp.Id)
-                {
-                    await StageEnterpriseReferenceDeletionAsync(scope, current.Row, session, cancellationToken)
-                        .ConfigureAwait(false);
-                }
-
-                if (ScimDeviceGrants.Applies(type)
-                    || ScimDeviceCredentialStore.HasCustomFields(type))
-                {
-                    await ScimDeviceCredentialStore
-                        .StageDeleteAsync(_context, current.Row, session, cancellationToken)
-                        .ConfigureAwait(false);
-                }
-
-                await ScimCustomCredentialStore
-                    .DeleteAsync(_context, current.Row, session, cancellationToken)
-                    .ConfigureAwait(false);
-
-                await StageCarrierDeleteAsync(session, current.Row.StorageKey, cancellationToken)
-                    .ConfigureAwait(false);
-
-                await ScimChannelState
-                    .StageDeleteAsync(_context, session, current.Row.StorageKey, cancellationToken)
-                    .ConfigureAwait(false);
-
-                await ScimAttributeRepository
-                    .StageDeleteAsync(_context, current.Row, session, cancellationToken)
-                    .ConfigureAwait(false);
-
-                if (IsUser(type))
-                {
-                    session.Approve(
-                        _context.Remove(
-                            await RequiredDetailAsync<ScimUser>(current.Row, cancellationToken)
-                                .ConfigureAwait(false)));
-                }
-                else if (IsGroup(type))
-                {
-                    session.Approve(
-                        _context.Remove(
-                            await RequiredDetailAsync<ScimGroup>(current.Row, cancellationToken)
-                                .ConfigureAwait(false)));
-                }
-
-                var deleting = TrackCurrent(current.Row);
-                await RecordChangeAsync(
-                        scope,
-                        type,
-                        deleting,
-                        current.Snapshot,
-                        null,
-                        "delete",
-                        session,
-                        [],
-                        default,
-                        null,
-                        null,
-                        null,
-                        cancellationToken)
-                    .ConfigureAwait(false);
-
-                return true;
-            },
-            AccountWriteLocks(scope, type, id),
-            ScimMembershipTarget.FieldForSchema(type.BaseSchema.Id) switch
+            if (type.BaseSchema.Id == ScimDeviceSchemas.EndpointApp.Id)
             {
-                ScimAttributeNames.Members or ScimAttributeNames.Groups => new MembershipWriteLock(),
-                _ => null,
-            },
-            cancellationToken);
-    }
+                await StageEnterpriseReferenceDeletionAsync(scope, current.Row, session, unitCancellationToken)
+                    .ConfigureAwait(false);
+            }
+
+            if (ScimDeviceGrants.Applies(type)
+                || ScimDeviceCredentialStore.HasCustomFields(type))
+            {
+                await ScimDeviceCredentialStore
+                    .StageDeleteAsync(_context, current.Row, session, unitCancellationToken)
+                    .ConfigureAwait(false);
+            }
+
+            await ScimCustomCredentialStore
+                .DeleteAsync(_context, current.Row, session, unitCancellationToken)
+                .ConfigureAwait(false);
+
+            await StageCarrierDeleteAsync(session, current.Row.StorageKey, unitCancellationToken)
+                .ConfigureAwait(false);
+
+            await ScimChannelState
+                .StageDeleteAsync(_context, session, current.Row.StorageKey, unitCancellationToken)
+                .ConfigureAwait(false);
+
+            await ScimAttributeRepository
+                .StageDeleteAsync(_context, current.Row, session, unitCancellationToken)
+                .ConfigureAwait(false);
+
+            if (IsUser(type))
+            {
+                session.Approve(
+                    _context.Remove(
+                        await RequiredDetailAsync<ScimUser>(current.Row, unitCancellationToken)
+                            .ConfigureAwait(false)));
+            }
+            else if (IsGroup(type))
+            {
+                session.Approve(
+                    _context.Remove(
+                        await RequiredDetailAsync<ScimGroup>(current.Row, unitCancellationToken)
+                            .ConfigureAwait(false)));
+            }
+
+            var deleting = TrackCurrent(current.Row);
+            await RecordChangeAsync(
+                    scope,
+                    type,
+                    deleting,
+                    current.Snapshot,
+                    null,
+                    "delete",
+                    session,
+                    [],
+                    default,
+                    null,
+                    null,
+                    null,
+                    unitCancellationToken)
+                .ConfigureAwait(false);
+
+            return true;
+        },
+        AccountWriteLocks(scope, type, id),
+        ScimMembershipTarget.FieldForSchema(type.BaseSchema.Id) switch
+        {
+            ScimAttributeNames.Members or ScimAttributeNames.Groups => new MembershipWriteLock(),
+            _ => null,
+        },
+        cancellationToken);
 
     private async Task<TResult> CreateResourceAsync<TResult>(
         ScimProvisioningScope scope,
@@ -258,19 +301,19 @@ public sealed partial class EfScimStore<TContext>
         try
         {
             return await RepeatRolledBackCreateAsync(
-                    () => RunUnitAsync(
+                    attemptCancellationToken => RunUnitAsync(
                         scope,
-                        async session =>
+                        async (session, unitCancellationToken) =>
                         {
                             await ScimReferenceSource
-                                .EnsureAsync(_context, scope, session, cancellationToken)
+                                .EnsureAsync(_context, scope, session, unitCancellationToken)
                                 .ConfigureAwait(false);
 
                             await catalog
-                                .EnsureTypeAsync(_context, scope, type, cancellationToken)
+                                .EnsureTypeAsync(_context, scope, type, unitCancellationToken)
                                 .ConfigureAwait(false);
 
-                            await RequireTextOrderAsync(session, cancellationToken)
+                            await RequireTextOrderAsync(session, unitCancellationToken)
                                 .ConfigureAwait(false);
 
                             var identity = create.Reserve(session);
@@ -278,7 +321,7 @@ public sealed partial class EfScimStore<TContext>
                             {
                                 if (await _context
                                     .Set<ScimSubjectBindingRecord>()
-                                    .AnyAsync(row => row.SubjectDigest == subjectDigest, cancellationToken)
+                                    .AnyAsync(row => row.SubjectDigest == subjectDigest, unitCancellationToken)
                                     .ConfigureAwait(false))
                                 {
                                     throw OccupiedSubject();
@@ -290,16 +333,16 @@ public sealed partial class EfScimStore<TContext>
                             }
 
                             var snapshot = await create
-                                .Apply(session, identity)
+                                .Apply(session, identity, unitCancellationToken)
                                 .ConfigureAwait(false);
 
                             var reader = session.AsyncExecution is null
                                 ? scope
-                                : scope.CompletionReadScope;
+                                : scope.CreateCompletionReadScope();
 
                             if (releaseSnapshot)
                             {
-                                snapshot = await WithManagerDisplayAsync(reader, type, snapshot, cancellationToken)
+                                snapshot = await WithManagerDisplayAsync(reader, type, snapshot, unitCancellationToken)
                                     .ConfigureAwait(false);
                             }
 
@@ -313,7 +356,7 @@ public sealed partial class EfScimStore<TContext>
                         create.HasMembers
                             ? new MembershipWriteLock()
                             : null,
-                        cancellationToken),
+                        attemptCancellationToken),
                     cancellationToken)
                 .ConfigureAwait(false);
         }
@@ -349,30 +392,13 @@ public sealed partial class EfScimStore<TContext>
     // store. Host mappings run again on each attempt. A host strategy that retries on failure already starts the
     // whole unit again, so this loop then stays out of the way.
     private async Task<TResult> RepeatRolledBackCreateAsync<TResult>(
-        Func<Task<TResult>> unit,
+        Func<CancellationToken, Task<TResult>> unitAsync,
         CancellationToken cancellationToken
-    )
-    {
-        var session = _context.GetService<ScimCreateSession>();
-        for (var attempt = 0;; attempt++)
-        {
-            try
-            {
-                return await unit()
-                    .ConfigureAwait(false);
-            }
-            catch (RolledBackInventoryConflict) when (attempt < 4
-                && _context.Database.ProviderName == "Npgsql.EntityFrameworkCore.PostgreSQL"
-                && !session.IsQuarantined
-                && !ScimStoreExecution.HostRetries(_context))
-            {
-                ScimTelemetry.Repeat("mutation");
-                await ScimConflictBackoff
-                    .DelayAsync(attempt, cancellationToken)
-                    .ConfigureAwait(false);
-            }
-        }
-    }
+    ) => _context.Database.ProviderName == "Npgsql.EntityFrameworkCore.PostgreSQL"
+        ? await RepeatRolledBackUnitAsync("mutation", unitAsync, cancellationToken)
+            .ConfigureAwait(false)
+        : await unitAsync(cancellationToken)
+            .ConfigureAwait(false);
 
     private static ScimProtocolException OccupiedSubject()
         => new(ScimHttpStatusCodes.NotFound, null, "Resource not found.");

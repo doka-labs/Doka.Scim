@@ -112,9 +112,9 @@ public sealed partial class ScimSharedBudgetHttpTests
                     Capacity = 1,
                     AllowWaiting = true,
 
-                    // WHY: Long enough that only the returned permit serves the queued entry, and short enough to
-                    // end a defect.
-                    MaximumWait = TimeSpan.FromMinutes(1),
+                    // WHY: Long enough that only the returned permit serves the queued entry, whatever the machine
+                    // does.
+                    MaximumWait = TimeSpan.FromDays(1),
                 }),
         };
 
@@ -136,9 +136,12 @@ public sealed partial class ScimSharedBudgetHttpTests
         var afterwards = ScimAdmission.GetSnapshot(host.Services);
 
         // Assert
-        Assert.Equal(new ScimAdmissionSnapshot(1, 1, 0, 0, 1), snapshot);
+        Assert.Equal(
+            (1, 0, 0, 1),
+            (snapshot?.Requests, snapshot?.Workers, snapshot?.SerialReservations, snapshot?.Waiting));
+
         Assert.True(status == HttpStatusCode.Created, $"{(int)status} {text}");
-        Assert.Equal(new ScimAdmissionSnapshot(1, 0, 0, 0, 0), afterwards);
+        Assert.Equal((0, 0), (afterwards?.Active, afterwards?.Waiting));
     }
 
     [Fact]

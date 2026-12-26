@@ -9,8 +9,11 @@ public sealed partial class ScimAccountAdministration<TContext>
     private readonly ScimAccountMapping<TContext>[] _mappings;
     private readonly EfScimStore<TContext> _store;
 
-    /// <summary>Authorized local operations for account links, status overrides and approved mapping
-    /// generations.</summary>
+    /// <summary>Creates the administration on the store of the host.</summary>
+    /// <param name="store">The store whose transaction carries every change.</param>
+    /// <param name="mappings">
+    ///     The account mappings. An operation addresses exactly one of them by tenant and target.
+    /// </param>
     public ScimAccountAdministration(
         EfScimStore<TContext> store,
         IEnumerable<ScimAccountMapping<TContext>> mappings
@@ -70,7 +73,7 @@ public sealed partial class ScimAccountAdministration<TContext>
                     return link.Revision;
                 }
 
-                mapping.UpdateSource(link, active, operation, scope);
+                mapping.UpdateSource(link, active, current.Revision, operation, scope);
                 await mapping
                     .AttachAsync(
                         db,
@@ -79,6 +82,7 @@ public sealed partial class ScimAccountAdministration<TContext>
                         identity,
                         operation,
                         null,
+                        false,
                         runCancellationToken)
                     .ConfigureAwait(false);
 
@@ -247,7 +251,7 @@ public sealed partial class ScimAccountAdministration<TContext>
 
         return _store.RunObservationAsync<ScimAccountLinkState?>(
             scope,
-            async session =>
+            async (session, unitCancellationToken) =>
             {
                 session.BeginHostMapping();
                 await mapping
@@ -259,11 +263,11 @@ public sealed partial class ScimAccountAdministration<TContext>
                         "inspect",
                         userId,
                         null,
-                        cancellationToken)
+                        unitCancellationToken)
                     .ConfigureAwait(false);
 
                 var link = await mapping
-                    .FindLinkAsync(_store.Context, scope, userId, cancellationToken)
+                    .FindLinkAsync(_store.Context, scope, userId, unitCancellationToken)
                     .ConfigureAwait(false);
 
                 if (link is null)
@@ -274,36 +278,73 @@ public sealed partial class ScimAccountAdministration<TContext>
                 var account = link.AccountId is null
                     ? null
                     : await ScimAccountMapping<TContext>
-                        .AccountAsync(_store.Context, link.AccountId, cancellationToken)
+                        .AccountAsync(_store.Context, link.AccountId, unitCancellationToken)
                         .ConfigureAwait(false);
 
-                return new ScimAccountLinkState(
-                    link.Revision,
-                    link.Detached,
-                    link.Deleted,
-                    link.Paused,
-                    link.Active,
-                    account is null
-                        ? null
-                        : new ScimAccountIdentity(account.Account, account.Incarnation),
-                    account?.Revision,
-                    account?.Desired,
-                    account?.StatusOverride,
-                    account?.OverrideExpires is { } expiry
-                        ? new DateTimeOffset(expiry, TimeSpan.Zero)
-                        : null,
-                    link.Generation);
+                return await StateAsync(scope, mapping, link, account, unitCancellationToken)
+                    .ConfigureAwait(false);
             },
             cancellationToken);
     }
 
-    private Task<long> Run(
+    private async Task<ScimAccountLinkState> StateAsync(
+        ScimProvisioningScope scope,
+        ScimAccountMapping<TContext> mapping,
+        ScimAccountLink link,
+        ScimAccountRecord? account,
+        CancellationToken cancellationToken
+    )
+    {
+        var identity = account is null
+            ? null
+            : new ScimAccountIdentity(account.Account, account.Incarnation);
+
+        // WHY: The account of an ended link can be gone from the host, so only a live link asks it for the lock.
+        var local = identity is null || link.Detached || link.Deleted
+            ? null
+            : await mapping
+                .Host
+                .ReadAsync(_store.Context, scope, mapping.Policy.Target, identity, cancellationToken)
+                .ConfigureAwait(false);
+
+        return new ScimAccountLinkState(
+            link.Revision,
+            link.Detached,
+            link.Deleted,
+            link.Paused,
+            link.Active,
+            identity,
+            account?.Revision,
+            account?.Desired,
+            account?.StatusOverride,
+            Time(account?.OverrideExpires),
+            link.Generation)
+        {
+            PauseReason = link.PauseReason,
+            SourceRevision = link.SourceRevision,
+            Ended = Time(link.EndedUtcTicks),
+            DesiredOrigin = account?.DesiredOrigin ?? ScimAccountStatusOrigin.Unmanaged,
+            DesiredSourceRevision = account?.DesiredSourceRevision,
+            DesiredGeneration = account is null or { DesiredOrigin: ScimAccountStatusOrigin.Unmanaged }
+                ? null
+                : account.DesiredGeneration,
+            SecurityLocked = local?.SecurityLocked,
+        };
+
+        static DateTimeOffset? Time(
+            long? ticks
+        ) => ticks is { } value
+            ? new DateTimeOffset(value, TimeSpan.Zero)
+            : null;
+    }
+
+    private Task<TResult> Run<TResult>(
         ScimProvisioningScope scope,
         string target,
         string operation,
         string? user,
         ScimAccountIdentity? identity,
-        Func<TContext, ScimAccountMapping<TContext>, string, CancellationToken, Task<long>> action,
+        Func<TContext, ScimAccountMapping<TContext>, string, CancellationToken, Task<TResult>> action,
         CancellationToken cancellationToken
     )
     {
@@ -313,7 +354,7 @@ public sealed partial class ScimAccountAdministration<TContext>
 
         return _store.RunMutationAsync(
             scope,
-            async session =>
+            async (session, unitCancellationToken) =>
             {
                 session.BeginHostMapping();
                 await mapping
@@ -325,10 +366,10 @@ public sealed partial class ScimAccountAdministration<TContext>
                         operation,
                         user,
                         identity,
-                        cancellationToken)
+                        unitCancellationToken)
                     .ConfigureAwait(false);
 
-                return await action(_store.Context, mapping, session.OperationId, cancellationToken)
+                return await action(_store.Context, mapping, session.OperationId, unitCancellationToken)
                     .ConfigureAwait(false);
             },
             user is null

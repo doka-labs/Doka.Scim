@@ -24,6 +24,10 @@ public sealed class ScimResourceCatalogTests
     [InlineData("https://example.test/Staff %20%C3%84")]
     [InlineData("https://bad host/Staff%20%C3%84")]
     [InlineData("https://example.test/Staff%20%C3%84?q=%XZ")]
+    [InlineData("https://example.test/Staff/\u00c4")]
+    [InlineData("https://ex\u00e4mple.test/Staff")]
+    [InlineData("Staff/\u00c4")]
+    [InlineData("urn:example:\u00c4")]
     public void TryParse_MalformedEscapedReference_ReturnsFalse(
         string input
     )

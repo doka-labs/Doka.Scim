@@ -169,8 +169,9 @@ internal sealed partial class ScimCustomCredentialStore
         ScimPatchResult? patch,
         ScimCreateSession session,
         ImmutableArray<ScimWriteOnlyInput> generated,
-        Func<Task<IReadOnlyDictionary<string, JsonElement>>>? serverAssignments,
-        Func<IReadOnlyList<string>, Task<IReadOnlyDictionary<string, JsonElement>>>? generatePrivateChildren,
+        Func<CancellationToken, Task<IReadOnlyDictionary<string, JsonElement>>>? serverAssignments,
+        Func<IReadOnlyList<string>, CancellationToken, Task<IReadOnlyDictionary<string, JsonElement>>>?
+            generatePrivateChildren,
         bool serverAssignmentsRequested,
         CancellationToken cancellationToken
     )
@@ -203,7 +204,8 @@ internal sealed partial class ScimCustomCredentialStore
                     stage.Comparison(),
                     serverAssignments,
                     generatePrivateChildren,
-                    stage.Changed)
+                    stage.Changed,
+                    cancellationToken)
                 .ConfigureAwait(false);
         }
 

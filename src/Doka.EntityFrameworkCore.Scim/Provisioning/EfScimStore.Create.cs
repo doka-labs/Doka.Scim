@@ -79,7 +79,8 @@ public sealed partial class EfScimStore<TContext>
         return new PreparedCreate(
             hasMembers,
             session => StageIdentity(scope, resource, key, session, type),
-            (session, identity) => ApplyCreateAsync(plan, session, identity, cancellationToken));
+            (session, identity, unitCancellationToken)
+                => ApplyCreateAsync(plan, session, identity, unitCancellationToken));
     }
 
     private static bool HasAssignedInput(
@@ -128,13 +129,16 @@ public sealed partial class EfScimStore<TContext>
             ScimCredentialProcessor.RequireWriteGrant(scope, type);
         }
 
-        var generation = Generators(scope, type, resource.Id, submittedFields, cancellationToken);
+        var generation = Generators(scope, type, resource.Id, submittedFields);
         var (fields, generatedPrivate, generated) = await AssignReadOnlyAttributesAsync(
                 type,
                 submittedFields,
                 path => HasAssignedInput(protectedInputs, path),
                 evaluator,
-                generation)
+                generation,
+                false,
+                null,
+                cancellationToken)
             .ConfigureAwait(false);
 
         var body = ScimJsonValues.Required<JsonObject>(fields);
@@ -379,7 +383,7 @@ public sealed partial class EfScimStore<TContext>
     private sealed record PreparedCreate(
         bool HasMembers,
         Func<ScimCreateSession, ScimResourceRecord> Reserve,
-        Func<ScimCreateSession, ScimResourceRecord, Task<ScimResourceSnapshot>> Apply
+        Func<ScimCreateSession, ScimResourceRecord, CancellationToken, Task<ScimResourceSnapshot>> Apply
     );
 
     /// <summary>The validated input of one create, applied once its identity is reserved.</summary>

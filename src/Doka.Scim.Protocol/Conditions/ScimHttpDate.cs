@@ -9,8 +9,7 @@ internal static class ScimHttpDate
         DateTimeOffset now
     )
     {
-        if (values is not { Count: 1 }
-            || values[0] is not { Length: > 0 } line)
+        if (values is not [{ Length: > 0 } line])
         {
             return null;
         }

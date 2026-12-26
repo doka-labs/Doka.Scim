@@ -126,9 +126,8 @@ public static partial class ScimJsonDuplicateResolution
 
     private static string Escape(
         string value
-    ) => value
-        .Replace("~", "~0", StringComparison.Ordinal)
-        .Replace("/", "~1", StringComparison.Ordinal)
+    ) => ScimJsonPointer
+        .Escape(value)
         .Replace("*", "~2", StringComparison.Ordinal);
 
     private static (string Name, Context Child) Describe(
@@ -223,7 +222,7 @@ public static partial class ScimJsonDuplicateResolution
                 ? new Context(Shape.Resource, patchType, schema, field)
                 : raw);
         }
-        catch (ScimProtocolException)
+        catch (ScimProtocolException error) when (error.Status == ScimHttpStatusCodes.BadRequest)
         {
             return (name, raw);
         }

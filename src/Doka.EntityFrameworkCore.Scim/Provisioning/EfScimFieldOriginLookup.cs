@@ -23,7 +23,9 @@ internal sealed class EfScimFieldOriginLookup<TContext> : IScimFieldOriginLookup
         ArgumentNullException.ThrowIfNull(scope);
         ArgumentNullException.ThrowIfNull(type);
         ArgumentException.ThrowIfNullOrEmpty(channelId);
-        var name = type.Name;
+
+        // WHY: The resources of one type are the indexed side; their origins are read by the start of the key.
+        var typeKey = ScimIdentityReservation.KeyFor(scope.TenantId, scope.SourceId, type.Name);
         var rows = await _context
             .Set<ScimFieldOriginRecord>()
             .AsNoTracking()
@@ -32,9 +34,7 @@ internal sealed class EfScimFieldOriginLookup<TContext> : IScimFieldOriginLookup
                 _context
                     .Set<ScimResourceRecord>()
                     .AsNoTracking()
-                    .Where(resource => resource.TenantId == scope.TenantId
-                        && resource.SourceId == scope.SourceId
-                        && resource.ResourceType == name),
+                    .Where(resource => resource.ScopeTypeKey == typeKey),
                 origin => origin.StorageKey,
                 resource => resource.StorageKey,
                 (origin, resource) => new
@@ -54,6 +54,9 @@ internal sealed class EfScimFieldOriginLookup<TContext> : IScimFieldOriginLookup
                 group
                     .Select(row => PatchPath(type, row.SchemaId, row.Field))
                     .Order(StringComparer.Ordinal)
+
+                    // WHY: The fluent chain stays an explicit materialization instead of a spread.
+                    // ReSharper disable once UseCollectionExpression
                     .ToImmutableArray()))
             .ToArray();
     }

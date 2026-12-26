@@ -106,10 +106,17 @@ public abstract partial class ScimDeviceCreatorSpecification<TServer>
             TServer server,
             int databaseLevel,
             int efLevel,
-            bool endpoint
+            bool endpoint,
+            bool withLifecycle = true
         )
         {
-            var rig = await DeviceRig.StartAsync(server, databaseLevel, efLevel, "Grant_");
+            var rig = await DeviceRig.StartAsync(
+                server,
+                databaseLevel,
+                efLevel,
+                "Grant_",
+                withLifecycle: withLifecycle);
+
             var retirement = new Retirement(rig, endpoint);
             var resource = await retirement.Bindings.CreateForSubjectAsync(
                 ScimDeviceCreatorValues.Owner,

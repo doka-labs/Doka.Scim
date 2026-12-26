@@ -61,7 +61,7 @@ A value in the body always takes precedence over a rule. This includes `false`,
 `0` and an empty string. An explicit `null`, or `[]` for a multi-valued
 attribute, clears the stored value and the rule does not restore it.
 
-A default is written like a value the client sends: it needs the caller's write
+A default is written like a value the client sends. It needs the caller's write
 grant for that attribute and passes the validation of the complete replacement.
 Without the grant the PUT fails with HTTP 403 and changes nothing. A
 preservation rule needs no write grant because it changes nothing.

@@ -15,9 +15,9 @@ internal static partial class ScimBulkOperation
             return await DispatchCycleAsync(context, commands, budget)
                 .ConfigureAwait(false);
         }
-        catch (OperationCanceledException error) when (budget.GetTimeout(error) is ScimProtocolException timeout)
+        catch (Exception error) when (budget.IsTimeout(error))
         {
-            throw timeout;
+            throw budget.GetTimeout(error);
         }
     }
 

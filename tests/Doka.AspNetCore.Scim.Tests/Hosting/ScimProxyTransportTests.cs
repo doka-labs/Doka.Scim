@@ -2,7 +2,6 @@ using System.Net.Security;
 using System.Security.Authentication;
 using System.Security.Cryptography.X509Certificates;
 using Doka.AspNetCore.Scim.Hosting;
-using Microsoft.AspNetCore.Http;
 
 namespace Doka.AspNetCore.Scim.Tests.Hosting;
 
@@ -55,7 +54,7 @@ public sealed partial class ScimProxyTransportTests
             handler.ClientCertificates.Add(credential);
         }
 
-        return new HttpClient(handler);
+        return new HttpClient(handler) { Timeout = Timeout.InfiniteTimeSpan };
     }
 
     private static bool Same(

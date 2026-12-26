@@ -56,7 +56,7 @@ public sealed partial class ScimAsyncJourneyTests
         var completions = new JsonElement[3];
         for (var index = 2; index >= 0; index--)
         {
-            completions[index] = await ScimSetCodec.VerifyAsync(
+            completions[index] = ScimSetCodec.Verify(
                 await ResultAsync(FormattableString.Invariant($"AsyncResults/{txn}/{index}"), cancellationToken),
                 Authority.Issuer,
                 Authority.Audience,

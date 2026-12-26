@@ -20,7 +20,11 @@ public static partial class ScimAccountServices
             ArgumentNullException.ThrowIfNull(policy);
             services.TryAddScoped<THost>();
 
-            return Register(services, policy, sp => sp.GetRequiredService<THost>());
+            return Register(
+                services,
+                policy,
+                sp => sp.GetRequiredService<THost>(),
+                () => CanBe<THost, IScimAccountOwnershipHost<TContext>>(services));
         }
 
         /// <summary>Projects into a second host context on the same connection and physical transaction as
@@ -44,7 +48,8 @@ public static partial class ScimAccountServices
                 sp => new SharedAccountHost<TStore, TTarget>(
                     ScimSharedTransactionMapping.CreateContextFactory(sp, configureTarget),
                     ScimSharedTransactionMapping.CreateContextFactory(sp, configureTarget, true),
-                    sp.GetRequiredService<THost>()));
+                    sp.GetRequiredService<THost>()),
+                () => CanBe<THost, IScimAccountOwnershipHost<TTarget>>(services));
         }
 
         /// <summary>Stages ordered account effects for a separate system in the same commit as the SCIM
@@ -94,20 +99,48 @@ public static partial class ScimAccountServices
                     policy,
                     releaseContributionOrigins,
                     sp.GetRequiredService<TReceiver>() as IScimAccountDeliveryProof,
-                    sp.GetService<TimeProvider>() ?? TimeProvider.System));
+                    sp.GetService<TimeProvider>() ?? TimeProvider.System),
+
+                // WHY: A durable projection sends the deletion or transfer to its receiver, which proves the ownership.
+                static () => true);
         }
+    }
+
+    /// <summary>
+    ///     Checks whether the registered host can implement a contract, without creating the host. A registration
+    ///     that hides the type of the host, such as a factory for an interface, counts as able.
+    /// </summary>
+    private static bool CanBe<THost, TContract>(
+        IServiceCollection services
+    )
+    {
+        var descriptor = services.Last(item => item.ServiceType == typeof(THost));
+        if ((descriptor.ImplementationType ?? descriptor.ImplementationInstance?.GetType()) is { } type)
+        {
+            return type.IsAssignableTo(typeof(TContract));
+        }
+
+        return !typeof(THost).IsSealed || typeof(THost).IsAssignableTo(typeof(TContract));
     }
 
     private static IServiceCollection Register<TContext>(
         IServiceCollection services,
         ScimAccountPolicy policy,
-        Func<IServiceProvider, IScimAccountHost<TContext>> create
+        Func<IServiceProvider, IScimAccountHost<TContext>> create,
+        Func<bool> ownsAccounts
     )
         where TContext : DbContext
     {
         ScimAccountRegistrations<TContext>
             .Register(services)
-            .Configure(registrations => registrations.Accounts.Add(policy));
+            .Configure(registrations =>
+            {
+                registrations.Accounts.Add(policy);
+                if (!ownsAccounts())
+                {
+                    registrations.WithoutOwnership.Add(policy);
+                }
+            });
 
         var groupRights = new ScimGroupRightIndex(policy);
         services.AddScoped(sp =>
@@ -134,6 +167,11 @@ public static partial class ScimAccountServices
         services.AddScoped<IScimMembershipMapping<TContext>>(Select);
         services.TryAddScoped<ScimAccountAdministration<TContext>>();
         services.AddScoped<IScimAccountOverrideMaintenance>(sp => new ScimAccountOverrideMaintenance<TContext>(
+            sp.GetRequiredService<EfScimStore<TContext>>(),
+            Select(sp),
+            sp.GetService<TimeProvider>() ?? TimeProvider.System));
+
+        services.AddScoped<IScimAccountDataMaintenance>(sp => new ScimAccountDataMaintenance<TContext>(
             sp.GetRequiredService<EfScimStore<TContext>>(),
             Select(sp),
             sp.GetService<TimeProvider>() ?? TimeProvider.System));

@@ -105,17 +105,26 @@ internal sealed class ScimChannelAccessResolver : IScimProvisioningAccessResolve
         ? new ScimChannelAccessResolver(services, registry, channelId, kind, concealUnlisted)
         : null;
 
-    /// <summary>Resolves the channel of the caller and refuses an operation it does not list with 403.</summary>
+    /// <summary>Returns the channel of the caller and refuses an operation it does not list with 403.</summary>
     /// <exception cref="ScimProtocolException">With 503 when the host configures no channels.</exception>
-    internal static void Demand(
+    internal static ScimChannel Demand(
         IServiceProvider services,
         ClaimsPrincipal caller,
         string? channelId,
         ScimChannelKind kind,
         ScimChannelOperations operation
-    ) => (ScimChannelRegistry.Of(services) ?? throw ScimChannelRegistry.Missing())
-        .Resolve(services, caller, channelId, kind)
-        .Demand(operation);
+    )
+    {
+        var entry = (ScimChannelRegistry.Of(services) ?? throw ScimChannelRegistry.Missing()).Resolve(
+            services,
+            caller,
+            channelId,
+            kind);
+
+        entry.Demand(operation);
+
+        return entry.Channel;
+    }
 
     private ScimProvisioningAccess Build(
         ScimChannelEntry entry,

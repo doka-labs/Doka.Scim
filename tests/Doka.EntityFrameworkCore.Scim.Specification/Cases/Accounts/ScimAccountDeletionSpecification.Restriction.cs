@@ -4,8 +4,7 @@ namespace Doka.EntityFrameworkCore.Scim.Specification;
 
 public abstract partial class ScimAccountDeletionSpecification<TServer>
 {
-    private const string OwnershipConflict =
-        "The host could not establish exclusive ownership and safe account deletion.";
+    private const string OwnershipConflict = "The host could not establish exclusive ownership and a safe deletion.";
 
     [Theory]
     [DatabaseLines]

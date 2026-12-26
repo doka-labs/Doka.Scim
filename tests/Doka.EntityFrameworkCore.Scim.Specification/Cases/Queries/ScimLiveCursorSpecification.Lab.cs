@@ -1,5 +1,6 @@
 using System.Net.Http.Headers;
 using System.Text.Json.Nodes;
+using Doka.EntityFrameworkCore.Scim.Specification.Infrastructure;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Http;
 
@@ -23,18 +24,25 @@ public abstract partial class ScimLiveCursorSpecification<TServer>
         private readonly WebApplication _app;
         private readonly HttpClient _client;
         private readonly ScimAdapterHost _host;
+        private readonly bool _ownsHost;
         private readonly CancellationTokenSource _timeout;
 
         private CursorHost(
             ScimAdapterHost host,
+            bool ownsHost,
             WebApplication app,
             CancellationTokenSource timeout
         )
         {
             _host = host;
+            _ownsHost = ownsHost;
             _app = app;
             _timeout = timeout;
-            _client = new HttpClient { BaseAddress = new Uri(app.Urls.Single() + "/scim/") };
+            _client = new HttpClient
+            {
+                Timeout = Timeout.InfiniteTimeSpan,
+                BaseAddress = new Uri(app.Urls.Single() + "/scim/"),
+            };
         }
 
         internal ScimWriteTransactionStart Started { get; } = new() { Armed = true };
@@ -52,20 +60,54 @@ public abstract partial class ScimLiveCursorSpecification<TServer>
             _client.Dispose();
             await _app.StopAndDisposeAsync();
             _timeout.Dispose();
-            await _host.DisposeAsync();
+            if (_ownsHost)
+            {
+                await _host.DisposeAsync();
+            }
         }
 
         internal static async Task<CursorHost> StartAsync(
             ScimTestDatabase database,
             string source,
             CancellationToken cancellationToken
+        ) => await StartAsync(
+            await ScimAdapterHost.StartAsync(database, cancellationToken),
+            true,
+            source,
+            new CursorSettings(),
+            cancellationToken);
+
+        internal static async Task<CursorHost> StartAsync(
+            ScimTestDatabase database,
+            string source,
+            CursorSettings settings,
+            CancellationToken cancellationToken
+        ) => await StartAsync(
+            await ScimAdapterHost.StartAsync(database, cancellationToken),
+            true,
+            source,
+            settings,
+            cancellationToken);
+
+        /// <summary>Starts a further instance with its own services on the database of this host.</summary>
+        internal Task<CursorHost> StartInstanceAsync(
+            string source,
+            CursorSettings settings,
+            CancellationToken cancellationToken
+        ) => StartAsync(_host, false, source, settings, cancellationToken);
+
+        private static async Task<CursorHost> StartAsync(
+            ScimAdapterHost host,
+            bool ownsHost,
+            string source,
+            CursorSettings settings,
+            CancellationToken cancellationToken
         )
         {
-            var host = await ScimAdapterHost.StartAsync(database, cancellationToken);
-
             var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
             CursorHost? cursor = null;
             var builder = WebApplication.CreateBuilder();
+            builder.Services.AddScimTestBudget();
             ScimChallengeAuthentication.Register(builder.Services);
             builder.Logging.ClearProviders();
             builder
@@ -74,8 +116,8 @@ public abstract partial class ScimLiveCursorSpecification<TServer>
                 .UseUrls("http://127.0.0.1:0");
 
             builder.Services.AddHttpContextAccessor();
-            builder.Services.AddSingleton<IDataProtectionProvider>(new EphemeralDataProtectionProvider());
-            builder.Services.AddSingleton<IScimProvisioningAccessResolver>(new Access(source));
+            builder.Services.AddSingleton(settings.Keys);
+            builder.Services.AddSingleton<IScimProvisioningAccessResolver>(new Access(source, settings));
             builder.Services.AddScimTestChannels(
                 new ScimResourceCatalog([ScimIdentityResourceTypes.User, ScimIdentityResourceTypes.Group]),
                 "live-http");
@@ -110,7 +152,7 @@ public abstract partial class ScimLiveCursorSpecification<TServer>
                 .MapScimIdentities(resourceTypes: [ScimIdentityResourceTypes.User, ScimIdentityResourceTypes.Group]);
 
             await app.StartAsync(timeout.Token);
-            cursor = new CursorHost(host, app, timeout);
+            cursor = new CursorHost(host, ownsHost, app, timeout);
 
             return cursor;
         }
@@ -390,6 +432,16 @@ public abstract partial class ScimLiveCursorSpecification<TServer>
         }
     }
 
+    /// <summary>The cursor policy and the key ring of one host instance.</summary>
+    private sealed record CursorSettings
+    {
+        internal IDataProtectionProvider Keys { get; init; } = new ScimRetainedKeyRing();
+
+        internal bool ReferenceOnly { get; init; }
+
+        internal ScimSearchOptions Options { get; init; } = new();
+    }
+
     private sealed class CursorContext : DbContext
     {
         public CursorContext(
@@ -399,13 +451,16 @@ public abstract partial class ScimLiveCursorSpecification<TServer>
 
     private sealed class Access : IScimProvisioningAccessResolver
     {
+        private readonly CursorSettings _settings;
         private readonly string _source;
 
         public Access(
-            string source
+            string source,
+            CursorSettings settings
         )
         {
             _source = source;
+            _settings = settings;
         }
 
         public ValueTask<ScimProvisioningAccess?> ResolveAsync(
@@ -421,6 +476,9 @@ public abstract partial class ScimLiveCursorSpecification<TServer>
                 _ => true,
                 (_, field) => !field.Equals("nickName", StringComparison.OrdinalIgnoreCase),
                 (_, _) => true,
-                new ScimSearchGrant(null, "stable")));
+                new ScimSearchGrant(null, "stable", _settings.Options)
+                {
+                    ReferenceOnly = _settings.ReferenceOnly,
+                }));
     }
 }

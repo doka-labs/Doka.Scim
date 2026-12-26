@@ -14,10 +14,10 @@ public sealed partial class EfScimManagementRecovery<TContext>
     private readonly TimeProvider _clock;
     private readonly EfScimStore<TContext> _store;
 
-    /// <summary>
-    ///     Authorized, restartable resumption of explicitly named administrative decisions, with one transaction per
-    ///     target effect.
-    /// </summary>
+    /// <summary>Creates the recovery on the store of the host.</summary>
+    /// <param name="store">The store whose transactions carry the resumed effects.</param>
+    /// <param name="areas">The areas that can be resumed, each with a unique name.</param>
+    /// <param name="clock">Dates the recorded steps; the system clock when omitted.</param>
     public EfScimManagementRecovery(
         EfScimStore<TContext> store,
         IEnumerable<IScimRecoveryArea<TContext>> areas,
@@ -48,13 +48,13 @@ public sealed partial class EfScimManagementRecovery<TContext>
 
         return _store.RunObservationAsync(
             scope,
-            async session =>
+            async (session, unitCancellationToken) =>
             {
                 session.BeginHostMapping();
-                var area = await AuthorizeAsync(scope, target, cancellationToken)
+                var area = await AuthorizeAsync(scope, target, unitCancellationToken)
                     .ConfigureAwait(false);
 
-                return await AnalyzeAsync(area, scope, target, null, cancellationToken)
+                return await AnalyzeAsync(area, scope, target, null, unitCancellationToken)
                     .ConfigureAwait(false);
             },
             cancellationToken);
@@ -85,14 +85,14 @@ public sealed partial class EfScimManagementRecovery<TContext>
             await _store
                 .RunMutationAsync(
                     scope,
-                    session => StageAcceptanceAsync(
+                    (session, unitCancellationToken) => StageAcceptanceAsync(
                         session,
                         scope,
                         intent,
                         ordered,
                         operation,
                         digest,
-                        cancellationToken),
+                        unitCancellationToken),
                     null,
                     cancellationToken)
                 .ConfigureAwait(false);
@@ -205,18 +205,18 @@ public sealed partial class EfScimManagementRecovery<TContext>
         CancellationToken cancellationToken
     ) => _store.RunObservationAsync(
         scope,
-        async _ =>
+        async (_, unitCancellationToken) =>
         {
             foreach (var target in ordered)
             {
-                await AuthorizeAsync(scope, target, cancellationToken)
+                await AuthorizeAsync(scope, target, unitCancellationToken)
                     .ConfigureAwait(false);
             }
 
             var existing = await Db
                 .Set<ScimResumeOperation>()
                 .AsNoTracking()
-                .SingleOrDefaultAsync(row => row.Id == operation, cancellationToken)
+                .SingleOrDefaultAsync(row => row.Id == operation, unitCancellationToken)
                 .ConfigureAwait(false);
 
             if (existing is null)

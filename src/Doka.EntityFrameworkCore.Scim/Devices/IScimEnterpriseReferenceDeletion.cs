@@ -10,7 +10,10 @@ public interface IScimEnterpriseReferenceDeletion
         string endpointApplicationId
     );
 
-    /// <summary>Returns a separately authorized Device write scope, or null if cleanup is denied.</summary>
+    /// <summary>
+    ///     Returns a separately authorized Device write scope, or null if cleanup is denied. A scope without a service
+    ///     base takes the one of the requester.
+    /// </summary>
     ScimProvisioningScope? AuthorizeCleanup(
         ScimProvisioningScope requester,
         string endpointApplicationId,

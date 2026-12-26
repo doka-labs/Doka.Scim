@@ -7,7 +7,10 @@ public sealed class ScimCustomAttributeProtection : IScimCustomAttributeProtecti
 {
     private readonly IDataProtectionProvider _provider;
 
-    /// <summary>Uses the configured host key ring to protect custom write-only attributes.</summary>
+    /// <summary>Creates the protection on the key ring of the host.</summary>
+    /// <param name="provider">
+    ///     The key ring that seals the values. Every host that reads them needs the same persisted ring.
+    /// </param>
     public ScimCustomAttributeProtection(
         IDataProtectionProvider provider
     )
@@ -47,7 +50,7 @@ public sealed class ScimCustomAttributeProtection : IScimCustomAttributeProtecti
     {
         ArgumentNullException.ThrowIfNull(binding);
 
-        return _provider.CreateProtector(
+        return _provider.CreateRetainedProtector(
             "Doka.Scim.CustomWriteOnly.AtRest.v1",
             binding.Tenant,
             binding.Source,

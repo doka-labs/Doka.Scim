@@ -1,7 +1,7 @@
 namespace Doka.EntityFrameworkCore.Scim.Specification;
 
 /// <summary>Delivery of FDO ownership vouchers on the engine of the test application.</summary>
-public abstract class ScimFdoDeliverySpecification<TServer> : ScimDatabaseSpecification<TServer>
+public abstract partial class ScimFdoDeliverySpecification<TServer> : ScimDatabaseSpecification<TServer>
     where TServer : IScimDatabaseServer
 {
     protected ScimFdoDeliverySpecification(
@@ -364,6 +364,7 @@ public abstract class ScimFdoDeliverySpecification<TServer> : ScimDatabaseSpecif
 
     private static Task<ScimFdoDeliveryLab> StartAsync(
         ScimTestDatabase database,
-        CancellationToken cancellationToken
-    ) => ScimFdoDeliveryLab.StartAsync(builder => database.UseScim(builder, "Device_"), cancellationToken);
+        CancellationToken cancellationToken,
+        ScimFdoLabSettings? settings = null
+    ) => ScimFdoDeliveryLab.StartAsync(builder => database.UseScim(builder, "Device_"), cancellationToken, settings);
 }

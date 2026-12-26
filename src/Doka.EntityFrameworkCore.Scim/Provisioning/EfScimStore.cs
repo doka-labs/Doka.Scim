@@ -124,7 +124,11 @@ public sealed partial class EfScimStore<TContext> : IScimResourceStore, IScimRes
             body[ScimAttributeNames.Active] = request.Active;
         }
 
-        return await CreateIdentityAsync(scope, type, body, cancellationToken)
+        return await ObserveAsync(
+                scope,
+                ScimHttpMethods.Post,
+                observed => CreateIdentityAsync(observed, type, body, cancellationToken),
+                cancellationToken)
             .ConfigureAwait(false);
     }
 
@@ -149,7 +153,11 @@ public sealed partial class EfScimStore<TContext> : IScimResourceStore, IScimRes
             body[ScimAttributeNames.ExternalId] = request.ExternalId;
         }
 
-        return await CreateIdentityAsync(scope, type, body, cancellationToken)
+        return await ObserveAsync(
+                scope,
+                ScimHttpMethods.Post,
+                observed => CreateIdentityAsync(observed, type, body, cancellationToken),
+                cancellationToken)
             .ConfigureAwait(false);
     }
 
@@ -163,7 +171,11 @@ public sealed partial class EfScimStore<TContext> : IScimResourceStore, IScimRes
         ArgumentNullException.ThrowIfNull(scope);
         ArgumentNullException.ThrowIfNull(id);
 
-        return ReadIdentityAsync(scope, id, ScimIdentityResourceTypes.User, cancellationToken);
+        return ObserveAsync(
+            scope,
+            ScimHttpMethods.Get,
+            observed => ReadIdentityAsync(observed, id, ScimIdentityResourceTypes.User, cancellationToken),
+            cancellationToken);
     }
 
     /// <inheritdoc />
@@ -176,7 +188,11 @@ public sealed partial class EfScimStore<TContext> : IScimResourceStore, IScimRes
         ArgumentNullException.ThrowIfNull(scope);
         ArgumentNullException.ThrowIfNull(id);
 
-        return ReadIdentityAsync(scope, id, ScimIdentityResourceTypes.Group, cancellationToken);
+        return ObserveAsync(
+            scope,
+            ScimHttpMethods.Get,
+            observed => ReadIdentityAsync(observed, id, ScimIdentityResourceTypes.Group, cancellationToken),
+            cancellationToken);
     }
 
     internal static EfScimStore<TContext> Create(
@@ -185,6 +201,7 @@ public sealed partial class EfScimStore<TContext> : IScimResourceStore, IScimRes
     {
         var store = ActivatorUtilities.CreateInstance<EfScimStore<TContext>>(services);
         store._protectedPatchSelectors = services.GetService<IScimProtectedPatchSelectorAuthority>();
+        store._trail = ScimAccessTrail.Of(services);
         store._carrierKeys = services.GetService<IScimIndexKeyProtection>();
         store.IdAllocator = services.GetService<ScimResourceIdAllocator>() ?? ScimResourceIdAllocator.Default;
 

@@ -75,7 +75,7 @@ public sealed partial class ScimSetDeliveryTests
         foreach (var item in page)
         {
             var original = await host.OriginalAsync("full-only", item.Id, cancellationToken);
-            var claims = await ClaimsAsync(original, replaced.FullOnly.VerificationKey, replaced.FullOnly.EventPolicy);
+            var claims = Claims(original, replaced.FullOnly.VerificationKey, replaced.FullOnly.EventPolicy);
             var action = Assert.Single(
                 claims
                     .GetProperty("events")
@@ -138,7 +138,7 @@ public sealed partial class ScimSetDeliveryTests
         foreach (var item in page)
         {
             var original = await host.OriginalAsync("combined", item.Id, cancellationToken);
-            var claims = await ClaimsAsync(original, replaced.Combined.VerificationKey);
+            var claims = Claims(original, replaced.Combined.VerificationKey);
             if (claims
                 .GetProperty("events")
                 .TryGetProperty("urn:ietf:params:scim:event:prov:patch:notice", out _))

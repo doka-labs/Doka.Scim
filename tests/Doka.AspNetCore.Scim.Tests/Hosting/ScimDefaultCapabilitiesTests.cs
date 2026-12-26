@@ -349,7 +349,7 @@ public sealed class ScimDefaultCapabilitiesTests
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var host = await ScimProviderTestHost.StartAsync(SchemesOnly(), cancellationToken);
-        var request = $$$"""
+        const string request = $$$"""
             {"schemas":["urn:ietf:params:scim:api:messages:2.0:BulkRequest"],"Operations":[
             {"method":"POST","path":"/Users","bulkId":"first","data":
             {"schemas":["urn:ietf:params:scim:schemas:core:2.0:User"],"userName":"alice","password":"{{{Password}}}"}}]}

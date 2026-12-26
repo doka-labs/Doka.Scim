@@ -120,14 +120,7 @@ internal static class ScimUnknownMembers
         }
 
         // WHY: Only the attribute matters for the value's members; the element filter selects among existing values.
-        var open = path.IndexOf('[', StringComparison.Ordinal);
-        var close = path.LastIndexOf(']');
-        var plain = open < 0
-            ? path
-            : path[..open]
-            + (close >= 0
-                ? path[(close + 1)..]
-                : string.Empty);
+        var plain = ScimPatchPathResolver.WithoutElementFilter(path);
 
         if (ScimFilterParser.TryParsePath(plain, out var parsed)
             && type.TryResolveAttribute(parsed.Schema, parsed.Attribute, parsed.SubAttribute, out var attribute))

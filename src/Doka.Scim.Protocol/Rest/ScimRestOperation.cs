@@ -18,6 +18,11 @@ internal static partial class ScimRestOperation
     {
         try
         {
+            if (!ScimHttpMethods.IsRecognized(request.Method))
+            {
+                return ScimRestProblem.Create(ScimHttpStatusCodes.NotImplemented, "Unknown method.");
+            }
+
             if (request.Query is { } query)
             {
                 return await ListAsync(request, query, cancellationToken)
@@ -30,11 +35,11 @@ internal static partial class ScimRestOperation
                 {
                     ScimHttpMethods.Get or ScimHttpMethods.Head => await ReadAsync(request, cancellationToken)
                         .ConfigureAwait(false),
-                    ScimHttpMethods.Put => await ReplaceAsync(request, cancellationToken)
+                    ScimHttpMethods.Put => await WriteAsync(request, ReplaceAsync, cancellationToken)
                         .ConfigureAwait(false),
-                    ScimHttpMethods.Patch => await MergeAsync(request, cancellationToken)
+                    ScimHttpMethods.Patch => await WriteAsync(request, MergeAsync, cancellationToken)
                         .ConfigureAwait(false),
-                    ScimHttpMethods.Delete => await DeleteAsync(request, cancellationToken)
+                    ScimHttpMethods.Delete => await WriteAsync(request, DeleteAsync, cancellationToken)
                         .ConfigureAwait(false),
                     ScimHttpMethods.Options => await OptionsAsync(request, cancellationToken)
                         .ConfigureAwait(false),
@@ -45,11 +50,23 @@ internal static partial class ScimRestOperation
                         .ConfigureAwait(false),
                 });
         }
-        catch (ScimProtocolException error) when (!request.ResponseStarted())
+
+        // WHY: The host answers an internal error, because only it knows the correlation ID that the advice names.
+        catch (ScimProtocolException error) when (error.Status != ScimHttpStatusCodes.InternalServerError
+            && !request.ResponseStarted())
         {
-            return ScimRestProblem.From(error);
+            return ScimRestProblem.From(error, request.Channel);
         }
     }
+
+    /// <summary>Runs a write whose method needs no idempotency key, at most once when the request carries one.</summary>
+    private static Task<ScimRestOutcome> WriteAsync(
+        ScimRestRequest request,
+        Func<ScimRestRequest, CancellationToken, Task<ScimRestOutcome>> write,
+        CancellationToken cancellationToken
+    ) => request.IdempotencyKey is null
+        ? write(request, cancellationToken)
+        : ScimRestIdempotency.RunAsync(request, write, cancellationToken);
 
     private static async Task<ScimRestOutcome> ReadAsync(
         ScimRestRequest request,
@@ -101,24 +118,31 @@ internal static partial class ScimRestOperation
             .ConfigureAwait(false);
 
         var body = await request
-            .ReadBodyAsync(cancellationToken)
+            .BodyAsync(cancellationToken)
             .ConfigureAwait(false);
 
         var answer = id is null
             ? await CreateOrReplaceAsync(request, body, cancellationToken)
                 .ConfigureAwait(false)
-            : await ChangeAsync(request, new Change(id, bound, true, access.CanReadField), body, cancellationToken)
+            : await ChangeAsync(request, new Change(id, bound, true, access), body, cancellationToken)
                 .ConfigureAwait(false);
 
-        // WHY: The stored record is a transformation of the customer record the PUT carried, so a validator would
-        // claim that the client already holds the new representation.
-        // https://www.rfc-editor.org/rfc/rfc9110#section-9.3.4
-        return answer with
-        {
-            EntityTag = null,
-            LastModified = null,
-        };
+        return WithoutValidators(answer);
     }
+
+    /// <summary>Removes the validators from the answer to a PUT.</summary>
+    /// <remarks>
+    ///     WHY: The stored record is a transformation of the customer record the PUT carried, so a validator would
+    ///     claim that the client already holds the new representation.
+    ///     https://www.rfc-editor.org/rfc/rfc9110#section-9.3.4
+    /// </remarks>
+    private static ScimRestOutcome WithoutValidators(
+        ScimRestOutcome answer
+    ) => answer with
+    {
+        EntityTag = null,
+        LastModified = null,
+    };
 
     private static async Task<ScimRestOutcome> MergeAsync(
         ScimRestRequest request,
@@ -139,10 +163,10 @@ internal static partial class ScimRestOperation
             .ConfigureAwait(false);
 
         var body = await request
-            .ReadBodyAsync(cancellationToken)
+            .BodyAsync(cancellationToken)
             .ConfigureAwait(false);
 
-        return await ChangeAsync(request, new Change(id, bound, false, access.CanReadField), body, cancellationToken)
+        return await ChangeAsync(request, new Change(id, bound, false, access), body, cancellationToken)
             .ConfigureAwait(false);
     }
 
@@ -181,7 +205,8 @@ internal static partial class ScimRestOperation
     /// <remarks>
     ///     A record holds only the mapped fields, so the SCIM PUT replaces those and carries every other attribute of
     ///     the stored resource over. It runs with the semantics of the channel: an attribute the channel cannot write
-    ///     keeps its value, and an attribute the channel cannot see is ignored (ADR D-054).
+    ///     keeps its value, and an attribute the channel cannot see is ignored. A merge patch that sets a field the
+    ///     channel can neither read nor write is refused as a whole (ADR D-054).
     /// </remarks>
     private static async Task<ScimRestOutcome> ChangeAsync(
         ScimRestRequest request,
@@ -190,18 +215,50 @@ internal static partial class ScimRestOperation
         CancellationToken cancellationToken
     )
     {
-        var (id, _, replacement, canReadField) = change;
+        using var record = ReadRecord(body, !change.Replacement);
+        try
+        {
+            return await ChangeRecordAsync(
+                    request,
+                    change,
+                    ScimJsonInput.ValidateImportObject(record.RootElement),
+                    cancellationToken)
+                .ConfigureAwait(false);
+        }
+        catch (ScimProtocolException error) when (IsInvalidRow(error))
+        {
+            throw ScimRestProblemException.InvalidRow(error.Message, error.ScimType);
+        }
+    }
+
+    /// <summary>Gets whether the mapping or the SCIM write refused the content of a well-formed record.</summary>
+    /// <remarks>
+    ///     WHY: SCIM answers such content with 400. The REST channel answers 422, because the body is the JSON object
+    ///     the media type promises and only its content cannot be processed.
+    ///     https://www.rfc-editor.org/rfc/rfc9110#section-15.5.21
+    /// </remarks>
+    private static bool IsInvalidRow(
+        ScimProtocolException error
+    ) => error.Status == ScimHttpStatusCodes.BadRequest && error is not ScimRestProblemException;
+
+    private static async Task<ScimRestOutcome> ChangeRecordAsync(
+        ScimRestRequest request,
+        Change change,
+        JsonElement root,
+        CancellationToken cancellationToken
+    )
+    {
+        var (id, _, replacement, access) = change;
         var resource = request.Resource;
-        using var record = ReadRecord(body, !replacement);
-        var root = record.RootElement;
         CheckKey(request, root, replacement);
         resource.Shape.Require(root);
         JsonObject? replaced = null;
         Stored? stored = null;
+        var hidesMembers = false;
         var operations = new JsonArray();
         if (replacement)
         {
-            stored = await ReadReplacedAsync(request, id, canReadField, cancellationToken)
+            stored = await ReadReplacedAsync(request, id, access.CanReadField, cancellationToken)
                 .ConfigureAwait(false);
 
             replaced = resource.Map.Replace(stored.Resource, resource.Map.CreateResource(root, true));
@@ -209,11 +266,15 @@ internal static partial class ScimRestOperation
         }
         else
         {
-            resource.Map.AddOperations(root, false, operations, true, canReadField);
+            var fields = ScimRestFieldAccess.For(resource, access);
+            hidesMembers = HidesMembers(resource, root, fields);
+            resource.Map.AddOperations(root, false, operations, fields);
         }
 
-        var members = await JoinMembersAsync(request, root, change, stored, cancellationToken)
-            .ConfigureAwait(false);
+        var members = hidesMembers
+            ? new Members(null, change.Bound, false)
+            : await JoinMembersAsync(request, root, change, stored, cancellationToken)
+                .ConfigureAwait(false);
 
         if (members.List is { } list)
         {
@@ -262,17 +323,15 @@ internal static partial class ScimRestOperation
                     id,
                     JsonSerializer.SerializeToUtf8Bytes(write),
                     cancellationToken,
-                    conditions: members.Bound)
+                    conditions: members.Bound,
+                    kept: Kept(resource, replacement))
                 .ConfigureAwait(false);
         }
         catch (ScimProtocolException error) when (members.DetectsConflicts
             && error.Status == ScimHttpStatusCodes.PreconditionFailed)
         {
             // WHY: 412 names a failed precondition of the client, which this request did not send.
-            throw new ScimProtocolException(
-                ScimHttpStatusCodes.Conflict,
-                null,
-                "The record changed while the request ran.");
+            throw ScimRestProblemException.ConcurrentChange();
         }
 
         return await AnswerAsync(request, ScimHttpStatusCodes.Ok, outcome, cancellationToken)
@@ -339,7 +398,7 @@ internal static partial class ScimRestOperation
         // https://www.rfc-editor.org/rfc/rfc8259#section-8.1
         if (!Utf8.IsValid(body.Span))
         {
-            throw Invalid("The body is not well-formed UTF-8.");
+            throw ScimRestProblemException.MalformedBody("The body is not well-formed UTF-8.");
         }
 
         JsonDocument document;
@@ -349,7 +408,7 @@ internal static partial class ScimRestOperation
         }
         catch (JsonException)
         {
-            throw Invalid("The body is not valid JSON.");
+            throw ScimRestProblemException.MalformedBody("The body is not valid JSON.");
         }
 
         if (document.RootElement.ValueKind != JsonValueKind.Object)
@@ -359,11 +418,9 @@ internal static partial class ScimRestOperation
             // WHY: A merge patch that is no object is a valid patch whose result the record format cannot hold.
             // https://www.rfc-editor.org/rfc/rfc5789#section-2.2
             throw mergePatch
-                ? new ScimProtocolException(
-                    ScimHttpStatusCodes.UnprocessableContent,
-                    null,
+                ? ScimRestProblemException.InvalidRow(
                     "The merge patch replaces the whole record by a value that is no JSON object.")
-                : Invalid("The body must be one JSON object.");
+                : ScimRestProblemException.MalformedBody("The body must be one JSON object.");
         }
 
         return document;
@@ -377,19 +434,40 @@ internal static partial class ScimRestOperation
     )
     {
         var effect = ScimMergePatch.Read(document, request.Resource.KeyField, out var value, true);
-        if ((effect == ScimMergePatch.Effect.Removed && !replacement)
-            || (effect == ScimMergePatch.Effect.Set
-                && (value.ValueKind != JsonValueKind.String || !value.ValueEquals(request.Key))))
+        if (effect == ScimMergePatch.Effect.Removed
+            && !replacement)
         {
-            throw Invalid("The key field must name the addressed key.");
+            throw ScimRestProblemException.MissingKey();
+        }
+
+        if (effect == ScimMergePatch.Effect.Set
+            && (value.ValueKind != JsonValueKind.String || !value.ValueEquals(request.Key)))
+        {
+            throw ScimRestProblemException.InvalidRow("The key field must name the addressed key.");
         }
     }
 
-    private static ScimProtocolException Missing() => new(ScimHttpStatusCodes.NotFound, null, "Record not found.");
+    /// <summary>
+    ///     Gets whether the members of a Group do not exist for the channel, and refuses a patch that sets them.
+    /// </summary>
+    private static bool HidesMembers(
+        ScimRestResource resource,
+        JsonElement patch,
+        ScimRestFieldAccess fields
+    )
+    {
+        if (resource.MemberKeysField.IsEmpty
+            || fields.Exists(resource.Type.BaseSchema.Id, ScimAttributeNames.Members))
+        {
+            return false;
+        }
 
-    private static ScimProtocolException Invalid(
-        string detail
-    ) => new(ScimHttpStatusCodes.BadRequest, ScimErrorKeywords.InvalidValue, detail);
+        return ScimMergePatch.Read(patch, resource.MemberKeysField, out _, true) == ScimMergePatch.Effect.Set
+            ? throw ScimRestRecordShape.Unheld()
+            : true;
+    }
+
+    private static ScimProtocolException Missing() => new(ScimHttpStatusCodes.NotFound, null, "Record not found.");
 
     /// <summary>
     ///     A change of an existing resource and the SCIM conditions that bind it to the evaluated version.
@@ -398,7 +476,7 @@ internal static partial class ScimRestOperation
         string Id,
         ScimConditionFields Bound,
         bool Replacement,
-        Func<string, string, bool> CanReadField
+        ScimProvisioningAccess Access
     );
 
     /// <summary>

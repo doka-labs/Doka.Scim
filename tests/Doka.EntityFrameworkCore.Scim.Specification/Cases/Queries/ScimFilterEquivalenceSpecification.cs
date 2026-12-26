@@ -21,9 +21,35 @@ public abstract class ScimFilterEquivalenceSpecification<TServer> : ScimDatabase
     [DatabaseLines("userName gt \"bob\"", "carol,dan")]
     [DatabaseLines("userName ge \"BOB\"", "Bob,carol,dan")]
     [DatabaseLines("userName lt \"bob\"", "alice")]
+    [DatabaseLines("userName ne \"ALICE\"", "Bob,carol,dan")]
+    [DatabaseLines("userName ne \"bob\"", "alice,carol,dan")]
+    [DatabaseLines("userName co \"AR\"", "carol")]
+    [DatabaseLines("userName co \"O\"", "Bob,carol")]
+    [DatabaseLines("userName sw \"B\"", "Bob")]
+    [DatabaseLines("userName sw \"b\"", "Bob")]
+    [DatabaseLines("userName ew \"OB\"", "Bob")]
+    [DatabaseLines("userName ew \"N\"", "dan")]
+    [DatabaseLines("userName co \"\"", "alice,Bob,carol,dan")]
+    [DatabaseLines("userName sw \"\"", "alice,Bob,carol,dan")]
+    [DatabaseLines("userName ew \"\"", "alice,Bob,carol,dan")]
+    [DatabaseLines("userName co \" \"", "")]
+    [DatabaseLines("userName sw \" \"", "")]
+    [DatabaseLines("userName ew \" \"", "")]
+    [DatabaseLines("userName co \"\\uFF22\\uFF2F\"", "Bob")]
+    [DatabaseLines("userName sw \"\\uFF22\\uFF4F\"", "Bob")]
+    [DatabaseLines("userName ew \"\\uFF4F\\uFF22\"", "Bob")]
+    [DatabaseLines("userName co \"\\u0007\"", "")]
+    [DatabaseLines("userName sw \"\\u0007\"", "")]
+    [DatabaseLines("userName ew \"\\u0007\"", "")]
     [DatabaseLines("externalId eq \"ext-1\"", "Bob")]
     [DatabaseLines("externalId eq \"EXT-1\"", "")]
+    [DatabaseLines("externalId eq \"Ext-1\"", "alice")]
+    [DatabaseLines("externalId eq \"ext-\"", "")]
+    [DatabaseLines("not (externalId eq \"ext-1\")", "alice,carol,dan")]
+    [DatabaseLines("externalId eq \"ext-1\" or userName eq \"dan\"", "Bob,dan")]
     [DatabaseLines("externalId sw \"Ext\"", "alice")]
+    [DatabaseLines("displayName eq \"ALICE example\"", "alice")]
+    [DatabaseLines("displayName eq \"Alice Exam\"", "")]
     [DatabaseLines("displayName co \"EXAMPLE\"", "alice,Bob")]
     [DatabaseLines("displayName sw \"bob\"", "Bob")]
     [DatabaseLines("displayName ew \"Example\"", "alice,Bob")]
@@ -76,6 +102,33 @@ public abstract class ScimFilterEquivalenceSpecification<TServer> : ScimDatabase
             wanted.Split(',', StringSplitOptions.RemoveEmptyEntries)
                 .Length,
             page.TotalResults);
+    }
+
+    [Theory]
+    [DatabaseLines(false)]
+    [DatabaseLines(true)]
+    public async Task SearchAsync_SortedByUserNamesDifferingInCase_OrdersThemWithoutCase(
+        int databaseLevel,
+        int efLevel,
+        bool descending
+    )
+    {
+        // Arrange
+        await using var table = await FilterTable.StartAsync(Server, databaseLevel, efLevel, "Case_", null);
+        var stored = await table.CreateAsync(Users());
+
+        // Act
+        var page = await table.Search.SearchAsync(
+            Request(null) with { Descending = descending },
+            TestCancellationToken);
+
+        // Assert
+        string[] ascending = ["alice", "Bob", "carol", "dan"];
+        Assert.Equal(
+            descending
+                ? ascending.Reverse()
+                : ascending,
+            page.Resources.Select(resource => stored[resource.Id].UserName));
     }
 
     [Theory]

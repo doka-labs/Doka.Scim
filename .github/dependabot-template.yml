@@ -4,12 +4,13 @@ updates:
     # WHY: The database images in docker/compose.yml are digest-pinned, so a fixed image
     # reaches the tests only through a proposed new digest. Each engine line is a deliberate test target;
     # only patches within a line are proposed.
-    # WHY: Every compose file pins its images by digest: the database lines in /docker, the tester images of the
-    # conformance run and the playground. Dependabot reads only files named like compose.yml.
+    # WHY: Every compose file pins its images by digest: the database lines in /docker, the run of the external
+    # testers, the reference host in containers and the playground. Dependabot reads only files named like compose.yml.
     # https://github.com/dependabot/dependabot-core/blob/main/docker/lib/dependabot/docker_compose/file_fetcher.rb
     directories:
       - /docker
-      - /docker/conformance
+      - /eng/external-testers
+      - /samples/Doka.Scim.ReferenceHost/Docker/host
       - /samples/Doka.Scim.Playground
     schedule:
       interval: monthly
@@ -50,8 +51,14 @@ updates:
       prefix: chore
       include: scope
   - package-ecosystem: docker
-    # WHY: The conformance images are built from Dockerfiles, which only the docker ecosystem reads.
-    directory: /docker/conformance
+    # WHY: The reference host and the external testers are built from Dockerfiles, which only the docker ecosystem
+    # reads. It does not search subdirectories, so every folder with a Dockerfile is listed.
+    directories:
+      - /eng/external-testers/testers/okta-spec-test
+      - /eng/external-testers/testers/scim-validator
+      - /eng/external-testers/testers/scim2-test-suite
+      - /eng/external-testers/testers/scim2-tester
+      - /samples/Doka.Scim.ReferenceHost/Docker/host
     schedule:
       interval: monthly
       time: "06:00"

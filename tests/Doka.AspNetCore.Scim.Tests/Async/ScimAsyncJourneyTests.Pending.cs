@@ -142,7 +142,7 @@ public sealed partial class ScimAsyncJourneyTests
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         var gate = await RestartWithHeldResultAdmissionAsync(directory, cancellationToken);
-        _authority.BeforeHistoricalGrant = _ => gate.Clock.Advance(TimeSpan.FromMinutes(1));
+        _authority.BeforeHistoricalGrant = _ => gate.Clock.Advance(ScimTestBudget.Exceeded);
 
         // Act
         using var expired = await SendAsync(HttpMethod.Get, gate.Route, cancellationToken);
@@ -166,7 +166,7 @@ public sealed partial class ScimAsyncJourneyTests
         var gate = await RestartWithHeldResultAdmissionAsync(directory, cancellationToken);
         using var full = await ReadBehindTheHeldSlotAsync(gate, cancellationToken);
         RequireOutcome(HttpStatusCode.ServiceUnavailable, full.StatusCode);
-        _authority.BeforeHistoricalGrant = _ => gate.Clock.Advance(TimeSpan.FromMinutes(1));
+        _authority.BeforeHistoricalGrant = _ => gate.Clock.Advance(ScimTestBudget.Exceeded);
         using var expired = await SendAsync(HttpMethod.Get, gate.Route, cancellationToken);
         RequireOutcome(HttpStatusCode.ServiceUnavailable, expired.StatusCode);
 
@@ -252,7 +252,7 @@ public sealed partial class ScimAsyncJourneyTests
     }
 
     [Fact]
-    public async Task HeadBulkDirectory_ChildRevokedDuringSelection_ReturnsNoBody()
+    public async Task HeadBulkDirectory_ChildRevokedDuringSelection_Returns200WithAnotherValidator()
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
@@ -266,7 +266,32 @@ public sealed partial class ScimAsyncJourneyTests
             cancellationToken);
 
         // Assert
-        Assert.Empty(await response.Content.ReadAsStringAsync(cancellationToken));
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("application/linkset+json", response.Content.Headers.ContentType?.MediaType);
+        Assert.NotNull(response.Headers.ETag);
+        Assert.NotEqual(directory.Tag, response.Headers.ETag.ToString());
+    }
+
+    [Fact]
+    public async Task HeadBulkDirectory_RawConnection_SendsNoByteAfterTheHeaders()
+    {
+        // Arrange
+        // WHY: HttpClient never shows a body after HEAD, so only the connection itself proves that none was sent.
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var directory = await AcceptRevocableDirectoryAsync(false, cancellationToken);
+
+        // Act
+        var (status, body) = await ScimRawExchange.SendAsync(
+            Assert.IsType<Uri>(Client.BaseAddress, exactMatch: false),
+            "HEAD",
+            "/scim/" + directory.Path,
+            null,
+            cancellationToken,
+            "X-Actor: original\r\n");
+
+        // Assert
+        Assert.Equal(HttpStatusCode.OK, status);
+        Assert.Equal(JsonValueKind.Undefined, body.ValueKind);
     }
 
     [Theory]
@@ -409,7 +434,7 @@ public sealed partial class ScimAsyncJourneyTests
         _authority.CanRun = true;
         if (expire)
         {
-            _authority.BeforeHistoricalGrant = _ => clock.Advance(TimeSpan.FromMinutes(1));
+            _authority.BeforeHistoricalGrant = _ => clock.Advance(ScimTestBudget.Exceeded);
         }
     }
 

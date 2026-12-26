@@ -32,29 +32,75 @@ internal sealed partial class EfScimAsyncStore<TContext>
         }
     }
 
-    public Task FailAsync(
+    public async Task<bool> FailAsync(
         ScimAsyncIntent intent,
         ScimAsyncTerminal protectedCompletion,
+        IReadOnlyList<string> passed,
         CancellationToken cancellationToken
-    ) => _writer.RunMutationAsync(
-        intent.Scope,
-        async session =>
+    )
+    {
+        try
         {
-            var row = await RequirePendingAsync(intent, cancellationToken)
+            return await _writer
+                .RunMutationAsync(
+                    intent.Scope,
+                    async (session, unitCancellationToken) =>
+                    {
+                        var row = await RequirePendingAsync(intent, unitCancellationToken)
+                            .ConfigureAwait(false);
+
+                        if (!await ArePendingAsync(passed, unitCancellationToken)
+                            .ConfigureAwait(false))
+                        {
+                            return false;
+                        }
+
+                        row.Failed = true;
+                        Complete(
+                            row,
+                            protectedCompletion,
+                            _clock.GetUtcNow()
+                                .UtcTicks,
+                            session);
+
+                        return true;
+                    },
+                    null,
+                    cancellationToken)
                 .ConfigureAwait(false);
+        }
+        catch (EfScimStore<TContext>.RolledBackInventoryConflict) when (passed.Count > 0)
+        {
+            // WHY: The engine ends one of two transactions that decide on each other's part. The failure rests on a
+            // state that may be gone, so the operation stays pending and the next scan decides again.
+            return false;
+        }
+    }
 
-            row.Failed = true;
-            Complete(
-                row,
-                protectedCompletion,
-                _clock.GetUtcNow()
-                    .UtcTicks,
-                session);
-
+    /// <summary>Tells inside the current transaction whether every given operation is still pending.</summary>
+    private async Task<bool> ArePendingAsync(
+        IReadOnlyList<string> transactions,
+        CancellationToken cancellationToken
+    )
+    {
+        if (transactions.Count == 0)
+        {
             return true;
-        },
-        null,
-        cancellationToken);
+        }
+
+        var revisions = await ScimRowLocking
+            .Shared(
+                _context,
+                _context
+                    .Set<ScimAsyncOperation>()
+                    .Where(row => transactions.Contains(row.TransactionId)))
+            .AsNoTracking()
+            .Select(row => row.Revision)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
+        return revisions.Count == transactions.Count && revisions.All(revision => revision == 0);
+    }
 
     private void Stage(
         ScimAsyncIntent intent,
@@ -153,7 +199,7 @@ internal sealed partial class EfScimAsyncStore<TContext>
             // WHY: The execution contract hands in the caller's scope so that this guard can reject a foreign
             // context; the admitted intent carries everything else.
             // ReSharper disable once ParameterOnlyUsedForPreconditionCheck.Local
-            async (scope, cancellationToken) =>
+            async (scope, unitCancellationToken) =>
             {
                 if (scope.ActorId != intent.Scope.ActorId
                     || scope.TenantId != intent.Scope.TenantId
@@ -162,10 +208,10 @@ internal sealed partial class EfScimAsyncStore<TContext>
                     throw new InvalidOperationException("Asynchronous execution context mismatch.");
                 }
 
-                return await RequirePendingAsync(intent, cancellationToken)
+                return await RequirePendingAsync(intent, unitCancellationToken)
                     .ConfigureAwait(false);
             },
-            async (row, snapshot, type, cancellationToken) =>
+            async (row, snapshot, type, unitCancellationToken) =>
             {
                 if (row.SensitiveDeadline
                     <= _clock.GetUtcNow()
@@ -177,7 +223,7 @@ internal sealed partial class EfScimAsyncStore<TContext>
                         "The protected input has expired.");
                 }
 
-                var terminal = await protectCompletion(snapshot, cancellationToken)
+                var terminal = await protectCompletion(snapshot, unitCancellationToken)
                     .ConfigureAwait(false);
 
                 if (terminal.CollectionKey != ScimScopedKey.ForCollection(type))

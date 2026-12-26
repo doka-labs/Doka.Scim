@@ -1,4 +1,5 @@
 using Doka.AspNetCore.Scim;
+using Doka.EntityFrameworkCore.Scim.Specification.Infrastructure;
 using Doka.Scim.Protocol.Async;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.IdentityModel.Tokens;
@@ -14,7 +15,7 @@ internal sealed partial class ScimEntraRuleHost
         IServiceCollection services
     )
     {
-        services.AddSingleton<IDataProtectionProvider>(new EphemeralDataProtectionProvider());
+        services.AddSingleton<IDataProtectionProvider>(new ScimRetainedKeyRing());
         services.AddSingleton<Completions>();
         services.AddSingleton<IScimAsyncAuthority>(provider => provider.GetRequiredService<Completions>());
         services.AddScimProvider();
@@ -35,15 +36,8 @@ internal sealed partial class ScimEntraRuleHost
         request.Headers.Add("Prefer", "respond-async");
         request.Content = new StringContent(json, Encoding.UTF8, "application/scim+json");
         using var queued = await _client.SendAsync(request, cancellationToken);
-        if (queued.StatusCode != HttpStatusCode.Accepted)
-        {
-            throw new InvalidOperationException("The write was not queued: " + queued.StatusCode + ".");
-        }
 
-        return queued
-            .Headers
-            .GetValues("Set-Txn")
-            .Single();
+        return await ScimAsyncAnswers.AcceptedTransactionAsync(queued, cancellationToken);
     }
 
     /// <summary>Reads the verified completion event of a queued write once the worker has executed it.</summary>
@@ -64,13 +58,8 @@ internal sealed partial class ScimEntraRuleHost
                 continue;
             }
 
-            if (result.StatusCode != HttpStatusCode.OK)
-            {
-                throw new InvalidOperationException("The completion answered " + result.StatusCode + ".");
-            }
-
-            var claims = await ScimSetCodec.VerifyAsync(
-                await result.Content.ReadAsStringAsync(cancellationToken),
+            var claims = ScimSetCodec.Verify(
+                await ScimAsyncAnswers.CompletionTokenAsync(result, cancellationToken),
                 Issuer,
                 Recipient,
                 _app.Services.GetRequiredService<Completions>()

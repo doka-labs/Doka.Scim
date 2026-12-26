@@ -40,10 +40,9 @@ internal static partial class ScimResourceOperation
                     budget.Token)
                 .ConfigureAwait(false);
         }
-        catch (OperationCanceledException error) when (!request.ResponseStarted()
-            && budget.GetTimeout(error) is ScimProtocolException timeout)
+        catch (Exception error) when (!request.ResponseStarted() && budget.IsTimeout(error))
         {
-            throw timeout;
+            throw budget.GetTimeout(error);
         }
     }
 
@@ -194,8 +193,9 @@ internal static partial class ScimResourceOperation
                         cancellationToken)
                     .ConfigureAwait(false);
             }
-            catch (ScimProtocolException)
+            catch (ScimProtocolException failure)
             {
+                ScimSubjectLocationLog.Omitted(context, failure);
                 error.LocationWithheld = true;
             }
             catch (Exception failure) when (ScimDatabaseFailure.CanReport(
@@ -203,6 +203,7 @@ internal static partial class ScimResourceOperation
                 request.ResponseStarted(),
                 callerCancellationToken))
             {
+                ScimSubjectLocationLog.Omitted(context, failure);
                 error.LocationWithheld = true;
             }
 

@@ -26,7 +26,7 @@ internal static partial class ScimReplacementOwners
                 return null;
             }
 
-            var member = Member(item, field.Name);
+            var member = item.MemberOrDefault(field.Name);
             if (field.MultiValued)
             {
                 return ScimMultiValueIdentity.ComponentKey(field, member, _evaluator);
@@ -42,16 +42,24 @@ internal static partial class ScimReplacementOwners
             JsonElement b
         )
         {
-            if ((_type is null || ScimScalarComparison.IsUnassigned(Member(b, _type.Name)))
-                && (_value is null || ScimScalarComparison.IsUnassigned(Member(b, _value.Name))))
+            if ((_type is null || ScimScalarComparison.IsUnassigned(b.MemberOrDefault(_type.Name)))
+                && (_value is null || ScimScalarComparison.IsUnassigned(b.MemberOrDefault(_value.Name))))
             {
                 return SameKeylessOwner(a, b);
             }
 
-            return (_type is null || _evaluator.SameInputElement(_type, Member(a, _type.Name), Member(b, _type.Name)))
-                && (_value is null
-                    || _evaluator.SameInputElement(_value, Member(a, _value.Name), Member(b, _value.Name)));
+            return SameMember(_type, a, b) && SameMember(_value, a, b);
         }
+
+        private bool SameMember(
+            ScimAttributeDefinition? definition,
+            JsonElement a,
+            JsonElement b
+        ) => definition is null
+            || _evaluator.SameInputElement(
+                definition,
+                a.MemberOrDefault(definition.Name),
+                b.MemberOrDefault(definition.Name));
 
         private bool SameKeylessOwner(
             JsonElement a,
@@ -66,7 +74,7 @@ internal static partial class ScimReplacementOwners
             if (!_inputOmitsReadOnly
                 || _protectedFields.All(child
                     => child.Mutability != ScimMutability.ReadOnly
-                    || ScimScalarComparison.IsUnassigned(Member(a, child.Name))))
+                    || ScimScalarComparison.IsUnassigned(a.MemberOrDefault(child.Name))))
             {
                 return false;
             }
@@ -81,8 +89,8 @@ internal static partial class ScimReplacementOwners
                     continue;
                 }
 
-                var proposed = Member(b, child.Name);
-                if (!ScimReplacement.Equal(child, Member(a, child.Name), proposed, _evaluator))
+                var proposed = b.MemberOrDefault(child.Name);
+                if (!ScimReplacement.Equal(child, a.MemberOrDefault(child.Name), proposed, _evaluator))
                 {
                     return false;
                 }
@@ -106,8 +114,8 @@ internal static partial class ScimReplacementOwners
             var score = 0;
             foreach (var child in _immutable)
             {
-                var proposed = Member(b, child.Name);
-                var previous = Member(a, child.Name);
+                var proposed = b.MemberOrDefault(child.Name);
+                var previous = a.MemberOrDefault(child.Name);
                 if (proposed.ValueKind == JsonValueKind.Undefined
                     || ScimScalarComparison.IsUnassigned(previous))
                 {
@@ -130,8 +138,8 @@ internal static partial class ScimReplacementOwners
             JsonElement b
         ) => _protectedFields.All(child =>
         {
-            var left = Member(a, child.Name);
-            var right = Member(b, child.Name);
+            var left = a.MemberOrDefault(child.Name);
+            var right = b.MemberOrDefault(child.Name);
 
             return left.ValueKind == JsonValueKind.Undefined || right.ValueKind == JsonValueKind.Undefined
                 ? left.ValueKind == right.ValueKind

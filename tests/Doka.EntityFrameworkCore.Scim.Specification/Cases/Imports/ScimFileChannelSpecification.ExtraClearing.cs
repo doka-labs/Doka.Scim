@@ -46,9 +46,10 @@ public abstract partial class ScimFileChannelSpecification<TServer>
 
         // Assert
         Assert.Equal([(1L, ScimSourceSyncOutcome.Unchanged)], Rows(report));
+        var removal = Assert.Single(report.Results, result => result.Position is null);
         Assert.Equal(
-            [new ScimSourceSyncResult(ScimSourceSyncKind.User, null, unlisted, ScimSourceSyncOutcome.Cleared)],
-            report.Results.Where(result => result.Position is null));
+            (ScimSourceSyncKind.User, (long?)null, unlisted, ScimSourceSyncOutcome.Cleared),
+            (removal.Kind, removal.Position, removal.ResourceId, removal.Outcome));
 
         var cleared = await GetAsync(lab, ScimIdentityResourceTypes.User, unlisted, cancellationToken);
         Assert.False(cleared.TryGetProperty("locale", out _));
@@ -89,9 +90,10 @@ public abstract partial class ScimFileChannelSpecification<TServer>
         var report = await lab.RunAsync(Extra(), Snapshot([]), ScimSourceSyncMode.Complete, cancellationToken);
 
         // Assert
+        var removal = Assert.Single(report.Results);
         Assert.Equal(
-            [new ScimSourceSyncResult(ScimSourceSyncKind.User, null, id, ScimSourceSyncOutcome.Cleared)],
-            report.Results);
+            (ScimSourceSyncKind.User, (long?)null, id, ScimSourceSyncOutcome.Cleared),
+            (removal.Kind, removal.Position, removal.ResourceId, removal.Outcome));
 
         var user = await GetAsync(lab, ScimIdentityResourceTypes.User, id, cancellationToken);
         Assert.Equal(
@@ -157,6 +159,9 @@ public abstract partial class ScimFileChannelSpecification<TServer>
                 Enumerable
                     .Range(1, 5)
                     .Select(index => Extra(index, "e-" + index, "de-DE", "C-1"))
+
+                    // WHY: The fluent chain stays an explicit materialization instead of a spread.
+                    // ReSharper disable once UseCollectionExpression
                     .ToArray()),
             ScimSourceSyncMode.Changes,
             cancellationToken);
@@ -200,6 +205,9 @@ public abstract partial class ScimFileChannelSpecification<TServer>
                 Enumerable
                     .Range(1, 5)
                     .Select(index => Extra(index, "e-" + index, "de-DE", "C-1"))
+
+                    // WHY: The fluent chain stays an explicit materialization instead of a spread.
+                    // ReSharper disable once UseCollectionExpression
                     .ToArray()),
             ScimSourceSyncMode.Changes,
             cancellationToken);
@@ -211,6 +219,9 @@ public abstract partial class ScimFileChannelSpecification<TServer>
                 Enumerable
                     .Range(1, 4)
                     .Select(index => Extra(index, "e-" + index, "de-DE", "C-1"))
+
+                    // WHY: The fluent chain stays an explicit materialization instead of a spread.
+                    // ReSharper disable once UseCollectionExpression
                     .ToArray()),
             ScimSourceSyncMode.Complete,
             cancellationToken);
@@ -272,9 +283,10 @@ public abstract partial class ScimFileChannelSpecification<TServer>
         var report = await lab.RunAsync(Extra(), Snapshot([]), ScimSourceSyncMode.Complete, cancellationToken);
 
         // Assert
+        var removal = Assert.Single(report.Results);
         Assert.Equal(
-            [new ScimSourceSyncResult(ScimSourceSyncKind.User, null, unlisted, ScimSourceSyncOutcome.Cleared)],
-            report.Results);
+            (ScimSourceSyncKind.User, (long?)null, unlisted, ScimSourceSyncOutcome.Cleared),
+            (removal.Kind, removal.Position, removal.ResourceId, removal.Outcome));
 
         var cleared = await GetAsync(lab, ScimIdentityResourceTypes.User, unlisted, cancellationToken);
         Assert.False(cleared.TryGetProperty("locale", out _));

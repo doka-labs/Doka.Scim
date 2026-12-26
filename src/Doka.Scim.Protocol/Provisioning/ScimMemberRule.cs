@@ -20,6 +20,19 @@ internal sealed class ScimMemberRule
         Target = target;
         TargetPath = targetPath;
         Element = element;
+        TargetText = targetPath.Schema is { } targetSchema
+            ? targetSchema + ":" + Local(targetPath)
+            : Local(targetPath);
+
+        ElementSelector = TargetText
+            + "["
+            + string.Join(
+                " and ",
+                target
+                    .FixedValues
+                    .OrderBy(item => item.Key, StringComparer.Ordinal)
+                    .Select(item => item.Key + " eq " + JsonSerializer.Serialize(item.Value)))
+            + "]";
     }
 
     /// <summary>Gets the schema whose objects carry the member: the base schema or an extension.</summary>
@@ -49,20 +62,10 @@ internal sealed class ScimMemberRule
             : Parent.Name + "." + Member);
 
     /// <summary>Gets the target in attribute notation, as a PATCH path or an attribute list entry names it.</summary>
-    internal string TargetText => TargetPath.Schema is { } schema
-        ? schema + ":" + Local(TargetPath)
-        : Local(TargetPath);
+    internal string TargetText { get; }
 
     /// <summary>Gets the PATCH path that selects the agreed element.</summary>
-    internal string ElementSelector => TargetText
-        + "["
-        + string.Join(
-            " and ",
-            Target
-                .FixedValues
-                .OrderBy(item => item.Key, StringComparer.Ordinal)
-                .Select(item => item.Key + " eq " + JsonSerializer.Serialize(item.Value)))
-        + "]";
+    internal string ElementSelector { get; }
 
     internal static ScimMemberRule Create(
         ScimResourceTypeDefinition type,

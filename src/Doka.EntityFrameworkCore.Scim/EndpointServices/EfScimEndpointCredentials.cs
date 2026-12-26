@@ -11,8 +11,13 @@ public sealed class EfScimEndpointCredentials<TContext> : IScimEndpointCredentia
     private readonly TContext _db;
     private readonly IScimEndpointExternalAuthenticator? _external;
 
-    /// <summary>Checks a scoped, sealed EndpointApp token without disclosing it through SCIM GET or returning
-    /// plaintext.</summary>
+    /// <summary>Creates the check on the SCIM store that holds the EndpointApps.</summary>
+    /// <param name="db">The context of the SCIM store.</param>
+    /// <param name="credentials">Opens the sealed tokens.</param>
+    /// <param name="external">
+    ///     Verifies prearranged external authentication. Without it a binding of that kind is never verified.
+    /// </param>
+    /// <param name="clock">Checks the validity of the peer; the system clock when omitted.</param>
     public EfScimEndpointCredentials(
         TContext db,
         ScimDeviceCredentialStore credentials,

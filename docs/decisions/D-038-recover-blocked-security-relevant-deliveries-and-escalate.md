@@ -1,7 +1,7 @@
 ---
 id: D-038
 status: implemented
-date: 2026-12-23
+date: 2026-12-25
 decision-makers: ["Dominic Kalkbrenner"]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
@@ -19,11 +19,11 @@ doka-profile-version: "1.0"
 ## Context and Problem Statement
 
 When account changes are delivered to a separate target, a delivery can be
-blocked: the target refuses it, its outcome is unknown, or a parent effect is
+blocked. The target refuses it, its outcome is unknown, or a parent effect is
 still blocked. Some of these effects are access relevant, such as the
-deactivation of an account. While such a delivery is blocked, a person may
-keep access the source already withdrew. SCIM defines no behavior for
-deliveries beyond the provider.
+deactivation of an account. While such a delivery is blocked, a person may keep
+access the source already withdrew. SCIM defines no behavior for deliveries
+beyond the provider.
 
 How does the provider recover blocked access-relevant deliveries, and whom
 does it tell, when and how often?
@@ -46,9 +46,9 @@ does it tell, when and how often?
 ## Decision Outcome
 
 Chosen option: "Safe automatic recovery with immediate incident notice,
-escalation after five minutes and reminders every fifteen minutes", because
-safe faults resolve without delay while every blocked access-relevant effect
-reaches an operator at once and keeps reminding until it is resolved.
+escalation after five minutes and reminders every fifteen minutes", because safe
+faults resolve without delay. Every blocked access-relevant effect reaches an
+operator at once. The provider keeps reminding until it is resolved.
 
 The provisions of this decision are:
 
@@ -66,6 +66,19 @@ The provisions of this decision are:
 - A notice that the incident sink does not confirm is repeated, also after a
   restart, before a later notice of the incident follows. It does not hold the
   delivery or its recovery.
+- Every notice names the blocked message, its operation, target and mapping. A
+  refused notice is logged with these identifiers, and operators can read its
+  attempts and its next attempt.
+- An error or a timeout of the receiver, the authorization check, the repair or
+  the sink is a recorded outcome. Only the cancellation of the worker itself
+  leaves an attempt unrecorded.
+- An FDO voucher that was replaced or removed before the owner received it is
+  cancelled without a repair. The next effect of the device then follows. This
+  also applies when the message has exceeded its maximum age, because the
+  cancellation commits before repairs are opened. An attempt with an unknown
+  outcome or an open incident keeps the repair.
+- Cleanup of finished records runs after the delivery step of each pass. A failed
+  cleanup is logged and stays visible as a backlog. It does not stop new claims.
 
 ### Consequences
 
@@ -83,16 +96,27 @@ Checks already performed by the target delivery specification, which every
 adapter test project runs:
 
 - `ScimTargetDeliverySpecification.Recovery.ManualClearance` opens a
-  deactivation incident when the recipient refuses, escalates five minutes
-  after detection and then reminds, and clears the incident and drops the
-  payload after an approved clearance.
+  deactivation incident when the recipient refuses. It escalates five minutes
+  after detection and then reminds. It clears the incident and drops the payload
+  after an approved clearance.
 - `ScimTargetDeliverySpecification.Recovery.RecipientRepair` keeps the account
   active while the deactivation is refused, then idles and clears the incident
   after the repair.
+- `ScimTargetDeliverySpecification.HostTimeouts` lets the receiver, the
+  authorization check, the repair and the sink time out, and finds a recorded
+  outcome for each of them.
+- `ScimTargetDeliverySpecification.Cleanup.Failure` fails the cleanup, delivers
+  the next message and reads the records that remain due.
+- `ScimTargetDeliverySpecification.Recovery.Incidents` and
+  `ScimTargetDeliverySpecification.Recovery.NoticeSchedule` check the subject of
+  a notice, its attempts and the notice cadence.
 - `ScimTargetDeliverySpecification.Recovery.Notices` blocks after offering an
-  unconfirmed opening notice, repeats the same notice after a restart before
-  escalating, refuses a clearance without recipient proof, and opens an
+  unconfirmed opening notice. It repeats the same notice after a restart before
+  escalating and refuses a clearance without recipient proof. It opens an
   incident for a security-sensitive dependent of a blocked parent.
+- `ScimFdoDeliverySpecification.Cleanup` replaces a voucher before its delivery,
+  after its expiry and after an unknown import, and reads which voucher the owner
+  receives.
 
 ## Pros and Cons of the Options
 
@@ -110,15 +134,15 @@ adapter test project runs:
 
 ### Automatic retries with backoff and a health signal only
 
-Message delivery systems commonly retry with exponential backoff, park
-messages in a dead letter queue after a limit, and report the queue depth
-through health checks and metrics.
+Message delivery systems commonly retry with exponential backoff, park messages
+in a dead letter queue after a limit. They report the queue depth through health
+checks and metrics.
 
 - Good, because it needs no incident sink, and operators watch the same
   metrics as for every other queue.
 - Good, because transient faults resolve without any notice.
 - Bad, because an access-relevant block, such as a deactivation that does not
-  arrive, looks the same as any other parked message, so nobody is told that a
+  arrive, looks the same as any other parked message. Nobody is then told that a
   person keeps access the source withdrew.
 - Bad, because a blind redelivery after an unknown outcome can apply an effect
   twice or out of order, which reconciliation avoids.
@@ -144,6 +168,12 @@ and [Resume a detached link or a mapping generation](../guides/administrative-re
 - 2026-12-17: Implementation confirmed by the checks under Confirmation in the test suites run on 2026-12-17.
 - 2026-12-23: Effect of an unconfirmed notice corrected; it delays later
   notices of the incident, not the delivery.
+- 2026-12-24: Subject of a notice, recorded host timeouts and separate cleanup
+  added.
+- 2026-12-24: Withdrawn effects that never reached the target end without a
+  repair.
+- 2026-12-25: The rule for withdrawn effects names the FDO voucher, the only
+  effect a source can withdraw. It also covers messages past their maximum age.
 
 ### Implementation References
 

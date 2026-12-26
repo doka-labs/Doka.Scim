@@ -2,7 +2,6 @@ using System.Threading.Channels;
 using Doka.AspNetCore.Scim.Async;
 using Doka.AspNetCore.Scim.Bulk;
 using Doka.AspNetCore.Scim.Events;
-using Doka.AspNetCore.Scim.Hosting;
 using Doka.AspNetCore.Scim.Search;
 using Doka.AspNetCore.Scim.Tests.Hosting;
 
@@ -158,6 +157,7 @@ public sealed partial class ScimIdentityJourneyTests
         // WHY: The client serves exactly the one host this test started and is disposed together with it.
         // ReSharper disable once ShortLivedHttpClient
         using var client = new HttpClient();
+        client.Timeout = Timeout.InfiniteTimeSpan;
         client.BaseAddress = new Uri(standalone.Urls.Single());
         using var request = new HttpRequestMessage(new HttpMethod(method), new Uri(path, UriKind.Relative));
 
@@ -186,6 +186,7 @@ public sealed partial class ScimIdentityJourneyTests
         // WHY: The client serves exactly the one host this test started and is disposed together with it.
         // ReSharper disable once ShortLivedHttpClient
         using var client = new HttpClient();
+        client.Timeout = Timeout.InfiniteTimeSpan;
         client.BaseAddress = new Uri(standalone.Urls.Single());
 
         // Act
@@ -407,6 +408,7 @@ public sealed partial class ScimIdentityJourneyTests
     )
     {
         var builder = WebApplication.CreateBuilder();
+        builder.Services.AddScimTestBudget();
         builder
             .WebHost
             .UseKestrel()

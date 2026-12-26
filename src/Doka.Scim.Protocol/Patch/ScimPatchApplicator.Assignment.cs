@@ -25,7 +25,7 @@ public static partial class ScimPatchApplicator
                 : Root;
 
             var pointer = extension
-                ? "/" + Escape(path.SchemaId)
+                ? "/" + ScimJsonPointer.Escape(path.SchemaId)
                 : "";
 
             var parent = path.Parent;
@@ -34,7 +34,7 @@ public static partial class ScimPatchApplicator
                 && pairing is not null)
             {
                 container = PairingContainer(assignment, ble, pairing);
-                pointer = "/" + Escape(ble.Id) + "/" + Escape(pairing.Id);
+                pointer = "/" + ScimJsonPointer.Escape(ble.Id) + "/" + ScimJsonPointer.Escape(pairing.Id);
                 if (ScimDeviceSchemas.IsExplicitNullMarker(pairing, parent))
                 {
                     if (remove)
@@ -55,7 +55,7 @@ public static partial class ScimPatchApplicator
                 var parentNode = container?[parent.Name] as JsonObject;
                 ApplyPrivateContainer(
                     parentNode,
-                    pointer + "/" + Escape(parent.Name),
+                    pointer + "/" + ScimJsonPointer.Escape(parent.Name),
                     path,
                     operation.Action,
                     assignment.Value,
@@ -250,8 +250,7 @@ public static partial class ScimPatchApplicator
             }
             else if (path.Child is { } field)
             {
-                var obj = container[parent.Name] as JsonObject;
-                if (obj is null)
+                if (container[parent.Name] is not JsonObject obj)
                 {
                     if (clear)
                     {

@@ -4,7 +4,9 @@ namespace Doka.Scim.Protocol.Bulk;
 [PublicAPI]
 public sealed class ScimBulkCycleException : ScimProtocolException
 {
-    /// <summary>Identifies the member whose own validation failed inside a rolled-back dependency component.</summary>
+    /// <summary>Creates the exception from the refusal of one member.</summary>
+    /// <param name="index">The zero-based position of the member in the component.</param>
+    /// <param name="failure">The refusal whose status, type and message the exception takes over.</param>
     public ScimBulkCycleException(
         int index,
         ScimProtocolException failure

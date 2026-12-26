@@ -1,7 +1,7 @@
 ---
 id: D-037
 status: implemented
-date: 2026-12-22
+date: 2026-12-25
 decision-makers: ["Dominic Kalkbrenner"]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
@@ -18,23 +18,24 @@ doka-profile-version: "1.0"
 
 ## Context and Problem Statement
 
-A client that sends a PUT or PATCH with `If-Match` and loses the response
-cannot tell whether the write committed. When it repeats the request, the
-first attempt may have changed the resource version, so the repetition fails
-its precondition with HTTP 412 although the intended change is in place.
-RFC 9110 section 13.1.1 allows an origin server to answer success instead of
-412 when it can tell that the requested change has already been applied.
-A second question arises when the provider stores a PUT in a form that
-differs from the received body, for example after normalization. Two binding
-RFCs contradict each other here:
+A client that sends a PUT or PATCH with `If-Match` and loses the response cannot
+tell whether the write committed. When it repeats the request, the first attempt
+may have changed the resource version. The repetition then fails its
+precondition with HTTP 412 although the intended change is in place. RFC 9110
+section 13.1.1 allows an origin server to answer success instead of 412. The
+server must be able to tell that the requested change has already been applied.
+A second question arises when the provider stores a PUT in a form that differs
+from the received body, for example after normalization. Two binding RFCs
+contradict each other here:
 
 - RFC 7644 section 3.14: "When supported, SCIM ETags MUST be specified as an
   HTTP header and SHOULD be specified within the 'version' attribute
   contained in the resource's 'meta' attribute."
-- RFC 9110 section 9.3.4: an origin server "MUST NOT send a validator field
-  (Section 8.8), such as an ETag or Last-Modified field, in a successful
-  response to PUT unless the request's representation data was saved without
-  any transformation applied to the content".
+- RFC 9110 section 9.3.4 restricts validator fields such as ETag or
+  Last-Modified in a successful response to PUT. An origin server "MUST NOT
+  send" one unless the representation data "was saved without any transformation
+  applied to the content". The validator must also reflect the new
+  representation.
 
 A SCIM provider that supports ETags cannot meet both after a transformed
 PUT.
@@ -63,21 +64,21 @@ validators does it send after a transformed PUT?
 
 Chosen option: "Confirm a proven repeat by default, with a strict 412 policy
 per grant", because a client with a bound logical write identity can retry
-safely, while every repetition without matching evidence still fails its
+safely. Every repetition without matching evidence still fails its
 precondition.
 
 The provisions of this decision are:
 
-- With a host-bound `ScimLogicalWriteIdentity` (operation identifier, client
-  incarnation and authorization revision), a PUT or PATCH under `If-Match` or
-  `If-Unmodified-Since`, or a Bulk PUT or PATCH with `version`, stores evidence
-  of the write. A repetition with the same identity whose precondition no
-  longer holds receives the original success under the same response rules
-  as the original: HTTP 200 with the same body, HTTP 204 for a PATCH under
-  `PreferNoContentForPatch` without `attributes`, or the same Bulk result with
-  its `version`. A stale `If-Match` of such a repetition therefore does not
-  produce HTTP 412. It changes nothing and adds no
-  journal entry and no delivery message.
+- A host-bound `ScimLogicalWriteIdentity` holds the operation identifier, the
+  client incarnation and the authorization revision. With it, a PUT or PATCH
+  under `If-Match` or `If-Unmodified-Since` stores evidence of the write. So
+  does a Bulk PUT or PATCH with `version`. A repetition with the same identity
+  whose precondition no longer holds receives the original success under the
+  same response rules as the original: HTTP 200 with the same body, HTTP 204 for
+  a PATCH under `PreferNoContentForPatch` without `attributes`, or the same Bulk
+  result with its `version`. A stale `If-Match` of such a repetition therefore
+  does not produce HTTP 412. It changes nothing and adds no journal entry and no
+  delivery message.
 - Without that evidence, or with another operation identifier, the repetition
   receives HTTP 412. `StrictWritePreconditions` on the grant answers 412 even
   with evidence.
@@ -88,34 +89,34 @@ The provisions of this decision are:
   from the received bytes. This follows RFC 7644 section 3.14, the
   SCIM-specific rule, by default.
 - A host that sets `ScimPutValidatorOptions.Rule` to
-  `ScimPutValidatorRule.Rfc9110UntransformedOnly` follows RFC 9110 section
-  9.3.4 instead: after a PUT whose stored representation differs from the
-  received bytes, the response carries no `ETag` and no `Last-Modified`.
-  In both cases a qualified `meta.version` stays in the body under the
-  normal returned and projection rules.
+  `ScimPutValidatorRule.Rfc9110UntransformedOnly` follows RFC 9110 section 9.3.4
+  instead. After a PUT whose stored representation differs from the received
+  bytes, the response carries no `ETag` and no `Last-Modified`. In both cases a
+  qualified `meta.version` stays in the body under the normal returned and
+  projection rules.
 
 ### Consequences
 
 - Good, because retries after lost responses succeed exactly once.
 - Good, because confirmation needs evidence bound to the host's identity of
   the write, so a different client cannot trigger it.
-- Good, because a SCIM client receives the entity tag of every successful
-  PUT as RFC 7644 section 3.14 requires, and a host bound to the HTTP rule
-  can still select it.
+- Good, because a SCIM client receives the entity tag of every successful PUT as
+  RFC 7644 section 3.14 requires. A host bound to the HTTP rule can still select
+  it.
 - Bad, because the host has to supply a logical write identity for the
   confirmation to apply.
-- Bad, because the default sends a validator after a transformed PUT, which
-  RFC 9110 section 9.3.4 forbids, and a host that follows the HTTP rule
-  leaves its clients to read the resource again for the validator.
+- Bad, because the default sends a validator after a transformed PUT, which RFC
+  9110 section 9.3.4 forbids. A host that follows the HTTP rule leaves its
+  clients to read the resource again for the validator.
 
 ### Confirmation
 
 Checks already performed by the test suites:
 
 - `ScimWriteConfirmationSpecification` returns HTTP 200 with the confirmed
-  `ETag` and without a journal entry for a replay, keeps tags and journal
-  after every replay, refuses a replay without the write grant with HTTP 403,
-  and fails a selector write after its selector revision rotated.
+  `ETag` and without a journal entry for a replay. It keeps tags and journal
+  after every replay. A replay whose field has become read-only for the caller
+  returns HTTP 200 without a journal entry.
 - `ScimWriteConfirmationHttpTests` returns HTTP 412 under
   `StrictWritePreconditions` despite the proven commit and without effect;
   `ScimIdentityJourneyTests.WriteConfirmation.Retry` covers the strict host.
@@ -138,22 +139,21 @@ Checks already performed by the test suites:
 
 - Good, because no evidence would be stored.
 - Bad, because a client that lost a response could not distinguish its own
-  committed write from a conflicting one, and would have to re-read and guess.
+  committed write from a conflicting one. It would have to re-read and guess.
 
 ### Repeat detection through an idempotency key header
 
-The IETF HTTPAPI working group drafts an `Idempotency-Key` request header with
-which a client marks repetitions of the same request, and several payment and
-cloud APIs use such a key.
+The IETF HTTPAPI working group drafts an `Idempotency-Key` request header. A
+client marks repetitions of the same request with it. Several payment and cloud
+APIs use such a key.
 
 - Good, because the client states the repetition explicitly, and the server
   can answer it from a stored response independent of preconditions.
 - Bad, because the header is still a draft and SCIM does not define it, so
   SCIM clients cannot be expected to send it.
 - Bad, because a key alone does not bind the repetition to the same client
-  incarnation and authorization revision, so a replayed key could obtain a
-  success it is no longer entitled to unless the provider adds that binding
-  anyway.
+  incarnation and authorization revision. A replayed key could obtain a success
+  it is no longer entitled to, unless the provider adds that binding anyway.
 
 ## More Information
 
@@ -180,6 +180,8 @@ Validators per representation are recorded in
   SCIM rule is the default, so the response carries `ETag`; the host option
   `ScimPutValidatorOptions` selects the HTTP rule. The earlier text followed
   RFC 9110 without an option.
+- 2026-12-25: The confirmation names the replay of a field that has become
+  read-only. It claimed two checks that no test performs.
 
 ### Implementation References
 

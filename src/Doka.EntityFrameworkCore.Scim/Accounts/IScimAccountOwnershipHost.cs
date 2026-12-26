@@ -22,10 +22,11 @@ public interface IScimAccountOwnershipHost<in TContext>
     );
 
     /// <summary>
-    ///     Transfers explicitly withdrawn provider rights to separately identified local ownership on a configured
-    ///     detach.
+    ///     Hands <see cref="ScimAccountProjection.TransferProviderRights" /> to separately identified local ownership,
+    ///     after a configured detach or a generation with <see cref="ScimWithdrawnRightsRule.Transfer" />. It runs
+    ///     before the projection is applied.
     /// </summary>
-    Task TransferRightsOnDetachAsync(
+    Task TransferRightsAsync(
         TContext db,
         ScimProvisioningScope scope,
         ScimAccountProjection projection,

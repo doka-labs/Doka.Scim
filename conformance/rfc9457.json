@@ -205,7 +205,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "d15ad2698a9489de"
           }
         },
         {
@@ -237,7 +238,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "a78f5e367f2a5112"
           }
         },
         {
@@ -306,7 +308,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "1050dbf8e4dee81d"
           }
         },
         {
@@ -336,8 +339,9 @@
             "Doka.Scim.Protocol.Tests.Rest.ScimRestProblemTests.Type_IdempotencyProblem_ResolvesToAHeadingOfTheGuide"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "f44118bcb3c941fc"
           }
         },
         {
@@ -369,7 +373,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "46cd9b3d1294037c"
           }
         },
         {
@@ -387,8 +392,9 @@
             "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Post_WithoutAnIdempotencyKey_Returns400ProblemAndCreatesNothing"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "35ab8f27277096c9"
           }
         }
       ]
@@ -419,7 +425,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "4ece26fe3eb9f814"
           }
         },
         {
@@ -464,7 +471,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "92f2fc75d43f5253"
           }
         }
       ]
@@ -495,7 +503,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "288da90bb9d1128e"
           }
         },
         {
@@ -558,15 +567,18 @@
           "role": "provider",
           "statement": "Problem type definitions may add extension members specific to the problem type.",
           "applies": true,
+          "note": "The member code names the reason of a problem, and scimType carries the SCIM error keyword of a failed SCIM operation. A problem of the type about:blank has neither.",
           "tests": [
-            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Put_RecordThatFailsTheScimSchema_Returns400ProblemWithTheScimType",
-            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Post_KeyOfAnExistingUser_Returns409AndKeepsTheUser"
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Put_RecordThatFailsTheScimSchema_Returns422ProblemWithTheScimType",
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Post_KeyOfAnExistingUser_Returns409AndKeepsTheUser",
+            "Doka.Scim.Protocol.Tests.Rest.ScimRestProblemTests.From_ProblemCode_CarriesTheCodeAndTheTypeOfTheCode",
+            "Doka.Scim.Protocol.Tests.Rest.ScimRestProblemTests.From_FailureThatSaysNoMoreThanItsStatus_HasNoCode"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
-          },
-          "note": "The SCIM error keyword travels in the extension member scimType, also on problems of the type about:blank."
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "55e691b545cca929"
+          }
         },
         {
           "id": "rfc9457-3.2-02",
@@ -616,12 +628,16 @@
           "role": "provider",
           "statement": "A new problem type definition documents a type URI, a title and the HTTP status code it is used with.",
           "applies": true,
+          "note": "The REST channel guide documents every type with its status and title. The tests compare the guide only for the idempotency types; for the other types they prove what an answer carries, and their guide entries were compared by reading.",
           "tests": [
-            "Doka.Scim.Protocol.Tests.Rest.ScimRestProblemTests.Guide_IdempotencyProblem_DocumentsItsTypeTitleAndStatus"
+            "Doka.Scim.Protocol.Tests.Rest.ScimRestProblemTests.Guide_IdempotencyProblem_DocumentsItsTypeTitleAndStatus",
+            "Doka.Scim.Protocol.Tests.Rest.ScimRestProblemTests.From_ProblemCode_CarriesTheCodeAndTheTypeOfTheCode",
+            "Doka.Scim.Protocol.Tests.Rest.ScimRestProblemTests.From_ScimErrorKeyword_HasATypeOfItsOwnInsteadOfAboutBlank"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "2d223dae110992be"
           }
         },
         {
@@ -651,8 +667,9 @@
             "Doka.Scim.Protocol.Tests.Rest.ScimRestProblemTests.Type_IdempotencyProblem_ResolvesToAHeadingOfTheGuide"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "2a2271c23e1ac6bf"
           },
           "note": "Problems of the type about:blank, which RFC 9457 registers itself, keep it."
         },
@@ -667,11 +684,12 @@
           "statement": "Additional members start with a letter, consist of letters, digits and underscore, and have at least three characters.",
           "applies": true,
           "tests": [
-            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Put_RecordThatFailsTheScimSchema_Returns400ProblemWithTheScimType"
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Put_RecordThatFailsTheScimSchema_Returns422ProblemWithTheScimType"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "119a5c43d207d3c8"
           }
         }
       ]
@@ -748,11 +766,14 @@
           "applies": true,
           "tests": [
             "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Get_KeyOfNoUser_AnswersAProblemDetailOfRfc9457",
-            "Doka.Scim.Protocol.Tests.Rest.ScimRestProblemTests.Create_Status_AnswersAboutBlankWithTheReasonPhraseAndTheSameStatus"
+            "Doka.Scim.Protocol.Tests.Rest.ScimRestProblemTests.Create_Status_AnswersAboutBlankWithTheReasonPhraseAndTheSameStatus",
+            "Doka.Scim.Protocol.Tests.Rest.ScimRestProblemTests.From_FailureThatSaysNoMoreThanItsStatus_HasNoCode",
+            "Doka.Scim.Protocol.Tests.Rest.ScimRestProblemTests.From_ScimErrorKeyword_HasATypeOfItsOwnInsteadOfAboutBlank"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "5eb0c19328be4971"
           }
         },
         {
@@ -771,7 +792,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "aea660e2702390d6"
           }
         },
         {
@@ -815,7 +837,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "5ce6d2de521d3c1e"
           }
         },
         {

@@ -98,10 +98,8 @@ public abstract partial class ScimAccountProjectionSpecification<TServer>
             TestCancellationToken));
 
         // Assert
-        Assert.Equal(
-            409,
-            Assert.IsType<ScimProtocolException>(error)
-                .Status);
+        var conflict = Assert.IsType<ScimProtocolException>(error);
+        Assert.Equal((409, ScimErrorKeywords.Uniqueness), (conflict.Status, conflict.ScimType));
 
         await using var fresh = Create(database, connection);
         Assert.Equal("owner", (await fresh.Accounts.SingleAsync(TestCancellationToken)).ProfileName);

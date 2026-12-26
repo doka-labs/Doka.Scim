@@ -113,6 +113,64 @@ public sealed partial class ScimSetDeliveryTests
         Assert.Equal("SET delivery requires a trusted HTTPS peer.", error.Message);
     }
 
+    [Fact]
+    public async Task Collect_FragmentInTheConfiguredPeer_ThrowsTrustedPeerRequired()
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var host = await SetHost.StartAsync(cancellationToken);
+        host.Authority.Endpoint = new Uri(host.Authority.Endpoint, "/#fragment");
+
+        // Act
+        var error = await Record.ExceptionAsync(() => host.Transport.CollectAsync(
+            host.Actor,
+            "account",
+            true,
+            cancellationToken));
+
+        // Assert
+        Assert.IsType<InvalidOperationException>(error);
+        Assert.Equal("SET delivery requires a trusted HTTPS peer.", error.Message);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Deliver_PeerRedirectsToAnotherAddress_FailsWithoutCallingThatAddress(
+        bool push
+    )
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var host = await SetHost.StartAsync(cancellationToken);
+        await host.PublishAsync("account", "action", "/Users/1", cancellationToken);
+        var called = new ConcurrentQueue<string>();
+        host.Authority.PushHandler = http => RedirectAsync(http, "/moved/Push", called);
+        host.Authority.PollHandler = http => RedirectAsync(http, "/moved/Poll", called);
+
+        // Act
+        var error = await Record.ExceptionAsync(() => push
+            ? host.Transport.SendNextAsync(host.Actor, "account", cancellationToken)
+            : host.Transport.CollectAsync(host.Actor, "account", true, cancellationToken));
+
+        // Assert
+        Assert.NotNull(error);
+        Assert.DoesNotContain("/moved/", Assert.Single(called), StringComparison.Ordinal);
+    }
+
+    private static Task RedirectAsync(
+        HttpContext http,
+        string location,
+        ConcurrentQueue<string> called
+    )
+    {
+        called.Enqueue(http.Request.Path);
+        http.Response.StatusCode = StatusCodes.Status307TemporaryRedirect;
+        http.Response.Headers.Location = location;
+
+        return Task.CompletedTask;
+    }
+
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
@@ -164,11 +222,9 @@ public sealed partial class ScimSetDeliveryTests
             request,
             cancellationToken);
 
-        var content = await response.Content.ReadAsByteArrayAsync(cancellationToken);
-
         // Assert
         Assert.Equal(HttpStatusCode.UnsupportedMediaType, response.StatusCode);
-        Assert.Empty(content);
+        await AssertScimErrorAsync(response, "415", cancellationToken);
         Assert.Equal(acceptedMediaType, Assert.Single(response.Headers.GetValues("Accept")));
         Assert.False(response.Headers.Contains("Accept-Encoding"));
     }
@@ -195,11 +251,9 @@ public sealed partial class ScimSetDeliveryTests
             request,
             cancellationToken);
 
-        var content = await response.Content.ReadAsByteArrayAsync(cancellationToken);
-
         // Assert
         Assert.Equal(HttpStatusCode.UnsupportedMediaType, response.StatusCode);
-        Assert.Empty(content);
+        await AssertScimErrorAsync(response, "415", cancellationToken);
         Assert.Equal("br, deflate, gzip", string.Join(", ", response.Headers.GetValues("Accept-Encoding")));
         Assert.False(response.Headers.Contains("Accept"));
     }

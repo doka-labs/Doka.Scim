@@ -116,7 +116,7 @@ public sealed partial class ScimIdentityJourneyTests
         RequireOutcome(schemaIds.Length, advertised.Length);
 
         // Act
-        var fetched = new List<(JsonElement Advertised, Uri Address, HttpResponseMessage Response)>();
+        List<(JsonElement Advertised, Uri Address, HttpResponseMessage Response)> fetched = [];
         foreach (var document in advertised)
         {
             var address = new Uri(

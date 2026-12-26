@@ -525,6 +525,7 @@ public abstract partial class ScimMembershipSpecification<TServer> : ScimDatabas
 
     private sealed class RecordingMapping : IScimMembershipMapping<DbContext>
     {
+        public int Calls { get; private set; }
         public ScimMembershipChangeSet? Last { get; private set; }
         public bool Reject { get; set; }
 
@@ -535,6 +536,7 @@ public abstract partial class ScimMembershipSpecification<TServer> : ScimDatabas
             CancellationToken cancellationToken
         )
         {
+            Calls++;
             Last = changes;
             if (Reject)
             {

@@ -11,7 +11,12 @@ public sealed class ScimPublicationRecovery
     private readonly ScimSetFeedService _service;
     private readonly IScimSetStore _store;
 
-    /// <summary>Automatic and manual first issuance of individually authorized historical obligations.</summary>
+    /// <summary>Creates the recovery on the event store of the host.</summary>
+    /// <param name="service">Authorizes the feed and issues the tokens.</param>
+    /// <param name="store">Holds the blocked originals.</param>
+    /// <param name="authority">Authorizes each historical change for its recipient.</param>
+    /// <param name="protection">Opens and seals the stored originals.</param>
+    /// <param name="clock">Dates the issued tokens.</param>
     public ScimPublicationRecovery(
         ScimSetFeedService service,
         IScimSetStore store,
@@ -93,18 +98,32 @@ public sealed class ScimPublicationRecovery
                     continue;
                 }
 
-                var outcome = await ScimPublicationSeal
-                    .SealAsync(
-                        feed,
-                        rule.NewAgreement,
-                        paths,
-                        block.Transaction,
-                        block.Occurred,
-                        block.SubjectUri,
-                        events,
-                        _protection,
-                        _clock)
+                // WHY: The host decided on this correction after the pass was authorized. A grant or disclosure that
+                // changed in between must stop the release, because an issued event cannot be taken back.
+                var current = await _service
+                    .AuthorizeAsync(caller, feedId, ScimSetFeedOperation.Recover, cancellationToken)
                     .ConfigureAwait(false);
+
+                if (!current.HasSameDisclosure(feed))
+                {
+                    throw new ScimProtocolException(
+                        ScimHttpStatusCodes.Conflict,
+                        null,
+                        "The feed changed during the recovery.");
+                }
+
+                var outcome = ScimPublicationSeal.Seal(
+                    feed,
+                    rule.NewAgreement,
+                    paths,
+                    block.Transaction,
+                    block.Occurred,
+                    block.SubjectUri,
+                    events,
+                    _protection,
+                    _clock,
+                    null,
+                    cancellationToken);
 
                 if (await _store
                     .ReleaseBlockAsync(feed.Feed, block, outcome, cancellationToken)

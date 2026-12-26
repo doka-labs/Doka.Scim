@@ -19,6 +19,10 @@ public sealed class ScimBulkRequest
 
     internal ImmutableArray<Entry> Entries { get; }
     internal int MaximumJsonDepth { get; }
+
+    /// <summary>Gets the client profile of the channel; it decides which PATCH forms may name a reference.</summary>
+    internal ScimCompatibilityProfile Profile { get; private init; }
+
     internal int? FailOnErrors { get; }
 
     /// <summary>
@@ -38,6 +42,7 @@ public sealed class ScimBulkRequest
         return new ScimBulkRequest(Entries, FailOnErrors, MaximumJsonDepth)
         {
             AllocateId = type => allocator.Allocate(tenant, source, type),
+            Profile = Profile,
         };
     }
 
@@ -64,7 +69,19 @@ public sealed class ScimBulkRequest
 
     internal ScimBulkRequest WithBoundEntries(
         ImmutableArray<Entry> entries
-    ) => new(entries, FailOnErrors, MaximumJsonDepth) { AllocateId = AllocateId };
+    ) => new(entries, FailOnErrors, MaximumJsonDepth)
+    {
+        AllocateId = AllocateId,
+        Profile = Profile,
+    };
+
+    internal ScimBulkRequest WithProfile(
+        ScimCompatibilityProfile profile
+    ) => new(Entries, FailOnErrors, MaximumJsonDepth)
+    {
+        AllocateId = AllocateId,
+        Profile = profile,
+    };
 
     internal static bool IsServicePath(
         string path

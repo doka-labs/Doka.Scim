@@ -38,4 +38,14 @@ public class ScimProtocolException : Exception
 
     /// <summary>Gets or sets whether the operation checked the subject's resource and withheld its location.</summary>
     internal bool LocationWithheld { get; set; }
+
+    /// <summary>
+    ///     Gets whether the error reports a failure of the provider, such as an unreachable store or an expired
+    ///     operation budget, and not the request or a missing capability.
+    /// </summary>
+    internal bool IsProviderFailure => Status is >= ScimHttpStatusCodes.InternalServerError
+        and not ScimHttpStatusCodes.NotImplemented;
+
+    /// <summary>Gets the reason of a refused admission, or null when the error has another cause.</summary>
+    internal ScimAdmissionRefusal? AdmissionRefusal { get; init; }
 }

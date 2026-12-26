@@ -2,6 +2,8 @@ namespace Doka.EntityFrameworkCore.Scim;
 
 internal static class ScimIdempotencyModel
 {
+    private const int ProblemCodeLength = 64;
+    private const int ResourceIdLength = 256;
     private const string Suffix = "ScimIdempotencyKeys";
 
     internal static void Configure(
@@ -22,8 +24,16 @@ internal static class ScimIdempotencyModel
         fingerprint.IsRequired(true);
         fingerprint.HasMaxLength(32);
         entity
-            .RequiredProperty(type.GetStorageProperty(nameof(ScimIdempotencyReservation.Answer)))
+            .RequiredProperty(type.GetStorageProperty(nameof(ScimIdempotencyReservation.Status)))
             .IsRequired(false);
+
+        var resource = entity.RequiredProperty(type.GetStorageProperty(nameof(ScimIdempotencyReservation.ResourceId)));
+        resource.IsRequired(false);
+        resource.HasMaxLength(ResourceIdLength);
+        var problem = entity.RequiredProperty(type.GetStorageProperty(nameof(ScimIdempotencyReservation.ProblemCode)));
+        problem.IsRequired(false);
+        problem.HasMaxLength(ProblemCodeLength);
+        problem.IsUnicode(false);
 
         key.HasMaxLength(64);
         key.IsUnicode(false);

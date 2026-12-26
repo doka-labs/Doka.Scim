@@ -6,16 +6,35 @@ internal sealed partial class ScimSetTransmission
     ///     Polls a remote source, verifies each token, durably records accepted events, and acknowledges the exact
     ///     outcomes.
     /// </summary>
-    internal async Task<int> CollectAsync(
+    internal Task<int> CollectAsync(
         ClaimsPrincipal caller,
         string feedId,
         bool returnImmediately,
         CancellationToken cancellationToken
     )
     {
+        var evidence = new ScimAccessEvidence();
+
+        return _trail.ObserveAsync(
+            CallOf(caller, ScimAccessOperations.Collect, ScimHttpStatusCodes.Ok),
+            evidence,
+            () => CollectAsync(caller, feedId, returnImmediately, evidence, cancellationToken),
+            cancellationToken);
+    }
+
+    private async Task<int> CollectAsync(
+        ClaimsPrincipal caller,
+        string feedId,
+        bool returnImmediately,
+        ScimAccessEvidence evidence,
+        CancellationToken cancellationToken
+    )
+    {
         var grant = await _service
             .AuthorizeAsync(caller, feedId, ScimSetFeedOperation.Collect, cancellationToken)
             .ConfigureAwait(false);
+
+        evidence.Bind(grant.Feed.Scope);
 
         var request = new ScimSetPoll(
             _options.MaximumItems,
@@ -143,7 +162,7 @@ internal sealed partial class ScimSetTransmission
         {
             return ScimJsonInput.Read(bytes, 64);
         }
-        catch (ScimProtocolException)
+        catch (ScimProtocolException error) when (error.Status == ScimHttpStatusCodes.BadRequest)
         {
             throw InvalidPeer();
         }

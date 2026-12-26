@@ -27,21 +27,25 @@ public abstract partial class ScimCredentialSpecification<TServer>
         private CredentialRig(
             ScimTestDatabase database,
             DbConnection connection,
-            bool revokeOnDerive
+            bool revokeOnDerive,
+            Action<DbContextOptionsBuilder>? configure
         )
         {
             _database = database;
             _connection = connection;
-            Options = database
+            var builder = database
                 .UseHost(new DbContextOptionsBuilder(), connection)
-                .UseScimStore()
-                .Options;
+                .UseScimStore();
 
-            Crypto = revokeOnDerive
-                ? new RecordingAdapter(() => Permitted = false)
-                : new RecordingAdapter();
+            configure?.Invoke(builder);
+            Options = builder.Options;
+            Crypto = new RecordingAdapter(() =>
+            {
+                Permitted = !revokeOnDerive;
+                Deriving?.Invoke();
+            });
 
-            Processor = new ScimCredentialProcessor(new ScimPasswordPreparation(), new HostPolicy(), Crypto, _capacity);
+            Processor = new ScimCredentialProcessor(new ScimPasswordPreparation(), Policy, Crypto, _capacity);
             Db = new DbContext(Options);
             Service = new EfScimStore<DbContext>(
                 Db,
@@ -54,6 +58,11 @@ public abstract partial class ScimCredentialSpecification<TServer>
         internal DbContextOptions Options { get; }
 
         internal RecordingAdapter Crypto { get; }
+
+        internal HostPolicy Policy { get; } = new();
+
+        /// <summary>Gets or sets what happens elsewhere while a password is derived.</summary>
+        internal Action? Deriving { get; set; }
 
         internal ScimCredentialProcessor Processor { get; }
 
@@ -79,13 +88,14 @@ public abstract partial class ScimCredentialSpecification<TServer>
             TServer server,
             int databaseLevel,
             int efLevel,
-            bool revokeOnDerive = false
+            bool revokeOnDerive = false,
+            Action<DbContextOptionsBuilder>? configure = null
         )
         {
             var database = await server.CreateAsync(databaseLevel, efLevel, TestCancellationToken);
             var connection = database.CreateScimConnection();
             await connection.OpenAsync(TestCancellationToken);
-            var rig = new CredentialRig(database, connection, revokeOnDerive);
+            var rig = new CredentialRig(database, connection, revokeOnDerive, configure);
             await rig.Db.Database.EnsureCreatedAsync(TestCancellationToken);
 
             return rig;
@@ -108,7 +118,8 @@ public abstract partial class ScimCredentialSpecification<TServer>
         /// </summary>
         internal Task<ScimResourceSnapshot> UpdatePasswordAsync(
             string id,
-            bool patch
+            bool patch,
+            ScimWriteGuard? guard = null
         )
         {
             var scope = ScimCredentialValues.OktaScope.WithWritePolicy((_, field) => field != "password" || Permitted);
@@ -120,8 +131,43 @@ public abstract partial class ScimCredentialSpecification<TServer>
                 UserType);
 
             return patch
-                ? Service.PatchAsync(scope, UserType, id, operations, null, TestCancellationToken)
-                : Service.ReplaceAsync(scope, UserType, id, Body("synthetic example"), null, TestCancellationToken);
+                ? Service.PatchAsync(scope, UserType, id, operations, guard, TestCancellationToken)
+                : Service.ReplaceAsync(scope, UserType, id, Body("synthetic example"), guard, TestCancellationToken);
+        }
+
+        /// <summary>Renames the user on a connection of its own, as a concurrent request does.</summary>
+        internal async Task RenameElsewhereAsync(
+            string id,
+            string userName
+        )
+        {
+            await using var connection = _database.CreateScimConnection();
+            await connection.OpenAsync(TestCancellationToken);
+            var options = _database
+                .UseHost(new DbContextOptionsBuilder(), connection)
+                .UseScimStore()
+                .Options;
+
+            await using var db = new DbContext(options);
+            var store = new EfScimStore<DbContext>(db, new ScimUserNamePreparation(), TimeProvider.System, []);
+            var patch = ScimPatchParser.Parse(
+                JsonSerializer.SerializeToUtf8Bytes(
+                    new
+                    {
+                        schemas = new[] { ScimMessageUris.PatchOp },
+                        Operations = new[]
+                        {
+                            new
+                            {
+                                op = "replace",
+                                path = "userName",
+                                value = userName,
+                            },
+                        },
+                    }),
+                UserType);
+
+            await store.PatchAsync(ScimCredentialValues.OktaScope, UserType, id, patch, null, TestCancellationToken);
         }
 
         // WHY: The refused attempts must precede the first creation for the derivation count, and the second source

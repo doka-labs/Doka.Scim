@@ -38,100 +38,16 @@ internal static class ScimValueCanonicalForm
         return value;
     }
 
-    /// <summary>Returns a reference with its scheme and host in lowercase and every other part as submitted.</summary>
+    /// <summary>Returns a reference in the normal form of its scheme, or as submitted when it has none.</summary>
     /// <remarks>
-    ///     WHY: RFC 7643 sections 2.4 and 4.1.1 canonicalize URIs per RFC 3986 section 6.2, whose case normalization
-    ///     lowercases the case-insensitive scheme and host. Other parts are case-sensitive, and a relative reference
-    ///     has neither component. A Bulk reference is the case-sensitive "bulkId" marker, not a scheme, and a host
-    ///     outside ASCII has no single lowercase form here, so both stay as sent.
+    ///     WHY: A Bulk reference starts with the case-sensitive "bulkId" marker of RFC 7644 section 3.7.2, which is
+    ///     not a scheme, so it stays as sent. A relative reference has no scheme and stays as sent too.
     ///     https://www.rfc-editor.org/rfc/rfc7643#section-2.4
-    ///     https://www.rfc-editor.org/rfc/rfc3986#section-6.2.2.1
+    ///     https://www.rfc-editor.org/rfc/rfc7644#section-3.7.2
     /// </remarks>
     internal static string Reference(
         string value
-    )
-    {
-        var colon = SchemeLength(value);
-        if (colon <= 0
-            || value.StartsWith(ScimBulkReferenceMarker, StringComparison.Ordinal))
-        {
-            return value;
-        }
-
-        var result = new StringBuilder(value.Length);
-        result.Append(
-            value
-                .AsSpan(0, colon)
-                .ToString()
-                .ToLowerInvariant());
-
-        var rest = value.AsSpan(colon);
-        if (!rest.StartsWith("://", StringComparison.Ordinal))
-        {
-            return result
-                .Append(rest)
-                .ToString();
-        }
-
-        result.Append("://");
-        rest = rest[3..];
-        var authorityEnd = rest.IndexOfAny("/?#");
-        var authority = authorityEnd < 0
-            ? rest
-            : rest[..authorityEnd];
-
-        var hostStart = authority.LastIndexOf('@') + 1;
-        var host = authority[hostStart..];
-        var portStart = host.StartsWith("[")
-            ? host.IndexOf(']') + 1
-            : host.IndexOf(':');
-
-        if (portStart <= 0)
-        {
-            portStart = host.Length;
-        }
-
-        result.Append(authority[..hostStart]);
-        result.Append(
-            Ascii.IsValid(host[..portStart])
-                ? host[..portStart]
-                    .ToString()
-                    .ToLowerInvariant()
-                : host[..portStart]);
-
-        result.Append(host[portStart..]);
-
-        return result
-            .Append(rest[authority.Length..])
-            .ToString();
-    }
-
-    /// <summary>Returns the length of an RFC 3986 scheme before its colon, or zero when the value has none.</summary>
-    private static int SchemeLength(
-        string value
-    )
-    {
-        if (value.Length == 0
-            || !char.IsAsciiLetter(value[0]))
-        {
-            return 0;
-        }
-
-        for (var i = 1; i < value.Length; i++)
-        {
-            var character = value[i];
-            if (character == ':')
-            {
-                return i;
-            }
-
-            if (!char.IsAsciiLetterOrDigit(character)
-                && character is not ('+' or '-' or '.'))
-            {
-                return 0;
-            }
-        }
-
-        return 0;
-    }
+    ) => value.StartsWith(ScimBulkReferenceMarker, StringComparison.Ordinal)
+        ? value
+        : ScimReferenceNormalForm.Normalize(value);
 }

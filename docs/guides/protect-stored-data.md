@@ -19,12 +19,26 @@ Configure persistence and protection of the keys explicitly, for example with
 `PersistKeysToFileSystem` on a durable volume or an external key store.
 
 The provider does not verify this at startup, because the effective default
-location is not exposed to an application; only the protection of operational
-index keys rejects an `EphemeralDataProtectionProvider`. [Data protection key
-management
+location is not exposed to an application. It does reject an
+`EphemeralDataProtectionProvider` for every value that stays stored. These are
+device credentials, write-only custom attributes, operational index keys,
+voucher transfers and device entries of the journal. Search cursors, accepted
+requests, SET delivery state and conditional write evidence accept one, because
+they are temporary. [Data protection key management
 defaults](https://learn.microsoft.com/en-us/aspnet/core/security/data-protection/configuration/default-settings?view=aspnetcore-10.0)
 and [configuring data
 protection](https://learn.microsoft.com/en-us/aspnet/core/security/data-protection/configuration/overview?view=aspnetcore-10.0)
+
+## Keep the operational index keys
+
+`ScimIndexKeyEnvelopes` holds the wrapped keys of the stored tags for device
+identity keys and mirrored members. Rows that depend on such a key can outlive
+it, for example after a partial restore. The provider then creates no
+replacement, because a new key would hide earlier values from the uniqueness
+check. Requests that need the key answer HTTP 503 and change nothing.
+
+Restore the row from the backup that belongs to the database, together with the
+Data Protection key that wraps it.
 
 ## Record the evidence for device entries
 
@@ -70,9 +84,9 @@ operators. Those controls belong to the organization operating each store,
 including a third-party managed database.
 
 SCIM endpoint field grants apply to requests processed by the provider. The
-provider stores passwords only as Argon2id verifiers, keeps values that require
-protected storage and retained device journal values encrypted, and protects
-temporary sensitive input; the database at rest and its backups are protected by
-the database operation of the organization. [RFC 7643 section
+provider stores passwords only as Argon2id verifiers. It keeps values that
+require protected storage and retained device journal values encrypted, and
+protects temporary sensitive input. The database at rest and its backups are
+protected by the database operation of the organization. [RFC 7643 section
 9.3](https://www.rfc-editor.org/rfc/rfc7643.html#section-9.3) and [RFC 7644
 section 7.5](https://www.rfc-editor.org/rfc/rfc7644.html#section-7.5)

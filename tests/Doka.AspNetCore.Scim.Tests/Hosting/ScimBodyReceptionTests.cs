@@ -4,7 +4,7 @@ using Microsoft.AspNetCore.Server.Kestrel.Core;
 
 namespace Doka.AspNetCore.Scim.Tests.Hosting;
 
-public sealed class ScimBodyReceptionTests
+public sealed partial class ScimBodyReceptionTests
 {
     private const string Marker = "reception-marker";
     private const string NotReceived = "The request body was not received within the configured time.";
@@ -15,11 +15,12 @@ public sealed class ScimBodyReceptionTests
     private const string SearchSchema = "urn:ietf:params:scim:api:messages:2.0:SearchRequest";
     private const string BulkSchema = "urn:ietf:params:scim:api:messages:2.0:BulkRequest";
 
-    // WHY: Leading whitespace keeps the body valid JSON while trickling it at one byte per 100 ms takes minutes, so
-    // only a window over the whole reception can end the request; an idle limit never fires while bytes flow.
+    // WHY: Leading whitespace keeps the body valid JSON, and the case ends long before the body is complete. The clock
+    // moves by a part of the window with each byte, so only a window over the whole reception can end the request.
     private const int TrickledLength = 4096;
+    private const int BytesWithinTheWindow = 8;
 
-    private static readonly TimeSpan s_window = TimeSpan.FromSeconds(1);
+    private static readonly TimeSpan s_window = new ScimRequestBodyOptions().MaximumReceptionTime;
 
     private static readonly string[] s_entryPoints =
     [
@@ -100,6 +101,22 @@ public sealed class ScimBodyReceptionTests
         Assert.Equal(6, clock.Readings);
     }
 
+    [Fact]
+    public async Task PostUsers_BodyCompleteAfter299SecondsOfTheDefaultWindow_CreatesTheUser()
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var clock = new ScimReceptionClock();
+        await using var host = await StartAsync(cancellationToken, clock: clock);
+        clock.Arm(2, 299);
+
+        // Act
+        using var response = await host.SendAsync(HttpMethod.Post, "/Users", cancellationToken, Body("POST /Users"));
+
+        // Assert
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+    }
+
     [Theory]
     [MemberData(nameof(Entries))]
     public async Task Send_BodyTrickledBeyondTheWindow_Returns408WithoutEffect(
@@ -108,7 +125,8 @@ public sealed class ScimBodyReceptionTests
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
-        await using var host = await StartAsync(cancellationToken, s_window);
+        var clock = new ScimJumpClock();
+        await using var host = await StartAsync(cancellationToken, clock: clock);
         var id = await ExistingAsync(host, cancellationToken);
         var (method, path) = Split(entry, id);
         var body = Encoding.UTF8.GetBytes(
@@ -122,15 +140,13 @@ public sealed class ScimBodyReceptionTests
         // Act
         await stream.WriteAsync(Encoding.ASCII.GetBytes(Head(method, path, body.Length)), cancellationToken);
         var reading = ReadAllAsync(stream, cancellationToken);
-        foreach (var value in body)
+        await clock.PendingAsync(s_window, cancellationToken);
+        foreach (var value in body
+            .AsMemory(0, BytesWithinTheWindow)
+            .ToArray())
         {
-            if (reading.IsCompleted)
-            {
-                break;
-            }
-
             await stream.WriteAsync(new[] { value }, cancellationToken);
-            await Task.Delay(TimeSpan.FromMilliseconds(100), cancellationToken);
+            clock.Jump(s_window / BytesWithinTheWindow);
         }
 
         var response = await reading;
@@ -147,7 +163,8 @@ public sealed class ScimBodyReceptionTests
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
-        await using var host = await StartAsync(cancellationToken, s_window);
+        var clock = new ScimJumpClock();
+        await using var host = await StartAsync(cancellationToken, clock: clock);
         await ExistingAsync(host, cancellationToken);
         using var tcp = new TcpClient();
         await tcp.ConnectAsync(host.Address.Host, host.Address.Port, cancellationToken);
@@ -155,6 +172,8 @@ public sealed class ScimBodyReceptionTests
 
         // Act
         await stream.WriteAsync(Encoding.ASCII.GetBytes(Head("POST", "/Users", 100)), cancellationToken);
+        await clock.PendingAsync(s_window, cancellationToken);
+        clock.Jump(s_window);
         var response = await ReadAllAsync(stream, cancellationToken);
 
         // Assert
@@ -168,14 +187,15 @@ public sealed class ScimBodyReceptionTests
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
-        await using var host = await StartAsync(cancellationToken, s_window, interceptor: new SlowCommands());
-        var started = TimeProvider.System.GetTimestamp();
+        var clock = new ScimJumpClock();
+        var processing = new SlowCommands(clock);
+        await using var host = await StartAsync(cancellationToken, clock: clock, interceptor: processing);
 
         // Act
         using var response = await host.SendAsync(HttpMethod.Post, "/Users", cancellationToken, Body("POST /Users"));
 
         // Assert
-        Assert.True(TimeProvider.System.GetElapsedTime(started) > SlowCommands.Delay);
+        Assert.True(processing.Outlasted);
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
     }
 
@@ -183,27 +203,30 @@ public sealed class ScimBodyReceptionTests
     // the one under test.
     private static Task<ScimProviderTestHost> StartAsync(
         CancellationToken cancellationToken,
-        TimeSpan? window = null,
-        ScimReceptionClock? clock = null,
-        IInterceptor? interceptor = null
+        TimeProvider? clock = null,
+        IInterceptor? interceptor = null,
+        HttpProtocols protocols = HttpProtocols.Http1
     ) => ScimProviderTestHost.StartAsync(
         new ScimProviderTestPolicy
         {
             KestrelLimits = limits => limits.MinRequestBodyDataRate = null,
-            Protocols = HttpProtocols.Http1,
+            Protocols = protocols,
+            DeliveryProfile = new ScimDeliveryProfile(
+                ScimProviderTestPolicy.TenantId,
+                ScimProviderTestPolicy.SourceId,
+                "downstream",
+                "identity",
+                1,
+                ScimIdentityResourceTypes.User,
+                [new ScimFilterPath(null, "userName", null)]),
             Interceptors = interceptor is null
                 ? []
                 : [interceptor],
             ConfigureServices = services =>
             {
-                if (window is { } maximum)
-                {
-                    services.AddSingleton(new ScimRequestBodyOptions { MaximumReceptionTime = maximum });
-                }
-
                 if (clock is not null)
                 {
-                    services.AddSingleton<TimeProvider>(clock);
+                    services.AddSingleton(clock);
                 }
             },
         },
@@ -341,13 +364,27 @@ public sealed class ScimBodyReceptionTests
             groups
                 .GetProperty("totalResults")
                 .GetInt32());
+
+        // WHY: Each of these cases stores one user before the refused request, which journals and stages it once.
+        Assert.Equal(1, await host.CountAsync<ScimJournalEntry>(cancellationToken));
+        Assert.Equal(1, await host.CountAsync<ScimDeliveryMessage>(cancellationToken));
     }
 
     private sealed class SlowCommands : DbCommandInterceptor
     {
-        internal static readonly TimeSpan Delay = TimeSpan.FromSeconds(2.5);
+        private readonly ScimJumpClock _clock;
+        private volatile bool _outlasted;
 
-        public override async ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(
+        internal SlowCommands(
+            ScimJumpClock clock
+        )
+        {
+            _clock = clock;
+        }
+
+        internal bool Outlasted => _outlasted;
+
+        public override ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(
             DbCommand command,
             CommandEventData eventData,
             InterceptionResult<DbDataReader> result,
@@ -359,10 +396,11 @@ public sealed class ScimBodyReceptionTests
                 .Cast<DbParameter>()
                 .Any(parameter => parameter.Value is string text && text.Contains(Marker, StringComparison.Ordinal)))
             {
-                await Task.Delay(Delay, cancellationToken);
+                _clock.Jump(2 * s_window);
+                _outlasted = true;
             }
 
-            return result;
+            return ValueTask.FromResult(result);
         }
     }
 }

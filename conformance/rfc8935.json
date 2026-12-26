@@ -186,7 +186,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "bad08b679ed04bdd"
           }
         },
         {
@@ -204,8 +205,9 @@
             "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.Collect_MixedSignedBatch_AcknowledgesOnlyTheValidEventsAndReportsTheOthers"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "fafafe6f9b75514a"
           }
         },
         {
@@ -230,7 +232,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "998559eaa60fd7ed"
           },
           "note": "The recipient accepts only SETs of the issuer the feed names and rejects any other issuer with \"invalid_issuer\"."
         },
@@ -247,7 +250,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "bb8cfdf0ddf9c026"
           }
         },
         {
@@ -263,7 +267,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "10d4c728550f69a0"
           }
         },
         {
@@ -279,7 +284,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "7d1afd4ff1198e17"
           }
         },
         {
@@ -294,7 +300,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "198e5b1cc584a8d0"
           }
         },
         {
@@ -310,7 +317,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "2a44aee296af0c85"
           }
         },
         {
@@ -327,7 +335,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "b8eb1d29f47855fa"
           }
         },
         {
@@ -340,11 +349,13 @@
           "tests": [
             "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.SendNext_ReceiverRejectsWithARecognizedCategory_ThrowsTheCategoryAndBlocksTheOriginal",
             "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.SendNext_ReceiverRejectsWithoutARecognizedCategory_ThrowsAPlainHttpErrorAndBlocksTheOriginal",
-            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.SendNext_PublishedEvent_DeliversItOnceToTheReceivingTenantOnly"
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.SendNext_PublishedEvent_DeliversItOnceToTheReceivingTenantOnly",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.SendNext_EventTheReceiverRejectedWith400_IsNotSentAgain"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "62197cb9469436a8"
           }
         },
         {
@@ -360,7 +371,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "6a60c8c5992134eb"
           }
         }
       ]
@@ -385,7 +397,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "85dc866d252fe1a2"
           }
         },
         {
@@ -440,7 +453,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "43025e1f3246ef73"
           }
         },
         {
@@ -476,8 +490,9 @@
             "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.PostPush_DisclosureChangesWhileTheBodyIsRead_Returns409WithoutAReceipt"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "44f39e37c9394542"
           }
         },
         {
@@ -494,7 +509,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "847b07c51fc06755"
           }
         },
         {
@@ -510,7 +526,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "c50f80c485ce88c5"
           }
         },
         {
@@ -535,8 +552,9 @@
             "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.PostPush_TokenFailingVerification_Returns400WithAnEnglishSetErrorAndStoresNoReceipt"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "f769bfb41dc91fb4"
           }
         },
         {
@@ -582,7 +600,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "4ee4b27fbebc7316"
           },
           "note": "A transmitter the provider cannot authenticate or authorize is refused by HTTP with status 401 or 404 before the body is read, so the provider itself never sends \"authentication_failed\" or \"access_denied\"; it recognizes both when a receiver sends them."
         },
@@ -599,7 +618,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "b768e77521770ee4"
           }
         }
       ]
@@ -624,8 +644,9 @@
             "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.Deliver_PeerWithoutTls_ThrowsTrustedPeerRequiredAndLeavesTheEventUnacknowledged"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-25",
+            "verdict": "proven",
+            "digest": "70e9ac3fa6f41964"
           },
           "note": "The provider leaves the certificate check, including the DNS-ID match, to the platform TLS stack and installs no validation callback of its own."
         },
@@ -642,8 +663,9 @@
             "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.PostPush_TokenFailingVerification_Returns400WithAnEnglishSetErrorAndStoresNoReceipt"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "1d72abdbfccb5aa9"
           }
         }
       ]
@@ -670,7 +692,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "972bc62b7ab18bf5"
           }
         },
         {
@@ -687,7 +710,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "b7caa418748d181b"
           }
         }
       ]
@@ -731,8 +755,9 @@
             "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.PostPush_UnsignedTokenWithValidClaims_Returns400AndStoresNoReceipt"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "0cccac4594618990"
           }
         }
       ]
@@ -757,8 +782,9 @@
             "Doka.AspNetCore.Scim.Tests.Events.ScimSetMethodTests.Post_BrokenBodyWithoutCredentials_Returns401BeforeTheBodyIsRead"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "9efbfa38e9d07b7f"
           }
         }
       ]
@@ -783,8 +809,9 @@
             "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.PostPoll_HttpConnectionReportedAsHttps_Returns404"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "ef4284e87148260d"
           }
         },
         {
@@ -798,8 +825,9 @@
             "Doka.Scim.Protocol.Tests.Events.ScimSetEphemeralKeyTests.VerifyAsync_AgreedEphemeralKey_ReturnsTheEvents"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "c6516f138b1ba9e4"
           }
         },
         {
@@ -814,7 +842,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "fb953f86eed64244"
           }
         },
         {
@@ -829,7 +858,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "82952448b41005b1"
           }
         },
         {
@@ -844,8 +874,9 @@
             "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.AddScimProvider_SetClient_OffersOnlyTls12AndTls13"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-25",
+            "verdict": "proven",
+            "digest": "23bbfdecef5dd0c2"
           },
           "note": "The provider leaves the certificate check, including the DNS-ID match, to the platform TLS stack and installs no validation callback of its own."
         },
@@ -856,17 +887,19 @@
           "role": "transmitter/recipient",
           "statement": "The implementation security considerations for TLS of RFC 7525 are followed.",
           "applies": true,
+          "note": "The endpoints and the outbound client accept only TLS 1.2 and 1.3; the cipher suites are those of the platform TLS stack.",
           "tests": [
             "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.AddScimProvider_SetClient_OffersOnlyTls12AndTls13",
             "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.PostSet_TlsHandshakeOfASupportedVersion_IsServed",
             "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.PostPoll_HttpConnectionReportedAsHttps_Returns404",
-            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.Deliver_PeerCertificateThePlatformCannotValidate_FailsTheHandshakeAndAcknowledgesNothing"
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.Deliver_PeerCertificateThePlatformCannotValidate_FailsTheHandshakeAndAcknowledgesNothing",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.PostSet_ReportedHandshakeBelowVersion12_Returns404"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
-          },
-          "note": "The endpoints and the outbound client accept only TLS 1.2 and 1.3; the cipher suites are those of the platform TLS stack."
+            "date": "2026-12-25",
+            "verdict": "proven",
+            "digest": "68ea9dd1fb0f5d83"
+          }
         }
       ]
     },
@@ -889,8 +922,9 @@
             "Doka.AspNetCore.Scim.Tests.Events.ScimSetMethodTests.Send_AnyMethodOnUnavailableFeed_Returns404BeforeTheMethodIsJudged"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "30943c0e1ef300fc"
           }
         }
       ]
@@ -914,8 +948,9 @@
             "Doka.Scim.Protocol.Tests.Events.ScimSetNumericDateTests.VerifyAsync_ClaimsChangedAfterSigning_RejectsWithInvalidKey"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "6e9e886c862ff982"
           }
         }
       ]
@@ -939,8 +974,9 @@
             "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.Publish_SubjectIdentifierTheRecipientMayNotRead_PublishesOnlyTheUri"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "847807681c9481bd"
           }
         },
         {
@@ -966,8 +1002,9 @@
             "Doka.Scim.Protocol.Tests.Events.ScimSetEphemeralKeyTests.VerifyAsync_AgreedEphemeralKey_ReturnsTheEvents"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "19a3c014f34b6f42"
           }
         },
         {
@@ -982,8 +1019,9 @@
             "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.Publish_SubjectIdentifierWithoutDeclaredUniqueness_ThrowsInvalidOperation"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "0d41d02e10107950"
           }
         }
       ]
@@ -1047,7 +1085,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "97d30c9737ee26be"
           }
         },
         {

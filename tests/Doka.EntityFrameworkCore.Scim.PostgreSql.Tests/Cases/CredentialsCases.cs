@@ -20,3 +20,17 @@ public sealed class PostgreSqlScimIndexKeyEnvelopeTests : ScimIndexKeyEnvelopeSp
         PostgreSqlServer server
     ) : base(server) { }
 }
+
+public sealed class PostgreSqlScimPasswordStoreTests : ScimPasswordStoreSpecification<PostgreSqlServer>
+{
+    public PostgreSqlScimPasswordStoreTests(
+        PostgreSqlServer server
+    ) : base(server) { }
+}
+
+public sealed class PostgreSqlScimFdoTransferTests : ScimFdoTransferSpecification<PostgreSqlServer>
+{
+    public PostgreSqlScimFdoTransferTests(
+        PostgreSqlServer server
+    ) : base(server) { }
+}

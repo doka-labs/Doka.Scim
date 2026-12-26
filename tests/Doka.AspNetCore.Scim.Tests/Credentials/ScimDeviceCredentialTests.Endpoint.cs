@@ -96,6 +96,22 @@ public sealed partial class ScimDeviceCredentialTests
     }
 
     [Fact]
+    public async Task CreateAsync_TwoEndpointApps_IssuesDifferentClientTokens()
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var first = await TokenJourney.ArrangeAsync(TokenStep.Create, cancellationToken);
+        await using var second = await TokenJourney.ArrangeAsync(TokenStep.Create, cancellationToken);
+
+        // Act
+        await first.CreateAsync(cancellationToken);
+        await second.CreateAsync(cancellationToken);
+
+        // Assert
+        Assert.NotEqual(first.Token, second.Token);
+    }
+
+    [Fact]
     public async Task GetAsync_StoreWithoutADisclosurePolicy_ReturnsTheIssuedClientToken()
     {
         // Arrange

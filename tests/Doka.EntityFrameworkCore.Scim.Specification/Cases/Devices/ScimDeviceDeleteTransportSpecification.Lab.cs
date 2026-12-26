@@ -42,7 +42,12 @@ public abstract partial class ScimDeviceDeleteTransportSpecification<TServer>
             _key = key;
             _app = app;
             _cancellationToken = cancellationToken;
-            Client = new HttpClient { BaseAddress = new Uri(app.Urls.Single() + "/scim/") };
+            Client = new HttpClient
+            {
+                Timeout = Timeout.InfiniteTimeSpan,
+                BaseAddress = new Uri(app.Urls.Single() + "/scim/"),
+            };
+
             Key = new ECDsaSecurityKey(key);
         }
 
@@ -60,8 +65,15 @@ public abstract partial class ScimDeviceDeleteTransportSpecification<TServer>
             await _host.DisposeAsync();
         }
 
+        internal static Task<DeleteLab> StartAsync(
+            ScimTestDatabase database,
+            CancellationToken cancellationToken
+        ) => StartAsync(database, null, cancellationToken);
+
+        /// <summary>Starts a lab whose requests can stall in the database under short operation budgets.</summary>
         internal static async Task<DeleteLab> StartAsync(
             ScimTestDatabase database,
+            ScimRequestStall? stall,
             CancellationToken cancellationToken
         )
         {
@@ -69,6 +81,7 @@ public abstract partial class ScimDeviceDeleteTransportSpecification<TServer>
             var key = ECDsa.Create(ECCurve.NamedCurves.nistP256);
             var authority = new Authority(new ECDsaSecurityKey(key));
             var builder = WebApplication.CreateBuilder();
+            builder.Services.AddScimTestBudget();
             ScimChallengeAuthentication.Register(builder.Services);
             builder.Logging.ClearProviders();
             builder
@@ -76,8 +89,13 @@ public abstract partial class ScimDeviceDeleteTransportSpecification<TServer>
                 .UseKestrel()
                 .UseUrls("http://127.0.0.1:0");
 
-            Register(builder.Services, host, authority);
+            Register(builder.Services, host, authority, stall);
             var app = builder.Build();
+            if (stall is not null)
+            {
+                app.Use(stall.ObserveAsync);
+            }
+
             app.Use(async (http, next) =>
             {
                 var credential = http.Request.Headers.Authorization.ToString();
@@ -181,7 +199,6 @@ public abstract partial class ScimDeviceDeleteTransportSpecification<TServer>
             ["async"] = () => DeleteAsynchronouslyAsync(mode, id),
         }[transport]();
 
-        /// <summary>Dispatches every delivery registration once and returns the progress of each.</summary>
         /// <summary>Dispatches the delivery targets until no message waits for or holds a delivery attempt.</summary>
         /// <remarks>
         /// The lab is the only dispatcher of the host. A pass can leave a message open for a later pass, so the lab
@@ -295,10 +312,24 @@ public abstract partial class ScimDeviceDeleteTransportSpecification<TServer>
         private static void Register(
             IServiceCollection services,
             ScimAdapterHost host,
-            Authority authority
+            Authority authority,
+            ScimRequestStall? stall
         )
         {
-            services.AddDbContext<ScimAdapterContext>(host.ConfigureFixture);
+            services.AddDbContext<ScimAdapterContext>(builder =>
+            {
+                host.ConfigureFixture(builder);
+                if (stall is not null)
+                {
+                    builder.AddInterceptors(stall.Interceptors);
+                }
+            });
+
+            if (stall is not null)
+            {
+                services.AddSingleton(stall.Budget);
+            }
+
             services.AddDbContext<Secondary>(host.ConfigureFixture);
             services
                 .AddScimTestTransport()
@@ -408,20 +439,25 @@ public abstract partial class ScimDeviceDeleteTransportSpecification<TServer>
             return new Deletion(response.StatusCode, operation, null, null, null);
         }
 
+        /// <summary>Requests the deletion of the device with <c>respond-async</c> and returns the answer.</summary>
+        internal async Task<HttpResponseMessage> QueueDeletionAsync(
+            string id
+        )
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Delete, new Uri("Devices/" + id, UriKind.Relative));
+            request.Headers.Add("Prefer", "respond-async");
+
+            return await Client.SendAsync(request, _cancellationToken);
+        }
+
         /// <summary>Deletes with <c>respond-async</c> and polls the result until it is no longer pending.</summary>
         private async Task<Deletion> DeleteAsynchronouslyAsync(
             string mode,
             string id
         )
         {
-            using var request = new HttpRequestMessage(HttpMethod.Delete, new Uri("Devices/" + id, UriKind.Relative));
-            request.Headers.Add("Prefer", "respond-async");
-            using var response = await Client.SendAsync(request, _cancellationToken);
-            var txn = response
-                .Headers
-                .GetValues("Set-Txn")
-                .Single();
-
+            using var response = await QueueDeletionAsync(id);
+            var txn = await ScimAsyncAnswers.AcceptedTransactionAsync(response, _cancellationToken);
             var status = await Client.GetAsync(new Uri("AsyncResults/" + txn, UriKind.Relative), _cancellationToken);
             while (status.StatusCode == HttpStatusCode.Accepted)
             {
@@ -432,8 +468,8 @@ public abstract partial class ScimDeviceDeleteTransportSpecification<TServer>
 
             using (status)
             {
-                var result = await ScimSetCodec.VerifyAsync(
-                    await status.Content.ReadAsStringAsync(_cancellationToken),
+                var result = ScimSetCodec.Verify(
+                    await ScimAsyncAnswers.CompletionTokenAsync(status, _cancellationToken),
                     "issuer",
                     mode,
                     Key);

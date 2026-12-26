@@ -17,12 +17,28 @@ A client that needs to send an additional email address, for example an external
 one, has two conforming ways:
 
 - Send another element of `emails` with a type of its own, such as
-  `{"value":"ada@partner.example","type":"external"}`; the provider accepts type
-  values beyond `work`, `home` and `other`, stores them as sent, and a search or
+  `{"value":"ada@partner.example","type":"external"}`. The provider accepts type
+  values beyond `work`, `home` and `other` and stores them as sent. A search or
   PATCH can select the element with `emails[type eq "external"]`.
 - Define an extension schema with an attribute such as `externalEmail` in the
   host and add it to the resource type with `ScimSchemaExtension`. The client
   then sends the attribute under the schema URN.
+
+Check first that the client can send the value:
+
+- Microsoft Entra ID maps emails by type. Its documentation shows
+  `emails[type eq "other"].value` beside `emails[type eq "work"].value`. It also
+  describes custom attributes of an extension schema; outside the application
+  gallery they hold a single simple value. [Entra SCIM
+  tutorial](https://learn.microsoft.com/en-us/entra/identity/app-provisioning/use-scim-to-provision-users-and-groups),
+  [Entra attribute
+  mappings](https://learn.microsoft.com/en-us/entra/identity/app-provisioning/customize-application-attributes)
+- Okta sends emails as a list and distinguishes them by `type`. An administrator
+  adds further attributes in the Profile Editor. The documentation names only
+  `work` and `home` as examples, so test another type with your Okta
+  integration. [Okta SCIM
+  FAQ](https://developer.okta.com/docs/concepts/scim/faqs/), [Okta attribute
+  mappings](https://developer.okta.com/docs/guides/scim-provisioning-integration-connect/main/)
 
 [RFC 7643 section
 4.1.2](https://www.rfc-editor.org/rfc/rfc7643.html#section-4.1.2), [RFC 7643
@@ -79,9 +95,9 @@ services.AddSingleton(new ScimMemberAgreement(
     }));
 ```
 
-The key names the member as event 4030 reports it: `member` at the root of the
-resource, `parent.member` inside the objects of a complex attribute, and for a
-member of an extension the same, qualified by the schema URN, such as
+The key names the member as event 4030 reports it: Use `member` at the root of
+the resource and `parent.member` inside the objects of a complex attribute. For
+a member of an extension, qualify the same form with the schema URN, such as
 `urn:example:scim:schemas:extension:contact:1.0:User:legacyCode`. A member of an
 extension is found inside the extension object. It is also found as a key that
 names it with its URN, as a PATCH without a path may send it. An unqualified
@@ -110,7 +126,7 @@ the host does not start with it. Two agreements for one client and resource type
 in the same tenant and source stop the host while it maps the provider's
 endpoints. The exception names the client and the resource type. An agreement
 registered with a scoped or transient lifetime can still become ambiguous after
-that check; every request of that client for the type is then refused with HTTP
+that check. Every request of that client for the type is then refused with HTTP
 503 until the host removes one of them.
 
 ### Check where the agreement applies
@@ -122,17 +138,17 @@ of URLs therefore judge the target, not the member.
 | Request | Effect |
 |---|---|
 | POST, PUT | The member is moved to its target. A member that carries different values, or a target that already holds a different value, returns 400 `invalidValue`. |
-| PATCH with a path | `emails.ExternalMail`, `emails[type eq "work"].ExternalMail` and `ExternalMail` address the target. For an element target, `add` and `replace` set the receiving sub-attribute of the agreed element and create the element when it does not exist yet; its other sub-attributes stay. `remove` removes the receiving sub-attribute, and the element with it when only the identifying values remain. Several members can therefore share one element, such as the street and the city of one address. |
+| PATCH with a path | `emails.ExternalMail`, `emails[type eq "work"].ExternalMail` and `ExternalMail` address the target. For an element target, `add` and `replace` set the receiving sub-attribute of the agreed element and create the element when it does not exist yet. Its other sub-attributes stay. `remove` removes the receiving sub-attribute, and the element with it when only the identifying values remain. Several members can therefore share one element, such as the street and the city of one address. |
 | PATCH without a path or on the parent | A member inside the value is moved to its target. An operation without a path whose value carried only agreed members is dropped. |
 | Bulk | Each operation is mapped for its resource type before the request is planned, so an agreed member in a PATCH path counts like its target. A mapping error fails only its operation. `RecordUse` is called while the request is planned, so it also counts mapped operations that later fail or do not run because of `failOnErrors`. |
-| Asynchronous requests | The accepted request is stored mapped, with the carriers it records. Before it runs, the provider checks that the client and the agreement it was accepted under, with its version and members, still hold; otherwise the run completes with 403. |
+| Asynchronous requests | The accepted request is stored mapped, with the carriers it records. Before it runs, the provider checks that the client and the agreement it was accepted under still hold, with its version and members. Otherwise the run completes with 403. |
 | `filter` | The member becomes its target. For an element target, `emails.ExternalMail eq "x"` becomes `emails[type eq "external" and value eq "x"]`, with the receiving sub-attribute in place of `value`. Every operator keeps its meaning on the target: `pr` and `ne` match only a resource whose target has a value, as for any attribute, and `not (... eq ...)` also matches a resource without it. Members of one agreed element joined by `and` become one element filter, so `ExternalStreet eq "a" and ExternalCity eq "b"` has to hold for the same address. A filter that combines the member with other sub-attributes inside one element filter returns 400 `invalidFilter`. |
 | `attributes` | The member selects its target, or the whole multi-valued attribute for an element target. |
 | `excludedAttributes`, `sortBy` | Mapped for an attribute target. For an element target they return 400 `invalidValue`, because only a whole attribute can be removed or sorted by. |
 
 Creating a missing element is a deviation from RFC 7644 section 3.5.2.3, which
 answers a selector without a match with `noTarget`. It applies only to the
-operations an agreement wrote; an operation of the client keeps the RFC
+operations an agreement wrote. An operation of the client keeps the RFC
 behavior, also when it sends the provider's internal mark itself. Security
 events carry only RFC 7644 operations: an operation that created the element is
 published as the `add` of the whole element. One that removed it is published as
@@ -156,10 +172,12 @@ Or it sends the target it read together with its changed member and gets 400
 services.AddSingleton(new ScimMemberAgreement(/* as above */) { MirrorInResponses = true });
 ```
 
-Every response to that client then shows the member where the client sent it
-and hides the target: a single resource, the response to a write, a search
-page, a Bulk response and the completion of an asynchronous request. Other
-clients keep the defined attributes. In detail:
+Every response to that client then shows the member where the client sent it and
+hides the target. This covers a single resource, the response to a write, a
+search page, a Bulk response and the completion of an asynchronous request.
+Other clients keep the defined attributes. Such a response deviates from the
+schema that `/Schemas` publishes, because no schema defines the member. In
+detail:
 
 - An attribute target is shown as the member, and an extension that holds
   nothing else disappears from the resource and from `schemas`.
@@ -187,6 +205,10 @@ provider is refused. A host with its own resource store implements
 `IScimMemberCarrierStore`; a mirroring agreement without one stops the host when
 it maps the endpoints.
 
+When that key is missing while carriers exist, requests under the agreement
+answer 503 until it is
+[restored](protect-stored-data.md#keep-the-operational-index-keys).
+
 A cursor of a search that an agreement mapped is bound to the agreement's
 members and targets. When they change between two pages, the next page answers
 400 `invalidCursor`; a changed version alone keeps the cursor valid.
@@ -194,3 +216,7 @@ members and targets. When they change between two pages, the next page answers
 Changing the members or the version of an agreement changes its fingerprint.
 Queued asynchronous work that was accepted under the earlier agreement then
 completes with 403 instead of running under the new one.
+
+The first write of the client under the changed agreement removes the carriers
+of members it no longer contains. Removing them alone is no change of the
+resource, so its version stays.

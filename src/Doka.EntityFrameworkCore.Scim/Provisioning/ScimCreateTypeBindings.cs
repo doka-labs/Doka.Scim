@@ -35,11 +35,14 @@ internal sealed class ScimCreateTypeBindings
             var endpointKey = ScimIdentityReservation.KeyFor(type.Name, type.BaseSchema.Id, type.Endpoint);
 
             // WHY: One consistent read excludes a type whose rows are bound to more than one endpoint without taking a
-            // serializable next-key lock on the absent endpoint.
+            // serializable next-key lock on the absent endpoint. The two comparisons seek the index on type and
+            // endpoint, where an inequality would read every resource of the type.
             var witness = await rows
                 .Where(row => row.ScopeTypeKey == typeKey
                     && row.EndpointKey == endpointKey
-                    && !rows.Any(other => other.ScopeTypeKey == typeKey && other.EndpointKey != endpointKey))
+                    && !rows.Any(other => other.ScopeTypeKey == typeKey && other.EndpointKey.CompareTo(endpointKey) < 0)
+                    && !rows.Any(other => other.ScopeTypeKey == typeKey
+                        && other.EndpointKey.CompareTo(endpointKey) > 0))
                 .Select(row => row.StorageKey)
                 .FirstOrDefaultAsync(cancellationToken)
                 .ConfigureAwait(false);

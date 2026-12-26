@@ -41,3 +41,10 @@ public sealed class SqliteScimDeviceGrantTests : ScimDeviceGrantSpecification<Sq
         SqliteServer server
     ) : base(server) { }
 }
+
+public sealed class SqliteScimDeviceStorageTests : ScimDeviceStorageSpecification<SqliteServer>
+{
+    public SqliteScimDeviceStorageTests(
+        SqliteServer server
+    ) : base(server) { }
+}

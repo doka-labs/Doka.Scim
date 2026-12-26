@@ -39,9 +39,9 @@ public sealed class ScimStructuredItemTests
         var error = Record.Exception(() => ScimRestIdempotency.Parse(["\"" + new string('k', 1024) + "\""]));
 
         // Assert
-        var problem = Assert.IsType<ScimRestIdempotencyProblem>(error);
+        var problem = Assert.IsType<ScimRestProblemException>(error);
         Assert.Equal(ScimHttpStatusCodes.BadRequest, problem.Status);
-        Assert.Equal("Idempotency-Key is unacceptable", problem.Title);
+        Assert.Equal(ScimRestProblemCodes.IdempotencyKeyUnacceptable, problem.Code);
     }
 
     [Theory]
@@ -51,6 +51,9 @@ public sealed class ScimStructuredItemTests
     [InlineData(";b=:QR==:")]
     [InlineData(";b=::")]
     [InlineData(";c=?1")]
+    [InlineData(";a_-.*1=1;*k")]
+    [InlineData(";t=*a1!#$%&'*+-.^_`|~:/Z")]
+    [InlineData("; a; b=1")]
     public void Parse_ParametersThatParseUnderTheAlgorithm_ReturnsTheKey(
         string parameters
     )
@@ -81,6 +84,18 @@ public sealed class ScimStructuredItemTests
     [InlineData(";h=%\"a")]
     [InlineData(";h=%\"%c\"")]
     [InlineData(";h=%\"a\tb\"")]
+    [InlineData(" ;a")]
+    [InlineData(";aB=1")]
+    [InlineData(";A=1")]
+    [InlineData(";i=-.5")]
+    [InlineData(";i=-a")]
+    [InlineData(";t=a,b")]
+    [InlineData(";s=\"a\tb\"")]
+    [InlineData(";s=\"a\u007fb\"")]
+    [InlineData(";s=\"a\\")]
+    [InlineData(";b=:Q Q=:")]
+    [InlineData(";b=:QQ==\t:")]
+    [InlineData(";b=:QQ==\n:")]
     public void Parse_ParameterThatFailsTheAlgorithm_Throws400Malformed(
         string parameters
     )
@@ -89,9 +104,9 @@ public sealed class ScimStructuredItemTests
         var error = Record.Exception(() => ScimRestIdempotency.Parse([Key + parameters]));
 
         // Assert
-        var problem = Assert.IsType<ScimRestIdempotencyProblem>(error);
+        var problem = Assert.IsType<ScimRestProblemException>(error);
         Assert.Equal(ScimHttpStatusCodes.BadRequest, problem.Status);
-        Assert.Equal("Idempotency-Key is malformed", problem.Title);
+        Assert.Equal(ScimRestProblemCodes.IdempotencyKeyMalformed, problem.Code);
     }
 
     private static string ParameterKey(

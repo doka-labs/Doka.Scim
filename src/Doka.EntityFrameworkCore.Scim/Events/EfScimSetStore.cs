@@ -66,9 +66,9 @@ internal sealed partial class EfScimSetStore<TContext> : IScimSetStore, IScimLif
 
         return _owner.RunReplayableMutationAsync(
             feed.Scope,
-            async session =>
+            async (session, unitCancellationToken) =>
             {
-                var accepted = await FindReceiptAsync(signal, fingerprint, cancellationToken)
+                var accepted = await FindReceiptAsync(signal, fingerprint, unitCancellationToken)
                     .ConfigureAwait(false);
 
                 if (accepted is not null)
@@ -79,7 +79,7 @@ internal sealed partial class EfScimSetStore<TContext> : IScimSetStore, IScimLif
                 var last = await _db
                     .Set<ScimLifecycleReceipt>()
                     .Where(row => row.Stream == stream)
-                    .MaxAsync(row => (long?)row.Sequence, cancellationToken)
+                    .MaxAsync(row => (long?)row.Sequence, unitCancellationToken)
                     .ConfigureAwait(false);
 
                 if (effect.Sequence - 1 != (last ?? 0L))
@@ -90,7 +90,7 @@ internal sealed partial class EfScimSetStore<TContext> : IScimSetStore, IScimLif
                         "The confirmed transition is outside the next application sequence.");
                 }
 
-                await StageItemAsync(feed, false, item, contentDigest, session, cancellationToken)
+                await StageItemAsync(feed, false, item, contentDigest, session, unitCancellationToken)
                     .ConfigureAwait(false);
 
                 session.Approve(
@@ -109,7 +109,7 @@ internal sealed partial class EfScimSetStore<TContext> : IScimSetStore, IScimLif
             cancellationToken);
     }
 
-    public Task StageAsync(
+    public async Task StageAsync(
         ScimSetFeed feed,
         bool incoming,
         ScimSetItem item,
@@ -125,17 +125,41 @@ internal sealed partial class EfScimSetStore<TContext> : IScimSetStore, IScimLif
             throw new ArgumentException("Expected SHA-256.", nameof(contentDigest));
         }
 
-        return _owner.RunMutationAsync(
-            feed.Scope,
-            async session =>
-            {
-                await StageItemAsync(feed, incoming, item, contentDigest, session, cancellationToken)
-                    .ConfigureAwait(false);
+        // WHY: Inside the serializable unit, a read that finds no row covers the place of other new items too. A
+        // second publisher would then wait for the first or fail because of it. The read therefore comes before the
+        // unit, and the primary key decides between two publishers of the same item.
+        _owner.RequireCleanUnit();
+        if (await IsStagedAsync(feed, incoming, item, contentDigest, cancellationToken)
+            .ConfigureAwait(false))
+        {
+            return;
+        }
 
-                return true;
-            },
-            null,
-            cancellationToken);
+        try
+        {
+            await _owner
+                .RunReplayableMutationAsync(
+                    feed.Scope,
+                    async (session, unitCancellationToken) =>
+                    {
+                        await AddItemAsync(feed, incoming, item, contentDigest, session, unitCancellationToken)
+                            .ConfigureAwait(false);
+
+                        return true;
+                    },
+                    cancellationToken)
+                .ConfigureAwait(false);
+        }
+        catch (Exception error) when (error is DbUpdateException or ScimProtocolException)
+        {
+            // WHY: Another publisher may have committed the same item since the read. Its row makes this call a
+            // repetition; without the row the original failure stands.
+            if (!await IsStagedAsync(feed, incoming, item, contentDigest, cancellationToken)
+                .ConfigureAwait(false))
+            {
+                throw;
+            }
+        }
     }
 
     public async Task<ScimSetPage> DeliverAsync(
@@ -145,7 +169,7 @@ internal sealed partial class EfScimSetStore<TContext> : IScimSetStore, IScimLif
         CancellationToken cancellationToken
     )
     {
-        var page = await ReadPageAsync(feed, maximum, maximumBytes, static item => item, cancellationToken)
+        var page = await ClaimPageAsync(feed, maximum, maximumBytes, static item => item, cancellationToken)
             .ConfigureAwait(false);
 
         return new ScimSetPage(page.Items, page.MoreAvailable);
@@ -169,7 +193,7 @@ internal sealed partial class EfScimSetStore<TContext> : IScimSetStore, IScimLif
                 .ConfigureAwait(false);
         }
 
-        var page = await ReadPageAsync(
+        var page = await ClaimPageAsync(
                 feed,
                 maximum,
                 maximumBytes,
@@ -273,14 +297,13 @@ internal sealed partial class EfScimSetStore<TContext> : IScimSetStore, IScimLif
 
         return _owner.RunMutationAsync(
             feed.Scope,
-            async session =>
+            async (session, unitCancellationToken) =>
             {
                 var row = await LockedDeliveries(_db, row => row.Key == key)
-                    .SingleOrDefaultAsync(cancellationToken)
+                    .SingleOrDefaultAsync(unitCancellationToken)
                     .ConfigureAwait(false);
 
-                if (row is null
-                    || row.Reason is null
+                if (row is not { Reason: not null }
                     || row.ResourceType != block.ResourceType
                     || row.Transaction != block.Transaction
                     || row.Method != block.Method
@@ -324,7 +347,7 @@ internal sealed partial class EfScimSetStore<TContext> : IScimSetStore, IScimLif
                 session.Approve(_db.Add(target));
                 if (row.Method == ScimHttpMethods.Delete)
                 {
-                    await LockSubjectAsync(_db, session, scope, row.SubjectUri, true, cancellationToken)
+                    await LockSubjectAsync(_db, session, scope, row.SubjectUri, true, unitCancellationToken)
                         .ConfigureAwait(false);
                 }
 
@@ -344,17 +367,27 @@ internal sealed partial class EfScimSetStore<TContext> : IScimSetStore, IScimLif
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maximum);
         var cutoff = (_clock.GetUtcNow() - recoveryWindow).UtcTicks;
         var rows = _db.Set<ScimSetDelivery>();
-        var candidates = rows
-            .Where(row => row.Acknowledged <= cutoff && row.Content != null)
+        var candidates = DueOriginals(rows, cutoff)
             .OrderBy(row => row.Acknowledged)
             .ThenBy(row => row.Key)
             .Take(maximum)
             .Select(row => row.Key);
 
-        return rows
-            .Where(row => candidates.Contains(row.Key) && row.Acknowledged <= cutoff)
-            .ExecuteUpdateAsync(setters => setters.SetProperty(row => row.Content, (byte[]?)null), cancellationToken);
+        return ScimCleanup.RunAsync(
+            _db,
+            statementCancellationToken => rows
+                .Where(row => candidates.Contains(row.Key) && row.Acknowledged <= cutoff)
+                .ExecuteUpdateAsync(
+                    setters => setters.SetProperty(row => row.Content, (byte[]?)null),
+                    statementCancellationToken),
+            cancellationToken);
     }
+
+    /// <summary>Selects the acknowledged originals whose recovery window ended at the cutoff.</summary>
+    internal static IQueryable<ScimSetDelivery> DueOriginals(
+        IQueryable<ScimSetDelivery> rows,
+        long cutoff
+    ) => rows.Where(row => row.Acknowledged <= cutoff && row.Content != null);
 
     /// <summary>
     ///     Returns the delivery rows a unit reads before it changes them, as a tracked exclusive locking read.

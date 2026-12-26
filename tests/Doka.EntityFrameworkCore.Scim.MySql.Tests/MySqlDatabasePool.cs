@@ -113,7 +113,7 @@ internal static class MySqlDatabasePool
     {
         await using var connection = new MySqlConnection(lease.AdminConnection);
         await connection.OpenAsync(CancellationToken.None);
-        var sessions = new List<long>();
+        List<long> sessions = [];
         await using (var command = connection.CreateCommand())
         {
             command.CommandText = """

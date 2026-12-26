@@ -52,11 +52,7 @@ public sealed partial class ScimAsyncJourneyTests
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         var history = await CompleteFeedHistoryAsync(true, cancellationToken);
-        var claims = await ScimSetCodec.VerifyAsync(
-            history.Original,
-            Authority.Issuer,
-            Authority.Audience,
-            _authority.Key);
+        var claims = ScimSetCodec.Verify(history.Original, Authority.Issuer, Authority.Audience, _authority.Key);
 
         await using var di = App.Services.CreateAsyncScope();
         var service = di.ServiceProvider.GetRequiredService<ScimSetFeedService>();

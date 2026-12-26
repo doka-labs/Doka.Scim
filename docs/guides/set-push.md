@@ -72,58 +72,69 @@ those attempts immediately. An older worker can only count the identities in its
 own policy. Concurrently admitting work against disjoint old and new definitions
 would therefore split the capacity ledger. The defaults admit four simultaneous
 attempts per receiver group and 32 per installation. Each attempt has a
-30-second budget. An attempt that exceeds its budget or its deadline ends
-`SendNextAsync` with a `TimeoutException`, while cancellation through the
-caller's token still ends with an `OperationCanceledException`; the attempt is
-recorded either way. Use a transport with no uncoordinated retry, redirect or
+30-second budget, which `AttemptTimeout` sets and which covers the answer and
+its check. `RetryBudget` limits the total time since the first attempt and
+`MaximumAttempts` the number of attempts. A delivery that reaches one of them
+stops and waits for `ResumeAsync`. An attempt that exceeds its budget or its
+deadline ends `SendNextAsync` with a `TimeoutException`. Cancellation through
+the caller's token still ends with an `OperationCanceledException`. The attempt
+is recorded either way. Use a transport with no uncoordinated retry, redirect or
 hedging middleware.
 
 A valid acknowledgment is HTTP 202 with an empty body. For repeatable failures
 the two-second regular window doubles to a five-minute cap. The jitter is
-sampled once between one half and the full window. The absolute next time equals
-the valid Retry-After minimum, or response/failure time when later, plus that
-jitter. Policies can set the initial and maximum windows, growth factor, lower
-and upper jitter fractions, `HonorRetryAfter`, attempt budget and total time
-budget. A malformed Retry-After is recorded as a diagnostic and uses the regular
-delay. A valid but unrepresentable wait remains held for clarification. An HTTP
-502, 504 or lost reply can have an unknown receipt outcome. Repeat after
+sampled once between one half and the full window. The absolute next time
+equals the valid Retry-After minimum, or response/failure time when later, plus
+that jitter. Policies can set the initial and maximum windows, growth factor,
+lower and upper jitter fractions, `HonorRetryAfter`, attempt budget and total
+time budget. A malformed Retry-After is recorded as a diagnostic and uses the
+regular delay. A valid but unrepresentable wait remains held for clarification.
+When the name resolution or the connection fails, no byte of the request left
+the host. The attempt is then repeated like any other temporary failure. An
+HTTP 502, 504 or lost reply can have an unknown receipt outcome. Repeat after
 uncertainty requires the feed's actual deduplication agreement and current
 `ReplayUnknownOutcome` permission. A successful HTTP acknowledgment proves
 receipt of the SET. [RFC 8935 section
 2.2](https://www.rfc-editor.org/rfc/rfc8935.html#section-2.2) [RFC 9110 section
 10.2.3](https://www.rfc-editor.org/rfc/rfc9110.html#section-10.2.3)
 
-The store assigns the feed order once a publication has committed, before a push
-worker, a poll or an order proof reads the feed. It orders committed
-publications by publication time. Publications of one process with the same time
-follow the order in which the process staged them. The revisions of one resource
-follow the revision order. A publisher never waits for another publisher of the
-feed. Ordered operations for the same subject wait for earlier operations.
-`SerializeFeed` applies this rule to the entire feed. When SCIM adds a group
-member, outgoing group provisioning also waits for a verified creation receipt
-for that member in this feed. Other executable subjects can proceed.
-`ScimPublicationTarget.Prerequisites` adds exact SET IDs, required resource
-creations or an obligation requiring external review. For individually published
-signed originals, use `ScimSetFeedGrant.ResolvePrerequisites` to qualify
-application-specific dependencies. The built-in publisher can read membership
-references in Full groups and holds manual PATCH/Notice membership changes with
-insufficient evidence. These requirements stay in the local coordination store.
-An application requiring proof of actual receiver processing must enforce that
+The store assigns the feed order once a publication has committed, before a
+push worker, a poll or an order proof reads the feed. It orders committed
+publications by publication time. Publications of one process with the same
+time follow the order in which the process staged them. The revisions of one
+resource follow the revision order. A publisher does not wait for another
+publisher of the feed. On SQL Server, an event that announces a deletion,
+removes a subject from the feed or confirms an application effect can wait
+briefly for another one. Ordered operations for the same subject wait for earlier
+operations. `SerializeFeed` applies this rule to the entire feed. Set it only
+for a receiver that needs a total order: one stopped event then holds every
+later event of the feed. A change of the setting applies from the next attempt.
+When SCIM adds a group member, outgoing group provisioning also waits for a
+verified creation receipt for that member in this feed. Other executable
+subjects can proceed. `ScimPublicationTarget.Prerequisites` adds exact SET IDs,
+required resource creations or an obligation requiring external review. For
+individually published signed originals, use
+`ScimSetFeedGrant.ResolvePrerequisites` to qualify application-specific
+dependencies. The built-in publisher can read membership references in Full
+groups and holds manual PATCH/Notice membership changes with insufficient
+evidence. These requirements stay in the local coordination store. An
+application requiring proof of actual receiver processing must enforce that
 condition through its own effect or reconciliation evidence.
 
-Use `IScimPushStore.InspectAsync` to inspect the scoped lease, attempts, failure
-time, regular window, selected jitter, receiver deadline and next time.
-`RecoverAsync` accepts an expired lease only when its trusted callback
-independently proves the exact physical transport stopped. An expired deadline
-alone cannot release capacity. A late acknowledgment from the recorded uncertain
-attempt cannot release a replacement worker's lease or restart a terminal
-delivery. `ResumeAsync` applies after a proven repair to the identified original
-and binding. A successful repair keeps the attempt count and existing earliest
-retry time. If the receiver cannot safely deduplicate unknown outcomes, the
-original stays held.
+Use `IScimPushStore.InspectAsync` to inspect the scoped lease, attempts,
+failure time, regular window, selected jitter, receiver deadline and next time.
+Its `Failure` says why an attempt ended without an answer: `NotSent`,
+`Timeout`, `Canceled` or `NoAnswer`. `RecoverAsync` accepts an expired lease
+only when its trusted callback independently proves the exact physical
+transport stopped. An expired deadline alone cannot release capacity. A late
+acknowledgment from the recorded uncertain attempt cannot release a replacement
+worker's lease or restart a terminal delivery. `ResumeAsync` applies after a
+proven repair to the identified original and binding. A successful repair keeps
+the attempt count and existing earliest retry time. If the receiver cannot
+safely deduplicate unknown outcomes, the original stays held.
 
 A poll page applies the same order and prerequisite rules as a push lease,
-without `SerializeFeed`: later events of a subject wait until the poller
+without `SerializeFeed`. Later events of a subject wait until the poller
 acknowledges the earlier one it can see. A group event waits for the
 acknowledged creation of its new members in the same feed or for an order proof.
 A required event can exist only outside the poller's sequence, for example with
@@ -137,6 +148,48 @@ evidence, and the next poll hands it out again.
 preexisting resources or terminal gaps. Only identify satisfied requirements
 after verifying the named evidence in the host. A terminal gap requires explicit
 reconciliation before later dependent sends.
+
+## Watch a feed
+
+`IScimSetInspectionStore` counts and lists stored events for an operator. Its
+results carry no event content. The host authorizes the operator before the
+call.
+
+| Question | Call |
+| --- | --- |
+| How many events does the receiver still miss, and how old is the oldest? | `ReadBacklogAsync` |
+| Which events cannot be delivered now, and why? | `ListHeldAsync` |
+| Are the slots of the receiver or of the installation used up? | `ReadCapacityAsync` |
+| Does the cleanup keep up? | `ReadRetentionAsync` |
+
+`ListHeldAsync` names one of three reasons. `BlockedPublication` needs a
+corrected agreement, `StoppedDelivery` needs a repair, and `Predecessor` waits
+for an earlier event. Pass the same `serialized` value as the push policy of
+the feed; a poll feed passes `false`.
+
+## Read a stored original or its evidence
+
+`ScimSetFeedService.RecoverAsync` returns the signed original of one event, and
+`EvidenceAsync` returns what happened to it. Both need a grant for
+`ScimSetFeedOperation.Recover` and check it again before they answer. `incoming`
+selects the received events instead of the published ones.
+
+| Data | Available until |
+| --- | --- |
+| Published original | `RecoveryWindow` (7 days) after the first valid acknowledgment |
+| Received original | `ReceiverHold` after your processing proved that it is no longer needed |
+| Evidence | `HistoryLifetime` (90 days) after the event was closed |
+
+`ReceiverHold` is zero by default, so a received original is removed with the
+next cleanup after its processing. A longer hold keeps personal data for a
+purpose. It therefore needs `ReceiverHoldPolicy`, which names the investigation
+or recovery that requires it. An event that nobody acknowledged or processed
+keeps its original.
+
+The evidence contains the subject URI, the transaction, the times of acceptance,
+acknowledgment and processing, and the number of attempts. It also contains the
+last push result and whether the original is still stored. It contains no token
+and no resource value.
 
 ## Name changed attributes in a Notice
 
@@ -205,6 +258,59 @@ identifier selected as `EMPLOYEE.NUMBER` requires access to both `employee`
 and `employee.number` when those are the declared names. The identifier
 in the signed subject retains the spelling agreed with the receiver.
 
+## Values no event carries
+
+No event carries the value of an attribute that is `writeOnly` or has
+`returned` set to `never`, such as a password. A write that sets such a value
+has no Full event. A creation leaves the value out, and a removal carries only
+the path. An event names the path only where the agreement releases it. RFC
+9967 has no rule for these values. Doka.Scim derives this one from the meaning
+of both characteristics in [RFC 7643 section
+7](https://www.rfc-editor.org/rfc/rfc7643.html#section-7) and of the password
+in [section 4.1.1](https://www.rfc-editor.org/rfc/rfc7643.html#section-4.1.1).
+
+## Values the provider assigns
+
+A client can add a group member by its `value` alone. The Full PATCH event then
+also carries the `type` and `$ref` the provider supplied. When the field grant
+of the recipient excludes one of them, the event omits that value. When
+`AllowsChangedPath` denies one of them, no Full event is available. [RFC 9967
+section 2.4](https://www.rfc-editor.org/rfc/rfc9967.html#section-2.4)
+
+The provider stores the default `false` when a PATCH leaves the Bluetooth
+extension without `isRandom`. The Full PATCH event carries this default.
+
+A PATCH or PUT can also make the provider assign a read-only value. Assigning
+`applications` to a Device, for example, adds `$ref` and
+`deviceControlEnterpriseEndpoint`. No Full event is available for such a
+change. [D-048](../decisions/D-048-publish-full-events-as-processed-and-signal-lifecycle-only-from-confirmed-effects.md)
+gives the reason. A `FullWithNoticeFallback` feed receives a Notice, and a
+Full-only feed blocks the publication. With `RequireRepresentableBeforeCommit`
+the write fails with status 409. Later changes that assign no read-only value
+have a Full event again.
+
+## Check a Full-only agreement
+
+A feed with `ScimPublicationMode.Full` blocks when a client changes an attribute
+that its agreement withholds. Check the agreement when you set up the feed, and
+again after each change of its grants, its channel or its agreement:
+
+```csharp
+var result = ScimProviderDiagnostics.InspectPublication(app.Services, target, ScimIdentityResourceTypes.User);
+if (result.State != ScimFeatureState.Active)
+{
+    app.Logger.LogWarning("{Feature}: {Reason} {Remedy}", result.Feature, result.Reason, result.Remedy);
+}
+```
+
+`target` is the `ScimPublicationTarget` your `IScimPublicationSubscriptions`
+returns. The reason lists every attribute whose change the feed cannot
+represent. This includes a password the channel may read, because no event
+carries it. Attributes the channel of the feed cannot read do not exist for the
+feed and are not listed. The check covers released attributes only. A change
+that makes the provider assign a read-only value can still block the feed, see
+[Values the provider assigns](#values-the-provider-assigns).
+
 ## Reconcile group membership
 
 A Full PATCH event carries a value selector on a multi-valued attribute of
@@ -242,10 +348,13 @@ Responses that do not depend on the SET:
 
 | Condition | Response |
 | --- | --- |
-| The feed service is missing, the transport is not qualified, or the feed is unavailable to the caller | 404 without content |
-| The caller is not authenticated | 401 with the challenge of the host's authentication scheme, without content |
+| The feed service is missing, the transport is not qualified, or the feed is unavailable to the caller | 404 with a SCIM error. The text is the same in all three cases, so it does not reveal whether the feed exists. |
+| The caller is not authenticated | 401 with the challenge of the host's authentication scheme and a SCIM error |
 | A method other than POST | 405 with `Allow: POST, OPTIONS` and a SCIM error; OPTIONS returns 204 |
-| Another content type | 415 with the expected type in `Accept` |
+| Another content type or content coding | 415 with the expected values in `Accept` or `Accept-Encoding` and a SCIM error that names them |
+| A poll request that is not valid | 400 with a SCIM error that names the reason. RFC 8936 section 2.5.1 leaves the body open. |
+| A SET that the current disclosure of the feed no longer permits | 403 with a SCIM error |
+| A temporary failure of the provider | 503 with a SCIM error |
 
 A SET that cannot be parsed, validated or authenticated returns 400 with
 `application/json`, `Content-Language` and the members `err` and `description`
@@ -254,6 +363,38 @@ transmitter could not be authenticated through the SET. A caller that fails the
 HTTP authentication of the host receives 401 instead: RFC 8935 section 3 refers
 to the standard HTTP authentication schemes. A transmitter can renew its
 credentials on 401, whereas 400 marks the SET itself as rejected.
+
+A received SET has no maximum age. The provider requires a numeric `iat` but
+does not compare it with the clock, because a transmitter may deliver an event
+late. Only `exp` and `nbf` limit the time in which a SET is valid;
+[ScimSetEventPolicy](../reference/configuration.md#scimseteventpolicy) sets the
+tolerated clock difference.
+
+A poll request without `maxEvents` sets no limit of its own. The provider then
+fills the page up to `MaximumBytes` and sets `moreAvailable` while further
+events remain.
+
+## Agree on duplicates and order
+
+A receiver has to expect two things:
+
+- **Duplicates.** The provider repeats an event when an acknowledgment is lost.
+  The repeated token has the same `jti`. A receiver stores the `jti` with its
+  effect and acknowledges a known one again.
+- **A missing predecessor.** The provider holds later events of a subject until
+  the earlier one is acknowledged. After an operator ended an event or applied
+  an order proof, the receiver gets the later event without the earlier one. It
+  reads the resource, or it reports the event in `setErrs`.
+
+`txn` ties the events of one change together. The provider always sends it. A
+received `asyncresp` event always needs it ([RFC 9967 section
+2.5.1.3](https://www.rfc-editor.org/rfc/rfc9967.html#section-2.5.1.3)). For
+other events [RFC 8417 section
+2.2](https://www.rfc-editor.org/rfc/rfc8417.html#section-2.2) leaves it
+optional. Set `ScimSetEventPolicy.RequiresTransaction` for a feed that serves
+coordinated provisioning or replication, because [RFC 9967 section
+2.2](https://www.rfc-editor.org/rfc/rfc9967.html#section-2.2) requires it
+there.
 
 ## Announce feed membership
 

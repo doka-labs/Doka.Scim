@@ -123,6 +123,36 @@ public sealed class ScimProviderDiagnosticsTests
         Assert.Equal(ScimFeatureState.ExplicitlyDisabled, diagnostic.State);
     }
 
+    [Theory]
+    [InlineData(-1, 0, 1)]
+    [InlineData(5, -1, 1)]
+    [InlineData(5, 0, 0)]
+    public void Inspect_AsyncOptionsWithAnImpossibleWaitOrLifetime_ThrowsArgumentOutOfRange(
+        int longThreshold,
+        int waitWithoutPreference,
+        int historyLifetime
+    )
+    {
+        // Arrange
+        using var services = Build(collection =>
+        {
+            RegisterUnresolvableContracts(collection);
+            collection.AddSingleton(
+                new ScimAsyncOptions
+                {
+                    LongThreshold = TimeSpan.FromSeconds(longThreshold),
+                    WaitWithoutPreference = TimeSpan.FromSeconds(waitWithoutPreference),
+                    HistoryLifetime = TimeSpan.FromSeconds(historyLifetime),
+                });
+        });
+
+        // Act
+        var error = InspectionError(services);
+
+        // Assert
+        Assert.IsType<ArgumentOutOfRangeException>(error);
+    }
+
     [Fact]
     public void Inspect_AsyncSwitchedOff_ReportsAsyncExplicitlyDisabled()
     {
@@ -256,6 +286,10 @@ public sealed class ScimProviderDiagnosticsTests
         // Assert
         Assert.False(preparer.IsActive);
     }
+
+    private static Exception? InspectionError(
+        ServiceProvider services
+    ) => Record.Exception(() => ScimProviderDiagnostics.Inspect(services));
 
     private static ServiceProvider Build(
         Action<IServiceCollection> configure

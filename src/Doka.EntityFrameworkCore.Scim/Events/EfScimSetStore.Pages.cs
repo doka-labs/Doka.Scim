@@ -30,9 +30,9 @@ internal sealed partial class EfScimSetStore<TContext>
         feed.DisclosureRevision ?? string.Empty);
 
     /// <summary>
-    /// Reads one page of the items that push could also hand out, in feed order, and marks their first attempt.
+    /// Hands out one page of the items that push could also take, in feed order, and marks their first attempt.
     /// </summary>
-    private async Task<(List<T> Items, bool MoreAvailable)> ReadPageAsync<T>(
+    private async Task<(List<T> Items, bool MoreAvailable)> ClaimPageAsync<T>(
         ScimSetFeed feed,
         int maximum,
         int maximumBytes,
@@ -54,7 +54,7 @@ internal sealed partial class EfScimSetStore<TContext>
         return await _owner
             .RunMutationAsync(
                 feed.Scope,
-                async _ =>
+                async (_, unitCancellationToken) =>
                 {
                     IQueryable<ScimSetDelivery> Available(
                         IReadOnlyCollection<string> unseen
@@ -67,7 +67,7 @@ internal sealed partial class EfScimSetStore<TContext>
 
                     var page = new PageRead<T>(maximum, maximumBytes, open);
                     await page
-                        .ReadAsync(Available, cancellationToken)
+                        .ReadAsync(Available, unitCancellationToken)
                         .ConfigureAwait(false);
 
                     var attempted = page.Attempted;
@@ -78,7 +78,7 @@ internal sealed partial class EfScimSetStore<TContext>
                             .Where(entry => entry.Feed == scope && attempted.Contains(entry.Key))
                             .ExecuteUpdateAsync(
                                 setters => setters.SetProperty(entry => entry.Attempted, true),
-                                cancellationToken)
+                                unitCancellationToken)
                             .ConfigureAwait(false);
                     }
 
@@ -122,7 +122,7 @@ internal sealed partial class EfScimSetStore<TContext>
 
         return _owner.RunMutationAsync(
             feed.Scope,
-            async _ =>
+            async (_, unitCancellationToken) =>
             {
                 var pending = _db
                     .Set<ScimSetDelivery>()
@@ -133,7 +133,7 @@ internal sealed partial class EfScimSetStore<TContext>
                     .Concat(poll.Errors.Keys)
                     .Chunk(128))
                 {
-                    await ConfirmBatchAsync(feed, poll, scope, pending, batch, cancellationToken)
+                    await ConfirmBatchAsync(feed, poll, scope, pending, batch, unitCancellationToken)
                         .ConfigureAwait(false);
                 }
 

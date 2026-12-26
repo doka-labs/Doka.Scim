@@ -28,5 +28,7 @@ public sealed class ScimAccountEvent : IScimAccountState, IScimStorageMetadata
     internal string Reason { get; init; }
     internal long Generation { get; init; }
     internal long TargetRevision { get; init; }
+    internal bool? Desired { get; init; }
+    internal ScimAccountStatusOrigin DesiredOrigin { get; init; }
     internal long UtcTicks { get; init; }
 }

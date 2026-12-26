@@ -177,7 +177,7 @@ internal sealed class ScimAttributeOccurrences
                 => child.StorageKey == container.StorageKey && child.ParentNumber == container.NodeNumber;
 
             Expression child = row;
-            var links = new List<(ParameterExpression Node, Expression Predicate)>();
+            List<(ParameterExpression Node, Expression Predicate)> links = [];
             for (var i = 1; i < depth; i++)
             {
                 var ancestor = Expression.Parameter(typeof(ScimAttributeRecord), "ancestor");

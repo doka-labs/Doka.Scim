@@ -231,6 +231,24 @@ public sealed partial class ScimMemberAgreementTests
     }
 
     [Fact]
+    public async Task Delete_ResourceWithRecordedCarriersInANoTrackingHost_RemovesTheResource()
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var mirror = await MirrorHost.StartAsync(
+            cancellationToken,
+            new ScimProviderTestPolicy { QueryTracking = QueryTrackingBehavior.NoTracking });
+
+        var id = Id(await mirror.Host.CreateUserAsync("ada", cancellationToken, WorkWithMember.Trim()));
+
+        // Act
+        var (status, _) = await mirror.Host.AnswerAsync(HttpMethod.Delete, "/Users/" + id, cancellationToken);
+
+        // Assert
+        Assert.Equal(HttpStatusCode.NoContent, status);
+    }
+
+    [Fact]
     public async Task Get_WithAnAgreementThatDoesNotMirror_AsksTheAuthorityOnce()
     {
         // Arrange

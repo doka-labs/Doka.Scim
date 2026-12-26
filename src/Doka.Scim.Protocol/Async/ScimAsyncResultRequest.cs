@@ -26,5 +26,5 @@ internal sealed class ScimAsyncResultRequest
     internal required Func<IScimAdmissionCoordinator> Admission { get; init; }
 
     /// <summary>Gets whether the transport qualifies for native credentials; called only when needed.</summary>
-    internal required Func<Task<bool>> TransportQualifiedAsync { get; init; }
+    internal required Func<CancellationToken, Task<bool>> TransportQualifiedAsync { get; init; }
 }

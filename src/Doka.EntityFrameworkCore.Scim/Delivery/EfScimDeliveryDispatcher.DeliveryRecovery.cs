@@ -22,16 +22,16 @@ public sealed partial class EfScimDeliveryDispatcher<TContext>
 
         return RunTargetMutationAsync(
             administrator,
-            async session =>
+            async (session, unitCancellationToken) =>
             {
-                if (!await CurrentPolicyAsync(session, cancellationToken)
+                if (!await EnsureCurrentPolicyAsync(session, unitCancellationToken)
                     .ConfigureAwait(false))
                 {
                     return false;
                 }
 
                 var row = await Message(messageId)
-                    .SingleOrDefaultAsync(cancellationToken)
+                    .SingleOrDefaultAsync(unitCancellationToken)
                     .ConfigureAwait(false);
 
                 if (row is null
@@ -46,7 +46,7 @@ public sealed partial class EfScimDeliveryDispatcher<TContext>
                         row,
                         _clock.GetUtcNow()
                             .UtcTicks,
-                        cancellationToken)
+                        unitCancellationToken)
                     .ConfigureAwait(false);
 
                 if (repair.Claim is not null
@@ -153,52 +153,6 @@ public sealed partial class EfScimDeliveryDispatcher<TContext>
         Change(session, record);
 
         return record;
-    }
-
-    private async Task CleanRecoveryAsync(
-        ScimCreateSession session,
-        long now,
-        CancellationToken cancellationToken
-    )
-    {
-        var cutoff = now - Math.Min(now, _options.RetiredHistoryRetention.Ticks);
-        var records = await Context
-            .Set<ScimRecoveryRecord>()
-            .Where(record => record.Pipeline == _pipeline
-                && record.Finished <= cutoff
-                && (record.IncidentId == null || record.Cleared != null)
-                && !Context
-                    .Set<ScimNoticeRecord>()
-                    .Any(note => note.Recovery == record.Id && note.Accepted == null)
-                && !Context
-                    .Set<ScimDeliveryMessage>()
-                    .Any(row => row.RecoveryId == record.Id && row.Payload != null))
-            .Take(32)
-            .ToListAsync(cancellationToken)
-            .ConfigureAwait(false);
-
-        // WHY: The list is indexable, so it is walked by index as preferred for collections that are not
-        // arrays or spans.
-        // ReSharper disable once ForCanBeConvertedToForeach
-        for (var index = 0; index < records.Count; index++)
-        {
-            var record = records[index];
-            var notices = await Context
-                .Set<ScimNoticeRecord>()
-                .Where(note => note.Recovery == record.Id)
-                .ToListAsync(cancellationToken)
-                .ConfigureAwait(false);
-
-            // WHY: The list is indexable, so it is walked by index as preferred for collections that are not
-            // arrays or spans.
-            // ReSharper disable once ForCanBeConvertedToForeach
-            for (var position = 0; position < notices.Count; position++)
-            {
-                session.Approve(Context.Remove(notices[position]));
-            }
-
-            session.Approve(Context.Remove(record));
-        }
     }
 
     private void Change(

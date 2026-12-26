@@ -93,7 +93,7 @@ public static class ScimIdentityEndpoints
     )
     {
         if (!await ScimMethodResponse
-            .IsAuthenticatedAsync(http)
+            .ChallengeUnlessAuthenticatedAsync(http)
             .ConfigureAwait(false))
         {
             return;
@@ -131,7 +131,7 @@ public static class ScimIdentityEndpoints
     )
     {
         if (!await ScimMethodResponse
-            .IsAuthenticatedAsync(http)
+            .ChallengeUnlessAuthenticatedAsync(http)
             .ConfigureAwait(false))
         {
             return;

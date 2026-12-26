@@ -81,6 +81,39 @@ public abstract partial class ScimManufacturerSpecification<TServer>
     [DatabaseLines(Lab.WithTarget)]
     [DatabaseLines(Lab.WithSharedTarget)]
     [DatabaseLines(Lab.WithOutboxTarget)]
+    public async Task Post_TargetWithCompetingGrants_NamesNoGrantInTheErrorAndTheLogs(
+        int databaseLevel,
+        int efLevel,
+        string source
+    )
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await Server.CreateAsync(databaseLevel, efLevel, cancellationToken);
+        await using var host = new ScimIsolatedHost(database);
+        await using var lab = await Lab.StartAsync(host.Configure, false, host.ConfigureShared, cancellationToken);
+        var first = await lab.AddGrantAsync("host-a");
+        var second = await lab.AddGrantAsync("host-b");
+
+        // Act
+        await lab.SendAsync(HttpMethod.Post, Lab.Bluetooth(Lab.Mac), source: source);
+
+        // Assert
+        Assert.NotEmpty(lab.Logs);
+        var reported = string.Join('\n', lab.Wires.Concat(lab.Logs));
+        Assert.DoesNotContain(first.ToString(), reported, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain(second.ToString(), reported, StringComparison.OrdinalIgnoreCase);
+
+        // WHY: The lab's own query names both authorities as literals, so the logged SQL text shows them for any data.
+        var answered = string.Join('\n', lab.Wires);
+        Assert.DoesNotContain("host-a", answered, StringComparison.Ordinal);
+        Assert.DoesNotContain("host-b", answered, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [DatabaseLines(Lab.WithTarget)]
+    [DatabaseLines(Lab.WithSharedTarget)]
+    [DatabaseLines(Lab.WithOutboxTarget)]
     public async Task Post_TargetWithOneGrant_StagesTheEffectForTheGrant(
         int databaseLevel,
         int efLevel,
@@ -120,6 +153,39 @@ public abstract partial class ScimManufacturerSpecification<TServer>
 
         // Assert
         Assert.Equal([ScimDeliveryState.Pending], await lab.ReadDeliveryStatesAsync());
+    }
+
+    [Theory]
+    [DatabaseLines]
+    public async Task Patch_MappedDeviceToANewAddressWithoutItsOwnGrant_Returns409WithoutAnyEffect(
+        int databaseLevel,
+        int efLevel
+    )
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await Server.CreateAsync(databaseLevel, efLevel, cancellationToken);
+        await using var host = new ScimIsolatedHost(database);
+        await using var lab = await Lab.StartAsync(host.Configure, false, host.ConfigureShared, cancellationToken);
+        var grant = await lab.AddGrantAsync("host-a");
+        var device = await lab.CreateAsync("device", Lab.Bluetooth(Lab.Mac), Lab.WithTarget);
+        var journal = await lab.CountJournalAsync();
+
+        // Act
+        var reply = await lab.PatchAsync(
+            device,
+            Lab.WithTarget,
+            new
+            {
+                op = "replace",
+                path = Lab.Ble + ":deviceMacAddress",
+                value = "C2:00:00:00:00:B0",
+            });
+
+        // Assert
+        Assert.Equal(HttpStatusCode.Conflict, reply.Status);
+        Assert.Equal(journal, await lab.CountJournalAsync());
+        Assert.Equal([(device, grant)], await lab.ReadEffectsAsync());
     }
 
     [Theory]

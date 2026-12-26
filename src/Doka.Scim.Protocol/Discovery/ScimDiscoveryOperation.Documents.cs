@@ -27,10 +27,9 @@ internal static partial class ScimDiscoveryOperation
             path => access.CanReadAttribute(schema, path),
             path => access.CanReadAttribute(ScimDiscoverySchemas.Schema, path));
 
-        if (document is not null
-            && schema.Id == ScimIdentitySchemas.Group.Id)
+        if (document is not null)
         {
-            ScimSchemaDocument.NameMemberTypes(document, access.ResourceTypes);
+            ScimSchemaDocument.NameServedTypes(document, schema, access.ResourceTypes);
         }
 
         return document;

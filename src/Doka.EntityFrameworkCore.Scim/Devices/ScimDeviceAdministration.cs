@@ -9,8 +9,12 @@ public sealed partial class ScimDeviceAdministration<TContext> : IScimDeviceGran
     private readonly IServiceProvider _services;
     private readonly EfScimStore<TContext> _store;
 
-    /// <summary>Changes and revokes source-bound device delegations without modifying SCIM resource
-    /// revisions.</summary>
+    /// <summary>Creates the administration on the store of the host.</summary>
+    /// <param name="store">The store whose transaction carries every change.</param>
+    /// <param name="services">
+    ///     Supplies <see cref="IScimDeviceGrantAuthority" /> and <see cref="IScimDeviceCreatorLifecycleAuthority" />.
+    ///     An operation whose authority is not registered is refused.
+    /// </param>
     public ScimDeviceAdministration(
         EfScimStore<TContext> store,
         IServiceProvider services
@@ -151,7 +155,7 @@ public sealed partial class ScimDeviceAdministration<TContext> : IScimDeviceGran
             .ConfigureAwait(false);
 
         return await _store
-            .RunProfileMutationAsync(scope, session => change.ApplyAsync(session, cancellationToken), cancellationToken)
+            .RunProfileMutationAsync(scope, change.ApplyAsync, cancellationToken)
             .ConfigureAwait(false);
     }
 

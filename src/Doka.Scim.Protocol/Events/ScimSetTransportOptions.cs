@@ -4,6 +4,9 @@ namespace Doka.Scim.Protocol.Events;
 [PublicAPI]
 public sealed class ScimSetTransportOptions
 {
+    /// <summary>The document size limit of a publisher that takes no transport options.</summary>
+    internal const int DefaultMaximumBytes = 10485760;
+
     /// <summary>
     ///     Publishes, serves, pushes and recovers Security Event Tokens once the host registers the contracts each
     ///     part needs. Set to false to switch every part off; retention still removes stored tokens.
@@ -11,7 +14,7 @@ public sealed class ScimSetTransportOptions
     public bool Enabled { get; init; } = true;
 
     /// <summary>Maximum compact SET or poll document size.</summary>
-    public int MaximumBytes { get; init; } = 10485760;
+    public int MaximumBytes { get; init; } = DefaultMaximumBytes;
 
     /// <summary>
     ///     Maximum number of items offered in one poll that names maxEvents; a poll without it has no item limit.

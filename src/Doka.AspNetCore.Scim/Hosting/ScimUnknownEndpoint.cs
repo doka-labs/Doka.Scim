@@ -7,6 +7,13 @@ internal static class ScimUnknownEndpoint
 {
     private static readonly ConditionalWeakTable<IReadOnlyList<Endpoint>, RestrictedRoute[]> s_restrictedRoutes = new();
 
+    // WHY: The handler answers every path the same way, so it reads the whole path from the request. Binding the
+    // parameter would turn the route into a described API endpoint in the OpenAPI document of the host.
+    // ReSharper disable once RouteTemplates.RouteParameterIsNotPassedToMethod
+    [SuppressMessage(
+        "Usage",
+        "ASP0018:Unused route parameter",
+        Justification = "The route matches every path; the handler reads the path from the request.")]
     internal static void Map(
         IEndpointRouteBuilder endpoints
     ) => endpoints
@@ -34,7 +41,7 @@ internal static class ScimUnknownEndpoint
         // WHY: Authentication comes first, as for an unknown resource, so that anonymous callers cannot tell
         // mapped paths from unmapped ones.
         if (!await ScimMethodResponse
-            .IsAuthenticatedAsync(http)
+            .ChallengeUnlessAuthenticatedAsync(http)
             .ConfigureAwait(false))
         {
             return;

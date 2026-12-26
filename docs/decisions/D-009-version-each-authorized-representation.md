@@ -1,7 +1,7 @@
 ---
 id: D-009
 status: implemented
-date: 2026-12-20
+date: 2026-12-24
 decision-makers: ["Dominic Kalkbrenner"]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
@@ -20,13 +20,13 @@ doka-profile-version: "1.0"
 
 RFC 7644 section 3.14 versions resources with HTTP entity tags. Its example
 answers a conditional GET with `?attributes=displayName` and the entity tag of
-the full resource with 304, and it describes `If-Match` on PUT and PATCH as
-matching the latest resource. RFC 9110 defines an entity tag as the validator
-of the selected representation. The provider releases different
-representations of one resource to different readers: field grants, the
-projection, the media type and the visibility of related resources, such as
-the display name of a manager, shape what a reader receives. Does an entity
-tag identify the resource revision or the representation a reader received?
+the full resource with 304. It describes `If-Match` on PUT and PATCH as matching
+the latest resource. RFC 9110 defines an entity tag as the validator of the
+selected representation. The provider releases different representations of one
+resource to different readers. Field grants, the projection and the media type
+shape what a reader receives. So does the visibility of related resources, such
+as the display name of a manager. Does an entity tag identify the resource
+revision or the representation a reader received?
 
 ## Decision Drivers
 
@@ -42,10 +42,10 @@ tag identify the resource revision or the representation a reader received?
 
 ## Decision Outcome
 
-Chosen option: "One entity tag for each authorized representation", because a
-validator that changed with every revision would let a reader observe changes
-to fields and related resources outside the reader's grants, and because
-RFC 9110 binds an entity tag to the selected representation.
+Chosen option: "One entity tag for each authorized representation", because RFC
+9110 binds an entity tag to the selected representation. A validator that
+changed with every revision would also let a reader observe changes to fields
+and related resources outside the reader's grants.
 
 ### Consequences
 
@@ -106,8 +106,11 @@ The validator is described in
 - 2026-12-17: Implementation confirmed by the checks under Confirmation in the test suites run on 2026-12-17.
 - 2026-12-20: Amendment proposed by
   [D-056](D-056-version-each-resource-per-channel.md): the store counts one
-  revision per resource, so a write to a field the reader cannot see still
-  changes the reader's entity tag; D-056 versions each resource per channel.
+  revision per resource. Therefore, a write to a field the reader cannot see
+  still changes the reader's entity tag; D-056 versions each resource per
+  channel.
+- 2026-12-24: The history names the state of D-056: accepted on 2026-12-20 and
+  implemented on 2026-12-21. This record is unchanged.
 
 ### Implementation References
 

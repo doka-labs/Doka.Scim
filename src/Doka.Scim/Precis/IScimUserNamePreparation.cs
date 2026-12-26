@@ -4,13 +4,19 @@ namespace Doka.Scim;
 [PublicAPI]
 public interface IScimUserNamePreparation
 {
-    /// <summary>Validates an entire userName and returns its UsernameCaseMapped comparison key.</summary>
-    string GetComparisonKey(
-        string value
+    /// <summary>
+    ///     Validates an entire userName and returns its UsernameCaseMapped comparison key; false when it is invalid.
+    /// </summary>
+    bool TryGetComparisonKey(
+        string value,
+        [NotNullWhen(true)] out string? key
     );
 
-    /// <summary>Transforms a well-formed Unicode substring operand using its own casing context.</summary>
-    string GetFragmentComparisonKey(
-        string value
+    /// <summary>
+    ///     Transforms a Unicode substring operand using its own casing context; false when it is not well-formed.
+    /// </summary>
+    bool TryGetFragmentComparisonKey(
+        string value,
+        [NotNullWhen(true)] out string? key
     );
 }

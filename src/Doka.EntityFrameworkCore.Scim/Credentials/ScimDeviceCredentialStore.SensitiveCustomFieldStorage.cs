@@ -88,20 +88,7 @@ public sealed partial class ScimDeviceCredentialStore
             return;
         }
 
-        var keys = allowed.Keys.ToArray();
-        var query = from resource in visible
-            join credential in db
-                .Set<ScimDeviceCredentialRecord>()
-                .AsNoTracking() on resource.StorageKey equals credential.StorageKey
-            where credential.Returnable && keys.Contains(credential.CredentialKey)
-            select new
-            {
-                Resource = resource,
-                Credential = credential,
-            };
-
-        foreach (var item in await query
-            .ToListAsync(cancellationToken)
+        foreach (var item in await ReturnableRowsAsync(db, visible, allowed.Keys, cancellationToken)
             .ConfigureAwait(false))
         {
             ReadRow(

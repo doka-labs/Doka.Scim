@@ -28,6 +28,38 @@ public sealed partial class ScimIdentityJourneyTests
             => s_searchEquivalentName.Select(equivalent
                 => (names.Original, names.Equivalent, names.Distinct, equivalent))));
 
+    // WHY: RFC 8265 section 3.1 refuses an empty name, a name with an outer space and a control character.
+    [Theory]
+    [InlineData("")]
+    [InlineData(" ada")]
+    [InlineData("ada ")]
+    [InlineData("a\u0007da")]
+    public async Task PostUser_NameThePreparationRefuses_Returns400InvalidValue(
+        string name
+    )
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+
+        // Act
+        using var refused = await SendAsync(
+            HttpMethod.Post,
+            "Users",
+            "cache",
+            InternationalUser(name),
+            cancellationToken);
+
+        // Assert
+        Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
+        using var error = await ReadAsync(refused, cancellationToken);
+        Assert.Equal(
+            "invalidValue",
+            error
+                .RootElement
+                .GetProperty("scimType")
+                .GetString());
+    }
+
     [Theory]
     [MemberData(nameof(EquivalentInternationalNames))]
     public async Task PostUser_EquivalentInternationalName_Returns409Uniqueness(

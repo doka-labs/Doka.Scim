@@ -112,7 +112,7 @@ public sealed partial class ScimAsyncJourneyTests
             cancellationToken);
 
         // Assert
-        var entry = await ScimSetCodec.VerifyAsync(token, Authority.Issuer, Authority.Audience, _authority.Key);
+        var entry = ScimSetCodec.Verify(token, Authority.Issuer, Authority.Audience, _authority.Key);
         Assert.Equal(
             status,
             entry

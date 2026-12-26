@@ -42,6 +42,54 @@ public sealed class ScimHostingLimitTests
         Assert.Equal(TimeSpan.FromSeconds(5), limits.OutgoingRate.GracePeriod);
     }
 
+    [Fact]
+    public async Task UseScimKestrelHosting_ResponseRateSwitchedOffByTheHost_StaysSwitchedOff()
+    {
+        // Arrange
+        var builder = WebApplication.CreateBuilder();
+        builder.Services.AddScimTestChallenge();
+        builder
+            .WebHost
+            .UseKestrel()
+            .UseScimKestrelHosting(kestrel => kestrel.MinResponseDataRate = null);
+
+        // Act
+        await using var app = builder.Build();
+        var limits = app.Services.GetRequiredService<ScimKestrelLimits>();
+
+        // Assert
+        Assert.Null(limits.OutgoingRate);
+        Assert.NotNull(limits.IncomingRate);
+    }
+
+    [Fact]
+    public async Task UseScimKestrelHosting_KestrelSectionNamesAHeaderTimeoutAndReloads_KeepsTheLimitSetInCode()
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var builder = WebApplication.CreateBuilder();
+        builder.Services.AddScimTestChallenge();
+        builder.Configuration["Kestrel:Limits:RequestHeadersTimeout"] = "00:00:01";
+        builder
+            .WebHost
+            .UseKestrel()
+            .UseUrls("http://127.0.0.1:0")
+            .UseScimKestrelHosting(kestrel => kestrel.RequestHeadersTimeout = TimeSpan.FromSeconds(20));
+
+        await using var app = builder.Build();
+        await using var running = await app.StartUntilDisposedAsync(cancellationToken);
+
+        // Act
+        builder.Configuration["Kestrel:Limits:RequestHeadersTimeout"] = "00:00:02";
+        ((IConfigurationRoot)app.Configuration).Reload();
+
+        // Assert
+        Assert.Equal(
+            TimeSpan.FromSeconds(20),
+            app.Services.GetRequiredService<IOptions<KestrelServerOptions>>()
+                .Value.Limits.RequestHeadersTimeout);
+    }
+
     [Theory]
     [InlineData(1)]
     [InlineData(2)]
@@ -185,15 +233,16 @@ public sealed class ScimHostingLimitTests
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
-        var services = new ServiceCollection();
-        services.AddSingleton(new ScimOperationBudgetOptions { Write = TimeSpan.FromMilliseconds(20) });
-        await using var provider = services.BuildServiceProvider();
+        var clock = new ScimJumpClock();
+        await using var provider = CreateBudgetProvider(clock);
         var admission = new ScimLocalAdmission(new ScimAdmissionOptions { Capacity = 1 }, TimeProvider.System);
         var cleanup = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var stopping = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
 
         // Act
         var pending = RunWriteUnderLeaseAsync(provider, admission, stopping, cleanup, cancellationToken);
+        await clock.PendingAsync(TimeSpan.FromSeconds(5), cancellationToken);
+        clock.Jump(TimeSpan.FromSeconds(5));
         await stopping.Task.WaitAsync(cancellationToken);
         var leaseDuringCleanup = await admission.TryEnterAsync(ScimAdmissionUse.Request, cancellationToken);
         cleanup.SetResult();
@@ -309,7 +358,7 @@ public sealed class ScimHostingLimitTests
         int major
     )
     {
-        var client = new HttpClient();
+        var client = new HttpClient { Timeout = Timeout.InfiniteTimeSpan };
         client.BaseAddress = new Uri(app.Urls.Single());
         client.DefaultRequestVersion = new Version(
             major,

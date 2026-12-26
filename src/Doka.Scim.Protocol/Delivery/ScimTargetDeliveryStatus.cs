@@ -20,4 +20,10 @@ public sealed record ScimTargetDeliveryStatus(
 {
     /// <summary>Identifier of the durable target proof available to this authorized observer.</summary>
     public string? EvidenceId { get; init; }
+
+    /// <summary>
+    ///     Stored states of this message in their order, from staging to its latest state. They are removed with the
+    ///     message.
+    /// </summary>
+    public IReadOnlyList<ScimDeliveryTransition> Transitions { get; init; } = [];
 }

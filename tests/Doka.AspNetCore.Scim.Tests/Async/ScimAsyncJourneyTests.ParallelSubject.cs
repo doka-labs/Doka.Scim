@@ -313,7 +313,7 @@ public sealed partial class ScimAsyncJourneyTests
             .Single();
 
         var token = await ResultAsync("AsyncResults/" + txn, actor, cancellationToken);
-        var claims = await ScimSetCodec.VerifyAsync(token, Authority.Issuer, Authority.Audience, _authority.Key);
+        var claims = ScimSetCodec.Verify(token, Authority.Issuer, Authority.Audience, _authority.Key);
 
         return int.Parse(
             Assert.IsType<string>(

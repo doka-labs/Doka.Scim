@@ -44,13 +44,18 @@ public sealed partial class ScimTwoSourceAccountTests
             _fields = fields;
         }
 
+        internal bool ResolvesEveryUser { get; set; }
+
         public Task<ScimAccountIdentity?> ResolveAsync(
             Host db,
             ScimProvisioningScope scope,
             string target,
             string userId,
             CancellationToken cancellationToken
-        ) => Task.FromResult<ScimAccountIdentity?>(null);
+        ) => Task.FromResult(
+            ResolvesEveryUser
+                ? s_account
+                : null);
 
         public async Task<ScimLocalAccount> ReadAsync(
             Host db,

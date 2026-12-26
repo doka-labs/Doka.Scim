@@ -32,6 +32,13 @@ public sealed class ScimAsyncOptions
     /// </summary>
     public TimeSpan SensitiveInputLifetime { get; init; } = TimeSpan.FromHours(24);
 
+    /// <summary>
+    ///     Time from the original acceptance in which the worker repeats an attempt that failed inside the provider.
+    ///     Afterwards the failure of the next attempt becomes the result, and later parts of a Bulk request no longer
+    ///     wait for a part without a grant.
+    /// </summary>
+    public TimeSpan RetryLifetime { get; init; } = TimeSpan.FromHours(24);
+
     /// <summary>Retention of data-minimized terminal operation evidence from its original completion.</summary>
     public TimeSpan HistoryLifetime { get; init; } = TimeSpan.FromDays(90);
 
@@ -66,6 +73,7 @@ public sealed class ScimAsyncOptions
         ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(ResultLifetime, TimeSpan.Zero);
         ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(WorkerInterval, TimeSpan.Zero);
         ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(SensitiveInputLifetime, TimeSpan.Zero);
+        ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(RetryLifetime, TimeSpan.Zero);
 
         ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(MaximumWait, TimeSpan.Zero);
         ArgumentOutOfRangeException.ThrowIfLessThan(LongThreshold, TimeSpan.Zero);

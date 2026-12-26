@@ -22,6 +22,10 @@ internal sealed record ScimBulkBinding(
     internal string? ChannelId { get; init; }
 
     internal string[]? Exclude { get; init; }
+
+    /// <summary>Gets the client profile of the channel that carries the Bulk request.</summary>
+    internal ScimCompatibilityProfile Profile { get; init; }
+
     internal ScimBulkResponseRelease? Release { get; set; }
 
     private static bool IsSubjectPath(

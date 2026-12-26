@@ -72,7 +72,7 @@ internal static partial class ScimMembershipRepository
                 scope,
                 type,
                 edge,
-                targets.GetValueOrDefault(edge.MemberKey) ?? throw ScimMembershipReference.Invalid());
+                targets.GetValueOrDefault(edge.MemberKey) ?? throw ScimMembershipTarget.Invalid());
         }
     }
 

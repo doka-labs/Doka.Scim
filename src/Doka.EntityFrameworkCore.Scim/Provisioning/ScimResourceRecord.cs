@@ -27,7 +27,7 @@ public sealed partial class ScimResourceRecord
     /// <summary>Optional source-issued identifier.</summary>
     public string? ExternalId { get; init; }
 
-    /// <summary>Optional display name.</summary>
+    /// <summary>The <c>displayName</c> as submitted, or null when the resource has none.</summary>
     public string? DisplayName { get; init; }
 
     /// <summary>UTC ticks at creation.</summary>

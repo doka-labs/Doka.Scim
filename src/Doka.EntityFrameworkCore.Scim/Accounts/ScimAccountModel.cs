@@ -13,6 +13,8 @@ internal static class ScimAccountModel
         var history = Table<ScimAccountEvent>("ScimAccountEvents");
         var profile = Table<ScimManagedProfileField>("ScimManagedProfileFields");
         Column(profile, nameof(ScimManagedProfileField.PolicyFingerprint), true);
+        Column(account, nameof(ScimAccountRecord.PolicyFingerprint), true);
+        Column(link, nameof(ScimAccountLink.PolicyFingerprint), true);
         AddForeignKey(profile, account, "AccountId", true);
         profile
             .RequiredProperty(typeof(ScimManagedProfileField).GetStorageProperty("Revision"))
@@ -41,6 +43,14 @@ internal static class ScimAccountModel
 
         Index(link, "SubjectKey");
         Index(history, "OperationId");
+        history.RequiredProperty(typeof(ScimAccountEvent).GetStorageProperty(nameof(ScimAccountEvent.UtcTicks)));
+        history.HasIndex([nameof(ScimAccountEvent.UtcTicks)]);
+        link.RequiredProperty(typeof(ScimAccountLink).GetStorageProperty(nameof(ScimAccountLink.EndedUtcTicks)));
+        link.HasIndex([nameof(ScimAccountLink.EndedUtcTicks)]);
+        profile.RequiredProperty(
+            typeof(ScimManagedProfileField).GetStorageProperty(nameof(ScimManagedProfileField.ReleasedUtcTicks)));
+
+        profile.HasIndex([nameof(ScimManagedProfileField.ReleasedUtcTicks)]);
         account
             .RequiredProperty(typeof(ScimAccountRecord).GetStorageProperty("Revision"))
             .IsConcurrencyToken(true);

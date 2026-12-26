@@ -99,7 +99,7 @@ public static partial class ScimPatchApplicator
                 MergeReplacedPairs(path.SchemaId, list, array, positions, primaries);
             }
 
-            PromotePrimary(path.SchemaId, list, array, primaries, pointer + "/" + Escape(list.Name));
+            PromotePrimary(path.SchemaId, list, array, primaries, pointer + "/" + ScimJsonPointer.Escape(list.Name));
             NormalizeEmpty(container, list, array);
             if (agreedElement
                 && clear
@@ -114,6 +114,9 @@ public static partial class ScimPatchApplicator
                     array,
                     positions
                         .Where(i => array[i] is JsonObject item && item.All(member => seed.ContainsKey(member.Key)))
+
+                        // WHY: The fluent chain stays an explicit materialization instead of a spread.
+                        // ReSharper disable once UseCollectionExpression
                         .ToList(),
                     immutableOwner);
             }
@@ -143,7 +146,11 @@ public static partial class ScimPatchApplicator
                             fields,
                             fields is null
                                 ? string.Empty
-                                : pointer + "/" + Escape(list.Name) + "/" + i.ToString(CultureInfo.InvariantCulture))))
+                                : pointer
+                                + "/"
+                                + ScimJsonPointer.Escape(list.Name)
+                                + "/"
+                                + i.ToString(CultureInfo.InvariantCulture))))
                 {
                     positions.Add(i);
                 }
@@ -200,7 +207,13 @@ public static partial class ScimPatchApplicator
 
             var first = new JsonObject();
             container[list.Name] = new JsonArray(first);
-            ApplyField(path.SchemaId, first, field, action, value, pointer + "/" + Escape(list.Name) + "/0");
+            ApplyField(
+                path.SchemaId,
+                first,
+                field,
+                action,
+                value,
+                pointer + "/" + ScimJsonPointer.Escape(list.Name) + "/0");
         }
 
         private void AddAgreedElement(
@@ -227,7 +240,11 @@ public static partial class ScimPatchApplicator
                 field,
                 action,
                 value,
-                pointer + "/" + Escape(list.Name) + "/" + (array.Count - 1).ToString(CultureInfo.InvariantCulture));
+                pointer
+                + "/"
+                + ScimJsonPointer.Escape(list.Name)
+                + "/"
+                + (array.Count - 1).ToString(CultureInfo.InvariantCulture));
         }
 
         private static ScimAttributeDefinition[] OmittedChildren(
@@ -345,7 +362,7 @@ public static partial class ScimPatchApplicator
                 return item[child.Name] is not null and not JsonArray { Count: 0 };
             }
 
-            var location = itemPointer + "/" + Escape(child.Name);
+            var location = itemPointer + "/" + ScimJsonPointer.Escape(child.Name);
             if (_hasStoredWriteOnlyValue is null
                 && _storedPrivateObject is not null)
             {

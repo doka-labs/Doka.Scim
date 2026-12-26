@@ -4,8 +4,6 @@ namespace Doka.EntityFrameworkCore.Scim.PostgreSql;
 [PublicAPI]
 public static class ScimPostgreSqlExtensions
 {
-    private static readonly Version s_defaultServer = new(18, 0);
-
     /// <summary>Extends the application's EF options builder with the PostgreSql adapter.</summary>
     /// <param name="builder">The options builder of the application's context.</param>
     extension(
@@ -26,7 +24,7 @@ public static class ScimPostgreSqlExtensions
                 .UseNpgsql(
                     connectionString,
                     options => options
-                        .SetPostgresVersion(serverVersion ?? s_defaultServer)
+                        .SetPostgresVersion(serverVersion ?? PostgreSqlScimServer.Default)
                         .UseScim())
                 .UseScimStore(tablePrefix);
         }
@@ -45,7 +43,7 @@ public static class ScimPostgreSqlExtensions
                 .UseNpgsql(
                     connection,
                     options => options
-                        .SetPostgresVersion(serverVersion ?? s_defaultServer)
+                        .SetPostgresVersion(serverVersion ?? PostgreSqlScimServer.Default)
                         .UseScim())
                 .UseScimStore(tablePrefix);
         }

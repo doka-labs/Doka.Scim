@@ -34,10 +34,7 @@ public sealed partial class ScimSetDeliveryTests
             ? await host.Feeds.RecoverAsync(host.Actor, "full-only", false, page.Items[0].Id, cancellationToken)
             : null;
 
-        var claims = await ClaimsAsync(
-            compact,
-            grant.VerificationKey,
-            new ScimSetEventPolicy { RequiresTransaction = true });
+        var claims = Claims(compact, grant.VerificationKey, new ScimSetEventPolicy { RequiresTransaction = true });
 
         // Assert
         Assert.Single(page.Items);
@@ -71,10 +68,7 @@ public sealed partial class ScimSetDeliveryTests
                 .Id,
             cancellationToken);
 
-        var claims = await ClaimsAsync(
-            compact,
-            grant.VerificationKey,
-            new ScimSetEventPolicy { RequiresTransaction = true });
+        var claims = Claims(compact, grant.VerificationKey, new ScimSetEventPolicy { RequiresTransaction = true });
 
         var data = claims
             .GetProperty("events")

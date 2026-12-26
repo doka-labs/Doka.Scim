@@ -57,6 +57,32 @@ public sealed class ScimSubjectAliasTests
         Assert.Equal(before, await StoredAsync(host, cancellationToken));
     }
 
+    [Theory]
+    [InlineData("/Me", "delete")]
+    [InlineData("/Me", "get")]
+    [InlineData("/Users/{id}", "delete")]
+    [InlineData("/Users/{id}", "get")]
+    public async Task SendRequest_MethodNotInUppercaseOnTheWire_Returns501AndKeepsTheUser(
+        string path,
+        string method
+    )
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var host = await StartAsync(me: true, cancellationToken);
+        var id = await BindAsync(host, cancellationToken);
+        var target = ScimProviderTestHost.BasePath + path.Replace("{id}", id, StringComparison.Ordinal);
+
+        // Act
+        var (status, body) = await ScimRawExchange.SendAsync(host.Address, method, target, "client", cancellationToken);
+
+        // Assert
+        Assert.Equal(HttpStatusCode.NotImplemented, status);
+        ScimTestExchange.AssertError(body, "501", null, "Unknown method.");
+        using var user = await host.ExchangeAsync(HttpMethod.Get, "/Users/" + id, cancellationToken);
+        Assert.Equal(HttpStatusCode.OK, user.StatusCode);
+    }
+
     [Fact]
     public async Task GetMe_SubjectAliasSwitchedOn_ReturnsTheBoundUserUnderItsPermanentLocation()
     {
@@ -144,7 +170,14 @@ public sealed class ScimSubjectAliasTests
         // Assert
         Assert.Equal(HttpStatusCode.InternalServerError, response.StatusCode);
         using var error = JsonDocument.Parse(text);
-        ScimTestExchange.AssertError(error.RootElement, "500", null, "The Bulk request could not be confirmed.");
+        ScimTestExchange.AssertFailureDetail(
+            "The Bulk request could not be confirmed.",
+            error
+                .RootElement
+                .GetProperty("detail")
+                .GetString());
+
+        Assert.False(error.RootElement.TryGetProperty("scimType", out _));
         Assert.DoesNotContain("Injected", text, StringComparison.Ordinal);
         Assert.Equal(before, await StoredAsync(host, cancellationToken));
     }

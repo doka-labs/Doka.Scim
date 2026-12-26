@@ -76,12 +76,12 @@ public sealed partial class ScimAsyncJourneyTests
     /// <summary>
     /// Verifies a delivered set, records its event in the scenario, and returns its claims and only event.
     /// </summary>
-    private async Task<ImportEvent> VerifyImportEventAsync(
+    private ImportEvent VerifyImportEvent(
         ImportScenario scenario,
         DeliveredSet set
     )
     {
-        var claims = await ScimSetCodec.VerifyAsync(set.Token, Authority.Issuer, Authority.Audience, _authority.Key);
+        var claims = ScimSetCodec.Verify(set.Token, Authority.Issuer, Authority.Audience, _authority.Key);
         var entry = claims
             .GetProperty("events")
             .EnumerateObject()
@@ -101,7 +101,7 @@ public sealed partial class ScimAsyncJourneyTests
         foreach (var feed in new[] { "full", "notice" })
         {
             var delivery = await ReceiveImportSetsAsync(scenario, feed, cancellationToken);
-            await VerifyImportEventAsync(scenario, delivery.Sets.Single());
+            VerifyImportEvent(scenario, delivery.Sets.Single());
         }
     }
 

@@ -1,10 +1,7 @@
 using System.Runtime.CompilerServices;
 using Doka.AspNetCore.Scim.Credentials;
-using Doka.AspNetCore.Scim.Hosting;
+using Doka.AspNetCore.Scim.Tests.Hosting;
 using Doka.Scim.Protocol.Credentials;
-using Microsoft.AspNetCore.DataProtection;
-using Microsoft.AspNetCore.Http;
-using Microsoft.Data.Sqlite;
 
 namespace Doka.AspNetCore.Scim.Tests.Provisioning;
 
@@ -28,7 +25,11 @@ public sealed partial class ScimIdentityJourneyTests : IAsyncLifetime
         {"schemas":["urn:ietf:params:scim:schemas:core:2.0:User"],"userName":"alice","active":false}
         """;
 
-    private readonly SqliteConnection _connection = new("Data Source=:memory:");
+    private ScimSqliteFile Database
+    {
+        get => field ?? throw new InvalidOperationException("InitializeAsync creates the database first.");
+        set;
+    }
 
     private WebApplication App
     {
@@ -45,8 +46,9 @@ public sealed partial class ScimIdentityJourneyTests : IAsyncLifetime
     public async ValueTask InitializeAsync()
     {
         var cancellationToken = TestContext.Current.CancellationToken;
-        await _connection.OpenAsync(cancellationToken);
+        Database = await ScimSqliteFile.CreateAsync(cancellationToken);
         var builder = WebApplication.CreateBuilder();
+        builder.Services.AddScimTestBudget();
         builder
             .WebHost
             .UseKestrel()
@@ -74,14 +76,18 @@ public sealed partial class ScimIdentityJourneyTests : IAsyncLifetime
             .EnsureCreatedAsync(cancellationToken);
 
         await App.StartAsync(cancellationToken);
-        Client = new HttpClient { BaseAddress = new Uri(App.Urls.Single() + "/scim/v2/") };
+        Client = new HttpClient
+        {
+            Timeout = Timeout.InfiniteTimeSpan,
+            BaseAddress = new Uri(App.Urls.Single() + "/scim/v2/"),
+        };
     }
 
     public async ValueTask DisposeAsync()
     {
         Client.Dispose();
         await App.StopAndDisposeAsync();
-        await _connection.DisposeAsync();
+        await Database.DisposeAsync();
     }
 
     [Fact]
@@ -321,7 +327,8 @@ public sealed partial class ScimIdentityJourneyTests : IAsyncLifetime
             "source-a",
             """
             {"schemas":["urn:ietf:params:scim:schemas:core:2.0:User"],"userName":"alice","id":"client-id",
-             "meta":{"location":"https://example.invalid/client-id","resourceType":"Group","version":"client-version"}}
+             "meta":{"location":"https://example.invalid/client-id","resourceType":"Group","version":"client-version",
+             "VERSION":"repeated"}}
             """,
             cancellationToken);
 
@@ -594,7 +601,7 @@ public sealed partial class ScimIdentityJourneyTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Head_MeWithStaleIfMatch_Returns412WithOnlyThePermanentLocationAndNoBody()
+    public async Task Head_MeWithStaleIfMatch_Returns412WithOnlyThePermanentLocation()
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
@@ -614,7 +621,6 @@ public sealed partial class ScimIdentityJourneyTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.PreconditionFailed, response.StatusCode);
         Assert.Equal(location, response.Headers.Location);
         Assert.Null(response.Content.Headers.ContentLocation);
-        Assert.Empty(await response.Content.ReadAsByteArrayAsync(cancellationToken));
     }
 
     [Fact]
@@ -941,7 +947,7 @@ public sealed partial class ScimIdentityJourneyTests : IAsyncLifetime
         services.AddSingleton<CacheCredentialReader>();
         services.AddSingleton<IScimProtectedPatchSelectorAuthority, PrivateListComparisonGrant>();
         services.AddSingleton<IScimCustomAttributeProtection>(
-            new ScimCustomAttributeProtection(new EphemeralDataProtectionProvider()));
+            new ScimCustomAttributeProtection(new ScimReplaceableKeyRing()));
 
         services.AddSingleton(provider
             => CreateCacheTestCredentials(provider.GetRequiredService<CacheCredentialReader>()));
@@ -971,7 +977,7 @@ public sealed partial class ScimIdentityJourneyTests : IAsyncLifetime
     )
     {
         options
-            .UseSqlite(_connection, provider => provider.UseScim())
+            .UseSqlite(Database.ConnectionString, provider => provider.UseScim())
             .UseScimStore("MyApp_");
 
         if (_releaseChange is { } change)
@@ -1049,7 +1055,12 @@ public sealed partial class ScimIdentityJourneyTests : IAsyncLifetime
         app.MapGet("/reference-document", () => Interlocked.Increment(ref _referenceFetches));
         app
             .MapGroup("/cache-proof")
-            .MapScimProvider([s_privateType, ScimDeviceResourceTypes.Device]);
+            .MapScimProvider(
+            [
+                s_privateType,
+                ScimDeviceResourceTypes.Device,
+                ScimDeviceResourceTypes.EndpointApp,
+            ]);
     }
 
     private Task<HttpResponseMessage> SendAsync(

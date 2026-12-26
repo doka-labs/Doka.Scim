@@ -340,7 +340,7 @@ public sealed partial class ScimAsyncJourneyTests
         var cancellationToken = TestContext.Current.CancellationToken;
         await RestartWithHostModeAsync(global, cancellationToken);
         string[] modes = ["request", "long", "none"];
-        var published = new List<(HttpStatusCode Status, string? Mode)>();
+        List<(HttpStatusCode Status, string? Mode)> published = [];
 
         // Act
         foreach (var mode in modes)

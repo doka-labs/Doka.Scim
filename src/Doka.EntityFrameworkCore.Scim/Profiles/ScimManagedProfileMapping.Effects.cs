@@ -7,7 +7,8 @@ internal sealed partial class ScimManagedProfileMapping<TContext, TTarget>
         ScimAccountRecord account,
         List<ProfileSnapshot> snapshots,
         string? changedOverride,
-        bool preview
+        bool preview,
+        DateTimeOffset now
     )
     {
         var existing = db
@@ -49,7 +50,14 @@ internal sealed partial class ScimManagedProfileMapping<TContext, TTarget>
                 continue;
             }
 
-            StageField(db, account, name, field, owner, decision);
+            StageField(
+                db,
+                account,
+                name,
+                field,
+                owner,
+                decision,
+                now);
         }
 
         return effects;
@@ -95,6 +103,9 @@ internal sealed partial class ScimManagedProfileMapping<TContext, TTarget>
             inputs,
             owned
                 .Select(item => item.Link.Id)
+
+                // WHY: The fluent chain stays an explicit materialization instead of a spread.
+                // ReSharper disable once UseCollectionExpression
                 .ToList(),
             managed && previouslyOwned);
 
@@ -131,14 +142,6 @@ internal sealed partial class ScimManagedProfileMapping<TContext, TTarget>
                 || clear
                 || name == changedOverride);
 
-        var action = assign switch
-        {
-            true => ScimProfileFieldAction.Assign,
-            false when released => ScimProfileFieldAction.Release,
-            false when name == changedOverride => ScimProfileFieldAction.RestoreLocal,
-            false => ScimProfileFieldAction.Preserve,
-        };
-
         var revision = checked((field?.Revision ?? 0) + 1);
         var effectOrigins = released
             ? previousOrigins
@@ -146,7 +149,7 @@ internal sealed partial class ScimManagedProfileMapping<TContext, TTarget>
 
         var effect = new ScimProfileFieldEffect(
             name,
-            action,
+            Action(assign, released, name == changedOverride),
             managed,
             Element(desired),
             field?.OverrideJson is not null,
@@ -160,6 +163,18 @@ internal sealed partial class ScimManagedProfileMapping<TContext, TTarget>
 
         return new FieldDecision(managed, released, desired, originsJson, revision, effect);
     }
+
+    private static ScimProfileFieldAction Action(
+        bool assigned,
+        bool released,
+        bool overrideEnded
+    ) => assigned switch
+    {
+        true => ScimProfileFieldAction.Assign,
+        false when released => ScimProfileFieldAction.Release,
+        false when overrideEnded => ScimProfileFieldAction.RestoreLocal,
+        false => ScimProfileFieldAction.Preserve,
+    };
 
     private (string? Desired, ScimProfileOrigin[] Origins, ScimProfileOrigin[] PreviousOrigins) Resolve(
         ScimManagedProfileField? field,
@@ -223,7 +238,8 @@ internal sealed partial class ScimManagedProfileMapping<TContext, TTarget>
         string name,
         ScimManagedProfileField? field,
         ScimProfileOwner? owner,
-        FieldDecision decision
+        FieldDecision decision,
+        DateTimeOffset now
     )
     {
         if (field is null)
@@ -238,6 +254,10 @@ internal sealed partial class ScimManagedProfileMapping<TContext, TTarget>
         }
 
         field.Managed = decision.Managed;
+        field.ReleasedUtcTicks = decision.Managed
+            ? null
+            : field.ReleasedUtcTicks ?? now.UtcTicks;
+
         field.ClearOnRelease = owner?.ClearOnRelease ?? field.ClearOnRelease;
         field.MappingId = _profile.Projection.MappingId;
         field.Generation = Generation;
@@ -273,7 +293,7 @@ internal sealed partial class ScimManagedProfileMapping<TContext, TTarget>
             {
                 throw new ScimProtocolException(
                     ScimHttpStatusCodes.Conflict,
-                    null,
+                    ScimErrorKeywords.Uniqueness,
                     "The profile field has multiple eligible owners.");
             }
 

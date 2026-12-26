@@ -46,10 +46,10 @@ public sealed partial class ScimAsyncJourneyTests
                 .Length);
 
         var secret = Assert.IsType<string>(
-            (await DecryptCompletionAsync(enrollment, ciphertext))
-            .GetProperty("response")
-            .GetProperty("clientToken")
-            .GetString(),
+            DecryptCompletion(enrollment, ciphertext)
+                .GetProperty("response")
+                .GetProperty("clientToken")
+                .GetString(),
             exactMatch: false);
 
         Assert.DoesNotContain(secret, ciphertext, StringComparison.Ordinal);
@@ -67,7 +67,7 @@ public sealed partial class ScimAsyncJourneyTests
         var ciphertext = await ResultAsync(route, cancellationToken);
 
         // Assert
-        var outcome = await DecryptCompletionAsync(enrollment, ciphertext);
+        var outcome = DecryptCompletion(enrollment, ciphertext);
         Assert.Equal(
             "201",
             outcome
@@ -98,7 +98,7 @@ public sealed partial class ScimAsyncJourneyTests
         var ciphertext = await ResultAsync(route, cancellationToken);
 
         // Assert
-        var id = (await DecryptCompletionAsync(enrollment, ciphertext))
+        var id = DecryptCompletion(enrollment, ciphertext)
             .GetProperty("response")
             .GetProperty("id")
             .GetString();
@@ -124,7 +124,7 @@ public sealed partial class ScimAsyncJourneyTests
         var otherRecipient = new ScimSetEncryption(new RsaSecurityKey(wrong));
 
         // Act
-        var failure = await Record.ExceptionAsync(() => otherRecipient.VerifyAsync(
+        var failure = Record.Exception(() => otherRecipient.Verify(
             completion.Ciphertext,
             Authority.Issuer,
             Authority.Audience,
@@ -309,10 +309,12 @@ public sealed partial class ScimAsyncJourneyTests
         Assert.False(refused.Headers.Contains("Set-Txn"));
     }
 
-    private async Task<JsonElement> DecryptCompletionAsync(
+    private JsonElement DecryptCompletion(
         EncryptedEnrollment enrollment,
         string ciphertext
-    ) => (await enrollment.Encryption.VerifyAsync(ciphertext, Authority.Issuer, Authority.Audience, _authority.Key))
+    ) => enrollment
+        .Encryption
+        .Verify(ciphertext, Authority.Issuer, Authority.Audience, _authority.Key)
         .GetProperty("events")
         .GetProperty(ScimEventUris.AsyncResponse);
 
@@ -377,7 +379,8 @@ public sealed partial class ScimAsyncJourneyTests
     {
         var route = await AcceptEncryptedEnrollmentAsync(cancellationToken);
         var ciphertext = await ResultAsync(route, cancellationToken);
-        var resource = (await DecryptCompletionAsync(enrollment, ciphertext)).GetProperty("response");
+        var resource = DecryptCompletion(enrollment, ciphertext)
+            .GetProperty("response");
 
         return new EncryptedCompletion(
             route,

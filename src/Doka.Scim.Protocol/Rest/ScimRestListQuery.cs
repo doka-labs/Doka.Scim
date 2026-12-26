@@ -83,6 +83,8 @@ internal static class ScimRestListQuery
 
         query.AddRange(Sort(resource, sortBy, sortOrder, canReadField));
 
+        // WHY: The fluent chain stays an explicit materialization instead of a spread.
+        // ReSharper disable once UseCollectionExpression
         return query.ToArray();
     }
 

@@ -1,8 +1,9 @@
 namespace Doka.EntityFrameworkCore.Scim.PostgreSql.Tests;
 
 /// <summary>
-/// A deferred constraint trigger fails the first COMMIT of a create with a chosen SQLSTATE. Its counter is a sequence,
-/// so the rollback of the failed commit does not reset it, and it shows how often the unit reached its commit.
+/// A deferred constraint trigger fails the first COMMIT of a write to the resources with a chosen SQLSTATE. Its counter
+/// is a sequence, so the rollback of the failed commit does not reset it, and it shows how often the unit reached its
+/// commit.
 /// </summary>
 public sealed class PostgreSqlScimCommitFailureTests
 {
@@ -85,6 +86,69 @@ public sealed class PostgreSqlScimCommitFailureTests
         Assert.IsType<InvalidOperationException>(error);
     }
 
+    [Theory]
+    [InlineData("40001")]
+    [InlineData("40P01")]
+    public async Task RunReplayableMutationAsync_ConflictAtTheFirstCommit_StoresTheChangeOnce(
+        string sqlState
+    )
+    {
+        // Arrange
+        await using var rig = await Rig.StartWithUserAsync(_server, sqlState);
+        var before = await rig.RevisionAsync();
+
+        // Act
+        await rig.Store.RunReplayableMutationAsync(Rig.Scope, rig.RaiseRevisionAsync, TestCancellationToken);
+
+        // Assert
+        Assert.Equal((before + 1, 2), (await rig.RevisionAsync(), await rig.CommitsAsync()));
+    }
+
+    [Theory]
+    [InlineData("40001")]
+    [InlineData("40P01")]
+    public async Task RunMutationAsync_ConflictAtTheCommit_ReportsABusyStoreWithoutTheChange(
+        string sqlState
+    )
+    {
+        // Arrange
+        await using var rig = await Rig.StartWithUserAsync(_server, sqlState);
+        var before = await rig.RevisionAsync();
+        var evidence = new ScimTransactionEvidence();
+
+        // Act
+        var error = await Record.ExceptionAsync(() => rig.Store.RunMutationAsync(
+            Rig.Scope.WithTransactionEvidence(evidence),
+            rig.RaiseRevisionAsync,
+            null,
+            TestCancellationToken));
+
+        // Assert
+        var busy = Assert.IsType<ScimProtocolException>(error, exactMatch: false);
+        Assert.Equal((503, "The provisioning inventory is busy."), (busy.Status, busy.Message));
+        Assert.Equal(ScimTransactionOutcome.RolledBack, evidence.Outcome);
+        Assert.Equal((before, 1), (await rig.RevisionAsync(), await rig.CommitsAsync()));
+    }
+
+    [Fact]
+    public async Task RunMutationAsync_AfterAConflictAtTheCommit_KeepsTheContextUsable()
+    {
+        // Arrange
+        await using var rig = await Rig.StartWithUserAsync(_server, "40001");
+        var before = await rig.RevisionAsync();
+        _ = await Record.ExceptionAsync(() => rig.Store.RunMutationAsync(
+            Rig.Scope,
+            rig.RaiseRevisionAsync,
+            null,
+            TestCancellationToken));
+
+        // Act
+        await rig.Store.RunMutationAsync(Rig.Scope, rig.RaiseRevisionAsync, null, TestCancellationToken);
+
+        // Assert
+        Assert.Equal(before + 1, await rig.RevisionAsync());
+    }
+
     private sealed class CommitContext : DbContext
     {
         public CommitContext(
@@ -92,7 +156,7 @@ public sealed class PostgreSqlScimCommitFailureTests
         ) : base(options) { }
     }
 
-    /// <summary>A store on its own database and connection whose first commit of a user fails.</summary>
+    /// <summary>A store on its own database and connection whose first commit of a resource fails.</summary>
     private sealed class Rig : IAsyncDisposable
     {
         private readonly DbConnection _connection;
@@ -113,6 +177,10 @@ public sealed class PostgreSqlScimCommitFailureTests
                     .Options);
         }
 
+        internal static ScimProvisioningScope Scope => new("tenant", "source", "actor");
+
+        internal EfScimStore<CommitContext> Store => new(_db, new ScimUserNamePreparation(), TimeProvider.System, []);
+
         public async ValueTask DisposeAsync()
         {
             await _db.DisposeAsync();
@@ -125,22 +193,60 @@ public sealed class PostgreSqlScimCommitFailureTests
             string sqlState
         )
         {
+            var rig = await OpenAsync(server);
+            await rig.ArmAsync(sqlState);
+
+            return rig;
+        }
+
+        /// <summary>Starts with one stored user, so the first write after it meets the failing commit.</summary>
+        internal static async Task<Rig> StartWithUserAsync(
+            PostgreSqlServer server,
+            string sqlState
+        )
+        {
+            var rig = await OpenAsync(server);
+            await rig.CreateAsync("alice");
+            await rig.ArmAsync(sqlState);
+
+            return rig;
+        }
+
+        private static async Task<Rig> OpenAsync(
+            PostgreSqlServer server
+        )
+        {
             var database = await server.CreateAsync(0, 0, TestCancellationToken);
             var connection = database.CreateScimConnection();
             var rig = new Rig(database, connection);
             await rig._db.Database.EnsureCreatedAsync(TestCancellationToken);
-            await rig.ArmAsync(sqlState);
 
             return rig;
         }
 
         internal Task<ScimStoredResource> CreateAsync(
             string userName
-        ) => new EfScimStore<CommitContext>(_db, new ScimUserNamePreparation(), TimeProvider.System, [])
-            .CreateUserAsync(
-                new ScimProvisioningScope("tenant", "source", "actor"),
-                new ScimUserCreate(userName),
-                TestCancellationToken);
+        ) => Store.CreateUserAsync(Scope, new ScimUserCreate(userName), TestCancellationToken);
+
+        /// <summary>Changes the stored user inside a unit of the store.</summary>
+        internal Task<int> RaiseRevisionAsync(
+            ScimCreateSession session,
+            CancellationToken cancellationToken
+        ) => _db.Database.ExecuteSqlRawAsync(
+            $"UPDATE \"{Prefix}ScimResources\" SET \"Revision\" = \"Revision\" + 1",
+            cancellationToken);
+
+        internal async Task<int> RevisionAsync()
+        {
+            await using var connection = _database.CreateScimConnection();
+            await connection.OpenAsync(TestCancellationToken);
+            await using var command = connection.CreateCommand();
+            command.CommandText = $"SELECT \"Revision\" FROM \"{Prefix}ScimResources\"";
+
+            return Convert.ToInt32(
+                await command.ExecuteScalarAsync(TestCancellationToken),
+                CultureInfo.InvariantCulture);
+        }
 
         internal async Task<(int Resources, int Reservations)> StoredAsync()
         {
@@ -191,7 +297,7 @@ public sealed class PostgreSqlScimCommitFailureTests
                     END IF;
                     RETURN NULL;
                 END $$;
-                CREATE CONSTRAINT TRIGGER commit_fault AFTER INSERT ON "{Prefix}ScimResources"
+                CREATE CONSTRAINT TRIGGER commit_fault AFTER INSERT OR UPDATE ON "{Prefix}ScimResources"
                     DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION commit_fault();
                 """;
 

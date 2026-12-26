@@ -71,6 +71,60 @@ public sealed partial class ScimOperationWindowTests
     }
 
     [Theory]
+    [MemberData(nameof(Entries))]
+    public async Task Send_OnlyTheBudgetOfItsClassIsExceeded_Returns503(
+        string entry
+    )
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var fixture = await Fixture.StartAsync(cancellationToken, Budgets(!IsRead(entry)));
+        fixture.JumpAtAuthorization(1, s_within);
+
+        // Act
+        var (status, body) = await fixture.SendAsync(entry, cancellationToken);
+
+        // Assert
+        AssertExhausted(status, body);
+    }
+
+    [Theory]
+    [MemberData(nameof(Entries))]
+    public async Task Send_OnlyTheBudgetOfTheOtherClassIsExceeded_IsProcessed(
+        string entry
+    )
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var fixture = await Fixture.StartAsync(cancellationToken, Budgets(IsRead(entry)));
+        fixture.JumpAtAuthorization(1, s_within);
+
+        // Act
+        var (status, body) = await fixture.SendAsync(entry, cancellationToken);
+
+        // Assert
+        Assert.True(status is 200 or 201 or 204, $"{entry} returned {status}: {body}");
+    }
+
+    private static bool IsRead(
+        string entry
+    ) => entry.StartsWith("GET ", StringComparison.Ordinal) || entry.EndsWith("/.search", StringComparison.Ordinal);
+
+    private static ScimOperationBudgetOptions Budgets(
+        bool longRead
+    ) => new()
+    {
+        Read = TimeSpan.FromSeconds(
+            longRead
+                ? 60
+                : 10),
+        Write = TimeSpan.FromSeconds(
+            longRead
+                ? 10
+                : 60),
+    };
+
+    [Theory]
     [InlineData("GET /Users/{id}")]
     [InlineData("GET /Users?filter=userName%20pr")]
     [InlineData("PUT /Users/{id}")]
@@ -172,6 +226,40 @@ public sealed partial class ScimOperationWindowTests
 
         // Assert
         Assert.True(status is 200 or 201 or 204, $"{entry} returned {status}: {body}");
+    }
+
+    [Fact]
+    public async Task GetUsers_EachPageStaysWithinTheBudgetButNotBothTogether_ReturnsBothPages()
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var fixture = await Fixture.StartAsync(cancellationToken);
+        await fixture.Host.CreateUserAsync("second", cancellationToken);
+        const string page = "/Users?count=1&sortBy=userName&cursor=";
+        fixture.JumpAtAuthorization(1, TimeSpan.FromSeconds(20));
+        var (firstStatus, first) = await fixture.Host.AnswerAsync(HttpMethod.Get, page, cancellationToken);
+        fixture.JumpAtAuthorization(fixture.Asked + 1, TimeSpan.FromSeconds(20));
+
+        // Act
+        var (secondStatus, second) = await fixture.Host.AnswerAsync(
+            HttpMethod.Get,
+            page
+            + first
+                .GetProperty("nextCursor")
+                .GetString(),
+            cancellationToken);
+
+        // Assert
+        Assert.Equal((HttpStatusCode.OK, HttpStatusCode.OK), (firstStatus, secondStatus));
+        Assert.Equal(
+            "second",
+            Assert
+                .Single(
+                    second
+                        .GetProperty("Resources")
+                        .EnumerateArray())
+                .GetProperty("userName")
+                .GetString());
     }
 
     [Fact]
@@ -329,10 +417,14 @@ public sealed partial class ScimOperationWindowTests
             ScimProviderTestPolicy policy,
             ScimJumpClock clock,
             Hooks hooks,
-            string id
+            string id,
+            ScimDatabaseFailure failure,
+            CommitFailure commit
         )
         {
             _host = host;
+            Failure = failure;
+            Commit = commit;
             _policy = policy;
             Clock = clock;
             _hooks = hooks;
@@ -342,6 +434,10 @@ public sealed partial class ScimOperationWindowTests
         internal int Asked => Volatile.Read(ref _asked);
 
         internal ScimJumpClock Clock { get; }
+
+        internal CommitFailure Commit { get; }
+
+        internal ScimDatabaseFailure Failure { get; }
 
         internal ScimProviderTestHost Host => _host;
 
@@ -453,18 +549,24 @@ public sealed partial class ScimOperationWindowTests
         }
 
         internal static async Task<Fixture> StartAsync(
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken,
+            ScimOperationBudgetOptions? budgets = null
         )
         {
             var clock = new ScimJumpClock();
             var hooks = new Hooks();
+            var failure = new ScimDatabaseFailure();
+            var commit = new CommitFailure();
             var policy = new ScimProviderTestPolicy
             {
+                Interceptors = [failure, commit],
                 Capabilities = new ScimServiceCapabilities(
                     [new ScimAuthenticationScheme("oauthbearertoken", "Bearer", "Test bearer token.")]) { Me = true },
                 ConfigureServices = services =>
                 {
                     services.AddSingleton<TimeProvider>(clock);
+                    services.AddSingleton(ScimDatabaseFailure.RequestMarker());
+                    services.AddSingleton(budgets ?? new ScimOperationBudgetOptions());
                     services.AddSingleton<IScimMeResolver>(new SubjectProbe(hooks));
                     services.AddSingleton<IStartupFilter>(new BodyProbe(hooks));
                     services.AddSingleton<IScimClientAgreementAuthority>(new DuplicateProbe(hooks));
@@ -484,7 +586,14 @@ public sealed partial class ScimOperationWindowTests
 
             hooks.SubjectId = id;
 
-            return new Fixture(host, policy, clock, hooks, id);
+            return new Fixture(
+                host,
+                policy,
+                clock,
+                hooks,
+                id,
+                failure,
+                commit);
         }
 
         internal async Task<(int Status, string Body)> SendAsync(

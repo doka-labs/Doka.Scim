@@ -57,7 +57,7 @@ public sealed partial class ScimAsyncJourneyTests
 
         // Act
         var txn = await AcceptAsync("Bulk", CreateUserBulk("deferred"), cancellationToken);
-        var claims = await ScimSetCodec.VerifyAsync(
+        var claims = ScimSetCodec.Verify(
             await ResultAsync("AsyncResults/" + txn + "/0", cancellationToken),
             Authority.Issuer,
             Authority.Audience,
@@ -271,7 +271,7 @@ public sealed partial class ScimAsyncJourneyTests
         var location = "AsyncResults/" + directory + "/0";
         var token = await ResultAsync(location, cancellationToken);
         var repeated = await ResultAsync(location, cancellationToken);
-        var claims = await ScimSetCodec.VerifyAsync(token, Authority.Issuer, Authority.Audience, _authority.Key);
+        var claims = ScimSetCodec.Verify(token, Authority.Issuer, Authority.Audience, _authority.Key);
 
         // Assert
         Assert.Equal(

@@ -130,7 +130,7 @@ Lines 158-170, normative.
 
 - `draft-ietf-httpapi-idempotency-key-header-09-2.1-01` MUST, client/provider: Idempotency-Key is an Item Structured Header Field whose value is a String.
   - Provider behavior: A field that is no String is refused with 400 as malformed, the same status a POST without the field receives (RFC 9651 section 4.2).
-  - Proven, reviewed 2026-12-21.
+  - Proven, reviewed 2026-12-24.
   - [`ScimRestConfigurationTests.Parse_StructuredFieldString_ReturnsTheUnescapedKey`](../../tests/Doka.Scim.Protocol.Tests/Rest/ScimRestConfigurationTests.cs)
   - [`ScimRestConfigurationTests.Parse_ItemThatIsNoString_Throws400Malformed`](../../tests/Doka.Scim.Protocol.Tests/Rest/ScimRestConfigurationTests.cs)
   - [`ScimRestConfigurationTests.Parse_FieldThatIsNoValidStructuredFieldItem_Throws400Malformed`](../../tests/Doka.Scim.Protocol.Tests/Rest/ScimRestConfigurationTests.cs)
@@ -150,7 +150,7 @@ Lines 173-198, normative.
   - [`ScimRestOperationSpecification.ExecuteAsync_PostReusingTheIdempotencyKeyForAnotherBody_Answers422`](../../tests/Doka.EntityFrameworkCore.Scim.Specification/Cases/Store/ScimRestOperationSpecification.cs) (every database adapter)
 - `draft-ietf-httpapi-idempotency-key-header-09-2.2-02` MAY, provider: An idempotency key is opaque; a resource may define what makes a key unique, and otherwise two keys are the same only if their values match exactly.
   - Provider behavior: A key belongs to the tenant, source and client of the caller and to the channel prefix; within that scope, two keys are the same only if their values match exactly.
-  - Proven, reviewed 2026-12-21.
+  - Proven, reviewed 2026-12-24.
   - [`ScimRestEndpointTests.Post_KeyThatDiffersOnlyInCase_IsAnotherKey`](../../tests/Doka.AspNetCore.Scim.Tests/Rest/ScimRestEndpointTests.Rules.cs)
   - [`ScimRestEndpointTests.Post_SameKeyFromAnotherClient_IsAnotherKey`](../../tests/Doka.AspNetCore.Scim.Tests/Rest/ScimRestEndpointTests.Rules.cs)
   - [`ScimRestProblemTests.Guide_IdempotencyPolicy_PublishesTheKeyFormatExpiryAndFingerprint`](../../tests/Doka.Scim.Protocol.Tests/Rest/ScimRestProblemTests.cs)
@@ -166,11 +166,13 @@ Lines 173-198, normative.
 Lines 200-204, normative.
 
 - `draft-ietf-httpapi-idempotency-key-header-09-2.3-01` SHOULD, provider: A resource may require time-based keys so that it can purge a key upon expiry; it defines its expiration policy and publishes it in its documentation.
-  - Proven, reviewed 2026-12-21.
+  - Proven, reviewed 2026-12-24.
   - [`ScimRestOperationSpecification.ReserveAsync_KeyPastItsExpiry_ReservesItAgain`](../../tests/Doka.EntityFrameworkCore.Scim.Specification/Cases/Store/ScimRestOperationSpecification.cs) (every database adapter)
   - [`ScimRestOperationSpecification.ReserveAsync_KeyBeforeItsExpiry_ReturnsTheHolderWithoutAnAnswer`](../../tests/Doka.EntityFrameworkCore.Scim.Specification/Cases/Store/ScimRestOperationSpecification.cs) (every database adapter)
   - [`ScimRestConfigurationTests.Channel_RetentionOfZero_Throws`](../../tests/Doka.Scim.Protocol.Tests/Rest/ScimRestConfigurationTests.cs)
   - [`ScimRestProblemTests.Guide_IdempotencyPolicy_PublishesTheKeyFormatExpiryAndFingerprint`](../../tests/Doka.Scim.Protocol.Tests/Rest/ScimRestProblemTests.cs)
+  - [`ScimRestEndpointTests.Post_KeyJustBeforeItsExpiry_IsStillRefusedForAnotherRequest`](../../tests/Doka.AspNetCore.Scim.Tests/Rest/ScimRestEndpointTests.Receipts.cs)
+  - [`ScimRestEndpointTests.Post_KeyAtItsExpiry_CountsAsUnseenAndCreatesTheUser`](../../tests/Doka.AspNetCore.Scim.Tests/Rest/ScimRestEndpointTests.Receipts.cs)
 
 <a id="section-2-4"></a>
 
@@ -179,7 +181,7 @@ Lines 200-204, normative.
 Lines 206-252, normative.
 
 - `draft-ietf-httpapi-idempotency-key-header-09-2.4-01` SHOULD, provider: A resource may store a fingerprint of the request payload with the key to detect a key reused with a different request; a resource that does so documents it.
-  - Proven, reviewed 2026-12-21.
+  - Proven, reviewed 2026-12-24.
   - [`ScimRestEndpointTests.Post_SameKeyWithADifferentBody_Returns422ProblemAndKeepsTheFirstUser`](../../tests/Doka.AspNetCore.Scim.Tests/Rest/ScimRestEndpointTests.Idempotency.cs)
   - [`ScimRestProblemTests.Guide_IdempotencyPolicy_PublishesTheKeyFormatExpiryAndFingerprint`](../../tests/Doka.Scim.Protocol.Tests/Rest/ScimRestProblemTests.cs)
 - `draft-ietf-httpapi-idempotency-key-header-09-2.4-02` descriptive, provider: For a key seen before, a matching fingerprint makes the request a duplicate handled under section 2.6, and a fingerprint that does not match fails the request under section 2.7 without returning the result of the original request.
@@ -193,8 +195,8 @@ Lines 206-252, normative.
   - Proven, reviewed 2026-12-21.
   - [`ScimRestEndpointTests.Post_SameBodyWithAnotherKey_RunsTheRequestAgain`](../../tests/Doka.AspNetCore.Scim.Tests/Rest/ScimRestEndpointTests.Rules.cs)
 - `draft-ietf-httpapi-idempotency-key-header-09-2.4-05` descriptive, provider: The resource decides how it computes the fingerprint; requests that differ only outside the part the fingerprint covers count as the same request.
-  - Provider behavior: The fingerprint covers the resource type, the key of the route and the whole body.
-  - Proven, reviewed 2026-12-21.
+  - Provider behavior: The fingerprint covers the request method, the resource type, the key of the route and the whole body.
+  - Proven, reviewed 2026-12-24.
   - [`ScimRestEndpointTests.Post_SameKeyForAnotherRecordKey_Returns422AndCreatesNothing`](../../tests/Doka.AspNetCore.Scim.Tests/Rest/ScimRestEndpointTests.Rules.cs)
   - [`ScimRestProblemTests.Guide_IdempotencyPolicy_PublishesTheKeyFormatExpiryAndFingerprint`](../../tests/Doka.Scim.Protocol.Tests/Rest/ScimRestProblemTests.cs)
 
@@ -222,10 +224,12 @@ Lines 256-270, normative.
 Lines 272-292, normative.
 
 - `draft-ietf-httpapi-idempotency-key-header-09-2.5.2-01` SHOULD, provider: A resource documents its idempotency-related behavior, including any expiration policy, and manages the lifecycle of the key.
-  - Proven, reviewed 2026-12-21.
+  - Proven, reviewed 2026-12-24.
   - [`ScimRestProblemTests.Guide_IdempotencyPolicy_PublishesTheKeyFormatExpiryAndFingerprint`](../../tests/Doka.Scim.Protocol.Tests/Rest/ScimRestProblemTests.cs)
   - [`ScimRestProblemTests.Guide_IdempotencyProblem_DocumentsItsTypeTitleAndStatus`](../../tests/Doka.Scim.Protocol.Tests/Rest/ScimRestProblemTests.cs)
   - [`ScimRestOperationSpecification.ReserveAsync_KeyPastItsExpiry_ReservesItAgain`](../../tests/Doka.EntityFrameworkCore.Scim.Specification/Cases/Store/ScimRestOperationSpecification.cs) (every database adapter)
+  - [`ScimRestEndpointTests.Post_KeyJustBeforeItsExpiry_IsStillRefusedForAnotherRequest`](../../tests/Doka.AspNetCore.Scim.Tests/Rest/ScimRestEndpointTests.Receipts.cs)
+  - [`ScimRestEndpointTests.Post_KeyAtItsExpiry_CountsAsUnseenAndCreatesTheUser`](../../tests/Doka.AspNetCore.Scim.Tests/Rest/ScimRestEndpointTests.Receipts.cs)
 - `draft-ietf-httpapi-idempotency-key-header-09-2.5.2-02` SHOULD, provider: For each request, the server identifies the key from the Idempotency-Key request header field, generates the fingerprint if required and enforces idempotency.
   - Proven, reviewed 2026-12-21.
   - [`ScimRestEndpointTests.Post_RetryWithTheSameKeyAndBody_ReplaysTheAnswerWithoutASecondUser`](../../tests/Doka.AspNetCore.Scim.Tests/Rest/ScimRestEndpointTests.Idempotency.cs)
@@ -239,22 +243,23 @@ Lines 272-292, normative.
 Lines 294-314, normative.
 
 - `draft-ietf-httpapi-idempotency-key-header-09-2.6-01` SHOULD, provider: A first request, whose key and fingerprint have not been seen, is processed normally and answered with an appropriate response and status code.
-  - Proven, reviewed 2026-12-21.
+  - Proven, reviewed 2026-12-24.
   - [`ScimRestEndpointTests.Post_NewKeyWithAnIdempotencyKey_CreatesTheUser`](../../tests/Doka.AspNetCore.Scim.Tests/Rest/ScimRestEndpointTests.Idempotency.cs)
   - [`ScimRestEndpointTests.Post_KeyOfAnExistingUser_Returns409AndKeepsTheUser`](../../tests/Doka.AspNetCore.Scim.Tests/Rest/ScimRestEndpointTests.Idempotency.cs)
 - `draft-ietf-httpapi-idempotency-key-header-09-2.6-02` SHOULD, provider: A retry after the original request completed receives a response consistent with the request being completed according to the user's intent.
   - Provider behavior: An answer of 408, 409, 412, 429 or 5xx before the creation committed is not stored and releases the key, so a retry runs the request again; after the commit the key stays held, and a retry receives 201 even when the first answer failed. A caller that lost the grant to create receives 404.
-  - Proven, reviewed 2026-12-21.
+  - Proven, reviewed 2026-12-25.
   - [`ScimRestEndpointTests.Post_RetryWithTheSameKeyAndBody_ReplaysTheAnswerWithoutASecondUser`](../../tests/Doka.AspNetCore.Scim.Tests/Rest/ScimRestEndpointTests.Idempotency.cs)
   - [`ScimRestEndpointTests.Post_Retry_ReplaysTheEntityTagOfTheCreatedUser`](../../tests/Doka.AspNetCore.Scim.Tests/Rest/ScimRestEndpointTests.Conditions.cs)
-  - [`ScimRestOperationSpecification.ExecuteAsync_PostRetriedWithTheSameIdempotencyKey_ReplaysTheStoredAnswer`](../../tests/Doka.EntityFrameworkCore.Scim.Specification/Cases/Store/ScimRestOperationSpecification.cs) (every database adapter)
+  - [`ScimRestOperationSpecification.ExecuteAsync_PostRetriedWithTheSameIdempotencyKey_ReplaysTheStatusWithTheRecord`](../../tests/Doka.EntityFrameworkCore.Scim.Specification/Cases/Store/ScimRestOperationSpecification.cs) (every database adapter)
   - [`ScimRestEndpointTests.Post_FirstAttemptAnsweredWith503_RunsTheRetryAgain`](../../tests/Doka.AspNetCore.Scim.Tests/Rest/ScimRestEndpointTests.Conditions.cs)
   - [`ScimRestEndpointTests.Post_FirstAttemptFailedWithAnUnexpectedException_RunsTheRetryAgain`](../../tests/Doka.AspNetCore.Scim.Tests/Rest/ScimRestEndpointTests.Conditions.cs)
-  - [`ScimRestEndpointTests.Post_RetryAfterA412WhoseConditionNowHolds_RunsAgainAndCreatesTheUser`](../../tests/Doka.AspNetCore.Scim.Tests/Rest/ScimRestEndpointTests.Idempotency.cs)
+  - [`ScimRestEndpointTests.Post_RetryAfterA412WithoutTheFailedCondition_RunsAgainAndCreatesTheUser`](../../tests/Doka.AspNetCore.Scim.Tests/Rest/ScimRestEndpointTests.Idempotency.cs)
   - [`ScimRestEndpointTests.Post_RetryAfterAConflictAnswer_RunsTheRequestAgain`](../../tests/Doka.AspNetCore.Scim.Tests/Rest/ScimRestEndpointTests.Idempotency.cs)
   - [`ScimRestEndpointTests.Post_RetryAfterTheCreateGrantWasRevoked_Returns404InsteadOfTheStoredAnswer`](../../tests/Doka.AspNetCore.Scim.Tests/Rest/ScimRestEndpointTests.Formats.cs)
   - [`ScimRestEndpointTests.Post_GroupWhoseAnswerFailedAfterTheCreation_AnswersTheRetryAsCreated`](../../tests/Doka.AspNetCore.Scim.Tests/Rest/ScimRestEndpointTests.Committed.cs)
   - [`ScimRestEndpointTests.Post_GroupWhoseAnswerFailedAfterTheCreation_RefusesTheKeyForAnotherBody`](../../tests/Doka.AspNetCore.Scim.Tests/Rest/ScimRestEndpointTests.Committed.cs)
+  - [`ScimRestEndpointTests.Post_ClientThatLeavesAfterTheCommit_ReceivesTheCreationOnItsRetry`](../../tests/Doka.AspNetCore.Scim.Tests/Rest/ScimRestEndpointTests.Receipts.cs)
 - `draft-ietf-httpapi-idempotency-key-header-09-2.6-03` SHOULD, provider: A retry before the original request completed receives a resource conflict error.
   - Proven, reviewed 2026-12-21.
   - [`ScimRestEndpointTests.Post_RetryWhileTheFirstRequestRuns_Returns409Outstanding`](../../tests/Doka.AspNetCore.Scim.Tests/Rest/ScimRestEndpointTests.Idempotency.cs)
@@ -266,13 +271,13 @@ Lines 294-314, normative.
 Lines 316-409, normative.
 
 - `draft-ietf-httpapi-idempotency-key-header-09-2.7-01` SHOULD, provider: A request without the Idempotency-Key header field for a documented operation that requires it is answered with 400 and a body containing a link to the relevant documentation.
-  - Proven, reviewed 2026-12-21.
+  - Proven, reviewed 2026-12-24.
   - [`ScimRestEndpointTests.Post_WithoutAnIdempotencyKey_Returns400ProblemAndCreatesNothing`](../../tests/Doka.AspNetCore.Scim.Tests/Rest/ScimRestEndpointTests.Idempotency.cs)
   - [`ScimRestProblemTests.Type_IdempotencyProblem_ResolvesToAHeadingOfTheGuide`](../../tests/Doka.Scim.Protocol.Tests/Rest/ScimRestProblemTests.cs)
 - `draft-ietf-httpapi-idempotency-key-header-09-2.7-02` context, reader: Shows a 400 problem detail and a Link header that points to the documentation.
   - Not applicable: Example without an obligation to execute.
 - `draft-ietf-httpapi-idempotency-key-header-09-2.7-03` SHOULD, provider: An attempt to reuse a key with a different request payload is answered with 422 and a body containing a link to the relevant documentation.
-  - Proven, reviewed 2026-12-21.
+  - Proven, reviewed 2026-12-24.
   - [`ScimRestEndpointTests.Post_SameKeyWithADifferentBody_Returns422ProblemAndKeepsTheFirstUser`](../../tests/Doka.AspNetCore.Scim.Tests/Rest/ScimRestEndpointTests.Idempotency.cs)
   - [`ScimRestProblemTests.Type_IdempotencyProblem_ResolvesToAHeadingOfTheGuide`](../../tests/Doka.Scim.Protocol.Tests/Rest/ScimRestProblemTests.cs)
 - `draft-ietf-httpapi-idempotency-key-header-09-2.7-04` context, reader: Shows a 422 problem detail and a Link header that points to the documentation.
@@ -333,7 +338,7 @@ Lines 629-662, normative.
 - `draft-ietf-httpapi-idempotency-key-header-09-5-01` descriptive, reader: Describes injection attacks and data leaks against resources with weak or unvalidated keys.
   - Not applicable: Threat description without an obligation to execute.
 - `draft-ietf-httpapi-idempotency-key-header-09-5-02` descriptive, provider: The resource establishes and publishes a fixed key format, validates every key against it before processing the request, and looks keys up by a composite of the client's key and client-specific attributes known only to the resource.
-  - Proven, reviewed 2026-12-21.
+  - Proven, reviewed 2026-12-24.
   - [`ScimRestProblemTests.Guide_IdempotencyPolicy_PublishesTheKeyFormatExpiryAndFingerprint`](../../tests/Doka.Scim.Protocol.Tests/Rest/ScimRestProblemTests.cs)
   - [`ScimRestEndpointTests.Post_IdempotencyKeyThatIsNoStructuredString_Returns400ProblemAndCreatesNothing`](../../tests/Doka.AspNetCore.Scim.Tests/Rest/ScimRestEndpointTests.Idempotency.cs)
   - [`ScimRestEndpointTests.Post_EmptyIdempotencyKey_Returns400UnacceptableProblemAndCreatesNothing`](../../tests/Doka.AspNetCore.Scim.Tests/Rest/ScimRestEndpointTests.Idempotency.cs)

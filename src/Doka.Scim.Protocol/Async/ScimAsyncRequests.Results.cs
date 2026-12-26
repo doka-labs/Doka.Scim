@@ -93,7 +93,7 @@ internal static partial class ScimAsyncRequests
         ClaimsPrincipal caller,
         ScimAsyncRecord record,
         ScimAsyncGrant expected,
-        (IServiceProvider Services, Func<Task<bool>> TransportQualifiedAsync)? retrieval,
+        (IServiceProvider Services, Func<CancellationToken, Task<bool>> TransportQualifiedAsync)? retrieval,
         ScimAsyncResult? result,
         CancellationToken cancellationToken
     )
@@ -128,7 +128,7 @@ internal static partial class ScimAsyncRequests
                 || current is null
                 || (current.Encryption is null
                     && !await release
-                        .TransportQualifiedAsync()
+                        .TransportQualifiedAsync(cancellationToken)
                         .ConfigureAwait(false)))
             {
                 throw Missing();

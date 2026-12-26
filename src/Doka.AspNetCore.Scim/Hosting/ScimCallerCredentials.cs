@@ -65,8 +65,10 @@ internal static class ScimCallerCredentials
             return registry.Resolve(services, user, null, ScimChannelKind.Scim)
                 .Channel.AcceptBasicAuthentication;
         }
-        catch (ScimProtocolException)
+        catch (ScimProtocolException error) when (error.Status == ScimHttpStatusCodes.Forbidden)
         {
+            // WHY: The registry refuses and logs a caller without exactly one SCIM channel. No channel then accepts
+            // Basic for this caller, so its credentials are refused like those of any other channel.
             return false;
         }
     }

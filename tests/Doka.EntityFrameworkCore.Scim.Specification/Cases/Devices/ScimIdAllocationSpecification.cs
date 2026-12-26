@@ -1,3 +1,5 @@
+using Doka.Scim.Protocol.Async;
+
 namespace Doka.EntityFrameworkCore.Scim.Specification;
 
 /// <summary>
@@ -248,6 +250,108 @@ public abstract class ScimIdAllocationSpecification<TServer> : ScimDatabaseSpeci
             outcomes
                 .Order()
                 .ToArray());
+    }
+
+    [Theory]
+    [DatabaseLines]
+    public async Task CreateAsync_IdReservedByAPendingAsynchronousCreate_Returns409Uniqueness(
+        int databaseLevel,
+        int efLevel
+    )
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await Server.CreateAsync(databaseLevel, efLevel, cancellationToken);
+        await using var host = await ScimAdapterHost.StartAsync(database, cancellationToken);
+        var scope = new ScimProvisioningScope("allocation", "collision", "owner");
+        await AcceptPendingAppAsync(host, scope, Task.CompletedTask, cancellationToken);
+
+        // Act
+        var status = await CompeteAsync(
+            host,
+            scope,
+            Task.CompletedTask,
+            ScimIdAllocationValues.App,
+            ScimIdAllocationValues.AppInput,
+            cancellationToken);
+
+        // Assert
+        Assert.Equal(409, status);
+    }
+
+    [Theory]
+    [DatabaseLines]
+    public async Task AcceptAsync_RacingWithACreateForTheSameId_AcceptsOneOfTheTwo(
+        int databaseLevel,
+        int efLevel
+    )
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await Server.CreateAsync(databaseLevel, efLevel, cancellationToken);
+        await using var host = await ScimAdapterHost.StartAsync(database, cancellationToken);
+        var scope = new ScimProvisioningScope("allocation", "collision", "owner");
+        await WarmInventoryAsync(host, scope, cancellationToken);
+        var gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var pending = AcceptPendingAppAsync(host, scope, gate.Task, cancellationToken);
+        var direct = CompeteAsync(
+            host,
+            scope,
+            gate.Task,
+            ScimIdAllocationValues.App,
+            ScimIdAllocationValues.AppInput,
+            cancellationToken);
+
+        // Act
+        gate.SetResult();
+        var accepted = await pending;
+        var status = await direct;
+
+        // Assert
+        Assert.Equal(
+            accepted
+                ? 409
+                : 201,
+            status);
+    }
+
+    /// <summary>
+    /// Accepts a pending create under the id the host allocates to every endpoint application of the inventory and
+    /// reports whether the reservation was free.
+    /// </summary>
+    private static async Task<bool> AcceptPendingAppAsync(
+        ScimAdapterHost host,
+        ScimProvisioningScope scope,
+        Task start,
+        CancellationToken cancellationToken
+    )
+    {
+        await using var di = host.CreateScope();
+        var store = di.ServiceProvider.GetRequiredService<IScimAsyncStore>();
+        var intent = new ScimAsyncIntent(
+            Guid
+                .NewGuid()
+                .ToString("N"),
+            scope,
+            ScimIdAllocationValues.App.Name,
+            "POST",
+            ScimIdAllocationValues.CollidingId,
+            RandomNumberGenerator.GetBytes(64))
+        {
+            CollectionKey = ScimAsyncIntent.CollectionKeyFor(ScimIdAllocationValues.App),
+        };
+
+        await start;
+        try
+        {
+            await store.AcceptAsync(intent, cancellationToken);
+
+            return true;
+        }
+        catch (ScimProtocolException error) when (error.ScimType == "uniqueness")
+        {
+            return false;
+        }
     }
 
     private static ScimResourceInput DeviceInput(

@@ -162,8 +162,8 @@ public sealed class ScimPrivateFieldPath
                         continue;
                     }
 
-                    var prior = Member(owner.Before, child.Name);
-                    var next = Member(owner.After, child.Name);
+                    var prior = owner.Before.MemberOrDefault(child.Name);
+                    var next = owner.After.MemberOrDefault(child.Name);
                     if (prior.ValueKind == next.ValueKind
                         && (prior.ValueKind == JsonValueKind.Undefined || JsonElement.DeepEquals(prior, next)))
                     {
@@ -186,13 +186,6 @@ public sealed class ScimPrivateFieldPath
                 }
             }
         }
-
-        static JsonElement Member(
-            JsonElement value,
-            string name
-        ) => value.ValueKind == JsonValueKind.Object && value.TryGetProperty(name, out var member)
-            ? member
-            : default;
     }
 
     /// <summary>
@@ -229,9 +222,7 @@ public sealed class ScimPrivateFieldPath
 
         var segments = location[1..]
             .Split('/')
-            .Select(segment => segment
-                .Replace("~1", "/", StringComparison.Ordinal)
-                .Replace("~0", "~", StringComparison.Ordinal))
+            .Select(ScimJsonPointer.Unescape)
             .ToArray();
 
         var extension = type.Extensions.FirstOrDefault(e => e.Schema.Id == segments[0]);

@@ -27,8 +27,8 @@ inputs:
     default: ""
   sqlserver-line:
     description: >-
-      The DOKA_SCIM_SQLSERVER_LINE selection, a database level and an EF level such as 160/150; empty keeps every
-      pair of the target.
+      The DOKA_SCIM_SQLSERVER_LINE selection, a database level and an EF level such as 160/150, or all for every
+      pair of the target; empty keeps the highest pair.
     required: false
     default: ""
   test-arguments:
@@ -54,6 +54,9 @@ runs:
     # reports its result; the step fails at the end if any suite failed. Coverage starts only with the coverlet
     # switch, and tests/Shared/testconfig.json sets its format and filter. xUnit writes the TRX results the release
     # qualification reads with --report-xunit-trx.
+    # WHY: No time limit ends a test project, because the speed of a runner must not decide the result. A test that
+    # hangs is named in the diagnostic log, which a later step reads; dotnet test does not show diagnostic messages.
+    # https://xunit.net/docs/config-xunit-runner-json#longRunningTestSeconds
     - name: Run the test suites
       id: run
       shell: bash
@@ -71,7 +74,9 @@ runs:
         while read -r project name coverage; do
           [ -n "$project" ] || continue
           echo "::group::$project"
-          arguments=(--report-xunit-trx --report-xunit-trx-filename "$name.trx" "${extra[@]}")
+          arguments=(--report-xunit-trx --report-xunit-trx-filename "$name.trx" --long-running 120
+            --xunit-diagnostics on --diagnostic --diagnostic-verbosity Information
+            --diagnostic-synchronous-write --diagnostic-output-directory "$RUNNER_TEMP/diagnostics" "${extra[@]}")
           if [ "$coverage" = "true" ]; then
             arguments+=(--coverlet)
           fi
@@ -90,6 +95,50 @@ runs:
           echo "::endgroup::"
         done <<< "$SUITES"
         exit "$failed"
+
+    # WHY: The conformance catalog records which tests prove a statement, but not when they ran. The summary of the
+    # job names the commit, the versions and the result of this run, so no run data is committed.
+    - name: Summarize the run
+      if: always()
+      shell: bash
+      env:
+        ARTIFACT: ${{ inputs.artifact }}
+        TARGETS: ${{ inputs.mysql-target }} ${{ inputs.postgresql-target }} ${{ inputs.sqlserver-target }}
+        SQLSERVER_LINE: ${{ inputs.sqlserver-line }}
+      run: |
+        shopt -s nullglob
+        # WHY: Newer major versions can be installed as well; a test runs on the latest patch of its target framework.
+        framework=$(sed -n 's/.*<TargetFramework>net\([0-9.]*\)<.*/\1/p' Directory.Build.props)
+        runtime=$(dotnet --list-runtimes | grep -oE "^Microsoft\.NETCore\.App $framework\.[^ ]+" \
+          | tail -n 1 | cut -d ' ' -f 2)
+        read -r -a targets <<< "$TARGETS"
+        {
+          echo "### Tests of $ARTIFACT"
+          echo
+          echo "Commit \`$GITHUB_SHA\`, .NET runtime $runtime, database target ${targets[*]:-default} $SQLSERVER_LINE"
+          echo
+          echo "| Suite | Finished | Total | Passed | Failed | Skipped |"
+          echo "|---|---|---|---|---|---|"
+          for trx in "$RUNNER_TEMP"/trx/*.trx; do
+            value() { grep -oE "<$1 [^>]*" "$trx" | head -n 1 | grep -oE " $2=\"[^\"]*" | cut -d '"' -f 2; }
+            echo "| $(basename "$trx" .trx) | $(value Times finish) | $(value Counters total) |" \
+              "$(value Counters passed) | $(value Counters failed) | $(value Counters notExecuted) |"
+          done
+        } >> "$GITHUB_STEP_SUMMARY"
+
+    - name: Name the long-running tests
+      if: always()
+      shell: bash
+      run: |
+        shopt -s nullglob
+        logs=("$RUNNER_TEMP"/diagnostics/*)
+        [ "${#logs[@]}" -gt 0 ] || exit 0
+        # WHY: xUnit repeats the message while the test runs; one warning per test is enough.
+        { grep -hoE "\[Long Running Test\] .*" "${logs[@]}" || true; } \
+          | sed 's/, Elapsed: .*//; s/^/::warning::/' | sort -u
+        # WHY: The SQL Server tests report blocked requests and connections while they run, so a stalled job names
+        # what it waited for. Every report counts, because their order shows how the stall developed.
+        { grep -hoE "\[SQL Server Stall\] .*" "${logs[@]}" || true; }
 
     - name: Upload the TRX results
       if: always()

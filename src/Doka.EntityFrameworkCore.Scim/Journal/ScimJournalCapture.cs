@@ -15,7 +15,11 @@ internal static class ScimJournalCapture
         collector.ReadSchema(type.BaseSchema, before, after, true);
         foreach (var ext in type.Extensions)
         {
-            collector.ReadSchema(ext.Schema, Member(before, ext.Schema.Id), Member(after, ext.Schema.Id), false);
+            collector.ReadSchema(
+                ext.Schema,
+                before.MemberOrDefault(ext.Schema.Id),
+                after.MemberOrDefault(ext.Schema.Id),
+                false);
         }
 
         collector.Paths.AddRange(protectedChanges);
@@ -34,7 +38,7 @@ internal static class ScimJournalCapture
         if (left.ValueKind != JsonValueKind.Array
             && right.ValueKind != JsonValueKind.Array)
         {
-            return Equal(Member(left, name), Member(right, name));
+            return Equal(left.MemberOrDefault(name), right.MemberOrDefault(name));
         }
 
         if (left.ValueKind != JsonValueKind.Array
@@ -51,8 +55,8 @@ internal static class ScimJournalCapture
         foreach (var item in left.EnumerateArray())
         {
             other.MoveNext();
-            var prior = Member(item, name);
-            var next = Member(other.Current, name);
+            var prior = item.MemberOrDefault(name);
+            var next = other.Current.MemberOrDefault(name);
             leftAssigned |= prior.ValueKind != JsonValueKind.Undefined;
             rightAssigned |= next.ValueKind != JsonValueKind.Undefined;
             if (prior.ValueKind is JsonValueKind.Undefined or JsonValueKind.Null
@@ -77,14 +81,14 @@ internal static class ScimJournalCapture
     {
         if (value.ValueKind != JsonValueKind.Array)
         {
-            return Member(value, name)
+            return value.MemberOrDefault(name)
                     .ValueKind
                 != JsonValueKind.Undefined;
         }
 
         foreach (var item in value.EnumerateArray())
         {
-            if (Member(item, name)
+            if (item.MemberOrDefault(name)
                     .ValueKind
                 != JsonValueKind.Undefined)
             {
@@ -102,12 +106,12 @@ internal static class ScimJournalCapture
     {
         if (value.ValueKind != JsonValueKind.Array)
         {
-            return Member(value, name);
+            return value.MemberOrDefault(name);
         }
 
         var children = value
             .EnumerateArray()
-            .Select(item => Member(item, name))
+            .Select(item => item.MemberOrDefault(name))
             .ToArray();
 
         return children.All(item => item.ValueKind == JsonValueKind.Undefined)
@@ -125,13 +129,6 @@ internal static class ScimJournalCapture
             .EnumerateObject()
             .Select(member => member.Name)
         : [];
-
-    private static JsonElement Member(
-        JsonElement obj,
-        string name
-    ) => obj.ValueKind == JsonValueKind.Object && obj.TryGetProperty(name, out var member)
-        ? member
-        : default;
 
     private static bool Equal(
         JsonElement left,
@@ -182,8 +179,8 @@ internal static class ScimJournalCapture
                     continue;
                 }
 
-                var old = Member(left, name);
-                var next = Member(right, name);
+                var old = left.MemberOrDefault(name);
+                var next = right.MemberOrDefault(name);
                 if (Equal(old, next))
                 {
                     continue;

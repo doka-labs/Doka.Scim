@@ -1,7 +1,7 @@
 ---
 id: D-025
 status: implemented
-date: 2026-12-21
+date: 2026-12-24
 decision-makers: ["Dominic Kalkbrenner"]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
@@ -43,8 +43,8 @@ or these sources disagree:
 - The Zigbee address example uses a 64-bit EUI-64, while the text refers to
   the BLE address style, and an appendix describes an older compact form.
 - The JustWorks pairing method needs an explicit `key: null`, which conflicts
-  with the general rule that null means unassigned, and the data type of
-  pairing metadata is not stated normatively.
+  with the general rule that null means unassigned. The data type of pairing
+  metadata is not stated normatively.
 - The main text of section 7.1.3 calls the passkey an integer and gives the
   string pattern `^[0-9]{6}$` for it; an appendix uses a string.
 - The JSON and OpenAPI representations of several attributes differ from the
@@ -71,18 +71,18 @@ attributes?
 
 ## Considered Options
 
-- Main text as canonical form, with the least restrictive safe reading and
-  opt-in tightening
+- Main text as canonical form, with the least restrictive safe reading where
+  it is silent
 - JSON schema listings and OpenAPI appendices as canonical form
-- Strict device identity by default
+- Separate pairing resources and UUIDs for every EndpointApp
 
 ## Decision Outcome
 
 Chosen option: "Main text as canonical form, with the least restrictive safe
-reading and opt-in tightening", because one form per attribute keeps every
-consumer consistent, the main text is the normative part of the RFC, and each
-reading accepts what real devices and certificates carry while keeping
-references and authorization unambiguous.
+reading where it is silent", because one form per attribute keeps every consumer
+consistent. The main text is the normative part of the RFC. Each reading accepts
+what real devices and certificates carry, and references and authorization stay
+unambiguous.
 
 The provisions of this decision are:
 
@@ -90,7 +90,8 @@ The provisions of this decision are:
   certificate information is returned.
 - `certificateInfo.subjectName` is optional and `caseExact: false`, as the
   prose of section 6.3.1 says. Table 2 and the JSON schema lose to the main
-  text in both characteristics. Its distinguished name
+  text in both characteristics. The enrollment authority of the host receives
+  a missing or null name as null and decides. Its distinguished name
   string follows RFC 4514. Matching compares the ordered RDN sequence with
   unordered attribute value sets, using the LDAP string preparation of
   RFC 4518 for case-ignoring directory strings.
@@ -109,8 +110,11 @@ The provisions of this decision are:
 - A Zigbee address is a 64-bit EUI-64 written as eight colon-separated hex
   octets; the BLE reference describes the notation style, not a 48-bit form.
 - The JustWorks method carries an explicit `key: null`, which is validated per
-  operation and kept apart from an unassigned method; no scalar or credential
+  operation and kept apart from an unassigned method. No scalar or credential
   value is assigned. Pairing metadata uses integers.
+- A PATCH that takes a method out of `pairingMethods` also ends the stored
+  data of that method. Data that the same operation sends for a method outside
+  the selection returns HTTP 400.
 - A passkey is an integer from 0 to 999999, as the main text types it. The
   six-digit pattern of the main text governs its written form: six ASCII
   digits with leading zeros. It is compared and stored numerically.
@@ -148,8 +152,8 @@ Checks already performed by the test suites:
 
 - `ScimDeviceSchemasTests` publishes `certificateInfo` as one optional object
   with a case-insensitive subject and `mudUrl` as case-exact text.
-  `ScimCertificateDirectoryTests` matches every RDN and multi-valued member,
-  rejects a missing member and another RDN order, and follows the stored value
+  `ScimCertificateDirectoryTests` matches every RDN and multi-valued member. It
+  rejects a missing member and another RDN order. It follows the stored value
   preparation for a common name variant.
 - `ScimManufacturerSpecification.Uniqueness` creates one and rejects the
   other of two concurrent duplicates.
@@ -159,9 +163,9 @@ Checks already performed by the test suites:
   trusted inventory, rejects an opaque EndpointApp identifier elsewhere and
   rejects a non-canonical EndpointApp UUID before persistence.
 - `ScimDeviceValueValidatorTests` accepts a Zigbee address with eight full
-  octets and rejects other forms, accepts an explicit null JustWorks key and
-  rejects a missing or non-null key, accepts passkeys in range and formats
-  them with six digits, and requires an HTTPS `mudUrl`.
+  octets and rejects other forms. It accepts an explicit null JustWorks key and
+  rejects a missing or non-null key. It accepts passkeys in range and formats
+  them with six digits. It requires an HTTPS `mudUrl`.
 - `ScimInstalledEndpointTests` chooses certificate authentication without
   dual readiness and both with it.
 
@@ -169,6 +173,8 @@ Checks already performed by the test suites:
   publish `subjectName` with `required: false`.
   `ScimAsyncJourneyTests.EndpointSchema` creates an EndpointApp whose
   `certificateInfo` has no `subjectName` and rejects an invalid one.
+  These requests run through the shipped enrollment policy, also with a null
+  name.
 
 - `ScimManufacturerSpecification.Uniqueness` returns HTTP 409 `uniqueness`
   for a second Device with the same MAC address or IRK in one tenant, also
@@ -180,18 +186,20 @@ Checks already performed by the test suites:
   and `ScimIdentityJourneyTests.PatchEthernetDevice_AddressOfAnotherDevice_Returns200`
   accept a shared address.
 
+- `ScimDeviceStorageSpecification` deselects a passkey method with PATCH, finds
+  its stored key erased, and refuses a later selection without new data.
+  `ScimIdentityJourneyTests.Bluetooth` refuses data outside the selection.
+
 - `ScimManufacturerSpecification.Tenants` accepts the same MAC address and
   IRK in another tenant and still rejects them in the same tenant.
 
 ## Pros and Cons of the Options
 
-### Main text as canonical form, with the least restrictive safe reading and opt-in tightening
+### Main text as canonical form, with the least restrictive safe reading where it is silent
 
 - Good, because each attribute has one normative source and one stored form.
-- Good, because the stricter readings remain available to the host where the
-  RFC leaves room for them.
-- Bad, because some appendix examples become invalid input, and hosts have to
-  know which options exist to tighten the rules.
+- Good, because a reading narrows the input only where the main text does.
+- Bad, because some appendix examples become invalid input.
 
 ### JSON schema listings and OpenAPI appendices as canonical form
 
@@ -211,16 +219,12 @@ listings follow the machine-readable form wherever it differs from the prose.
   identifier formats open just as the prose does, so those readings are still
   needed.
 
-### Strict device identity by default
+### Separate pairing resources and UUIDs for every EndpointApp
 
-Manufacturer addresses are unique per tenant from the start, pairing methods
-are their own resources, and every EndpointApp identifier is a UUID.
+Pairing methods are their own resources, and every EndpointApp identifier is a
+UUID.
 
-- Good, because each manufacturer address points to exactly one Device, which
-  simplifies network policy and onboarding.
 - Good, because every identifier has one checkable form.
-- Bad, because devices with shared or reused addresses, such as randomized or
-  cloned BLE addresses, cannot be provisioned at all.
 - Bad, because pairing resources would get their own `id`, `meta` and version
   and could drift apart from the Device they belong to.
 - Bad, because standalone EndpointApps whose identifiers are assigned by
@@ -266,6 +270,14 @@ describes the configuration.
 - 2026-12-21: The Ethernet MAB address keeps `uniqueness: none` as Table 5
   states; the confirmation names the tests that publish it and accept a
   shared address.
+- 2026-12-24: The rejected option no longer lists unique manufacturer
+  addresses, because they are part of the decision since 2026-12-20. The
+  options are renamed to match the provisions.
+- 2026-12-24: The shipped enrollment policy passes a missing or null
+  `subjectName` to the authority. It refused such a request before, against
+  the provision of 2026-12-20.
+- 2026-12-24: A PATCH can end a pairing method that has stored data. The write
+  was refused before, although `pairingMethods` is mutable.
 
 ### Implementation References
 
@@ -277,6 +289,8 @@ describes the configuration.
 - [tests/Doka.AspNetCore.Scim.Tests/Provisioning/ScimIdentityJourneyTests.Ethernet.cs](../../tests/Doka.AspNetCore.Scim.Tests/Provisioning/ScimIdentityJourneyTests.Ethernet.cs)
 - [src/Doka.Scim/Devices/ScimDeviceValueValidator.cs](../../src/Doka.Scim/Devices/ScimDeviceValueValidator.cs)
 - [tests/Doka.AspNetCore.Scim.Tests/Async/ScimAsyncJourneyTests.EndpointSchema.cs](../../tests/Doka.AspNetCore.Scim.Tests/Async/ScimAsyncJourneyTests.EndpointSchema.cs)
+- [src/Doka.Scim.Protocol/Patch/ScimPatchApplicator.Pairing.cs](../../src/Doka.Scim.Protocol/Patch/ScimPatchApplicator.Pairing.cs)
+- [tests/Doka.EntityFrameworkCore.Scim.Specification/Cases/Devices/ScimDeviceStorageSpecification.Pairing.cs](../../tests/Doka.EntityFrameworkCore.Scim.Specification/Cases/Devices/ScimDeviceStorageSpecification.Pairing.cs)
 - [tests/Doka.EntityFrameworkCore.Scim.Specification/Cases/ScimManufacturerSpecification.Tenants.cs](../../tests/Doka.EntityFrameworkCore.Scim.Specification/Cases/ScimManufacturerSpecification.Tenants.cs)
 
 ### Sources

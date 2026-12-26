@@ -119,7 +119,7 @@ public sealed partial class ScimAsyncJourneyTests
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         var write = await ArrangeRestoredSiteWriteAsync(patch, atCommit, cancellationToken);
-        var claims = await ScimSetCodec.VerifyAsync(
+        var claims = ScimSetCodec.Verify(
             await ResultAsync("AsyncResults/" + write.Txn, cancellationToken),
             Authority.Issuer,
             Authority.Audience,
@@ -213,7 +213,8 @@ public sealed partial class ScimAsyncJourneyTests
     private async Task<RemountedSiteWrite> ArrangeRemountedSiteWriteAsync(
         bool patch,
         bool atCommit,
-        CancellationToken cancellationToken
+        CancellationToken cancellationToken,
+        TimeSpan? retryLifetime = null
     )
     {
         var memberId = await CreateNestedTeamAsync(cancellationToken);
@@ -285,14 +286,22 @@ public sealed partial class ScimAsyncJourneyTests
         await StartAsync(
             new AsyncHostOptions
             {
-                Configure = builder => builder.Services.AddDbContext<Host>(options =>
+                Configure = builder =>
                 {
-                    options.AddInterceptors(progress);
-                    if (atCommit)
+                    if (retryLifetime is { } lifetime)
                     {
-                        options.AddInterceptors(change);
+                        AddRetryLifetime(builder.Services, lifetime);
                     }
-                }),
+
+                    builder.Services.AddDbContext<Host>(options =>
+                    {
+                        options.AddInterceptors(progress);
+                        if (atCommit)
+                        {
+                            options.AddInterceptors(change);
+                        }
+                    });
+                },
             },
             cancellationToken);
 

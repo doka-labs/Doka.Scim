@@ -101,6 +101,9 @@ public static partial class ScimResourceInputValidator
             schemas
                 .EnumerateArray()
                 .Select(item => (JsonNode?)JsonValue.Create(Canonical(item.GetString())))
+
+                // WHY: The fluent chain stays an explicit materialization instead of a spread.
+                // ReSharper disable once UseCollectionExpression
                 .ToArray());
 
         private string? Canonical(
@@ -283,8 +286,10 @@ public static partial class ScimResourceInputValidator
                     throw ScimJsonInput.Invalid();
                 }
 
-                CheckIgnoredChildren(attribute, source);
-
+                // WHY: RFC 7643 section 3.1 and RFC 7644 section 3.5.1 say a provided read-only value SHALL be
+                // ignored, so nothing inside it is judged, not even a member name repeated in another case.
+                // https://www.rfc-editor.org/rfc/rfc7643#section-3.1
+                // https://www.rfc-editor.org/rfc/rfc7644#section-3.5.1
                 return false;
             }
 

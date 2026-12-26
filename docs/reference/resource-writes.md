@@ -2,7 +2,7 @@
 
 This reference describes how PATCH changes list entries, which selectors a
 caller may use and how concurrent writes end. Preconditions are described in
-[Entity tags and conditional requests](conditional-requests.md); a named client
+[Entity tags and conditional requests](conditional-requests.md). A named client
 can keep values it omits from a PUT, see [Keep values a client omits from a
 PUT](../guides/put-rules.md).
 

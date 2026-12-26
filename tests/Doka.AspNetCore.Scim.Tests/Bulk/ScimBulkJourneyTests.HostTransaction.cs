@@ -1,7 +1,7 @@
 using System.Transactions;
 using Doka.AspNetCore.Scim.Tests.Admission;
+using Doka.AspNetCore.Scim.Tests.Hosting;
 using Doka.Scim.Protocol.Admission;
-using Microsoft.AspNetCore.Http;
 
 namespace Doka.AspNetCore.Scim.Tests.Bulk;
 
@@ -41,7 +41,10 @@ public sealed partial class ScimBulkJourneyTests
         Assert.Equal(HttpStatusCode.InternalServerError, result.Status);
         Assert.Equal("500", Text(result.Root, "status"));
         Assert.False(result.Root.TryGetProperty("scimType", out _));
-        Assert.Equal("A Bulk request cannot run inside a host transaction.", Text(result.Root, "detail"));
+        ScimTestExchange.AssertFailureDetail(
+            "A Bulk request cannot run inside a host transaction.",
+            Text(result.Root, "detail"));
+
         Assert.False(result.Root.TryGetProperty(OperationsMember, out _));
         Assert.Equal(1, filter.Completed);
         Assert.Equal(0, probe.Entries);

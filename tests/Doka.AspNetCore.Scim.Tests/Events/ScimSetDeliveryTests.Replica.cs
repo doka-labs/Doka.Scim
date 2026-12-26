@@ -162,7 +162,7 @@ public sealed partial class ScimSetDeliveryTests
     }
 
     /// <summary>Verifies the SETs of one poll page into the outcome and returns their ids to acknowledge.</summary>
-    private static async Task<string[]> ReadReplicaPageAsync(
+    private static string[] ReadReplicaPage(
         JsonElement page,
         ScimSetFeedGrant grant,
         ReplicaOutcome outcome,
@@ -174,7 +174,7 @@ public sealed partial class ScimSetDeliveryTests
             .GetProperty("sets")
             .EnumerateObject())
         {
-            var claims = await ScimSetCodec.VerifyAsync(
+            var claims = ScimSetCodec.Verify(
                 Assert.IsType<string>(item.Value.GetString(), exactMatch: false),
                 grant.Feed.Issuer,
                 grant.Feed.Audience,
@@ -192,6 +192,8 @@ public sealed partial class ScimSetDeliveryTests
                 claims);
         }
 
+        // WHY: The fluent chain stays an explicit materialization instead of a spread.
+        // ReSharper disable once UseCollectionExpression
         return ids.ToArray();
     }
 
@@ -221,7 +223,7 @@ public sealed partial class ScimSetDeliveryTests
             using var response = await host.PostJsonAsync("/Events/" + feedId + "/Poll", request, cancellationToken);
             response.EnsureSuccessStatusCode();
             using var page = JsonDocument.Parse(await response.Content.ReadAsByteArrayAsync(cancellationToken));
-            acknowledged = await ReadReplicaPageAsync(page.RootElement, grant, outcome, events);
+            acknowledged = ReadReplicaPage(page.RootElement, grant, outcome, events);
         } while (acknowledged.Length != 0);
 
         await using var connection = new SqliteConnection("Data Source=:memory:");

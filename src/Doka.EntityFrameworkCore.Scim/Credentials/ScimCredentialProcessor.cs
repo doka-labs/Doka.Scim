@@ -84,14 +84,19 @@ public sealed partial class ScimCredentialProcessor
 
         cancellationToken.ThrowIfCancellationRequested();
         RequireSupportedInputs(scope, type, inputs);
-        var finalPassword = await AdmitFinalPasswordAsync(scope, type, inputs, effectiveResource, cancellationToken)
+        var (finalPassword, context) = await AdmitFinalPasswordAsync(
+                scope,
+                type,
+                inputs,
+                effectiveResource,
+                cancellationToken)
             .ConfigureAwait(false);
 
         try
         {
             if (finalPassword is null)
             {
-                return new ScimPreparedCredentialChange(null);
+                return new ScimPreparedCredentialChange(null, inputs, context);
             }
 
             if (_capacity is null
@@ -115,7 +120,7 @@ public sealed partial class ScimCredentialProcessor
                     .Run(() => Derive(scope, finalPassword, cancellationToken), cancellationToken)
                     .ConfigureAwait(false);
 
-                return new ScimPreparedCredentialChange(verifier);
+                return new ScimPreparedCredentialChange(verifier, inputs, context);
             }
             finally
             {
@@ -129,8 +134,9 @@ public sealed partial class ScimCredentialProcessor
     }
 
     /// <summary>Checks every input in order against the assignment policy and returns the last non-null password,
-    /// which the caller disposes; a password admitted before a failure is disposed here.</summary>
-    private async Task<ScimPreparedPassword?> AdmitFinalPasswordAsync(
+    /// which the caller disposes, with the context it was compared with; a password admitted before a failure is
+    /// disposed here.</summary>
+    private async Task<(ScimPreparedPassword? Password, IReadOnlyList<string> Context)> AdmitFinalPasswordAsync(
         ScimProvisioningScope scope,
         ScimResourceTypeDefinition type,
         ImmutableArray<ScimWriteOnlyInput> inputs,
@@ -183,7 +189,7 @@ public sealed partial class ScimCredentialProcessor
 
             admitted = true;
 
-            return finalPassword;
+            return (finalPassword, context ?? []);
         }
         finally
         {
@@ -269,16 +275,13 @@ public sealed partial class ScimCredentialProcessor
             throw Unavailable();
         }
 
-        try
-        {
-            return useLengthLimits
-                ? _preparation.PrepareForAssignment(value, _profile.MinimumCodePoints, _profile.MaximumCodePoints)
-                : _preparation.PrepareForAssignment(value, 1, int.MaxValue);
-        }
-        catch (ArgumentException)
-        {
-            throw InvalidValue();
-        }
+        var (minimum, maximum) = useLengthLimits
+            ? (_profile.MinimumCodePoints, _profile.MaximumCodePoints)
+            : (1, int.MaxValue);
+
+        return _preparation.TryPrepareForAssignment(value, minimum, maximum, out var prepared)
+            ? prepared
+            : throw InvalidValue();
     }
 
     private bool Allows(
@@ -304,47 +307,37 @@ public sealed partial class ScimCredentialProcessor
         JsonElement resource
     )
     {
-        if (_contextGrant is null)
-        {
-            return [];
-        }
-
-        var values = new List<string>(_contextGrant.GetServiceNames(scope));
+        var values = new List<string>(_contextGrant?.GetServiceNames(scope) ?? []);
         if (resource.ValueKind == JsonValueKind.Object)
         {
-            if (resource.TryGetProperty(ScimAttributeNames.UserName, out var name))
+            // WHY: A password equal to the own login name is refused without a grant of the host; only emails and
+            // service names can be values the host does not want this decision to reveal.
+            if (resource.TryGetProperty(ScimAttributeNames.UserName, out var name)
+                && name.ValueKind == JsonValueKind.String
+                && name.GetString() is { } userName)
             {
-                Add(ScimAttributeNames.UserName, name);
+                values.Add(userName);
             }
 
-            if (resource.TryGetProperty(ScimAttributeNames.Emails, out var emails)
+            if (_contextGrant is not null
+                && resource.TryGetProperty(ScimAttributeNames.Emails, out var emails)
                 && emails.ValueKind == JsonValueKind.Array)
             {
                 foreach (var email in emails.EnumerateArray())
                 {
                     if (email.ValueKind == JsonValueKind.Object
-                        && email.TryGetProperty(ScimAttributeNames.Value, out var address))
+                        && email.TryGetProperty(ScimAttributeNames.Value, out var address)
+                        && address.ValueKind == JsonValueKind.String
+                        && address.GetString() is { } value
+                        && _contextGrant.Allows(scope, ScimAttributePaths.EmailsValue, value))
                     {
-                        Add(ScimAttributePaths.EmailsValue, address);
+                        values.Add(value);
                     }
                 }
             }
         }
 
         return values;
-
-        void Add(
-            string path,
-            JsonElement field
-        )
-        {
-            if (field.ValueKind == JsonValueKind.String
-                && field.GetString() is { } value
-                && _contextGrant.Allows(scope, path, value))
-            {
-                values.Add(value);
-            }
-        }
     }
 
     private ScimPasswordVerifier Derive(
@@ -360,11 +353,13 @@ public sealed partial class ScimCredentialProcessor
         try
         {
             ScimPasswordPepperKey? key = null;
+            string? pepperContext = null;
             var input = value.GetUtf8Bytes();
             if (_pepper is not null)
             {
                 key = _pepper.Resolve(scope);
-                ScimPepperMessage.Compute(key, input, mac);
+                pepperContext = key.ContextFor(scope);
+                ScimPepperMessage.Compute(key, pepperContext, input, mac);
 
                 Cryptography.Derive(mac, salt, _profile.MemoryKiB, _profile.Iterations, _profile.Lanes, tag);
             }
@@ -386,7 +381,7 @@ public sealed partial class ScimCredentialProcessor
                 Salt = salt,
                 Tag = tag,
                 PepperReference = key?.VersionedKeyReference,
-                PepperContext = key?.ContextId,
+                PepperContext = pepperContext,
             };
 
             completed = true;

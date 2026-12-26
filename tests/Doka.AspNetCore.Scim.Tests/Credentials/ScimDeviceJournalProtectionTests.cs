@@ -1,3 +1,6 @@
+using Doka.AspNetCore.Scim.Credentials;
+using Doka.AspNetCore.Scim.Tests.Hosting;
+using Doka.Scim.Protocol.Credentials;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Data.Sqlite;
 
@@ -13,9 +16,7 @@ public sealed class ScimDeviceJournalProtectionTests
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
-        await using var journey = await DeviceJourney.StartAsync(
-            new EphemeralDataProtectionProvider(),
-            cancellationToken);
+        await using var journey = await DeviceJourney.StartAsync(new ScimReplaceableKeyRing(), cancellationToken);
 
         // Act
         await journey.CreateDeviceAsync(cancellationToken);
@@ -33,9 +34,7 @@ public sealed class ScimDeviceJournalProtectionTests
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
-        await using var journey = await DeviceJourney.StartAsync(
-            new EphemeralDataProtectionProvider(),
-            cancellationToken);
+        await using var journey = await DeviceJourney.StartAsync(new ScimReplaceableKeyRing(), cancellationToken);
 
         // Act
         await journey.CreateDeviceAsync(cancellationToken);
@@ -46,13 +45,31 @@ public sealed class ScimDeviceJournalProtectionTests
     }
 
     [Fact]
+    public async Task CreateAsync_EndpointApp_StoresItsJournalEncrypted()
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var journey = await DeviceJourney.StartAsync(new ScimReplaceableKeyRing(), cancellationToken);
+
+        // Act
+        await journey.CreateEndpointAppAsync(cancellationToken);
+        var values = await journey.StoredValuesAsync(cancellationToken);
+        var paths = await journey.StoredPathsAsync(cancellationToken);
+
+        // Assert
+        var sealedValues = Assert.Single(values);
+        Assert.NotNull(sealedValues);
+        Assert.DoesNotContain(Name, sealedValues, StringComparison.Ordinal);
+        Assert.DoesNotContain("applicationName", sealedValues, StringComparison.Ordinal);
+        Assert.DoesNotContain("applicationName", Assert.Single(paths), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task ReadAsync_AuthorizedJournalReadOfADevice_ReturnsTheDecryptedPaths()
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
-        await using var journey = await DeviceJourney.StartAsync(
-            new EphemeralDataProtectionProvider(),
-            cancellationToken);
+        await using var journey = await DeviceJourney.StartAsync(new ScimReplaceableKeyRing(), cancellationToken);
 
         var id = await journey.CreateDeviceAsync(cancellationToken);
 
@@ -71,9 +88,7 @@ public sealed class ScimDeviceJournalProtectionTests
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
-        await using var journey = await DeviceJourney.StartAsync(
-            new EphemeralDataProtectionProvider(),
-            cancellationToken);
+        await using var journey = await DeviceJourney.StartAsync(new ScimReplaceableKeyRing(), cancellationToken);
 
         // Act
         await journey.CreateUserAsync(cancellationToken);
@@ -88,9 +103,7 @@ public sealed class ScimDeviceJournalProtectionTests
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
-        await using var journey = await DeviceJourney.StartAsync(
-            new EphemeralDataProtectionProvider(),
-            cancellationToken);
+        await using var journey = await DeviceJourney.StartAsync(new ScimReplaceableKeyRing(), cancellationToken);
 
         var id = await journey.CreateDeviceAsync(cancellationToken);
 
@@ -161,6 +174,7 @@ public sealed class ScimDeviceJournalProtectionTests
             if (keys is not null)
             {
                 services.AddSingleton(keys);
+                services.AddSingleton<IScimDeviceCredentialProtection, ScimDeviceCredentialProtection>();
             }
 
             services.AddSingleton<ScimJournalPolicy, ReleaseEverything>();
@@ -193,6 +207,28 @@ public sealed class ScimDeviceJournalProtectionTests
                     cancellationToken);
 
             return ScimSqliteInventory.IdOf(created);
+        }
+
+        internal Task<ScimResourceSnapshot> CreateEndpointAppAsync(
+            CancellationToken cancellationToken
+        )
+        {
+            var type = ScimDeviceResourceTypes.EndpointApp;
+
+            return Store()
+                .CreateAsync(
+                    s_scope,
+                    type,
+                    ScimResourceInputValidator.Parse(
+                        JsonSerializer.SerializeToUtf8Bytes(
+                            new
+                            {
+                                schemas = new[] { type.BaseSchema.Id },
+                                applicationType = "deviceControl",
+                                applicationName = Name,
+                            }),
+                        type),
+                    cancellationToken);
         }
 
         internal Task<ScimResourceSnapshot> CreateUserAsync(
@@ -266,7 +302,7 @@ public sealed class ScimDeviceJournalProtectionTests
             ScimResourceTypeDefinition type,
             string schemaId,
             string path
-        ) => path == "displayName";
+        ) => path is "displayName" or "applicationName";
 
         public override bool ReadPath(
             ScimProvisioningScope scope,

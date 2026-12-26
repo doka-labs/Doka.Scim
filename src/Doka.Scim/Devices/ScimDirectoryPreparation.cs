@@ -23,7 +23,7 @@ internal sealed class ScimDirectoryPreparation : IScimNormalizationData
         }
 
         List<int> starts = [];
-        var properties = new List<(int, byte)>();
+        List<(int, byte)> properties = [];
         while (reader.ReadLine() is { } line)
         {
             var fields = line.Split(' ');

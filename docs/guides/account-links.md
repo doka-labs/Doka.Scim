@@ -2,8 +2,8 @@
 
 > How it works: [Accounts, imports and file
 > channels](../architecture/accounts-and-file-channels.md#from-source-users-to-a-local-account)
-> shows in diagrams how source Users become one local account, how the status is
-> derived and which states a link passes through.
+> shows in diagrams how source Users become one local account and how the status
+> is derived. It also shows which states a link passes through.
 
 The directory User and its local account have separate identities. The User
 belongs to a tenant and a source inventory. The target account has a host key
@@ -15,7 +15,7 @@ All channels of one tenant write one SCIM User per person
 ([D-054](../decisions/D-054-route-every-input-channel-through-scim-as-a-configured-client.md)).
 An account therefore holds at most one live link per tenant. A link that would
 join a second User of the same tenant to an account fails with 409 and names the
-linked user; this holds for `LinkAsync`, for the host binding and for every
+linked user. This holds for `LinkAsync`, for the host binding and for every
 other path that links. Account links join Users of separate inventories, such as
 the same person in tenant 1 and tenant 2. Each tenant retains its own User,
 rights contributions and journal.
@@ -47,6 +47,30 @@ The start fails when a tenant appears in two policies of a target. It also fails
 when a group mapping or a takeover inventory names a tenant the policy does not
 cover. The leading source is a source name. A link of any covered tenant with
 that source leads the status, and an account accepts one live leader at a time.
+A second one fails with 409. When several tenants use the same source name for
+one account, set `LeadingTenant` to the tenant that leads. The status then never
+depends on which tenant wrote first.
+
+### Change the rules
+
+The rules of a generation are fixed. The account and each link store a
+fingerprint of the policy. A write under changed rules and an unchanged
+generation fails with "Account rules changed without an authorized new
+generation.", and nothing is stored. A rule that is missing by mistake therefore
+cannot withdraw a right. Give the changed policy the next generation, preview
+the accounts and reconcile them. `Retention` is not part of the fingerprint. The
+fingerprint covers whether `HandoverStatus`, `AggregateStatus` and
+`AggregateRights` are set, not their code; the host versions their code through
+the generation.
+
+`WithdrawnRights` decides what a new generation does with rights whose group
+mapping it removes or narrows:
+
+| Value | Effect |
+| --- | --- |
+| `Withdraw` (default) | The rights are withdrawn. |
+| `Keep` | Existing contributions stay while the User remains a member and the link is live. New members receive nothing. |
+| `Transfer` | The provider share is withdrawn and handed to the application through `IScimAccountOwnershipHost.TransferRightsAsync`. |
 
 ## Take an account over
 
@@ -69,11 +93,11 @@ is written:
 
 - The key attribute of the new User resolves through the normal search
   with `eq` in each listed inventory. The new User itself does not count.
-- One match whose link is live hands its account over. The new User is
-  linked to that account, the old link ends as detached and its rights
-  contributions are withdrawn. The account is projected once, so the host
-  never sees a state in between without a source; a status leader of the
-  new tenant takes over the status.
+- One match whose link is live hands its account over. The new User is linked to
+  that account, the old link ends as detached and its rights contributions are
+  withdrawn. The account is projected once, so the host never sees a state in
+  between without a source. A status leader of the new tenant takes over the
+  status.
 - No match, or a match without a live link, leaves the User to the host
   binding.
 - Several matches fail the write with 409, and nothing is linked.
@@ -104,8 +128,21 @@ Configure the leading status source in `ScimAccountPolicy`. For a new account
 without an `active` value the initial default is inactive. Linking an existing
 account in the same situation preserves its existing administrative status.
 Removing an explicit `active` keeps the last desired status. Loss of the leading
-link deactivates the status managed by that link. The application can configure
-alternatives at the applicable policy boundary.
+link deactivates the status managed by that link. Each default has an option in
+`ScimAccountPolicy`:
+
+| Situation | Option | Default |
+| --- | --- | --- |
+| New account, leader without `active` | `NewAccountActive` | inactive |
+| Existing account, leader without `active` | `ExistingAccountActive` | keeps its status |
+| Leader removes `active` | `RemovedActiveStatus` | keeps the last status |
+| Leading link ends | `LostLeaderStatus` | inactive |
+| Status management ends | `HandoverStatus` | hands over the last status |
+| Several sources decide together | `AggregateStatus` | not used |
+
+`InspectAsync` names the rule behind the desired status in `DesiredOrigin`, with
+the source revision and generation that caused it. The account event of the
+change carries the same origin.
 
 A security lock reported by the host takes precedence over a requested
 activation. A local status override affects the target even when the source
@@ -113,17 +150,57 @@ subsequently changes. Use `SetStatusOverrideAsync` with the expected target
 revision to set or release the override. An override may have an explicit
 expiry. After release the projection uses the current desired state and the
 current lock. The SCIM User retains the values supplied by the provisioning
-source throughout.
+source throughout. This code blocks an account for one day:
+
+```csharp
+var account = services.GetRequiredService<ScimAccountAdministration<ApplicationContext>>();
+var link = await account.InspectAsync(scope, "accounts", scimUserId, cancellationToken);
+if (link is { Account: { } identity, TargetRevision: { } revision })
+{
+    await account.SetStatusOverrideAsync(
+        scope,
+        "accounts",
+        identity,
+        value: false,
+        expectedTargetRevision: revision,
+        expires: DateTimeOffset.UtcNow.AddDays(1),
+        cancellationToken);
+}
+```
+
+A null `value` releases the override. Only a set override may have an expiry.
 
 Register rights by stable source, group ID and mapping ID. Direct membership
 contributes by default. A rule with `IncludeIndirect` also contributes for a
 reachable nested membership. Removing one group or source withdraws only that
 owner's contribution. Grant the union of eligible contributions and preserve
 independently assigned application rights. The sample host manages its own
-provider-right records for this purpose. When a source sends `active: false`,
+provider-right records for this purpose.
+
+The host can withhold rights of one account while it reads its state. Return the
+names in `SuppressProviderRights` of `ScimLocalAccount`, or set
+`SuppressAllProviderRights` for all of them. For example, an application holds
+back the approver right of an account until a training is completed. The
+projection then withdraws these rights, keeps their contributions, and leaves
+rights of the application untouched. Once the host no longer returns them, the
+next change of the account or `ReconcileAsync` grants them again.
+
+When a source sends `active: false`,
 its contributions pause by default. If `active` later disappears, an existing
 pause persists. A source that never declared `active` can still contribute its
-approved rights.
+approved rights. `PauseReason` of `InspectAsync` separates these cases: the
+source is inactive, its pause was retained, or the policy does not include a
+source without a status. A pause of the last kind ends as soon as a new
+generation includes such sources.
+
+`AggregateRights` replaces the union of the contributions, for example when a
+right needs two sources. The rule may return only rights that a contribution
+carries. It never touches rights that the application granted itself.
+
+The library knows only the nesting of SCIM groups inside one inventory. It does
+not know whether a local group or right of the application includes another one.
+If your application has such an inheritance, express it in your own account
+contract or map every resulting right explicitly.
 
 For example, suppose Readers contains Team A and Team B, and the same user
 belongs to both teams. A transitive rule for Readers contributes its right once.
@@ -132,6 +209,10 @@ withdraws it if the user has no remaining path to Readers. Other eligible
 contributions and locally assigned rights still apply. The [MariaDB account
 example](../../samples/Doka.Scim.Accounts/README.md#decide-what-the-application-owns)
 shows how to select the rule when registering the service.
+
+Groups may contain each other in a cycle. A transitive rule then still
+contributes its right once per group the user reaches, however many paths lead
+there. The right ends when the last path from the user into the cycle ends.
 
 If that user also joins Readers directly, the atomic mapping receives a
 new target revision. Its `Contributions` identifies the Readers grant as
@@ -159,6 +240,25 @@ of the affected group replacement, use a fresh context and reapply the original
 version precondition if supplied. The competing source may already have
 committed its contribution. The account mapping recomputes the target rights
 from the current contributions.
+
+### Protect local rights and local status
+
+The host owns the proof that SCIM granted a right. A host that cannot prove it
+throws a `ScimProtocolException` with status 409 in `ApplyAsync`. The write is
+rolled back, and the client sees the conflict; the membership and the right
+stay.
+
+Other parts of the application may grant rights or lock accounts while SCIM
+writes. They must take part in the same concurrency protection. Store local and
+provider grants as separate rows, and give the account row a concurrency token
+that every writer advances. A write path that does not take part is neither
+detected nor protected by the provider. An override protects a value only when
+it is set through `SetStatusOverrideAsync`, `SetProfileOverrideAsync` or the
+state the host returns from `ReadAsync`.
+
+A separate recipient holds its own locks and overrides. It checks them in the
+transaction that applies a message, because they can change after the message was
+queued.
 
 ## Assign profile ownership and local edits
 
@@ -247,6 +347,20 @@ it projects the current source value while the provider owns the field, or asks
 the application to restore its current local baseline after release. These
 actions leave the SCIM resource and its ETag intact.
 
+This code sets a local display name; `nameRevision` is the target revision that
+`InspectAsync` returned:
+
+```csharp
+await account.SetProfileOverrideAsync(
+    scope,
+    "accounts",
+    identity,
+    "displayName",
+    new ScimLocalOverride<JsonElement>(true, JsonSerializer.SerializeToElement("Robin")),
+    nameRevision,
+    cancellationToken);
+```
+
 With `keepOnRemoval: true`, a managed field keeps the last authorized desired
 value for its current mapping generation and contributing source links. For
 example, if HR supplied Alice, a local administrator overrode it with Robin, and
@@ -277,9 +391,12 @@ database transaction, and independent delivery. Independent delivery carries
 recipient-specific field effects and opaque link fences on the ordered account
 stream. Full origin metadata requires explicit release. The recipient checks
 current field ownership, account incarnation, local overrides and field
-generation before applying actions. A confirmed management transition requires
-target evidence. Source SCIM clients cannot read application overrides or fields
-contributed by another source through the original SCIM User.
+generation before applying actions. An assignment that still waits when its link
+ends is left out of the delivery, so it cannot overwrite the value the
+application keeps. The same applies when the retention has already removed the
+released field. A confirmed management transition requires target evidence.
+Source SCIM clients cannot read application overrides or fields contributed by
+another source through the original SCIM User.
 
 Trusted host monitoring can call `ReadBacklogAsync` when the dispatcher returned
 by `IScimDeliveryRegistration.Resolve` implements
@@ -289,6 +406,30 @@ also reports attempts on those open messages and elapsed time since the oldest
 was created. An empty pipeline has zero counts and no oldest age. Attempts
 decrease as messages close, so export this value as a gauge. Use bounded
 host-defined monitoring labels and keep this inspection inside the host.
+
+### Withdraw a mapping
+
+To withdraw every right of a mapping, register the next generation without group
+rights. Then bring each account to that generation:
+
+```csharp
+new ScimAccountPolicy("tenant-1", "accounts", 2, "scim", [])
+```
+
+```csharp
+var pending = await account.PendingGenerationAsync(scope, "accounts", 100, cancellationToken);
+foreach (var identity in pending)
+{
+    var preview = await account.PreviewAsync(scope, "accounts", identity, cancellationToken);
+    var target = ScimAccountRecoveryTargets.Reconcile("accounts", preview);
+    // Show the preview to an operator before the recovery accepts the target.
+}
+```
+
+[Resume a detached link or a mapping generation](administrative-recovery.md)
+shows how the recovery accepts and advances the target. `WithdrawnRights`
+decides what happens to the withdrawn rights; see [Change the
+rules](#change-the-rules).
 
 ## Detach, delete and resume
 
@@ -305,6 +446,18 @@ Hosts can signal a lifecycle transition, for example setting a local
 deletion must establish ownership and dependencies at the same concurrency
 boundary. A competing grant from another source or a local account owner matters
 to this decision.
+
+`DetachMarker` lets a pure detach signal the marker, for every detach or only for
+the last live link. `TransferWithdrawnRightsOnDetach` hands the withdrawn rights
+to the application instead of removing them. With `AutomaticallyRelink`, the
+next source write that changes a detached User links it again. A write without a
+change stores nothing and links nothing.
+
+With a separate recipient, a marker or a requested deletion can still wait in the
+outbox when the account gains a new link. The provider then takes the order out
+of the waiting message. If the deletion may already run at the recipient, the
+link fails with 409 until its outcome is known. A marker that already left
+the outbox cannot be recalled; the recipient decides whether it keeps it.
 
 The [account quickstart](../../samples/Doka.Scim.Accounts/README.md) shows the
 host registration and transaction. The [account projection
@@ -345,6 +498,51 @@ refuses the deletion. A committed row can reference the staged account through a
 restricting foreign key of the host model. The store then reports the same
 conflict as for a false ownership result. Any other database failure stays a
 database failure.
+
+The same protection covers an `IScimResourceMapping<TContext>` that removes an
+object of the application together with its SCIM resource. For example, a mapping
+removes the role of a deleted Group while the application has added a local
+member to that role. A restricting foreign key refuses the removal. The store
+rolls back the DELETE, keeps the Group and answers HTTP 409. Map such a
+relation as restricting; a cascading one removes the local members.
+
+## Retain and erase account data
+
+The provider keeps the links of deleted Users, the account events with their
+actor and operation, and the values of released profile fields. It removes none
+of them on its own. Set the periods your deletion concept requires:
+
+```csharp
+new ScimAccountPolicy("tenant-1", "accounts", 1, "scim", rights)
+{
+    Retention = new ScimAccountRetention
+    {
+        EndedLinks = TimeSpan.FromDays(90),
+        Events = TimeSpan.FromDays(365),
+        ReleasedProfileFields = TimeSpan.FromDays(90),
+    },
+}
+```
+
+A period that is not set keeps its rows. The hosted account maintenance removes
+due rows in batches; an application without the HTTP host calls
+`IScimAccountDataMaintenance.PurgeDueAsync`. A live link, the detach decision of
+an existing User and a field with a local override never expire.
+
+To erase the data of one person earlier, use the administration. Both calls need
+their own host authorization:
+
+- `EraseLinkAsync` (`erase-link`) removes the link of one deleted User.
+- `EraseAccountAsync` (`erase-account`) removes the ended links, profile fields,
+  events and the record of an account without a live link. It works in batches;
+  repeat it with the same revision until `Completed` is true.
+
+Neither call changes the application account, the [resource
+journal](../reference/change-journal.md) or messages in the outbox. The host
+anonymizes its own account and erases the journal separately. Wait until the
+last message is confirmed; its values leave the outbox after `PayloadRetention`.
+After the erasure the provider no longer knows the account incarnation. Give a
+later account of the same person a new incarnation.
 
 ## Map a manager's display name
 

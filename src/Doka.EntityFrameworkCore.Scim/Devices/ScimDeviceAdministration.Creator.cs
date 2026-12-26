@@ -40,14 +40,14 @@ public sealed partial class ScimDeviceAdministration<TContext>
         await _store
             .RunProfileMutationAsync(
                 scope,
-                session => ReconcileCreatorInSessionAsync(
+                (session, unitCancellationToken) => ReconcileCreatorInSessionAsync(
                     session,
                     scope,
                     decision,
                     authority,
                     creator,
                     administrator,
-                    cancellationToken),
+                    unitCancellationToken),
                 cancellationToken)
             .ConfigureAwait(false);
     }

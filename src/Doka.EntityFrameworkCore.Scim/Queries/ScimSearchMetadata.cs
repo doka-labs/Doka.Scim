@@ -17,7 +17,10 @@ internal static class ScimSearchMetadata
             .AsSpan(66, 64)
             .ContainsAnyExcept(s_tokenAlphabet);
 
-    internal static string Prefix(
+    /// <summary>
+    ///     Returns the text before a version token or location. The result is null when the request may not read it.
+    /// </summary>
+    internal static string? Prefix(
         ScimIdentitySearchRequest request,
         bool version
     )
@@ -31,10 +34,7 @@ internal static class ScimSearchMetadata
                     ? ScimAttributePaths.MetaVersion
                     : ScimAttributePaths.MetaLocation))
         {
-            throw new ScimProtocolException(
-                ScimHttpStatusCodes.Forbidden,
-                null,
-                "The search is outside the authorized field scope.");
+            return null;
         }
 
         if (version)
@@ -100,7 +100,11 @@ internal static class ScimSearchMetadata
             + row.Resource.MembershipPathScalars;
     }
 
-    internal static Expression Bind(
+    /// <summary>
+    ///     Builds the predicate of a metadata comparison. The result is null when the request may not read the
+    ///     attribute.
+    /// </summary>
+    internal static Expression? Bind(
         ScimIdentitySearchRequest request,
         ScimFilterEvaluator validator,
         ScimAttributeFilter atom,
@@ -115,7 +119,11 @@ internal static class ScimSearchMetadata
             ScimAttributeNames.Version,
             StringComparison.OrdinalIgnoreCase);
 
-        var prefix = Prefix(request, version);
+        if (Prefix(request, version) is not { } prefix)
+        {
+            return null;
+        }
+
         _ = validator.Bind(atom, request.ResourceType);
         if (atom.Operation == ScimFilterOperator.Present
             || atom.Literal.ValueKind == JsonValueKind.Null)
@@ -188,7 +196,19 @@ internal static class ScimSearchMetadata
                 throw new InvalidOperationException("Every resource type declares the meta location.");
             }
 
+            // WHY: The rows build a location from the service address and the endpoint in the spelling the host
+            // registered, which may differ from the normal form, for example in the case of an escape. The identifier
+            // after them is always in the normal form.
+            var stored = prefix
+                + new Uri("https://scim.invalid/" + request.ResourceType.Endpoint.Trim('/') + "/").AbsolutePath
+                    .TrimStart('/');
+
+            var normalized = validator.References.GetKey(stored, attribute);
             expected = validator.References.GetKey(expected, attribute);
+            if (expected.StartsWith(normalized, StringComparison.Ordinal))
+            {
+                expected = string.Concat(stored, expected.AsSpan(normalized.Length));
+            }
         }
 
         var key = ordered
@@ -233,7 +253,8 @@ internal static class ScimSearchMetadata
                 match,
                 Expression.Constant(
                     ScimIdentitySearchKeys.Bucket(
-                        ScimUriSortParts.FromText(pair.Value)
+                        ScimUriSortParts
+                            .FromText(pair.Value)
                             .Leading(order))),
                 bucket);
         }

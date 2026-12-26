@@ -29,17 +29,21 @@ internal sealed class ScimSearchPredicate
         _validator = validator;
     }
 
-    internal Expression<Func<ScimSearchRow, bool>> Bind(
+    /// <summary>
+    ///     Builds the predicate of a filter. The result is null when the filter names a field the request may not read.
+    /// </summary>
+    internal Expression<Func<ScimSearchRow, bool>>? Bind(
         ScimFilter filter
     )
     {
         var row = Expression.Parameter(typeof(ScimSearchRow), "row");
-        var result = Visit(filter, row);
 
-        return Expression.Lambda<Func<ScimSearchRow, bool>>(result, row);
+        return Visit(filter, row) is { } result
+            ? Expression.Lambda<Func<ScimSearchRow, bool>>(result, row)
+            : null;
     }
 
-    private Expression Visit(
+    private Expression? Visit(
         ScimFilter node,
         ParameterExpression row
     )
@@ -47,14 +51,19 @@ internal sealed class ScimSearchPredicate
         switch (node)
         {
             case ScimLogicalFilter logic:
-                var left = Visit(logic.Left, row);
-                var right = Visit(logic.Right, row);
+                if (Visit(logic.Left, row) is not { } left
+                    || Visit(logic.Right, row) is not { } right)
+                {
+                    return null;
+                }
 
                 return logic.IsConjunction
                     ? Expression.AndAlso(left, right)
                     : Expression.OrElse(left, right);
             case ScimNegatedFilter negated:
-                return Expression.Not(Visit(negated.Operand, row));
+                return Visit(negated.Operand, row) is { } operand
+                    ? Expression.Not(operand)
+                    : null;
             case ScimValuePathFilter selector when ScimMembershipReference.Applies(_request, selector.Path):
                 return new ScimMembershipSearchPredicate(_request, _context, _collation, _validator).Bind(
                     selector,
@@ -69,7 +78,11 @@ internal sealed class ScimSearchPredicate
                 && pairing.TryGetAttribute(atom.Path.Attribute, out var member):
                 if (ScimDeviceSchemas.IsExplicitNullMarker(pairing, member))
                 {
-                    ScimPairingQuery.RequireFieldAccess(_request, ble.Id, pairing.Id, member.Name);
+                    if (!ScimPairingQuery.CanReadField(_request, ble.Id, pairing.Id, member.Name))
+                    {
+                        return null;
+                    }
+
                     _ = _validator.Bind(atom, _request.ResourceType);
 
                     return Expression.Constant(
@@ -106,12 +119,15 @@ internal sealed class ScimSearchPredicate
         }
     }
 
-    private InvocationExpression Atom(
+    private InvocationExpression? Atom(
         ScimAttributeFilter atom,
         ParameterExpression row
     )
     {
-        var field = ScimSearchFields.Resolve(_request, atom.Path);
+        if (ScimSearchFields.Resolve(_request, atom.Path) is not { } field)
+        {
+            return null;
+        }
 
         // WHY: Resolve authorization before evaluating or preparing a client-supplied literal.
         _ = _validator.Bind(atom, _request.ResourceType);
@@ -145,9 +161,7 @@ internal sealed class ScimSearchPredicate
             ? null
             : field switch
             {
-                ScimSearchField.UserName => fragment
-                    ? _names.GetFragmentComparisonKey(literal)
-                    : _names.GetComparisonKey(literal),
+                ScimSearchField.UserName => PreparedName(literal, fragment),
                 ScimSearchField.DisplayName => ScimStringComparison.GetKey(literal, false),
                 _ => literal,
             };
@@ -173,6 +187,12 @@ internal sealed class ScimSearchPredicate
             return At(item => matches.Contains(item.Resource.StorageKey), row);
         }
 
+        if (atom.Operation == ScimFilterOperator.Equal
+            && prepared is not null)
+        {
+            return Expression.Invoke(Exact(field, prepared), row);
+        }
+
         var operation = atom.Operation switch
         {
             ScimFilterOperator.Present => v => v != null && v != "",
@@ -182,6 +202,29 @@ internal sealed class ScimSearchPredicate
         };
 
         return Expression.Invoke(operation, value);
+    }
+
+    // WHY: The indexed key finds the row and the match key decides, so the SCIM comparison rules stay in one place.
+    private Expression<Func<ScimSearchRow, bool>> Exact(
+        ScimSearchField field,
+        string prepared
+    )
+    {
+        var key = ScimIdentitySearchKeys.Exact(_request.Scope, prepared);
+        var expected = ScimIdentitySearchKeys.Match(prepared);
+
+        return field switch
+        {
+            ScimSearchField.Id => row => row.Resource.StorageKey == key
+                && EF.Functions.Collate(row.Resource.IdMatch, _collation) == expected,
+            ScimSearchField.ExternalId => row => row.Resource.ExternalKey == key
+                && row.Resource.ExternalMatch != null
+                && EF.Functions.Collate(row.Resource.ExternalMatch, _collation) == expected,
+            ScimSearchField.DisplayName => row => row.Resource.DisplayKey == key
+                && row.Resource.DisplayMatch != null
+                && EF.Functions.Collate(row.Resource.DisplayMatch, _collation) == expected,
+            _ => throw ScimSearchFields.Unsupported(),
+        };
     }
 
     private static Expression<Func<ScimSearchRow, string?>> Column(
@@ -240,6 +283,23 @@ internal sealed class ScimSearchPredicate
         return Expression.Lambda<Func<ScimSearchRow, bool>>(
             Expression.Invoke(ticks, Expression.Invoke(column, row)),
             row);
+    }
+
+    private string PreparedName(
+        string literal,
+        bool fragment
+    )
+    {
+        var valid = fragment
+            ? _names.TryGetFragmentComparisonKey(literal, out var key)
+            : _names.TryGetComparisonKey(literal, out key);
+
+        return valid && key is not null
+            ? key
+            : throw new ScimProtocolException(
+                ScimHttpStatusCodes.BadRequest,
+                ScimErrorKeywords.InvalidFilter,
+                "The comparison literal is invalid for this attribute.");
     }
 
     private static InvocationExpression At(

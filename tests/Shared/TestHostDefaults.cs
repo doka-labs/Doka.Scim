@@ -12,4 +12,15 @@ internal static class TestHostDefaults
     internal static void DisableConfigurationReload() => Environment.SetEnvironmentVariable(
         "DOTNET_hostBuilder__reloadConfigOnChange",
         "false");
+
+    // WHY: A host builder takes its environment from the machine, and Rider runs tests as Development. There
+    // ASP.NET Core validates every registration and answers with its own error pages, which breaks tests that
+    // register only part of the services or expect the bare server response. A test that needs another
+    // environment names it in the options of its builder, which take precedence.
+    [ModuleInitializer]
+    internal static void UseTestingEnvironment()
+    {
+        Environment.SetEnvironmentVariable("DOTNET_ENVIRONMENT", "Testing");
+        Environment.SetEnvironmentVariable("ASPNETCORE_ENVIRONMENT", "Testing");
+    }
 }

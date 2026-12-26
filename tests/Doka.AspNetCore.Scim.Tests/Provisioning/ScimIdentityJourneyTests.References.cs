@@ -474,7 +474,7 @@ public sealed partial class ScimIdentityJourneyTests
         var target = await CreatePhotoUserAsync(cancellationToken);
         using var validPatch = await PatchDistinctPhotosAsync(target, cancellationToken);
         RequireOutcome(HttpStatusCode.OK, validPatch.StatusCode);
-        var replacement = $$"""{"schemas":"""
+        const string replacement = $$"""{"schemas":"""
             + $$"""["urn:ietf:params:scim:schemas:core:2.0:"""
             + $$"""User"],"userName":"duplicate","photos":{{DuplicatePhotos}}}""";
 

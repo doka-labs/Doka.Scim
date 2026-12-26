@@ -46,6 +46,43 @@ public sealed class ScimChannelProfileTests
                 .GetBoolean());
     }
 
+    [Theory]
+    [InlineData("POST")]
+    [InlineData("PUT")]
+    public async Task WriteUser_ActiveAsStringThroughTheEntraChannel_Returns400InvalidValueWithoutEffect(
+        string method
+    )
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var (host, policy) = await StartAsync(cancellationToken);
+        await using var owned = host;
+        var id = await IdAsync(host.CreateUserAsync("entra", cancellationToken));
+        var journal = await host.CountAsync<ScimJournalEntry>(cancellationToken);
+        policy.ChannelOf = _ => EntraChannel;
+        var path = method == "POST"
+            ? "/Users"
+            : "/Users/" + id;
+
+        // Act
+        var (status, error) = await host.AnswerAsync(
+            new HttpMethod(method),
+            path,
+            cancellationToken,
+            $$"""{"schemas":["{{UserSchema}}"],"userName":"changed","active":"False"}""");
+
+        // Assert
+        Assert.Equal(HttpStatusCode.BadRequest, status);
+        Assert.Equal(
+            "invalidValue",
+            error
+                .GetProperty("scimType")
+                .GetString());
+
+        Assert.Equal(1, await host.CountAsync<ScimUser>(cancellationToken));
+        Assert.Equal(journal, await host.CountAsync<ScimJournalEntry>(cancellationToken));
+    }
+
     [Fact]
     public async Task PatchUser_ActiveAsStringThroughTheChannelWithoutProfile_Returns400InvalidValue()
     {

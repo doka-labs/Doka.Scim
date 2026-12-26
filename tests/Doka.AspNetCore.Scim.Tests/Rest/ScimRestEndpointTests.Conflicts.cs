@@ -78,6 +78,10 @@ public sealed partial class ScimRestEndpointTests
 
         // Assert
         Assert.Equal(HttpStatusCode.Conflict, answer.Status);
+        Assert.Equal(
+            ("concurrent-change", "The record changed while the request ran."),
+            (Text(answer.Body, "code"), Text(answer.Body, "detail")));
+
         var user = await host.ReadScimAsync("/Users/" + id, cancellationToken);
         Assert.Equal(
             ("Concurrent", "Alice"),
@@ -122,6 +126,10 @@ public sealed partial class ScimRestEndpointTests
 
         // Assert
         Assert.Equal(HttpStatusCode.Conflict, answer.Status);
+        Assert.Equal(
+            ("concurrent-change", "The record changed while the request ran."),
+            (Text(answer.Body, "code"), Text(answer.Body, "detail")));
+
         var group = await host.ReadScimAsync("/Groups/" + team, cancellationToken);
         Assert.Equal(
             [inner],

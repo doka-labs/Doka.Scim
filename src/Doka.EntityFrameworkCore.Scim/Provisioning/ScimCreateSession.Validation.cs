@@ -38,6 +38,8 @@ internal sealed partial class ScimCreateSession
         or ScimGroupMemberRecord
         or ScimGroupAffiliationRecord
         or ScimMembershipGeneration
+        or ScimIdempotencyReservation
+        or ScimCoordinationLock
         or IScimDeliveryState
         or IScimAccountState;
 

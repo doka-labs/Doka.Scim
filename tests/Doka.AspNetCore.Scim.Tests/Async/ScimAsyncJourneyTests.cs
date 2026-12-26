@@ -26,7 +26,7 @@ public sealed partial class ScimAsyncJourneyTests : IAsyncLifetime
             .ToString("N")
         + ".db");
 
-    private readonly EphemeralDataProtectionProvider _keys = new();
+    private readonly ScimReplaceableKeyRing _keys = new();
     private readonly List<(WebApplication Host, HttpClient Client)> _retiredHosts = [];
     private readonly ECDsa _signing = ECDsa.Create(ECCurve.NamedCurves.nistP256);
     private DirectoryInfo? _mirrorKeyDirectory;
@@ -128,6 +128,7 @@ public sealed partial class ScimAsyncJourneyTests : IAsyncLifetime
     {
         _authority.CycleDiscovery = settings.CycleCatalog;
         var builder = WebApplication.CreateBuilder();
+        builder.Services.AddScimTestBudget();
         builder.Logging.ClearProviders();
         builder
             .WebHost
@@ -147,8 +148,8 @@ public sealed partial class ScimAsyncJourneyTests : IAsyncLifetime
 
         await App.StartAsync(cancellationToken);
         Client = settings.ClientHandler is null
-            ? new HttpClient()
-            : new HttpClient(settings.ClientHandler);
+            ? new HttpClient { Timeout = Timeout.InfiniteTimeSpan }
+            : new HttpClient(settings.ClientHandler) { Timeout = Timeout.InfiniteTimeSpan };
 
         Client.BaseAddress = new Uri(App.Urls.Single() + "/scim/");
     }
@@ -159,7 +160,7 @@ public sealed partial class ScimAsyncJourneyTests : IAsyncLifetime
     )
     {
         builder.Services.AddDbContext<Host>(options => options
-            .UseSqlite("Data Source=" + _db + ";Pooling=False", provider => provider.UseScim())
+            .UseSqlite("Data Source=" + _db + ";Pooling=False;Default Timeout=0", provider => provider.UseScim())
             .UseScimStore("Async_")
             .UseQueryTrackingBehavior(settings.Tracking));
 
@@ -188,7 +189,8 @@ public sealed partial class ScimAsyncJourneyTests : IAsyncLifetime
         builder.Services.AddScimTestChallenge();
         builder.Services.AddSingleton<IScimDeviceCredentialProtection, ScimDeviceCredentialProtection>();
         builder.Services.AddSingleton<IScimDeviceCredentialDisclosure>(_authority);
-        builder.Services.AddSingleton<IScimEndpointAuthenticationPolicy>(_authority);
+        builder.Services.AddSingleton<IScimEndpointEnrollmentAuthority>(_authority);
+        builder.Services.AddSingleton<IScimEndpointAuthenticationPolicy, ScimEndpointEnrollmentPolicy>();
         builder.Services.AddSingleton(
             _authority.MirrorMembers
                 ? MirrorKeys()
@@ -237,6 +239,7 @@ public sealed partial class ScimAsyncJourneyTests : IAsyncLifetime
                 Mode = settings.HostMode,
                 WorkerInterval = TimeSpan.FromMilliseconds(50),
                 IncludeSuccessBody = settings.IncludeSuccess,
+                ConcealRemoved = settings.ConcealRemoved,
             });
 
         builder.Services.AddScimProvider();
@@ -447,6 +450,7 @@ public sealed partial class ScimAsyncJourneyTests : IAsyncLifetime
     private sealed record AsyncHostOptions
     {
         public bool IncludeSuccess { get; init; } = true;
+        public bool ConcealRemoved { get; init; }
         public int? MaximumJsonDepth { get; init; }
         public ScimAsyncMode HostMode { get; init; } = ScimAsyncMode.Request;
         public bool AsyncEnabled { get; init; } = true;
@@ -493,14 +497,12 @@ public sealed partial class ScimAsyncJourneyTests : IAsyncLifetime
         public Task StageAsync(
             TContext context,
             ScimProvisioningScope scope,
-            ScimResourceTypeDefinition type,
-            ScimResourceSnapshot? before,
-            ScimResourceSnapshot? after,
+            ScimResourceChange change,
             CancellationToken cancellationToken
         )
         {
-            if (after is not null
-                && type.Name == "User")
+            if (change.After is not null
+                && change.Type.Name == "User")
             {
                 context
                     .Set<DuplicateEffect>()
@@ -508,12 +510,13 @@ public sealed partial class ScimAsyncJourneyTests : IAsyncLifetime
                         new DuplicateEffect
                         {
                             Name = Assert.IsType<string>(
-                                after
+                                change
+                                    .After
                                     .Resource
                                     .GetProperty("userName")
                                     .GetString(),
                                 exactMatch: false),
-                            Display = after.Resource.TryGetProperty("displayName", out var name)
+                            Display = change.After.Resource.TryGetProperty("displayName", out var name)
                                 ? name.GetString()
                                 : null,
                             Context = typeof(TContext).Name,
@@ -525,7 +528,7 @@ public sealed partial class ScimAsyncJourneyTests : IAsyncLifetime
     }
 
     private sealed class Authority : IScimAsyncAuthority, IScimProvisioningAccessResolver, IScimDiscoveryAccessResolver,
-        IScimSetFeedAuthority, IScimDeviceCredentialDisclosure, IScimEndpointAuthenticationPolicy,
+        IScimSetFeedAuthority, IScimDeviceCredentialDisclosure, IScimEndpointEnrollmentAuthority,
         IScimClientAgreementAuthority, IScimMeResolver
     {
         internal const string Issuer = "https://issuer.example/scim";
@@ -553,6 +556,7 @@ public sealed partial class ScimAsyncJourneyTests : IAsyncLifetime
         internal volatile bool RevokeCycleDisplay;
         internal volatile ScimResourceCatalog? SiteTargets;
         internal volatile bool StopNewAsync;
+        internal volatile bool StrictWritePreconditions;
         internal volatile ScimResourceTypeDefinition? UserAsyncBinding;
 
         public Authority(
@@ -579,6 +583,10 @@ public sealed partial class ScimAsyncJourneyTests : IAsyncLifetime
         internal bool QualifyDuplicates { get; set; }
         internal bool QualifyMembers { get; set; }
         internal bool RejectUnknownMembers { get; set; }
+        internal ConcurrentQueue<string> AuthorizedAnchors { get; } = new();
+        internal bool RequireSubjectName { get; set; }
+        internal bool Dual { get; set; }
+        internal bool Prearranged { get; set; }
         internal ConcurrentQueue<string> DuplicateUses { get; } = new();
         internal ConcurrentQueue<string> MemberUses { get; } = new();
         internal ScimSetPeer? ImportPushPeer { get; set; }
@@ -803,14 +811,24 @@ public sealed partial class ScimAsyncJourneyTests : IAsyncLifetime
                         asyncRequest: mode));
         }
 
-        public ScimEndpointAuthentication ChooseAuthentication(
+        public ScimEndpointEnrollment? Resolve(
             ScimProvisioningScope scope,
             string resourceId,
             string applicationType,
-            JsonElement certificateInfo
-        ) => certificateInfo.ValueKind == JsonValueKind.Object
-            ? ScimEndpointAuthentication.Certificate
-            : ScimEndpointAuthentication.Token;
+            string? subjectName
+        ) => subjectName is null && RequireSubjectName
+            ? null
+            : new ScimEndpointEnrollment(
+                scope.TenantId,
+                scope.SourceId,
+                resourceId,
+                applicationType,
+                "service",
+                "p1",
+                AuthorizedAnchors.ToArray(),
+                true,
+                Dual,
+                Prearranged);
 
         public async ValueTask<ScimMeBinding?> ResolveAsync(
             ClaimsPrincipal caller,
@@ -871,6 +889,7 @@ public sealed partial class ScimAsyncJourneyTests : IAsyncLifetime
                 {
                     RequireIfMatch = RequireSingleIfMatch,
                     LogicalWrite = LogicalWrite,
+                    StrictWritePreconditions = StrictWritePreconditions,
                     PreferNoContentForPatch = caller.Identity.Name == "minimal-patch",
                     RejectUnknownMembers = RejectUnknownMembers,
                 };

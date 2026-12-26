@@ -5,7 +5,8 @@ namespace Doka.EntityFrameworkCore.Scim.Specification;
 /// <c>AddScimChannels</c> as a host would, so that the store and the pipeline run against the configured policy.
 /// </summary>
 /// <remarks>
-///     Every channel may perform every operation and write every field that is not readOnly. WHY: With several
+///     Every channel may perform every operation and write every field that is not readOnly. A channel with
+///     explicit write grants may create only when they cover the name of a user or a group. WHY: With several
 ///     channels each of them writes every field, and the start requires a rank from every writer of a shared field.
 ///     A field without a declared rank therefore receives rank 0 from each channel, so that the last writer wins on
 ///     it as it would without a rank.
@@ -116,7 +117,9 @@ internal sealed class ScimTestChannelFields
     ) => new(
         id,
         ScimChannelKind.Scim,
-        ScimTestChannels.All,
+        CanCreate(writes, ranks)
+            ? ScimTestChannels.All
+            : ScimTestChannels.All & ~ScimChannelOperations.Create,
         [],
         s_types
             .Select(type => Grant(type, reads, writes, ranks))
@@ -125,6 +128,15 @@ internal sealed class ScimTestChannelFields
         TenantId = _tenant,
         RejectUnknownMembers = _rejecting.Contains(id),
     };
+
+    /// <summary>Checks whether the write grants cover the required name of a user or a group.</summary>
+    private static bool CanCreate(
+        string[]? writes,
+        (string Field, int Rank)[] ranks
+    ) => writes is null
+        || writes
+            .Concat(ranks.Select(rank => rank.Field))
+            .Any(path => path is "userName" or "displayName");
 
     private ScimChannelResourceGrant Grant(
         ScimResourceTypeDefinition type,

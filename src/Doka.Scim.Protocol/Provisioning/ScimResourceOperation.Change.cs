@@ -52,6 +52,7 @@ internal static partial class ScimResourceOperation
             ContentLocation = result.Location,
             Representation = result.Representation,
             LastModified = result.LastModified,
+            CanReadField = change.Access.CanReadField,
             Write = result,
             PatchNoContent = method == ScimHttpMethods.Patch
                 && change.Access.PreferNoContentForPatch

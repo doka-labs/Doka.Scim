@@ -271,7 +271,7 @@ public sealed partial class ScimAsyncJourneyTests
             var signed = await service.RecoverAsync(actor, "group-notices", false, item.Id, cancellationToken)
                 ?? throw new InvalidOperationException("A delivered group notice could not be recovered.");
 
-            var claims = await ScimSetCodec.VerifyAsync(signed, Authority.Issuer, Authority.Audience, _authority.Key);
+            var claims = ScimSetCodec.Verify(signed, Authority.Issuer, Authority.Audience, _authority.Key);
             var entry = claims
                 .GetProperty("events")
                 .EnumerateObject()

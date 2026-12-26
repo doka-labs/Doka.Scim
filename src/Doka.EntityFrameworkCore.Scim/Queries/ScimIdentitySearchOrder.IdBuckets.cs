@@ -4,6 +4,7 @@ internal static partial class ScimIdentitySearchOrder
 {
     internal static async Task<IQueryable<ScimSearchRow>> LimitIdBucketsAsync(
         IQueryable<ScimSearchRow> rows,
+        IQueryable<ScimSearchRow> edges,
         bool descending,
         ScimSearchBoundary? after,
         int count,
@@ -14,13 +15,18 @@ internal static partial class ScimIdentitySearchOrder
         if (after is not null)
         {
             rows = After(rows, descending, after.Id, collation);
+            edges = After(edges, descending, after.Id, collation);
         }
 
         // WHY: Include all ties at the page edge so arbitrarily long full keys keep their exact order.
-        var prefixes = rows.Select(row => EF.Property<string>(row.Resource, ScimIdOrderPrefix.Name));
-        var ordered = descending
-            ? prefixes.OrderDescending()
-            : prefixes.Order();
+        var ordered = (descending
+                ? edges
+                    .OrderByDescending(row => row.Resource.InventoryDigest)
+                    .ThenByDescending(row => EF.Property<string>(row.Resource, ScimIdOrderPrefix.Name))
+                : edges
+                    .OrderBy(row => row.Resource.InventoryDigest)
+                    .ThenBy(row => EF.Property<string>(row.Resource, ScimIdOrderPrefix.Name)))
+            .Select(row => EF.Property<string>(row.Resource, ScimIdOrderPrefix.Name));
 
         var threshold = Math.Max(128, count + 1);
         string? edge;

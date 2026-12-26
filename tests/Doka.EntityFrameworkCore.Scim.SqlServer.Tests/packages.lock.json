@@ -179,6 +179,14 @@
         "resolved": "6.0.3",
         "contentHash": "kt2JDsmcFGzeanCo6hJNalMcjEvgtYoxSQjqh00Nm1xXmahHzuR48TxjS1nq/lpnYh+g+wLqD5D9WSz8xsybhw=="
       },
+      "Microsoft.Data.Sqlite.Core": {
+        "type": "Transitive",
+        "resolved": "10.0.16",
+        "contentHash": "urQtOA8DwfmcgTXWWyXznvk1UkVkYDz8it3AT/6G6EZ5CREjBnPUFnX0OTB43qVeLRYau5ns1CZy5xsi9VA5zw==",
+        "dependencies": {
+          "SQLitePCLRaw.core": "2.1.14"
+        }
+      },
       "Microsoft.EntityFrameworkCore": {
         "type": "Transitive",
         "resolved": "10.0.16",
@@ -199,6 +207,20 @@
         "type": "Transitive",
         "resolved": "10.0.16",
         "contentHash": "dsNCStcFi8YYnW3XYCdhNaMtba5AGmSbTFM0VYxz6rzWGVffxkGn7o2QdMBIGdhv3foexwbWhXRkgkXP5btdVg=="
+      },
+      "Microsoft.EntityFrameworkCore.Sqlite.Core": {
+        "type": "Transitive",
+        "resolved": "10.0.16",
+        "contentHash": "3/uuI00ekuPAqqWhnKRHQNzaPgNkoar+L01WI/Wi482giAzQ6DZGUeo4H7s9TVbpxoy3cwKm7Yf5FeJ6hshR8g==",
+        "dependencies": {
+          "Microsoft.Data.Sqlite.Core": "10.0.16",
+          "Microsoft.EntityFrameworkCore.Relational": "10.0.16",
+          "Microsoft.Extensions.Caching.Memory": "10.0.16",
+          "Microsoft.Extensions.Configuration.Abstractions": "10.0.16",
+          "Microsoft.Extensions.DependencyModel": "10.0.16",
+          "Microsoft.Extensions.Logging": "10.0.16",
+          "SQLitePCLRaw.core": "2.1.14"
+        }
       },
       "Microsoft.Extensions.Caching.Abstractions": {
         "type": "Transitive",
@@ -267,6 +289,11 @@
         "dependencies": {
           "Microsoft.Extensions.DependencyInjection.Abstractions": "10.0.16"
         }
+      },
+      "Microsoft.Extensions.DependencyModel": {
+        "type": "Transitive",
+        "resolved": "10.0.16",
+        "contentHash": "MTCvZDWqNy4bLfR2fHpndBnbBEz518Ptme0rpIZC1RFY1j5juGv8TLjk8JDlpF1s424bqza/50aGfPTOQqR/1g=="
       },
       "Microsoft.Extensions.FileProviders.Abstractions": {
         "type": "Transitive",
@@ -439,10 +466,45 @@
           "Microsoft.Extensions.Logging.Abstractions": "10.0.15"
         }
       },
+      "Npgsql": {
+        "type": "Transitive",
+        "resolved": "10.0.4",
+        "contentHash": "m2VCpcU9MKD8lLxTn+YaNIRWd+Gz3y/9wIaM+2ifDF24xZ2Kvvjx4CDB2BIgobr1Gj6a/gsdmfz1sQ+kmd7liw==",
+        "dependencies": {
+          "Microsoft.Extensions.Logging.Abstractions": "10.0.0"
+        }
+      },
       "SharpZipLib": {
         "type": "Transitive",
         "resolved": "1.4.2",
         "contentHash": "yjj+3zgz8zgXpiiC3ZdF/iyTBbz2fFvMxZFEBPUcwZjIvXOf37Ylm+K58hqMfIBt5JgU/Z2uoUS67JmTLe973A=="
+      },
+      "SQLitePCLRaw.bundle_e_sqlite3": {
+        "type": "Transitive",
+        "resolved": "2.1.14",
+        "contentHash": "Y6K7m+7ODFmGwAC/ApJY3c68Rq4WPgoIj4GOceagaTow5tLzaJwD9invSWzU8bSMTcKOR101a1ZaU0LQ5SoX/Q==",
+        "dependencies": {
+          "SQLitePCLRaw.lib.e_sqlite3": "2.1.14",
+          "SQLitePCLRaw.provider.e_sqlite3": "2.1.14"
+        }
+      },
+      "SQLitePCLRaw.core": {
+        "type": "Transitive",
+        "resolved": "2.1.14",
+        "contentHash": "LqyPmc38sTnZGivatrJ918DhnohR4SUg+I+9ps+nYrh3VC1sRakjpbJfiRLHRstRT7O9l+BOP/zser8vw+qPPw=="
+      },
+      "SQLitePCLRaw.lib.e_sqlite3": {
+        "type": "Transitive",
+        "resolved": "2.1.14",
+        "contentHash": "h32f78UhMGzr3l2kO8t1+qp7ItqfbmyAFTLjBHqL13/kNeKOR6K6FhOQe/gOzlHnUSFAYNUt3JoVPAEjFRIB9g=="
+      },
+      "SQLitePCLRaw.provider.e_sqlite3": {
+        "type": "Transitive",
+        "resolved": "2.1.14",
+        "contentHash": "53lrHTKoz5jCmwUjiiYD/mZUr34XCAk+Cd2T5fBrCGs7zI956cBSouWoX5owO67QA45YlzsWKSUJE/Ajc5h1bQ==",
+        "dependencies": {
+          "SQLitePCLRaw.core": "2.1.14"
+        }
       },
       "SSH.NET": {
         "type": "Transitive",
@@ -487,8 +549,8 @@
       },
       "System.IO.Hashing": {
         "type": "Transitive",
-        "resolved": "10.0.15",
-        "contentHash": "8dyz8adVemyDILwoEFTCq2NsB6XgqOgVHbnv0XgnttQac76XUR3S5L2qcIkJJqOw97mjQttCTWccyk4DKtfm3Q=="
+        "resolved": "10.0.16",
+        "contentHash": "bu1jJucgnXHL1SYdQhNoIc996eWpeq8VibqDpXvd2k31/jpSpBCJHk+ABh78tI0OuUcPtMv0ZX9apZS0h70P8w=="
       },
       "System.Memory.Data": {
         "type": "Transitive",
@@ -597,8 +659,16 @@
         "type": "Project",
         "dependencies": {
           "Doka.EntityFrameworkCore.Graph.MySql": "[10.1.0, )",
-          "Doka.EntityFrameworkCore.MySql": "[10.7.1, )",
+          "Doka.EntityFrameworkCore.MySql": "[10.7.2, )",
           "Doka.EntityFrameworkCore.Scim": "[10.0.0-dev, )"
+        }
+      },
+      "doka.entityframeworkcore.scim.postgresql": {
+        "type": "Project",
+        "dependencies": {
+          "Doka.EntityFrameworkCore.Graph.Postgres": "[10.1.0, )",
+          "Doka.EntityFrameworkCore.Scim": "[10.0.0-dev, )",
+          "Npgsql.EntityFrameworkCore.PostgreSQL": "[10.0.4, )"
         }
       },
       "doka.entityframeworkcore.scim.specification": {
@@ -608,6 +678,14 @@
           "Doka.EntityFrameworkCore.Scim": "[10.0.0-dev, )",
           "xunit.v3.assert": "[4.0.3, )",
           "xunit.v3.extensibility.core": "[4.0.3, )"
+        }
+      },
+      "doka.entityframeworkcore.scim.sqlite": {
+        "type": "Project",
+        "dependencies": {
+          "Doka.EntityFrameworkCore.Graph.Sqlite": "[10.1.0, )",
+          "Doka.EntityFrameworkCore.Scim": "[10.0.0-dev, )",
+          "Microsoft.EntityFrameworkCore.Sqlite": "[10.0.16, )"
         }
       },
       "doka.entityframeworkcore.scim.sqlserver": {
@@ -624,7 +702,10 @@
       "doka.scim.accounts": {
         "type": "Project",
         "dependencies": {
-          "Doka.EntityFrameworkCore.Scim.MySql": "[10.0.0-dev, )"
+          "Doka.EntityFrameworkCore.Scim.MySql": "[10.0.0-dev, )",
+          "Doka.EntityFrameworkCore.Scim.PostgreSql": "[10.0.0-dev, )",
+          "Doka.EntityFrameworkCore.Scim.SqlServer": "[10.0.0-dev, )",
+          "Doka.EntityFrameworkCore.Scim.Sqlite": "[10.0.0-dev, )"
         }
       },
       "doka.scim.protocol": {
@@ -666,6 +747,26 @@
           "MySqlConnector": "[3.0.0, 4.0.0)"
         }
       },
+      "Doka.EntityFrameworkCore.Graph.Postgres": {
+        "type": "CentralTransitive",
+        "requested": "[10.1.0, )",
+        "resolved": "10.1.0",
+        "contentHash": "spRyHupejdlVhwHarUpcs4J2dx8joQgWzDL8EgPzwxdC3RRQ+GZkEhFWTzdvdKavY3VrQykRdYcKsQ0LZDzEcA==",
+        "dependencies": {
+          "Doka.EntityFrameworkCore.Graph": "[10.1.0]",
+          "Npgsql.EntityFrameworkCore.PostgreSQL": "[10.0.4, 11.0.0)"
+        }
+      },
+      "Doka.EntityFrameworkCore.Graph.Sqlite": {
+        "type": "CentralTransitive",
+        "requested": "[10.1.0, )",
+        "resolved": "10.1.0",
+        "contentHash": "TlHbpwV4kPJfk3aegRecSYWd842hlubjG5FV/p0BkACRYyW+of3wOu83TZX+zO5T/mZkcVzFfjANmf9anFWFkA==",
+        "dependencies": {
+          "Doka.EntityFrameworkCore.Graph": "[10.1.0]",
+          "Microsoft.EntityFrameworkCore.Sqlite": "[10.0.16, 11.0.0)"
+        }
+      },
       "Doka.EntityFrameworkCore.Graph.SqlServer": {
         "type": "CentralTransitive",
         "requested": "[10.1.0, )",
@@ -679,13 +780,13 @@
       },
       "Doka.EntityFrameworkCore.MySql": {
         "type": "CentralTransitive",
-        "requested": "[10.7.1, )",
-        "resolved": "10.7.1",
-        "contentHash": "6bPLIawipBAeryQjiNQfnUcgxBxfPrPSU7nZMIFHEezVcpTi704BjGJFOZM7N2lMpyPOQPTZSu4+xCWs5Jb7UA==",
+        "requested": "[10.7.2, )",
+        "resolved": "10.7.2",
+        "contentHash": "uvJFhSNCOSWWjsEgqOAtj6FkTsuJQp7oTToiF2XU+B3iCoUGUeJkcKepwwaksUP2RR3fTc69CGeZqzF6CcpD6g==",
         "dependencies": {
           "Microsoft.EntityFrameworkCore.Relational": "[10.0.8, 10.1.0)",
           "MySqlConnector": "[2.6.1, 4.0.0)",
-          "System.IO.Hashing": "10.0.15"
+          "System.IO.Hashing": "10.0.16"
         }
       },
       "Doka.Tabular": {
@@ -720,6 +821,21 @@
           "Microsoft.Extensions.Caching.Memory": "10.0.16",
           "Microsoft.Extensions.Configuration.Abstractions": "10.0.16",
           "Microsoft.Extensions.Logging": "10.0.16"
+        }
+      },
+      "Microsoft.EntityFrameworkCore.Sqlite": {
+        "type": "CentralTransitive",
+        "requested": "[10.0.16, )",
+        "resolved": "10.0.16",
+        "contentHash": "aAKzVE4WzVBPi2Vaf1+LXsOG8vC6qe4Z1QZK/+psCF9OqHowOoN8yDxAbtO49C3c/qqKqtNLOMUHmSr4Q5ycOw==",
+        "dependencies": {
+          "Microsoft.EntityFrameworkCore.Sqlite.Core": "10.0.16",
+          "Microsoft.Extensions.Caching.Memory": "10.0.16",
+          "Microsoft.Extensions.Configuration.Abstractions": "10.0.16",
+          "Microsoft.Extensions.DependencyModel": "10.0.16",
+          "Microsoft.Extensions.Logging": "10.0.16",
+          "SQLitePCLRaw.bundle_e_sqlite3": "2.1.14",
+          "SQLitePCLRaw.core": "2.1.14"
         }
       },
       "Microsoft.EntityFrameworkCore.SqlServer": {
@@ -768,6 +884,17 @@
         "contentHash": "ePEm+mv5iswzckE3mygh52uFUeQpVlHa1B10nS4jpEyNV5tL1mLgRS9U5sMaRlhsPRsZ1DJP0+FhxSrOIfMGIg==",
         "dependencies": {
           "Microsoft.IdentityModel.Tokens": "8.23.0"
+        }
+      },
+      "Npgsql.EntityFrameworkCore.PostgreSQL": {
+        "type": "CentralTransitive",
+        "requested": "[10.0.4, )",
+        "resolved": "10.0.4",
+        "contentHash": "KRFbmHOn260bgSSQTKZsKtvEFW1k1AaZUtb/IPmW31M47qMkzAOglP7FHQgMeqpZeMJ2rjRwczfEUP5lyWUAdA==",
+        "dependencies": {
+          "Microsoft.EntityFrameworkCore": "[10.0.15, 11.0.0)",
+          "Microsoft.EntityFrameworkCore.Relational": "[10.0.15, 11.0.0)",
+          "Npgsql": "10.0.4"
         }
       },
       "xunit.v3.assert": {

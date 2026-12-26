@@ -29,12 +29,37 @@ public sealed class ScimFdoTransferRecord
     /// <summary>Gets the approved recipient mapping generation.</summary>
     public long Generation { get; internal set; }
 
+    /// <summary>Gets the UTC time at which the voucher was accepted, the fixed start of its lifetime.</summary>
+    public long AcceptedTicks { get; internal set; }
+
+    /// <summary>Gets the delivery policy revision in effect when the voucher was accepted.</summary>
+    public string PolicyRevision { get; internal set; } = "";
+
     /// <summary>Gets the original absolute UTC deadline.</summary>
     public long ExpiresTicks { get; internal set; }
 
     /// <summary>Gets the immutable owner-bound envelope until its authorized lifetime ends.</summary>
     [JsonIgnore]
     public byte[]? Envelope { get; internal set; }
+
+    /// <summary>
+    ///     Gets why the envelope was erased: <c>confirmed</c>, <c>reconciled</c>, <c>retired</c>,
+    /// <c>transfer-expired</c> or <c>voucher-withdrawn</c>. It is null while the envelope exists and says nothing
+    ///     about the outcome at the owner.
+    /// </summary>
+    public string? ErasureReason { get; internal set; }
+
+    /// <summary>
+    ///     Gets whether the Device gave up this voucher before the transfer ended: it was replaced, removed or deleted
+    ///     with the Device.
+    /// </summary>
+    public bool Withdrawn { get; internal set; }
+
+    /// <summary>
+    ///     Gets when the transfer ended, the start of its history retention. It stays null while the delivery message
+    ///     is open, also after the envelope has expired.
+    /// </summary>
+    public long? EndedTicks { get; internal set; }
 
     /// <summary>Gets the durable owner acceptance time when the effect is confirmed.</summary>
     public long? ConfirmedTicks { get; internal set; }
@@ -44,6 +69,18 @@ public sealed class ScimFdoTransferRecord
 
     /// <summary>Gets the optimistic concurrency version of this transfer.</summary>
     public long Revision { get; internal set; }
+
+    /// <summary>Erases the voucher copy and records the first reason; an erased copy keeps its reason.</summary>
+    internal void Erase(
+        string reason
+    )
+    {
+        if (Envelope is not null)
+        {
+            Envelope = null;
+            ErasureReason = reason;
+        }
+    }
 
     internal ScimFdoTransferBinding Binding() => new(
         Tenant,

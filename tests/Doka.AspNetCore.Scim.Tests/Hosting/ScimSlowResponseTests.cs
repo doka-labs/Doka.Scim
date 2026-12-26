@@ -1,5 +1,7 @@
 using System.IO;
 using System.Net.Sockets;
+using System.Runtime.CompilerServices;
+using Doka.Scim.Protocol.Admission;
 using Microsoft.AspNetCore.Server.Kestrel.Core;
 
 namespace Doka.AspNetCore.Scim.Tests.Hosting;
@@ -73,6 +75,84 @@ public sealed class ScimSlowResponseTests
 
         Assert.Equal("closed", end);
         Assert.Equal(Users, await PatchedAsync(host, cancellationToken));
+    }
+
+    [Fact]
+    public async Task PostBulk_ClientPausesLongerThanTheDefaultGracePeriod_ReceivesTheWholeResponse()
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var host = await ScimProviderTestHost.StartAsync(
+            new ScimProviderTestPolicy
+            {
+                KestrelLimits = limits => limits.MaxResponseBufferSize = 4096,
+                Protocols = HttpProtocols.Http1,
+            },
+            cancellationToken);
+
+        var patch = await PatchAllAsync(host, cancellationToken);
+
+        // Act
+        // WHY: Kestrel gives a write as long as its size needs at the minimum rate, so 240 bytes per second leave
+        // hours for a response of megabytes and the grace period alone does not end it.
+        var (declared, received, end) = await DownloadHttp1Async(
+            host,
+            patch,
+            resumeToken => Task.Delay(TimeSpan.FromSeconds(7), resumeToken),
+            cancellationToken);
+
+        // Assert
+        Assert.Equal("closed", end);
+        Assert.Equal(
+            declared,
+            Encoding.UTF8.GetByteCount(received[(received.IndexOf("\r\n\r\n", StringComparison.Ordinal) + 4)..]));
+    }
+
+    [Fact]
+    public async Task PostBulk_ClientStopsReading_KeepsEveryMappingAndDeliveryAndReleasesThePermit()
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var log = new ScimTestLog();
+        var mapped = new StrongBox<int>();
+        await using var host = await ScimProviderTestHost.StartAsync(
+            new ScimProviderTestPolicy
+            {
+                KestrelLimits = limits =>
+                {
+                    limits.MinResponseDataRate = new MinDataRate(100000000, s_grace);
+                    limits.MaxResponseBufferSize = 4096;
+                },
+                Protocols = HttpProtocols.Http1,
+                Log = log,
+                DeliveryProfile = ScimBodyRateTests.Delivery(),
+                Mapped = () => Interlocked.Increment(ref mapped.Value),
+                ConfigureServices = services => services.AddSingleton(
+                    new ScimAdmissionOptions
+                    {
+                        Capacity = 1,
+                        AllowWaiting = true,
+                        MaximumWait = TimeSpan.FromDays(1),
+                    }),
+            },
+            cancellationToken);
+
+        var patch = await PatchAllAsync(host, cancellationToken);
+        var mappedBefore = Volatile.Read(ref mapped.Value);
+        var deliveriesBefore = await host.CountAsync<ScimDeliveryMessage>(cancellationToken);
+
+        // Act
+        var (_, _, end) = await DownloadHttp1Async(
+            host,
+            patch,
+            resumeToken => log.WaitForAsync(ResponseRateNotSatisfied, resumeToken),
+            cancellationToken);
+
+        // Assert
+        Assert.Equal(ScimHttp2Exchange.Reset, end);
+        Assert.Equal(Users, await PatchedAsync(host, cancellationToken));
+        Assert.Equal(Users, Volatile.Read(ref mapped.Value) - mappedBefore);
+        Assert.Equal(Users, await host.CountAsync<ScimDeliveryMessage>(cancellationToken) - deliveriesBefore);
     }
 
     [Fact]

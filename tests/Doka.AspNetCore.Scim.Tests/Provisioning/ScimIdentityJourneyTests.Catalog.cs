@@ -142,7 +142,7 @@ public sealed partial class ScimIdentityJourneyTests
                         "employee-key" => [s_employeeKeyUser],
                         "cache" => [s_asset, s_escaped, s_personRecord, ScimIdentityResourceTypes.User],
                         "cache-no-store" => [ScimIdentityResourceTypes.User, ScimIdentityResourceTypes.Group],
-                        "device-catalog" => [ScimDeviceResourceTypes.Device],
+                        "device-catalog" => [ScimDeviceResourceTypes.Device, ScimDeviceResourceTypes.EndpointApp],
                         "escaped" => [s_asset, s_escaped, s_percentZero, ScimIdentityResourceTypes.User],
                         _ => [s_asset, s_escaped, ScimIdentityResourceTypes.User],
                     },

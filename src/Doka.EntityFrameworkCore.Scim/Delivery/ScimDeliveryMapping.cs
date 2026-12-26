@@ -9,7 +9,12 @@ public sealed class ScimDeliveryMapping<TContext> : IScimResourceMapping<TContex
 
     private readonly ScimDeliveryProfile _profile;
 
-    /// <summary>Stages immutable released field values and their order inside the SCIM resource transaction.</summary>
+    /// <summary>Creates the mapping for one delivery profile.</summary>
+    /// <param name="profile">The inventory, collection, target and fields that the mapping releases.</param>
+    /// <param name="otherProfiles">
+    ///     Further profiles of the host. Those of the same target can deliver members that this one references.
+    ///     Without them the mapping knows no other member profile.
+    /// </param>
     public ScimDeliveryMapping(
         ScimDeliveryProfile profile,
         IEnumerable<ScimDeliveryProfile>? otherProfiles = null
@@ -33,15 +38,14 @@ public sealed class ScimDeliveryMapping<TContext> : IScimResourceMapping<TContex
     public async Task StageAsync(
         TContext context,
         ScimProvisioningScope scope,
-        ScimResourceTypeDefinition type,
-        ScimResourceSnapshot? before,
-        ScimResourceSnapshot? after,
+        ScimResourceChange change,
         CancellationToken cancellationToken
     )
     {
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(scope);
-        ArgumentNullException.ThrowIfNull(type);
+        ArgumentNullException.ThrowIfNull(change);
+        var type = change.Type;
         if (scope.TenantId != _profile.Tenant
             || scope.SourceId != _profile.Source
             || !_profile.Type.MatchesCollection(type.Name, type.Endpoint, type.BaseSchema.Id))
@@ -49,50 +53,67 @@ public sealed class ScimDeliveryMapping<TContext> : IScimResourceMapping<TContex
             return;
         }
 
-        var state = after ?? before ?? throw new InvalidOperationException("The resource transition has no state.");
-        var id = state
-            .Resource
-            .GetProperty(ScimAttributeNames.Id)
-            .GetRequiredString();
+        var deleted = change.After is null;
+        var previous = change.Before is null
+            ? default
+            : _profile.Project(change.Before.Resource);
 
-        var journal = context
-            .ChangeTracker
-            .Entries<ScimJournalEntry>()
-            .Single(entry => entry.State == EntityState.Added
-                && entry.Entity.ResourceId == id
-                && entry.Entity.TenantId == scope.TenantId
-                && entry.Entity.SourceId == scope.SourceId)
-            .Entity;
-
-        var payload = after is null
+        var payload = change.After is null
             ? JsonSerializer.SerializeToElement(new Dictionary<string, object>())
-            : _profile.Project(after.Resource);
+            : _profile.Project(change.After.Resource);
 
-        var membership = await MemberDependenciesAsync(context, scope, after, cancellationToken)
+        var membership = await MemberDependenciesAsync(context, scope, change.After, cancellationToken)
             .ConfigureAwait(false);
 
         await ScimDeliveryRoute
             .From(_profile)
             .StageAsync(
                 context,
-                id,
-                journal.Revision,
-                journal.OperationId,
-                after is null,
+                change.ResourceId,
+                change.Revision,
+                change.OperationId,
+                deleted,
+                new ScimDeliveryCause(change.Operation, change.PreviousRevision, ChangedFields(previous, payload)),
                 null,
                 payload,
-                journal.ChangedUtcTicks,
-                _profile.Classify(
-                    before is null
-                        ? default
-                        : _profile.Project(before.Resource),
-                    payload,
-                    after is null),
+                change.Changed.UtcTicks,
+                _profile.Classify(previous, payload, deleted),
                 membership,
                 _profile.Dependencies,
                 null,
                 cancellationToken)
             .ConfigureAwait(false);
+    }
+
+    /// <summary>
+    ///     Names the released fields whose value differs. Only released fields are compared, so the message does not
+    ///     tell its recipient that another attribute changed.
+    /// </summary>
+    private static string ChangedFields(
+        JsonElement previous,
+        JsonElement current
+    )
+    {
+        var before = Members(previous);
+        var after = Members(current);
+
+        return string.Join(
+            ' ',
+            before
+                .Keys
+                .Union(after.Keys, StringComparer.Ordinal)
+                .Where(name => !before.TryGetValue(name, out var left)
+                    || !after.TryGetValue(name, out var right)
+                    || !JsonElement.DeepEquals(left, right))
+                .Order(StringComparer.Ordinal));
+
+        static Dictionary<string, JsonElement> Members(
+            JsonElement value
+        ) => value.ValueKind != JsonValueKind.Object
+            ? []
+            : value
+                .EnumerateObject()
+                .ToDictionary(field => field.Name, field => field.Value, StringComparer.Ordinal);
     }
 
     private async Task<List<ScimTargetDependency>> MemberDependenciesAsync(

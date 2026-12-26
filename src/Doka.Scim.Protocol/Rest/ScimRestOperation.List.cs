@@ -10,7 +10,7 @@ internal static partial class ScimRestOperation
 
     /// <summary>
     ///     Answers a request to the collection: GET and HEAD list one page of records, OPTIONS names the methods of
-    ///     the collection, and any other method receives 405.
+    ///     the collection, and any other recognized method receives 405.
     /// </summary>
     private static async Task<ScimRestOutcome> ListAsync(
         ScimRestRequest request,
@@ -55,6 +55,14 @@ internal static partial class ScimRestOperation
             .PageAsync(request.Calls(), resource.Type, resource.Key, query, request.ReadCursorBudget, cancellationToken)
             .ConfigureAwait(false);
 
+        // WHY: The access, the query and the search decide first; a request they refuse is not a candidate for its
+        // conditions.
+        // https://www.rfc-editor.org/rfc/rfc9110#section-13.2.1
+        if (ScimHttpPreconditions.IsCollectionNotModified(request.Conditions, Clock(request), request.Method))
+        {
+            return new ScimRestOutcome { Status = ScimHttpStatusCodes.NotModified };
+        }
+
         var found = (page[ScimMessageMembers.Resources] as JsonArray ?? [])
             .OfType<JsonObject>()
             .ToArray();
@@ -63,7 +71,12 @@ internal static partial class ScimRestOperation
         foreach (var item in found)
         {
             records.Add(
-                await RecordAsync(request, item, resource.Key.Read(item, resource.Type), cancellationToken)
+                await RecordAsync(
+                        request,
+                        item,
+                        resource.Key.Read(item, resource.Type),
+                        access.CanReadField,
+                        cancellationToken)
                     .ConfigureAwait(false));
         }
 

@@ -57,30 +57,18 @@ public sealed partial class ScimAccountAdministration<TContext>
         }
 
         bool? handoverStatus = null;
-        if (account.Generation < mapping.Policy.Generation)
+        var advances = account.Generation < mapping.Policy.Generation;
+        if (!advances)
         {
-            if (mapping.Host is IScimDeferredAccountEffects<TContext> delivery
-                && !await delivery
-                    .IsFencedAsync(db, identity, null, cancellationToken)
-                    .ConfigureAwait(false))
-            {
-                throw new ScimProtocolException(
-                    ScimHttpStatusCodes.Conflict,
-                    null,
-                    "The preceding target effects have not been fenced.");
-            }
-
-            if (mapping.Profile is null
-                && await db
-                    .Set<ScimManagedProfileField>()
-                    .AnyAsync(row => row.AccountId == account.Id && row.Managed, cancellationToken)
-                    .ConfigureAwait(false))
-            {
-                throw new InvalidOperationException(
-                    "The existing profile requires an explicitly registered transition.");
-            }
+            mapping.EnsureRules(account.PolicyFingerprint);
+        }
+        else
+        {
+            await RequireAdvanceAsync(db, mapping, identity, account.Id, cancellationToken)
+                .ConfigureAwait(false);
 
             account.Generation = mapping.Policy.Generation;
+            account.PolicyFingerprint = mapping.Policy.Fingerprint;
             var links = await db
                 .Set<ScimAccountLink>()
                 .AsTracking()
@@ -91,13 +79,14 @@ public sealed partial class ScimAccountAdministration<TContext>
             foreach (var link in links)
             {
                 link.Generation = account.Generation;
+                link.PolicyFingerprint = account.PolicyFingerprint;
                 db
                     .GetService<ScimCreateSession>()
                     .Approve(db.Entry(link));
 
                 if (link is { Deleted: false, Detached: false })
                 {
-                    mapping.UpdateSource(link, link.Active, operation, scope);
+                    mapping.UpdateSource(link, link.Active, link.SourceRevision, operation, scope);
                     await mapping
                         .RebuildRightsAsync(db, link, cancellationToken)
                         .ConfigureAwait(false);
@@ -113,8 +102,9 @@ public sealed partial class ScimAccountAdministration<TContext>
                 .ReadAsync(db, scope, mapping.Policy.Target, identity, cancellationToken)
                 .ConfigureAwait(false);
 
-            (account.Desired, handoverStatus, account.StatusManaged) =
-                mapping.GenerationStatus(account, links, current);
+            var status = mapping.GenerationStatus(account, links, current);
+            status.ApplyTo(account);
+            handoverStatus = status.Handover;
         }
 
         await mapping
@@ -125,10 +115,40 @@ public sealed partial class ScimAccountAdministration<TContext>
                 operation,
                 "reconcile",
                 false,
-                new ScimAccountProjectionOptions(HandoverStatus: handoverStatus),
+                new ScimAccountProjectionOptions(HandoverStatus: handoverStatus, AdvancesGeneration: advances),
                 cancellationToken)
             .ConfigureAwait(false);
 
         return account.Revision;
+    }
+
+    /// <summary>Refuses an advance while older effects are open or a profile has no approved transition.</summary>
+    private static async Task RequireAdvanceAsync(
+        TContext db,
+        ScimAccountMapping<TContext> mapping,
+        ScimAccountIdentity identity,
+        string accountId,
+        CancellationToken cancellationToken
+    )
+    {
+        if (mapping.Host is IScimDeferredAccountEffects<TContext> delivery
+            && !await delivery
+                .IsFencedAsync(db, identity, null, cancellationToken)
+                .ConfigureAwait(false))
+        {
+            throw new ScimProtocolException(
+                ScimHttpStatusCodes.Conflict,
+                null,
+                "The preceding target effects have not been fenced.");
+        }
+
+        if (mapping.Profile is null
+            && await db
+                .Set<ScimManagedProfileField>()
+                .AnyAsync(row => row.AccountId == accountId && row.Managed, cancellationToken)
+                .ConfigureAwait(false))
+        {
+            throw new InvalidOperationException("The existing profile requires an explicitly registered transition.");
+        }
     }
 }

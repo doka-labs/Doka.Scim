@@ -75,18 +75,18 @@ public sealed partial class ScimSetDeliveryTests
         throw new InvalidOperationException("The arranged request did not fail with " + typeof(TException).Name + ".");
     }
 
-    private static async Task<JsonElement> ClaimsAsync(
+    private static JsonElement Claims(
         string? token,
         SecurityKey key,
         ScimSetEventPolicy? eventPolicy
     ) => token is null
         ? default
-        : await ScimSetCodec.VerifyAsync(token, "issuer", "audience", key, eventPolicy: eventPolicy);
+        : ScimSetCodec.Verify(token, "issuer", "audience", key, eventPolicy: eventPolicy);
 
-    private static Task<JsonElement> ClaimsAsync(
+    private static JsonElement Claims(
         string? token,
         SecurityKey key
-    ) => ClaimsAsync(token, key, null);
+    ) => Claims(token, key, null);
 
     private static ScimResourceInput UserInput(
         string json

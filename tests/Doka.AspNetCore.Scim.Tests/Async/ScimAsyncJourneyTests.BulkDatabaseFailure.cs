@@ -50,7 +50,7 @@ public sealed partial class ScimAsyncJourneyTests
                 .GetProperty("status")
                 .GetString());
 
-        Assert.Equal(
+        ScimTestExchange.AssertFailureDetail(
             detail,
             error
                 .RootElement

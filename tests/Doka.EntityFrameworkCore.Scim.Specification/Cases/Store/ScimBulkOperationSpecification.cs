@@ -123,7 +123,7 @@ public abstract class ScimBulkOperationSpecification<TServer> : ScimDatabaseSpec
             ReadSelection = _ => (null, null),
             ReadBodyAsync = (_, _) => Task.FromResult<ReadOnlyMemory<byte>>(Encoding.UTF8.GetBytes(UserThenGroup)),
             ResponseStarted = () => false,
-            TransportQualifiedAsync = () => Task.FromResult(false),
+            TransportQualifiedAsync = _ => Task.FromResult(false),
         };
 
         return await ScimBulkOperation.ExecuteAsync(context, request, cancellationToken);

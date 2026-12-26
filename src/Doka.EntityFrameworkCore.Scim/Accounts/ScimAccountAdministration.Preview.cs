@@ -20,7 +20,7 @@ public sealed partial class ScimAccountAdministration<TContext>
 
         return _store.RunObservationAsync<IReadOnlyList<ScimAccountIdentity>>(
             scope,
-            async session =>
+            async (session, unitCancellationToken) =>
             {
                 session.BeginHostMapping();
                 await mapping
@@ -32,7 +32,7 @@ public sealed partial class ScimAccountAdministration<TContext>
                         "list-pending",
                         null,
                         null,
-                        cancellationToken)
+                        unitCancellationToken)
                     .ConfigureAwait(false);
 
                 return await _store
@@ -45,7 +45,7 @@ public sealed partial class ScimAccountAdministration<TContext>
                     .ThenBy(account => account.Id)
                     .Take(count)
                     .Select(account => new ScimAccountIdentity(account.Account, account.Incarnation))
-                    .ToListAsync(cancellationToken)
+                    .ToListAsync(unitCancellationToken)
                     .ConfigureAwait(false);
             },
             cancellationToken);
@@ -69,7 +69,7 @@ public sealed partial class ScimAccountAdministration<TContext>
 
         return _store.RunObservationAsync(
             scope,
-            async session =>
+            async (session, unitCancellationToken) =>
             {
                 session.BeginHostMapping();
                 var db = _store.Context;
@@ -82,10 +82,10 @@ public sealed partial class ScimAccountAdministration<TContext>
                         "preview",
                         null,
                         identity,
-                        cancellationToken)
+                        unitCancellationToken)
                     .ConfigureAwait(false);
 
-                return await PreviewInTransactionAsync(db, scope, mapping, identity, cancellationToken)
+                return await PreviewInTransactionAsync(db, scope, mapping, identity, unitCancellationToken)
                     .ConfigureAwait(false);
             },
             cancellationToken);
@@ -116,12 +116,22 @@ public sealed partial class ScimAccountAdministration<TContext>
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
 
-        var participants = links.Where(link => !mapping.Paused(link.Active, link.Paused));
+        if (account.Generation == mapping.Policy.Generation)
+        {
+            mapping.EnsureRules(account.PolicyFingerprint);
+        }
+
+        var participants = links
+            .Where(link => mapping.PauseReason(link.Active, link.PauseReason) == ScimAccountPauseReason.None)
+            .ToArray();
+
         List<ScimAccountContribution> contributions = [];
+        var granted = new HashSet<string>(StringComparer.Ordinal);
         await foreach (var item in mapping
             .MappedMembershipsAsync(db, participants, cancellationToken)
             .ConfigureAwait(false))
         {
+            granted.Add(ScimAccountMapping<TContext>.RightKey(item.Link.Id, item.Rule));
             contributions.Add(
                 new ScimAccountContribution(
                     item.Link.Source,
@@ -134,27 +144,14 @@ public sealed partial class ScimAccountAdministration<TContext>
                     item.Direct));
         }
 
+        contributions.AddRange(
+            await RetainedContributionsAsync(db, mapping, participants, granted, cancellationToken)
+                .ConfigureAwait(false));
+
         var rights = mapping.SelectedRights(ScimAccountMapping<TContext>.Ordered(contributions), state);
         var prior = ScimJsonValues
             .Required<string[]>(account.ProviderRights)
             .ToHashSet(StringComparer.Ordinal);
-
-        var desired = account.Desired;
-        if (mapping.Policy.AggregateStatus is { } aggregate)
-        {
-            desired = aggregate(
-                links
-                    .OrderBy(l => l.Source, StringComparer.Ordinal)
-                    .ThenBy(l => l.UserId, StringComparer.Ordinal)
-                    .Select(l => new ScimAccountStatusSource(l.Source, l.UserId, l.Active))
-                    .ToImmutableArray(),
-                account.Desired);
-        }
-        else if (account.Generation < mapping.Policy.Generation)
-        {
-            var next = mapping.GenerationStatus(account, links, state);
-            desired = next.Handover ?? next.Desired;
-        }
 
         var fields = mapping.Profile is null
             ? []
@@ -168,6 +165,7 @@ public sealed partial class ScimAccountAdministration<TContext>
                     null,
                     null,
                     true,
+                    DateTimeOffset.MinValue,
                     mapping.ManagerAccess,
                     cancellationToken)
                 .ConfigureAwait(false);
@@ -177,7 +175,7 @@ public sealed partial class ScimAccountAdministration<TContext>
             account.Revision,
             account.Generation,
             mapping.Policy.Generation,
-            desired,
+            ProposedStatus(mapping, account, links, state),
             state.SecurityLocked,
             account.StatusOverride.HasValue,
             rights
@@ -191,5 +189,83 @@ public sealed partial class ScimAccountAdministration<TContext>
             fields
                 .Select(field => field.Destination)
                 .ToImmutableArray());
+    }
+
+    /// <summary>Returns the desired status the account takes when it is reconciled now.</summary>
+    private static bool? ProposedStatus(
+        ScimAccountMapping<TContext> mapping,
+        ScimAccountRecord account,
+        List<ScimAccountLink> links,
+        ScimLocalAccount state
+    )
+    {
+        if (mapping.Policy.AggregateStatus is { } aggregate)
+        {
+            return aggregate(
+                links
+                    .OrderBy(l => l.Source, StringComparer.Ordinal)
+                    .ThenBy(l => l.UserId, StringComparer.Ordinal)
+                    .Select(l => new ScimAccountStatusSource(l.Source, l.UserId, l.Active))
+                    .ToImmutableArray(),
+                account.Desired);
+        }
+
+        if (account.Generation == mapping.Policy.Generation)
+        {
+            return account.Desired;
+        }
+
+        var next = mapping.GenerationStatus(account, links, state);
+
+        return next.Handover ?? next.Desired;
+    }
+
+    /// <summary>Returns the contributions that stay although no rule of the previewed generation grants
+    /// them.</summary>
+    private static async Task<ScimAccountContribution[]> RetainedContributionsAsync(
+        TContext db,
+        ScimAccountMapping<TContext> mapping,
+        ScimAccountLink[] links,
+        HashSet<string> granted,
+        CancellationToken cancellationToken
+    )
+    {
+        if (mapping.Policy.WithdrawnRights != ScimWithdrawnRightsRule.Keep)
+        {
+            return [];
+        }
+
+        var ids = links
+            .Select(link => link.Id)
+            .ToArray();
+
+        var rows = await db
+            .Set<ScimAccountRight>()
+            .AsNoTracking()
+            .Where(row => ids.Contains(row.LinkId))
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
+        var retained = await mapping
+            .RetainedRightsAsync(db, links, rows.Where(row => !granted.Contains(row.Id)), cancellationToken)
+            .ConfigureAwait(false);
+
+        return rows
+            .Where(row => retained.Contains(row.Id))
+            .Join(
+                links,
+                row => row.LinkId,
+                link => link.Id,
+                (row, link) => new ScimAccountContribution(
+                    link.Source,
+                    link.UserId,
+                    row.GroupId,
+                    row.MappingId,
+                    row.Right,
+                    row.LinkRevision,
+                    row.Generation,
+                    row.Direct),
+                StringComparer.Ordinal)
+            .ToArray();
     }
 }

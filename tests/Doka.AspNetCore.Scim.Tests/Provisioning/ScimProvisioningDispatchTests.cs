@@ -1,5 +1,4 @@
 using Doka.AspNetCore.Scim.Tests.Hosting;
-using Microsoft.Data.Sqlite;
 
 namespace Doka.AspNetCore.Scim.Tests.Provisioning;
 
@@ -15,7 +14,11 @@ public sealed class ScimProvisioningDispatchTests : IAsyncLifetime
         "value":false}]}
         """;
 
-    private readonly SqliteConnection _connection = new("Data Source=:memory:");
+    private ScimSqliteFile Database
+    {
+        get => field ?? throw new InvalidOperationException("InitializeAsync creates the database first.");
+        set;
+    }
 
     private WebApplication App
     {
@@ -32,8 +35,9 @@ public sealed class ScimProvisioningDispatchTests : IAsyncLifetime
     public async ValueTask InitializeAsync()
     {
         var cancellationToken = TestContext.Current.CancellationToken;
-        await _connection.OpenAsync(cancellationToken);
+        Database = await ScimSqliteFile.CreateAsync(cancellationToken);
         var builder = WebApplication.CreateBuilder();
+        builder.Services.AddScimTestBudget();
         builder.Services.AddScimTestChallenge();
         builder.Logging.ClearProviders();
         builder
@@ -44,7 +48,7 @@ public sealed class ScimProvisioningDispatchTests : IAsyncLifetime
         builder.Services.AddSingleton<IScimProvisioningAccessResolver, Access>();
         builder.Services.AddScimTestChannels(ScimResourceCatalog.Standard, "tenant");
         builder.Services.AddDbContext<Host>(options => options
-            .UseSqlite(_connection, provider => provider.UseScim())
+            .UseSqlite(Database.ConnectionString, provider => provider.UseScim())
             .UseScimStore("Guard_"));
 
         builder.Services.AddSingleton<IScimUserNamePreparation, ScimUserNamePreparation>();
@@ -83,14 +87,18 @@ public sealed class ScimProvisioningDispatchTests : IAsyncLifetime
             .EnsureCreatedAsync(cancellationToken);
 
         await App.StartAsync(cancellationToken);
-        Client = new HttpClient { BaseAddress = new Uri(App.Urls.Single() + "/scim/") };
+        Client = new HttpClient
+        {
+            Timeout = Timeout.InfiniteTimeSpan,
+            BaseAddress = new Uri(App.Urls.Single() + "/scim/"),
+        };
     }
 
     public async ValueTask DisposeAsync()
     {
         Client.Dispose();
         await App.StopAndDisposeAsync();
-        await _connection.DisposeAsync();
+        await Database.DisposeAsync();
     }
 
     [Fact]

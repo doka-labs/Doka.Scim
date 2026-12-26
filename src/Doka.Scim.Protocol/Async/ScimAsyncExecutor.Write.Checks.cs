@@ -123,6 +123,10 @@ internal sealed partial class ScimAsyncExecutor
                     throw new InvalidOperationException("The asynchronous reference catalog cannot be reauthorized.");
                 }
 
+                await execution
+                    .RequireOrderAtCommitAsync(cancellationToken)
+                    .ConfigureAwait(false);
+
                 if (!execution.BoundSubject)
                 {
                     return;

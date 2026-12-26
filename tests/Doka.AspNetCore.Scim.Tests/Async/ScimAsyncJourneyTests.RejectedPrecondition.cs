@@ -174,7 +174,7 @@ public sealed partial class ScimAsyncJourneyTests
         CancellationToken cancellationToken
     )
     {
-        var claims = await ScimSetCodec.VerifyAsync(
+        var claims = ScimSetCodec.Verify(
             await ResultAsync(
                 "AsyncResults/"
                 + pending

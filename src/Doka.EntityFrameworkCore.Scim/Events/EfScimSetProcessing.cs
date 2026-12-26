@@ -51,9 +51,9 @@ internal sealed class EfScimSetProcessing<TContext> : IScimSetProcessingStore, I
 
         return _owner.RunMutationAsync(
             feed.Scope,
-            async session =>
+            async (session, unitCancellationToken) =>
             {
-                var row = await LocalAsync(feed, id, cancellationToken)
+                var row = await LocalAsync(feed, id, unitCancellationToken)
                     .ConfigureAwait(false);
 
                 if (row?.Content is null
@@ -63,7 +63,7 @@ internal sealed class EfScimSetProcessing<TContext> : IScimSetProcessingStore, I
                 }
 
                 session.BeginHostMapping();
-                var proof = await process(new ScimSetItem(row.Id, row.Content), cancellationToken)
+                var proof = await process(new ScimSetItem(row.Id, row.Content), unitCancellationToken)
                     .ConfigureAwait(false);
 
                 ArgumentException.ThrowIfNullOrWhiteSpace(proof.ResultRevision);
@@ -99,9 +99,9 @@ internal sealed class EfScimSetProcessing<TContext> : IScimSetProcessingStore, I
 
         return _owner.RunMutationAsync(
             feed.Scope,
-            async session =>
+            async (session, unitCancellationToken) =>
             {
-                var row = await LocalAsync(feed, id, cancellationToken)
+                var row = await LocalAsync(feed, id, unitCancellationToken)
                     .ConfigureAwait(false);
 
                 if (row?.Processed is null
@@ -210,49 +210,54 @@ internal sealed class EfScimSetProcessing<TContext> : IScimSetProcessingStore, I
         var originalCutoff = (now - receiverHold).UtcTicks;
         var historyCutoff = (now - history).UtcTicks;
         var rows = _db.Set<ScimSetDelivery>();
-        var originals = rows
-            .Where(row => row.Releasable <= originalCutoff && row.Processed != null && row.Content != null)
+        var originals = DueOriginals(rows, originalCutoff)
             .OrderBy(row => row.Releasable)
             .ThenBy(row => row.Key)
             .Take(maximum)
             .Select(row => row.Key);
 
-        await rows
-            .Where(row => originals.Contains(row.Key) && row.Releasable <= originalCutoff)
-            .ExecuteUpdateAsync(setters => setters.SetProperty(row => row.Content, (byte[]?)null), cancellationToken)
+        await ScimCleanup
+            .RunAsync(
+                _db,
+                statementCancellationToken => rows
+                    .Where(row => originals.Contains(row.Key) && row.Releasable <= originalCutoff)
+                    .ExecuteUpdateAsync(
+                        setters => setters.SetProperty(row => row.Content, (byte[]?)null),
+                        statementCancellationToken),
+                cancellationToken)
             .ConfigureAwait(false);
 
-        var historical = rows
-            .Where(row => !row.HistoryRemoved
-                && row.Content == null
-                && row.Lease == null
-                && (row.Processed <= historyCutoff || row.Acknowledged <= historyCutoff || row.Ended <= historyCutoff))
+        var historical = DueEvidence(rows, historyCutoff)
             .OrderBy(row => row.Created)
             .ThenBy(row => row.Key)
             .Take(maximum)
             .Select(row => row.Key);
 
-        await rows
-            .Where(row => historical.Contains(row.Key) && row.Content == null && row.Lease == null)
-            .ExecuteUpdateAsync(
-                setters => setters
-                    .SetProperty(row => row.HistoryRemoved, true)
-                    .SetProperty(row => row.Reason, (string?)null)
-                    .SetProperty(row => row.ReleaseEvidence, (string?)null)
-                    .SetProperty(row => row.Paths, (string?)null)
-                    .SetProperty(row => row.ProcessingRevision, (string?)null)
-                    .SetProperty(row => row.AttemptPolicy, (string?)null)
-                    .SetProperty(
-                        row => row.SubjectUri,
-                        row => row.Ended.HasValue
-                            ? row.SubjectUri
-                            : null)
-                    .SetProperty(row => row.Transaction, (string?)null)
-                    .SetProperty(row => row.TerminationEvidence, (string?)null)
-                    .SetProperty(row => row.RecoveryPolicy, (string?)null)
-                    .SetProperty(row => row.Subject, (string?)null)
-                    .SetProperty(row => row.Method, (string?)null)
-                    .SetProperty(row => row.Agreement, (string?)null),
+        await ScimCleanup
+            .RunAsync(
+                _db,
+                statementCancellationToken => rows
+                    .Where(row => historical.Contains(row.Key) && row.Content == null && row.Lease == null)
+                    .ExecuteUpdateAsync(
+                        setters => setters
+                            .SetProperty(row => row.HistoryRemoved, true)
+                            .SetProperty(row => row.Reason, (string?)null)
+                            .SetProperty(row => row.ReleaseEvidence, (string?)null)
+                            .SetProperty(row => row.Paths, (string?)null)
+                            .SetProperty(row => row.ProcessingRevision, (string?)null)
+                            .SetProperty(row => row.AttemptPolicy, (string?)null)
+                            .SetProperty(
+                                row => row.SubjectUri,
+                                row => row.Ended.HasValue
+                                    ? row.SubjectUri
+                                    : null)
+                            .SetProperty(row => row.Transaction, (string?)null)
+                            .SetProperty(row => row.TerminationEvidence, (string?)null)
+                            .SetProperty(row => row.RecoveryPolicy, (string?)null)
+                            .SetProperty(row => row.Subject, (string?)null)
+                            .SetProperty(row => row.Method, (string?)null)
+                            .SetProperty(row => row.Agreement, (string?)null),
+                        statementCancellationToken),
                 cancellationToken)
             .ConfigureAwait(false);
 
@@ -268,9 +273,14 @@ internal sealed class EfScimSetProcessing<TContext> : IScimSetProcessingStore, I
             .Take(maximum)
             .Select(row => row.DependencyKey ?? row.Key);
 
-        await edges
-            .Where(edge => edge.Required != EfScimPushStore<TContext>.ClosedGap && completed.Contains(edge.Dependent))
-            .ExecuteDeleteAsync(cancellationToken)
+        await ScimCleanup
+            .RunAsync(
+                _db,
+                statementCancellationToken => edges
+                    .Where(edge => edge.Required != EfScimPushStore<TContext>.ClosedGap
+                        && completed.Contains(edge.Dependent))
+                    .ExecuteDeleteAsync(statementCancellationToken),
+                cancellationToken)
             .ConfigureAwait(false);
     }
 
@@ -293,11 +303,11 @@ internal sealed class EfScimSetProcessing<TContext> : IScimSetProcessingStore, I
 
         return _owner.RunMutationAsync(
             feed.Scope,
-            async session =>
+            async (session, unitCancellationToken) =>
             {
                 var row = await EfScimSetStore<TContext>
                     .LockedDeliveries(_db, row => row.Key == key && row.Feed == scope)
-                    .SingleOrDefaultAsync(cancellationToken)
+                    .SingleOrDefaultAsync(unitCancellationToken)
                     .ConfigureAwait(false);
 
                 if (row is null
@@ -326,6 +336,21 @@ internal sealed class EfScimSetProcessing<TContext> : IScimSetProcessingStore, I
             null,
             cancellationToken);
     }
+
+    /// <summary>Selects the released incoming originals whose receiver hold ended at the cutoff.</summary>
+    internal static IQueryable<ScimSetDelivery> DueOriginals(
+        IQueryable<ScimSetDelivery> rows,
+        long cutoff
+    ) => rows.Where(row => row.Releasable <= cutoff && row.Processed != null && row.Content != null);
+
+    /// <summary>Selects the closed events whose evidence is past its lifetime at the cutoff.</summary>
+    internal static IQueryable<ScimSetDelivery> DueEvidence(
+        IQueryable<ScimSetDelivery> rows,
+        long cutoff
+    ) => rows.Where(row => !row.HistoryRemoved
+        && row.Content == null
+        && row.Lease == null
+        && (row.Processed <= cutoff || row.Acknowledged <= cutoff || row.Ended <= cutoff));
 
     private Task<ScimSetDelivery?> LocalAsync(
         ScimSetFeed feed,

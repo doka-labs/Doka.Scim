@@ -39,6 +39,7 @@ public static class ScimSharedTransactionMapping
         where TStore : DbContext
         where TTarget : DbContext => new Participant<TStore, TTarget>(
         CreateContextFactory(provider, configureTarget),
+        CreateContextFactory(provider, configureTarget, true),
         mapping);
 
     internal static Func<DbConnection, TTarget> CreateContextFactory<TTarget>(
@@ -62,7 +63,7 @@ public static class ScimSharedTransactionMapping
     internal static Task<TResult> ExecuteAsync<TTarget, TResult>(
         DbContext context,
         Func<DbConnection, TTarget> create,
-        Func<TTarget, Task<TResult>> invoke,
+        Func<TTarget, CancellationToken, Task<TResult>> invoke,
         CancellationToken cancellationToken
     )
         where TTarget : DbContext => ExecuteAsync(context, create, invoke, false, cancellationToken);
@@ -70,7 +71,7 @@ public static class ScimSharedTransactionMapping
     internal static async Task<TResult> ExecuteAsync<TTarget, TResult>(
         DbContext context,
         Func<DbConnection, TTarget> create,
-        Func<TTarget, Task<TResult>> invoke,
+        Func<TTarget, CancellationToken, Task<TResult>> invoke,
         bool readOnly,
         CancellationToken cancellationToken
     )
@@ -110,7 +111,7 @@ public static class ScimSharedTransactionMapping
             throw new InvalidOperationException("The contexts must use the same physical transaction.");
         }
 
-        var result = await invoke(target)
+        var result = await invoke(target, cancellationToken)
             .ConfigureAwait(false);
 
         if (!ReferenceEquals(target.Database.CurrentTransaction, lease))
@@ -191,31 +192,42 @@ public static class ScimSharedTransactionMapping
     {
         private readonly Func<DbConnection, TTarget> _create;
         private readonly IScimResourceMapping<TTarget> _handler;
+        private readonly Func<DbConnection, TTarget> _read;
 
         public Participant(
             Func<DbConnection, TTarget> create,
+            Func<DbConnection, TTarget> read,
             IScimResourceMapping<TTarget> handler
         )
         {
             _create = create;
+            _read = read;
             _handler = handler;
         }
 
         public Task StageAsync(
             TStore context,
             ScimProvisioningScope scope,
-            ScimResourceTypeDefinition type,
-            ScimResourceSnapshot? before,
-            ScimResourceSnapshot? after,
+            ScimResourceChange change,
             CancellationToken cancellationToken
         ) => ExecuteAsync(
             context,
             _create,
-            async target =>
+            async (target, stageCancellationToken) =>
             {
                 await _handler
-                    .StageAsync(target, scope, type, before, after, cancellationToken)
+                    .StageAsync(target, scope, change, stageCancellationToken)
                     .ConfigureAwait(false);
+
+                if (change.After is null)
+                {
+                    // WHY: The target context saves right after this callback and is then disposed. A refusal by
+                    // the database is proven afterwards through a fresh target context on the same connection.
+                    context
+                        .GetService<ScimCreateSession>()
+                        .OwnedDeletionRestrictions
+                        .AddRange(ScimOwnedDeletionRestriction.Capture(target, [], _read));
+                }
 
                 return true;
             },

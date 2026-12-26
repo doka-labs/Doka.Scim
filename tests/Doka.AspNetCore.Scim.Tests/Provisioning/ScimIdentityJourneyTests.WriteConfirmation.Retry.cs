@@ -7,7 +7,8 @@ public sealed partial class ScimIdentityJourneyTests
         CancellationToken cancellationToken
     )
     {
-        await using var inspect = _connection.CreateCommand();
+        await using var connection = await Database.OpenAsync(cancellationToken);
+        await using var inspect = connection.CreateCommand();
         inspect.CommandText = "UPDATE MyApp_ScimJournalEntries SET WriteConfirmation = $proof WHERE Revision = 2";
         inspect.Parameters.AddWithValue("$proof", proof);
         RequireOutcome(1, await inspect.ExecuteNonQueryAsync(cancellationToken));
@@ -271,9 +272,8 @@ public sealed partial class ScimIdentityJourneyTests
             var cancellationToken = TestContext.Current.CancellationToken;
             await using var host = await StartRetryHostAsync();
             var write = await ConfirmedUserWrite.CommitAsync(host, false, true, cancellationToken);
-            await using var inspect = host._connection.CreateCommand();
-            inspect.CommandText = "DELETE FROM MyApp_ScimJournalEntries WHERE Revision = 2";
-            RequireOutcome(1, await inspect.ExecuteNonQueryAsync(cancellationToken));
+            const string purge = "DELETE FROM MyApp_ScimJournalEntries WHERE Revision = 2";
+            RequireOutcome(1, await host.Database.ExecuteAsync(purge, cancellationToken));
 
             // Act
             using var purged = await write.SubmitAsync(write.Body, cancellationToken);

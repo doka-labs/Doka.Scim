@@ -4,17 +4,18 @@
 
 A change to a trust boundary of the [security
 design](security-design.md#trust-boundaries) updates the threats, controls and
-assurance cases there and the invariants in [SECURITY.md](../../SECURITY.md)
-together with the code. The review checks that the controls still hold; the
-[review triggers](security-design.md#review-triggers) list the changes this
-applies to. The ruleset `main` requires one approval and resolved threads for a
-pull request; organization administrators can bypass it.
+assurance cases there. It also updates the invariants in
+[SECURITY.md](../../SECURITY.md) together with the code. The review checks that
+the controls still hold; the [review
+triggers](security-design.md#review-triggers) list the changes this applies to.
+The ruleset `main` requires one approval and resolved threads for a pull
+request; organization administrators can bypass it.
 
 ## Developer knowledge
 
-The [contributing guide](../../CONTRIBUTING.md) names the rules for changes, the
+The [contributing guide](../../CONTRIBUTING.md) names the rules for changes. The
 [architecture decisions](../decisions/README.md) record the reasons behind each
-contract, and the [conformance documents](../conformance/README.md) show which
+contract. The [conformance documents](../conformance/README.md) show which
 requirement of the RFCs each behavior fulfills. RFC 7644 section 7, RFC 7643
 section 9 and RFC 9865 contain the security considerations of the protocol.
 
@@ -71,13 +72,14 @@ only documentation.
 
 ## Dynamic analysis evidence
 
-The tests run the provider behind a real Kestrel server and against real servers
-of MariaDB, MySQL, PostgreSQL and SQL Server and against SQLite files; [test
+The tests run the provider behind a real Kestrel server. They use real servers
+of MariaDB, MySQL, PostgreSQL and SQL Server, and SQLite files. [Test
 ownership](../support-and-qualification.md#test-ownership) lists the projects.
 Changed tokens, foreign keys, other tenants, oversized bodies and invalid
 Unicode are part of them. `.github/workflows/conformance.yml` runs external SCIM
-testers against two reference hosts; it is a diagnostic run and not a required
-check. No fuzzing runs.
+testers against two reference hosts. It fails when a check does not pass and is
+not a known deviation; it is not a required check of a pull request. No fuzzing
+runs.
 
 ## Cryptographic boundary
 
@@ -96,10 +98,10 @@ encrypted token itself from their functions
 | Encrypting security events | RSA-OAEP-256 with A256CBC-HS512 by default; AES-GCM profiles use `AesGcm` of .NET | Microsoft.IdentityModel.JsonWebTokens and .NET |
 
 The host is responsible for TLS certificates, the validation of client
-credentials, the Data Protection key ring, the signing and encryption keys of
-security events, the optional password pepper and the rotation of all of them.
-The provider only calls the pepper key through `ScimPasswordPepperKey`, so the
-key can stay in a hardware module.
+credentials and the Data Protection key ring. It is also responsible for the
+signing and encryption keys of security events, the optional password pepper and
+the rotation of all of them. The provider only calls the pepper key through
+`ScimPasswordPepperKey`, so the key can stay in a hardware module.
 
 ## Reports, advisories, and credentials
 

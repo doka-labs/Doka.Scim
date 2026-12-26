@@ -39,7 +39,7 @@ public sealed partial class ScimAsyncJourneyTests
 
         _authority.CanRun = true;
         var result = await ResultAsync("AsyncResults/" + transactions.FirstOrDefault(), cancellationToken);
-        var claims = await ScimSetCodec.VerifyAsync(result, Authority.Issuer, Authority.Audience, _authority.Key);
+        var claims = ScimSetCodec.Verify(result, Authority.Issuer, Authority.Audience, _authority.Key);
 
         // Assert
         Assert.Equal(HttpStatusCode.Accepted, accepted.StatusCode);
@@ -74,6 +74,8 @@ public sealed partial class ScimAsyncJourneyTests
         // WHY: The fixture client follows redirects; this test needs one client that reports them instead.
         // ReSharper disable once ShortLivedHttpClient
         using var client = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false });
+        client.Timeout = Timeout.InfiniteTimeSpan;
+
         client.BaseAddress = Client.BaseAddress;
 
         // Act
@@ -195,7 +197,7 @@ public sealed partial class ScimAsyncJourneyTests
 
         _authority.CanRun = true;
         var result = await ResultAsync("AsyncResults/" + transactions.FirstOrDefault(), cancellationToken);
-        var claims = await ScimSetCodec.VerifyAsync(result, Authority.Issuer, Authority.Audience, _authority.Key);
+        var claims = ScimSetCodec.Verify(result, Authority.Issuer, Authority.Audience, _authority.Key);
         using var listed = await SendAsync(
             HttpMethod.Get,
             "Users?filter=userName%20eq%20%22subject%22",

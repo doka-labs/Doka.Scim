@@ -131,7 +131,7 @@ public sealed partial class ScimAsyncJourneyTests
         var token = await ResultAsync(restore.Blocked, "blocked", cancellationToken);
 
         // Assert
-        var recovered = await ScimSetCodec.VerifyAsync(token, Authority.Issuer, Authority.Audience, _authority.Key);
+        var recovered = ScimSetCodec.Verify(token, Authority.Issuer, Authority.Audience, _authority.Key);
         Assert.Equal(
             "201",
             recovered
@@ -214,25 +214,33 @@ public sealed partial class ScimAsyncJourneyTests
     }
 
     /// <summary>
-    /// Restarts with a one-second write budget, blocks the restore of the "blocked" actor until released, and waits
-    /// until the budget cancelled that restore while another request was accepted.
+    /// Restarts with a write budget that only a jump of the clock exhausts, blocks the restore of the "blocked" actor
+    /// until released, and jumps once another request was accepted, so that the budget cancels that restore.
     /// </summary>
     private async Task<TimedOutRestore> ArrangeTimedOutRestoreAsync(
         CancellationToken cancellationToken
     )
     {
+        // WHY: The asynchronous worker polls with this clock, so it has to run beside the jump.
+        var clock = new ScimJumpClock(runs: true);
+        var budget = TimeSpan.FromDays(1);
         Client.Dispose();
         await App.StopAsync(cancellationToken);
         await App.DisposeAsync();
         await StartAsync(
             new AsyncHostOptions
             {
-                Configure = builder
-                    => builder.Services.AddSingleton(
-                        new ScimOperationBudgetOptions { Write = TimeSpan.FromSeconds(1) }),
+                Clock = clock,
+                Configure = builder => builder.Services.AddSingleton(
+                    new ScimOperationBudgetOptions
+                    {
+                        Read = budget,
+                        Write = budget,
+                    }),
             },
             cancellationToken);
 
+        var blocked = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var cancelled = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var restore = new TimedOutRestore();
         _authority.Restore = async (owner, callbackCancellationToken) =>
@@ -240,8 +248,16 @@ public sealed partial class ScimAsyncJourneyTests
             if (owner.ActorId == "blocked"
                 && !restore.Released)
             {
+                // WHY: The clock jumps once. The worker may start again with this request before it reaches the other
+                // one, and a second wait would then never end.
+                if (cancelled.Task.IsCompleted)
+                {
+                    throw new TimeoutException("The authority still does not answer.");
+                }
+
                 try
                 {
+                    blocked.TrySetResult();
                     await restore.WaitAsync(callbackCancellationToken);
                 }
                 catch (OperationCanceledException) when (callbackCancellationToken.IsCancellationRequested)
@@ -256,6 +272,8 @@ public sealed partial class ScimAsyncJourneyTests
 
         restore.Blocked = await AcceptRecoveryUserAsync("blocked", "blocked", cancellationToken);
         restore.Other = await AcceptRecoveryUserAsync("original", "other", cancellationToken);
+        await blocked.Task.WaitAsync(cancellationToken);
+        clock.Jump(budget);
         await cancelled.Task.WaitAsync(cancellationToken);
 
         return restore;

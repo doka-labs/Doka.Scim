@@ -6,6 +6,9 @@
 
   <ItemGroup Label="Project references">
     <ProjectReference Include="../../src/Doka.EntityFrameworkCore.Scim.MySql/Doka.EntityFrameworkCore.Scim.MySql.csproj" />
+    <ProjectReference Include="../../src/Doka.EntityFrameworkCore.Scim.PostgreSql/Doka.EntityFrameworkCore.Scim.PostgreSql.csproj" />
+    <ProjectReference Include="../../src/Doka.EntityFrameworkCore.Scim.Sqlite/Doka.EntityFrameworkCore.Scim.Sqlite.csproj" />
+    <ProjectReference Include="../../src/Doka.EntityFrameworkCore.Scim.SqlServer/Doka.EntityFrameworkCore.Scim.SqlServer.csproj" />
   </ItemGroup>
 
 </Project>

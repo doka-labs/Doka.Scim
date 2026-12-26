@@ -17,12 +17,12 @@ public sealed partial class ScimImportMap
         {
             var container = binding.Schema == Type.BaseSchema
                 ? resource
-                : Member(resource, binding.Schema.Id) as JsonObject;
+                : resource.MemberIgnoringCase(binding.Schema.Id) as JsonObject;
 
-            var value = Member(container, binding.Parent.Name);
+            var value = container.MemberIgnoringCase(binding.Parent.Name);
             if (binding.Parent != binding.Target)
             {
-                value = Member(value as JsonObject, binding.Target.Name);
+                value = (value as JsonObject).MemberIgnoringCase(binding.Target.Name);
             }
 
             if (value is null)

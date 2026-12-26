@@ -24,7 +24,7 @@ SCIM protocol version is not supported." Version 2 is the only supported
 version.
 
 `MapScimProvider` serves its routes both directly below the mount and behind an
-additional `/v2` segment, as section 3.13 allows; a request without the segment
+additional `/v2` segment, as section 3.13 allows. A request without the segment
 runs as version 2.0. A collection registered as `/v2/...` keeps its own path.
 The entry points that map a single feature leave the `/v2` segment to the host.
 [RFC 7644 section

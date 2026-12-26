@@ -13,15 +13,21 @@ public sealed partial class ScimFileChannel
             ScimFileResource format,
             ScimSourceSyncKind kind,
             IReadOnlyList<ScimSourceRow> rows,
-            int unread,
+            IReadOnlyList<ScimUnreadRecord> unread,
             CancellationToken cancellationToken
         )
         {
-            var plan = new Plan(format, kind) { Withheld = unread != 0 };
+            var plan = new Plan(format, kind) { Withheld = unread.Count != 0 };
+            foreach (var record in unread)
+            {
+                Add(kind, record.Position, null, ScimSourceSyncOutcome.Unreadable, record.Code);
+            }
+
             var keyed = new List<(ScimSourceRow Row, string Key)>();
             foreach (var row in rows)
             {
-                if (ReadKey(row, format) is { } key)
+                var (key, failure) = ReadKey(row, format);
+                if (key is not null)
                 {
                     keyed.Add((row, key));
                     continue;
@@ -32,9 +38,10 @@ public sealed partial class ScimFileChannel
                     kind,
                     row.Position,
                     null,
-                    row.Fields.ValueKind == JsonValueKind.Object
+                    failure is null
                         ? ScimSourceSyncOutcome.MissingKey
-                        : ScimSourceSyncOutcome.InvalidRow);
+                        : ScimSourceSyncOutcome.InvalidRow,
+                    failure);
             }
 
             var counts = keyed
@@ -78,23 +85,24 @@ public sealed partial class ScimFileChannel
             return plan;
         }
 
-        private static string? ReadKey(
+        /// <summary>Reads the key of a record, or the error code of a record that cannot be read.</summary>
+        private static (string? Key, string? Failure) ReadKey(
             ScimSourceRow row,
             ScimFileResource format
         )
         {
             if (row.Fields.ValueKind != JsonValueKind.Object)
             {
-                return null;
+                return (null, ScimErrorKeywords.InvalidSyntax);
             }
 
             try
             {
-                return ScimImportPath.ReadKey(ScimJsonInput.ValidateImportObject(row.Fields), format.KeyField);
+                return (ScimImportPath.ReadKey(ScimJsonInput.ValidateImportObject(row.Fields), format.KeyField), null);
             }
-            catch (ScimProtocolException)
+            catch (ScimProtocolException error) when (IsRecordFault(error))
             {
-                return null;
+                return (null, error.ScimType ?? ScimErrorKeywords.InvalidValue);
             }
         }
 
@@ -112,7 +120,7 @@ public sealed partial class ScimFileChannel
             }
             catch (ScimProtocolException error) when (IsRecordFault(error))
             {
-                plan.Failed[key] = Classify(error);
+                plan.Failed[key] = (Classify(error), error.ScimType);
 
                 return null;
             }
@@ -129,7 +137,8 @@ public sealed partial class ScimFileChannel
             if (match is not { } found)
             {
                 plan.Withheld = true;
-                Add(plan.Kind, row.Position, null, plan.Failed[key]);
+                var (outcome, code) = plan.Failed[key];
+                Add(plan.Kind, row.Position, null, outcome, code);
             }
             else if (found.Ambiguous)
             {
@@ -181,18 +190,13 @@ public sealed partial class ScimFileChannel
             if (RunRole == Role.Main)
             {
                 var user = plan.Kind == ScimSourceSyncKind.User;
-                var inventory = await ScimChannelSearch
-                    .ListAsync(
-                        _calls,
-                        type,
-                        plan.Format.Key,
-                        user
-                            ? ScimAttributeNames.Id
-                            + ","
-                            + ScimAttributeNames.ExternalId
-                            + ","
-                            + ScimAttributeNames.Active
-                            : ScimAttributeNames.Id + "," + ScimAttributeNames.ExternalId,
+                var attributes = user
+                    ? ScimAttributeNames.Id + "," + ScimAttributeNames.ExternalId + "," + ScimAttributeNames.Active
+                    : ScimAttributeNames.Id + "," + ScimAttributeNames.ExternalId;
+
+                var inventory = await ObserveAsync(
+                        ScimAccessOperations.Search,
+                        () => ScimChannelSearch.ListAsync(_calls, type, plan.Format.Key, attributes, cancellationToken),
                         cancellationToken)
                     .ConfigureAwait(false);
 
@@ -314,8 +318,9 @@ public sealed partial class ScimFileChannel
         /// </summary>
         internal Dictionary<string, ImmutableArray<string>> Origins { get; } = new(StringComparer.Ordinal);
 
-        /// <summary>Gets the outcome of every key whose search failed.</summary>
-        internal Dictionary<string, ScimSourceSyncOutcome> Failed { get; } = new(StringComparer.Ordinal);
+        /// <summary>Gets the outcome and the error code of every key whose search failed.</summary>
+        internal Dictionary<string, (ScimSourceSyncOutcome Outcome, string? Code)> Failed { get; } =
+            new(StringComparer.Ordinal);
 
         internal List<PlannedRow> Rows { get; } = [];
 

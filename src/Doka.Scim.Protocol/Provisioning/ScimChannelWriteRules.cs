@@ -30,8 +30,8 @@ internal static class ScimChannelWriteRules
             return ScimChannelRanking.None;
         }
 
-        var result = new Dictionary<ScimChannelField, ScimFieldOrigin?>();
-        var kept = new List<ScimChannelFieldChange>();
+        Dictionary<ScimChannelField, ScimFieldOrigin?> result = [];
+        List<ScimChannelFieldChange> kept = [];
         foreach (var change in changes)
         {
             if (!change.Writable)

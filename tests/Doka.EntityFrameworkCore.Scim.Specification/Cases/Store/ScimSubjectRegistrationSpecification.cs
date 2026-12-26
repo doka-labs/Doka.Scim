@@ -100,6 +100,8 @@ public abstract partial class ScimSubjectRegistrationSpecification<TServer> : Sc
 
         internal IScimSubjectCreationStore Lookup { get; }
 
+        internal IServiceProvider Services => _view.ServiceProvider;
+
         public async ValueTask DisposeAsync()
         {
             await _view.DisposeAsync();

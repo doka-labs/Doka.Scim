@@ -56,3 +56,24 @@ public sealed class SqliteScimFilterEquivalenceTests : ScimFilterEquivalenceSpec
         SqliteServer server
     ) : base(server) { }
 }
+
+public sealed class SqliteScimKeysetPlanTests : ScimKeysetPlanSpecification<SqliteServer>
+{
+    public SqliteScimKeysetPlanTests(
+        SqliteServer server
+    ) : base(server) { }
+
+    protected override Task<string> ExplainAsync(
+        DbCommand command,
+        CancellationToken cancellationToken
+    )
+    {
+        command.CommandText = "EXPLAIN QUERY PLAN " + command.CommandText;
+
+        return ReadTextAsync(command, 3, cancellationToken);
+    }
+
+    protected override void AssertBounded(
+        string plan
+    ) => Assert.DoesNotContain("SCAN s", plan, StringComparison.Ordinal);
+}

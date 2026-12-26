@@ -149,21 +149,24 @@
           "role": "provider",
           "statement": "A JSON merge patch describes the changes to a target JSON document in a syntax that mimics the document: a member the target lacks is added, a member the target has is replaced, and a null value removes the existing value.",
           "applies": true,
+          "note": "A member or list position the record format does not map cannot be added to the record; the channel refuses it with 422 instead of dropping it, and null for it changes nothing. A field the channel can neither read nor write is refused the same way (D-054). A file record of the import channels ignores a value no mapped field holds.",
           "tests": [
             "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Patch_FieldTheRecordLacks_AddsIt",
             "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Patch_MergePatch_ChangesOnlyTheNamedFieldsAndRemovesTheNullOnes",
             "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Patch_NullForANestedObject_RemovesEveryFieldBelowIt",
-            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Patch_ValueTheRecordHasNoFieldFor_Returns400ProblemAndChangesNothing",
-            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Put_ValueTheRecordHasNoFieldFor_Returns400ProblemAndKeepsTheUser",
-            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Put_KeyOfNoUserWithAValueTheRecordHasNoFieldFor_Returns400ProblemAndCreatesNothing",
-            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Create_ValueTheRecordCannotHold_Returns400ProblemAndCreatesNothing",
-            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Patch_MappedFieldTheChannelCannotSee_IgnoresItAndChangesTheOtherFields"
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Patch_ValueTheRecordHasNoFieldFor_Returns422ProblemAndChangesNothing",
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Put_ValueTheRecordHasNoFieldFor_Returns422ProblemAndKeepsTheUser",
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Put_KeyOfNoUserWithAValueTheRecordHasNoFieldFor_Returns422ProblemAndCreatesNothing",
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Create_ValueTheRecordCannotHold_Returns422ProblemAndCreatesNothing",
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Patch_FieldTheChannelCanNeitherReadNorWrite_AnswersLikeAnUnmappedFieldAndChangesNothing",
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Patch_NullForAFieldTheRecordLacks_KeepsTheStoredValueAndChangesTheOtherFields",
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Patch_FieldTheChannelMayWriteButNotRead_ChangesItWithoutShowingIt"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
-          },
-          "note": "A member or list position the record format does not map cannot be added to the record; the channel refuses it with 400 instead of dropping it, and null for it changes nothing. A mapped field the channel cannot see stays ignored (D-054), and a file record of the import channels ignores a value no mapped field holds."
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "8f533bf5c4bde7e3"
+          }
         },
         {
           "id": "rfc7396-1-02",
@@ -206,7 +209,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "b6857169c72f77a6"
           }
         },
         {
@@ -219,23 +223,26 @@
           "role": "provider",
           "statement": "Applying a merge patch realizes the effect of MergePatch: an object patch makes a target that is no object an empty object, removes each member whose patch value is null and merges every other member recursively; a patch that is no object replaces the target.",
           "applies": true,
+          "note": "A patch that is no object would replace the whole record by a value that is no record; the channel refuses it with 422 (RFC 5789 section 2.2) instead of storing a value the record format cannot hold. Below the record, a value a field cannot take, an object in place of a list and a member no field maps are refused with 422.",
           "tests": [
             "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Patch_WholeComplexField_SetsTheGivenMembersAndRemovesTheNullOnes",
             "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Patch_FieldTheRecordLacks_AddsIt",
             "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Patch_NullForANestedObject_RemovesEveryFieldBelowIt",
-            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Patch_ValueThatIsNoObjectForANestedObject_Returns400AndKeepsEveryFieldBelowIt",
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Patch_ValueThatIsNoObjectForANestedObject_Returns422AndKeepsEveryFieldBelowIt",
             "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Patch_ListPosition_SetsAndRendersTheFieldAtThatPosition",
             "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Patch_BodyThatIsNoObject_Returns422AndKeepsTheUser",
             "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Patch_ObjectForANestedFieldTheRecordLacks_AddsItsMembers",
-            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Patch_ValueTheMappedFieldCannotTake_Returns400ProblemAndChangesNothing",
-            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Patch_ValueTheRecordHasNoFieldFor_Returns400ProblemAndChangesNothing",
-            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Create_ValueTheRecordCannotHold_Returns400ProblemAndCreatesNothing"
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Patch_ValueTheMappedFieldCannotTake_Returns422ProblemAndChangesNothing",
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Patch_ValueTheRecordHasNoFieldFor_Returns422ProblemAndChangesNothing",
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Create_ValueTheRecordCannotHold_Returns422ProblemAndCreatesNothing",
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Patch_FieldTheChannelCanNeitherReadNorWrite_AnswersLikeAnUnmappedFieldAndChangesNothing",
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Patch_NullForAFieldTheRecordLacks_KeepsTheStoredValueAndChangesTheOtherFields"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
-          },
-          "note": "A patch that is no object would replace the whole record by a value that is no record; the channel refuses it with 422 (RFC 5789 section 2.2) instead of storing a value the record format cannot hold. Below the record, a value a field cannot take, an object in place of a list and a member no field maps are refused with 400."
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "6a5eb2ce6429b296"
+          }
         },
         {
           "id": "rfc7396-2-03",
@@ -247,16 +254,17 @@
           "role": "provider",
           "statement": "A patch value that is no object replaces its entire target, so a merge patch cannot change part of an array.",
           "applies": true,
+          "note": "A value that is no object replaces its target; where the record holds fields below that target and no field for the value itself, the channel refuses the patch with 422 and changes nothing instead of dropping the value.",
           "tests": [
-            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Patch_ValueThatIsNoObjectForANestedObject_Returns400AndKeepsEveryFieldBelowIt",
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Patch_ValueThatIsNoObjectForANestedObject_Returns422AndKeepsEveryFieldBelowIt",
             "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Patch_ListWithoutThePosition_RemovesTheField",
             "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Patch_ListPosition_SetsAndRendersTheFieldAtThatPosition"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
-          },
-          "note": "A value that is no object replaces its target; where the record holds fields below that target and no field for the value itself, the channel refuses the patch with 400 invalidValue and changes nothing instead of dropping the value."
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "f69ae99e8aeca832"
+          }
         },
         {
           "id": "rfc7396-2-04",
@@ -339,7 +347,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "087fe40d9718e5e3"
           },
           "note": "The channel reads UTF-8, which RFC 8259 section 8.1 requires for JSON exchanged between systems, ignores a leading byte order mark as RFC 7159 section 8.1 allows, and refuses a body that is no well-formed UTF-8 or no JSON with 400. It takes merge patches only in this media type."
         }
@@ -368,11 +377,12 @@
           "tests": [
             "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Patch_ChannelWithoutThePatchGrant_Returns404BeforeReadingTheBody",
             "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Patch_FieldOfAHigherRankChannel_Returns409AndKeepsTheValue",
-            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Patch_KeyFieldSetToNull_Returns400AndKeepsTheKey"
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Patch_KeyFieldSetToNull_Returns422AndKeepsTheKey"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "98915eb884558aa6"
           }
         },
         {

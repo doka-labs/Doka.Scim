@@ -87,6 +87,7 @@ internal sealed partial class ScimManagedProfileMapping<TContext, TTarget> : ISc
         ScimResourceSnapshot? incoming,
         string? changedOverride,
         bool preview,
+        DateTimeOffset now,
         IScimProfileManagerAccess? managerAccess,
         CancellationToken cancellationToken
     )
@@ -177,7 +178,7 @@ internal sealed partial class ScimManagedProfileMapping<TContext, TTarget> : ISc
             .LoadAsync(cancellationToken)
             .ConfigureAwait(false);
 
-        return ComputeEffects(db, account, snapshots, changedOverride, preview);
+        return ComputeEffects(db, account, snapshots, changedOverride, preview, now);
     }
 
     /// <summary>Reads the stored attributes and columns the owners of one linked source need and returns its

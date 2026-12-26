@@ -36,6 +36,8 @@ internal static partial class ScimResourceOperation
         internal Func<string?, DateTimeOffset?, int?>? TimedCondition { get; init; }
         internal string? MeSubjectKey { get; init; }
         internal string? CreationClaim { get; init; }
+        internal ScimKeptValues? KeptValues { get; init; }
+        internal ScimFileWrite? FileWrite { get; init; }
         internal Func<string?, bool>? AllowConfirmation { get; init; }
         internal int MaximumPatchOperations { get; init; } = ScimPatchParser.DefaultMaximumOperations;
         internal ScimFilterLimits? PatchPathLimits { get; init; }
@@ -71,6 +73,16 @@ internal static partial class ScimResourceOperation
             if (MemberCarriers is not null)
             {
                 writeScope = writeScope.WithMemberCarriers(MemberCarriers);
+            }
+
+            if (FileWrite is not null)
+            {
+                writeScope = writeScope.WithFileWrite(FileWrite);
+            }
+
+            if (KeptValues is not null)
+            {
+                writeScope = writeScope.WithKeptValues(KeptValues);
             }
 
             ScimResourceSnapshot snapshot;
@@ -192,7 +204,7 @@ internal static partial class ScimResourceOperation
                 return writeScope;
             }
 
-            var enrollmentScope = Access.Scope.CompletionReadScope;
+            var enrollmentScope = Access.Scope.CreateCompletionReadScope();
             var enrollment = new ScimResourceProjection(
                 Type,
                 enrollmentScope.CanReadSchema,

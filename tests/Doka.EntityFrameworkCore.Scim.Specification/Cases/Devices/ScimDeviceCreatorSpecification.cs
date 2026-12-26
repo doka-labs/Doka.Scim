@@ -1,3 +1,4 @@
+using Doka.EntityFrameworkCore.Scim.Specification.Infrastructure;
 using Microsoft.AspNetCore.DataProtection;
 
 namespace Doka.EntityFrameworkCore.Scim.Specification;
@@ -71,7 +72,8 @@ public abstract partial class ScimDeviceCreatorSpecification<TServer> : ScimData
             ScimTestDatabase database,
             DbConnection connection,
             string prefix,
-            QueryTrackingBehavior tracking
+            QueryTrackingBehavior tracking,
+            bool withLifecycle
         )
         {
             _database = database;
@@ -80,11 +82,15 @@ public abstract partial class ScimDeviceCreatorSpecification<TServer> : ScimData
                 .AddDbContext<Host>(options => database
                     .UseHost(options, connection)
                     .UseQueryTrackingBehavior(tracking))
-                .AddSingleton<IDataProtectionProvider>(new EphemeralDataProtectionProvider())
+                .AddSingleton<IDataProtectionProvider>(new ScimRetainedKeyRing())
                 .AddScimResourceStore<Host>(prefix);
 
             services.AddSingleton<IScimDeviceGrantAuthority>(Authority);
-            services.AddSingleton<IScimDeviceCreatorLifecycleAuthority>(Authority);
+            if (withLifecycle)
+            {
+                services.AddSingleton<IScimDeviceCreatorLifecycleAuthority>(Authority);
+            }
+
             services.AddSingleton<IScimEndpointAuthenticationPolicy>(Authority);
             Provider = services.BuildServiceProvider();
         }
@@ -105,13 +111,14 @@ public abstract partial class ScimDeviceCreatorSpecification<TServer> : ScimData
             int databaseLevel,
             int efLevel,
             string prefix,
-            QueryTrackingBehavior tracking = QueryTrackingBehavior.TrackAll
+            QueryTrackingBehavior tracking = QueryTrackingBehavior.TrackAll,
+            bool withLifecycle = true
         )
         {
             var database = await server.CreateAsync(databaseLevel, efLevel, TestCancellationToken);
             var connection = database.CreateScimConnection();
             await connection.OpenAsync(TestCancellationToken);
-            var rig = new DeviceRig(database, connection, prefix, tracking);
+            var rig = new DeviceRig(database, connection, prefix, tracking, withLifecycle);
             await using var setup = rig.Provider.CreateAsyncScope();
             await setup
                 .ServiceProvider

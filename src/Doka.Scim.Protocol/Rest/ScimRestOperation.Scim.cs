@@ -20,7 +20,7 @@ internal static partial class ScimRestOperation
             .ConfigureAwait(false);
 
         return match.Ambiguous
-            ? throw new ScimProtocolException(ScimHttpStatusCodes.Conflict, null, "The key matches several records.")
+            ? throw ScimRestProblemException.AmbiguousKey()
             : match.Id;
     }
 
@@ -46,7 +46,7 @@ internal static partial class ScimRestOperation
     }
 
     /// <summary>Runs one SCIM operation on a resource for the request.</summary>
-    private static Task<ScimResourceOperationOutcome> RunAsync(
+    private static async Task<ScimResourceOperationOutcome> RunAsync(
         ScimRestRequest request,
         ScimResourceTypeDefinition type,
         string method,
@@ -55,7 +55,8 @@ internal static partial class ScimRestOperation
         CancellationToken cancellationToken,
         string[]? include = null,
         ScimConditionFields? conditions = null,
-        string? creationClaim = null
+        string? creationClaim = null,
+        ScimKeptValues? kept = null
     )
     {
         var operation = new ScimResourceOperationRequest
@@ -70,9 +71,24 @@ internal static partial class ScimRestOperation
             ReadBodyAsync = _ => Task.FromResult<ReadOnlyMemory<byte>>(body),
             ResponseStarted = request.ResponseStarted,
             CreationClaim = creationClaim,
+            KeptValues = kept,
         };
 
-        return ScimResourceOperation.ExecuteAsync(request.Context(method), operation, cancellationToken);
+        if (method == ScimHttpMethods.Get)
+        {
+            return await ScimResourceOperation
+                .ExecuteAsync(request.Context(method), operation, cancellationToken)
+                .ConfigureAwait(false);
+        }
+
+        request.BeginWrite(method, id);
+        var outcome = await ScimResourceOperation
+            .ExecuteAsync(request.Context(method), operation, cancellationToken)
+            .ConfigureAwait(false);
+
+        request.CompleteWrite(outcome.Write?.Id);
+
+        return outcome;
     }
 
     /// <summary>
@@ -83,10 +99,18 @@ internal static partial class ScimRestOperation
         ScimRestRequest request,
         int status,
         ScimResourceOperationOutcome outcome,
-        CancellationToken cancellationToken
+        CancellationToken cancellationToken,
+        string? key = null
     )
     {
-        var record = await RecordAsync(request, ScimChannelDocument.Read(outcome), request.Key, cancellationToken)
+        var resource = ScimChannelDocument.Read(outcome);
+        var record = await RecordAsync(
+                request,
+                resource,
+                key ?? request.Key,
+                outcome.CanReadField
+                ?? throw new InvalidOperationException("A representation names the fields its caller reads."),
+                cancellationToken)
             .ConfigureAwait(false);
 
         var body = JsonSerializer.SerializeToUtf8Bytes(record);
@@ -94,6 +118,8 @@ internal static partial class ScimRestOperation
         return new ScimRestOutcome
         {
             Status = status,
+            ResourceId = resource[ScimAttributeNames.Id]
+                ?.GetValue<string>(),
             Body = body,
             EntityTag = EntityTag(body),
             LastModified = LastModifiedToSend(request, outcome.LastModified),
@@ -102,16 +128,18 @@ internal static partial class ScimRestOperation
 
     /// <summary>
     ///     Renders the customer record of a SCIM resource: the mapped fields, the key and the keys of the user
-    ///     members of a Group.
+    ///     members of a Group whose members the channel may read.
     /// </summary>
     /// <param name="request">The request the record answers.</param>
     /// <param name="resource">The SCIM resource.</param>
     /// <param name="key">The key of the record, or null when the resource has no text key.</param>
+    /// <param name="canReadField">The fields the channel may read, by schema and attribute path.</param>
     /// <param name="cancellationToken">Cancels the reads of the member keys.</param>
     private static async Task<JsonObject> RecordAsync(
         ScimRestRequest request,
         JsonObject resource,
         string? key,
+        Func<string, string, bool> canReadField,
         CancellationToken cancellationToken
     )
     {
@@ -122,7 +150,9 @@ internal static partial class ScimRestOperation
             ScimImportMap.Place(record, request.Resource.KeyField, key);
         }
 
-        if (!request.Resource.MemberKeysField.IsEmpty)
+        // WHY: An empty list would claim that the Group has no members.
+        if (!request.Resource.MemberKeysField.IsEmpty
+            && canReadField(request.Resource.Type.BaseSchema.Id, ScimAttributeNames.Members))
         {
             var keys = await MemberKeysAsync(request, resource, cancellationToken)
                 .ConfigureAwait(false);
@@ -168,7 +198,7 @@ internal static partial class ScimRestOperation
                 .EnumerateArray()
                 .Any(key => key.ValueKind != JsonValueKind.String))
         {
-            throw Invalid("The member keys must be a list of strings.");
+            throw ScimRestProblemException.InvalidRow("The member keys must be a list of strings.");
         }
 
         var users = request.Channel.Users
@@ -178,7 +208,7 @@ internal static partial class ScimRestOperation
         {
             var id = await ResolveAsync(request, users, key.GetString() ?? string.Empty, cancellationToken)
                     .ConfigureAwait(false)
-                ?? throw Invalid("A member key matches no user.");
+                ?? throw ScimRestProblemException.MissingMember();
 
             members.Add(new JsonObject { [ScimAttributeNames.Value] = id });
         }
@@ -276,6 +306,8 @@ internal static partial class ScimRestOperation
             }
         }
 
+        // WHY: The fluent chain stays an explicit materialization instead of a spread.
+        // ReSharper disable once UseCollectionExpression
         return paths.ToArray();
     }
 
@@ -290,6 +322,30 @@ internal static partial class ScimRestOperation
         .Where(member => !IsUser(member))
         .Select(member => member.DeepClone())
         .ToArray();
+
+    /// <summary>
+    ///     Gets the stored values a change leaves alone, including those the channel may write but not read: the
+    ///     members the format cannot name and, for a replacement, every attribute outside the record format. A merge
+    ///     patch that changes an identifier also drops the <c>$ref</c> beside it.
+    /// </summary>
+    private static ScimKeptValues Kept(
+        ScimRestResource resource,
+        bool replacement
+    )
+    {
+        if (!replacement)
+        {
+            return ScimKeptValues.Patch(resource.Map.ReferencesByValue, member => !IsUser(member));
+        }
+
+        var written = resource.Map.Targets.Append(resource.Key.Field);
+
+        return ScimKeptValues.Outside(
+            resource.MemberKeysField.IsEmpty
+                ? written
+                : written.Append((resource.Type.BaseSchema.Id, ScimAttributeNames.Members)),
+            member => !IsUser(member));
+    }
 
     private static bool IsUser(
         JsonObject member
@@ -310,22 +366,35 @@ internal static partial class ScimRestOperation
         var members = (group[ScimAttributeNames.Members] as JsonArray ?? [])
             .OfType<JsonObject>()
             .Where(IsUser)
-            .Select(member => member[ScimAttributeNames.Value]
-                ?.GetValue<string>())
-            .OfType<string>()
+            .Select(member => (Id: member[ScimAttributeNames.Value]
+                ?.GetValue<string>(), Typed: member[ScimAttributeNames.Type] is not null))
             .ToArray();
 
-        foreach (var id in members)
+        foreach (var (id, typed) in members)
         {
-            var outcome = await RunAsync(
-                    request,
-                    users.Type,
-                    ScimHttpMethods.Get,
-                    id,
-                    null,
-                    cancellationToken,
-                    [users.Key.Path])
-                .ConfigureAwait(false);
+            if (id is null)
+            {
+                continue;
+            }
+
+            ScimResourceOperationOutcome outcome;
+            try
+            {
+                outcome = await RunAsync(
+                        request,
+                        users.Type,
+                        ScimHttpMethods.Get,
+                        id,
+                        null,
+                        cancellationToken,
+                        [users.Key.Path])
+                    .ConfigureAwait(false);
+            }
+            catch (ScimProtocolException error) when (!typed && error.Status == ScimHttpStatusCodes.NotFound)
+            {
+                // WHY: A member whose type the channel may not read can be a nested group, which has no user key.
+                continue;
+            }
 
             if (users.Key.Read(ScimChannelDocument.Read(outcome), users.Type) is { } key)
             {

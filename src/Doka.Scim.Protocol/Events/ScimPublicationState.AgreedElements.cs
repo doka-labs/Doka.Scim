@@ -22,12 +22,7 @@ public sealed partial class ScimPublicationState
         )
         {
             rewritten = false;
-            JsonElement after;
-            try
-            {
-                after = ReplayDraft(_historical, [operation]);
-            }
-            catch (ScimProtocolException)
+            if (!TryReplayHistory(operation, out var after))
             {
                 return false;
             }
@@ -94,6 +89,9 @@ public sealed partial class ScimPublicationState
                 && list.ValueKind == JsonValueKind.Array
                     ? list
                         .EnumerateArray()
+
+                        // WHY: The fluent chain stays an explicit materialization instead of a spread.
+                        // ReSharper disable once UseCollectionExpression
                         .ToArray()
                     : [];
         }

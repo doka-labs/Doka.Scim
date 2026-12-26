@@ -392,6 +392,8 @@ public sealed partial class ScimMemberAgreementTests
 
         internal string? Client { get; set; } = "client";
 
+        // WHY: The fluent chain stays an explicit materialization instead of a spread.
+        // ReSharper disable once UseCollectionExpression
         internal string[] Uses => _uses.ToArray();
 
         internal int Identifications => _identifications;

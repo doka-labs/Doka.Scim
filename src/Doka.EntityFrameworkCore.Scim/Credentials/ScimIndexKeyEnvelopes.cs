@@ -115,6 +115,54 @@ public static class ScimIndexKeyEnvelopes
             : null;
     }
 
+    /// <summary>
+    ///     Opens the key of a binding, or stages the first one while no stored value depends on it. The caller erases
+    ///     the returned key.
+    /// </summary>
+    /// <remarks>
+    ///     WHY: Values tagged with a lost key cannot be compared with values tagged with a new one, so a new key would
+    ///     admit duplicates without an error. Only the original key row, restored from a backup, repairs this.
+    /// </remarks>
+    /// <param name="context">The context whose transaction receives a new key.</param>
+    /// <param name="protection">The protection that wraps the key.</param>
+    /// <param name="binding">The binding of the key.</param>
+    /// <param name="keySizeInBytes">The size of a new key.</param>
+    /// <param name="dependents">The stored values that were derived with the key.</param>
+    /// <param name="cancellationToken">Cancels the queries.</param>
+    internal static async Task<byte[]> OpenOrStageAsync<TDependent>(
+        DbContext context,
+        IScimIndexKeyProtection protection,
+        ScimIndexKeyBinding binding,
+        int keySizeInBytes,
+        IQueryable<TDependent> dependents,
+        CancellationToken cancellationToken
+    )
+    {
+        if (await TryOpenAsync(context, protection, binding, cancellationToken)
+                .ConfigureAwait(false) is { } stored)
+        {
+            return stored;
+        }
+
+        if (!await dependents
+            .AnyAsync(cancellationToken)
+            .ConfigureAwait(false))
+        {
+            return StageNewForUse(context, protection, binding, keySizeInBytes);
+        }
+
+        // WHY: A concurrent writer can commit the first key together with its values between the two queries.
+        return await TryOpenAsync(context, protection, binding, cancellationToken)
+                .ConfigureAwait(false)
+            ?? throw Missing();
+    }
+
+    /// <summary>Creates the refusal for stored values whose operational key row is gone.</summary>
+    internal static ScimProtocolException Missing() => new(
+        ScimHttpStatusCodes.ServiceUnavailable,
+        null,
+        "The operational index key of stored values is missing and must be restored.");
+
     /// <summary>Stages a new key in the current transaction and returns it for use; the caller erases it.</summary>
     internal static byte[] StageNewForUse(
         DbContext context,

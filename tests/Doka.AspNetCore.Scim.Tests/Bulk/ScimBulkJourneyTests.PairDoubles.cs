@@ -1,6 +1,5 @@
 using System.Collections.Immutable;
 using Doka.Scim.Protocol.Patch;
-using Microsoft.AspNetCore.Http;
 
 namespace Doka.AspNetCore.Scim.Tests.Bulk;
 
@@ -28,21 +27,20 @@ public sealed partial class ScimBulkJourneyTests
         public Task StageAsync(
             HostContext context,
             ScimProvisioningScope scope,
-            ScimResourceTypeDefinition type,
-            ScimResourceSnapshot? before,
-            ScimResourceSnapshot? after,
+            ScimResourceChange change,
             CancellationToken cancellationToken
         )
         {
             // WHY: The staged effect belongs to the write of the provider only when this context is the one that
             // holds the open write transaction.
-            if (before is not null
-                && after is not null
+            if (change.Before is not null
+                && change.After is not null
                 && context.Database.CurrentTransaction is not null)
             {
                 Staged.Enqueue(
                     Assert.IsType<string>(
-                        after
+                        change
+                            .After
                             .Resource
                             .GetProperty("id")
                             .GetString(),
@@ -57,13 +55,15 @@ public sealed partial class ScimBulkJourneyTests
     {
         private readonly ScimUserNamePreparation _inner = new();
 
-        public string GetComparisonKey(
-            string value
-        ) => _inner.GetComparisonKey(value);
+        public bool TryGetComparisonKey(
+            string value,
+            [NotNullWhen(true)] out string? key
+        ) => _inner.TryGetComparisonKey(value, out key);
 
-        public string GetFragmentComparisonKey(
-            string value
-        ) => _inner.GetFragmentComparisonKey(value);
+        public bool TryGetFragmentComparisonKey(
+            string value,
+            [NotNullWhen(true)] out string? key
+        ) => _inner.TryGetFragmentComparisonKey(value, out key);
     }
 
     private class PlainWriter : IScimResourceService

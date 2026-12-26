@@ -235,7 +235,11 @@ public sealed partial class ReferenceHostTests
             // WHY: The client serves this front only and ends with its one in-process server, so no pooled handler
             // is reused.
             // ReSharper disable once ShortLivedHttpClient
-            Browser = new HttpClient(_handler) { BaseAddress = new Uri(front.Urls.Single()) };
+            Browser = new HttpClient(_handler)
+            {
+                Timeout = Timeout.InfiniteTimeSpan,
+                BaseAddress = new Uri(front.Urls.Single()),
+            };
         }
 
         private HttpClient Browser { get; }

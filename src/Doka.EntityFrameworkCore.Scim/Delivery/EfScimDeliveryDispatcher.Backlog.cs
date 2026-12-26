@@ -48,4 +48,29 @@ public sealed partial class EfScimDeliveryDispatcher<TContext> : IScimDeliveryBa
             counts.Attempts,
             age);
     }
+
+    /// <inheritdoc />
+    public async Task<ScimDeliveryCleanupBacklog> ReadCleanupBacklogAsync(
+        CancellationToken cancellationToken
+    )
+    {
+        var due = RetentionCutoffs.At(
+            _options,
+            _clock.GetUtcNow()
+                .UtcTicks);
+
+        // WHY: The messages are narrowed by pipeline and state, the prefix of their (Pipeline, State, Due) index.
+        var counts = await DueMessages(due)
+            .AsNoTracking()
+            .GroupBy(row => row.Pipeline)
+            .Select(group => new
+            {
+                Payloads = group.LongCount(row => row.Payload != null),
+                Records = group.LongCount(row => row.Payload == null),
+            })
+            .SingleOrDefaultAsync(cancellationToken)
+            .ConfigureAwait(false);
+
+        return new ScimDeliveryCleanupBacklog(counts?.Payloads ?? 0, counts?.Records ?? 0);
+    }
 }

@@ -21,3 +21,10 @@ public sealed class
         PostgreSqlServer server
     ) : base(server) { }
 }
+
+public sealed class PostgreSqlScimMemberCarrierTests : ScimMemberCarrierSpecification<PostgreSqlServer>
+{
+    public PostgreSqlScimMemberCarrierTests(
+        PostgreSqlServer server
+    ) : base(server) { }
+}

@@ -1,5 +1,3 @@
-using System.Collections.Concurrent;
-using System.Threading.Tasks;
 using Doka.Scim.Protocol.Provisioning;
 
 namespace Doka.Scim.Protocol.Tests.Resources;

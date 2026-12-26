@@ -9,12 +9,12 @@ rules, and required sections are extensions of the Doka profile; they are not
 requirements of the unmodified MADR standard.
 
 Relevant decisions include architecture and responsibilities, public API and
-behavioral contracts, mapping and storage layout, provider differences,
-transactions and consistency, and algorithms, optimizations, and their
-prerequisites. Deliberately accepted limitations and trade-offs involving
-maintainability, performance, and memory consumption are relevant as well.
-Each record addresses one clearly bounded decision question. Related
-provisions may form one record if each statement remains traceable.
+behavioral contracts, mapping and storage layout, and provider differences. They
+also include transactions and consistency, and algorithms, optimizations, and
+their prerequisites. Deliberately accepted limitations and trade-offs involving
+maintainability, performance, and memory consumption are relevant as well. Each
+record addresses one clearly bounded decision question. Related provisions may
+form one record if each statement remains traceable.
 
 Records name the accountable people, the actual approval history, and the
 evidence without attributing authorship to an implementation assistant or a
@@ -116,10 +116,10 @@ not count.
 - `Confirmation` describes reproducible checks with expected results and the
   relevant negative and boundary cases. Planned checks and checks already
   performed stay distinguishable. For trigger-dependent implementation it is
-  recorded whether the observable trigger has occurred; if it has, the
-  required confirmation procedure is applied and its result is recorded,
-  otherwise the pending state and the later procedure stay visible. Review
-  approval alone does not confirm an implementation.
+  recorded whether the observable trigger has occurred. If it has, the required
+  confirmation procedure is applied and its result is recorded. Otherwise the
+  pending state and the later procedure stay visible. Review approval alone does
+  not confirm an implementation.
 - `Re-evaluation Triggers` names concrete conditions for a new evaluation.
 - `Implementation References` links the repository artifacts that actually
   exist. Pending implementation and evidence are stated as pending; paths that
@@ -170,7 +170,7 @@ changes as dated list entries:
 - All dates are valid and never decrease. Status changes use the shown phrase
   exactly; further reasons may get their own dated entries. The chain of
   status changes is complete and ends at the current metadata status.
-- Later changes never overwrite the recording date; they are added as events
+- Later changes never overwrite the recording date. They are added as events
   with their own date, and `date` moves to the date of the new last entry.
   Historical dates, approvals, and implementation states are never invented.
 

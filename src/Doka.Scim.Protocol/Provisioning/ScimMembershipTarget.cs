@@ -267,7 +267,7 @@ public static class ScimMembershipTarget
         throw Invalid();
     }
 
-    private static ScimProtocolException Invalid() => new(
+    internal static ScimProtocolException Invalid() => new(
         ScimHttpStatusCodes.BadRequest,
         ScimErrorKeywords.InvalidValue,
         "The membership must identify one valid resource in the authorized inventory.");

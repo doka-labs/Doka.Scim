@@ -60,31 +60,20 @@ public sealed class ScimJournalInventory : IScimStorageMetadata
         CancellationToken cancellationToken
     )
     {
-        var entity = db.Model.RequiredEntityType(typeof(ScimJournalInventory));
-        var table = StoreObjectIdentifier.Table(entity.RequiredTableName(), entity.GetSchema());
-        var sql = db.GetService<ISqlGenerationHelper>();
-
-        string Column(
-            string property
-        ) => sql.DelimitIdentifier(
-            entity
-                .GetProperty(property)
-                .RequiredColumnName(table));
-
-        var target = sql.DelimitIdentifier(table.Name, table.Schema);
-        var key = Column(nameof(Id));
+        var table = ScimSqlTable.Of<ScimJournalInventory>(db);
+        var key = table.Column(nameof(Id));
 
         // WHY: Concurrent first writers can hold compatible gap locks on a missing InnoDB row. The bootstrap upsert
         // takes the record lock before either reads.
         var command = $$"""
-            INSERT INTO {{target}} (
+            INSERT INTO {{table.Name}} (
                 {{key}},
-                {{Column(nameof(TenantId))}},
-                {{Column(nameof(SourceId))}},
-                {{Column(nameof(RetentionTicks))}},
-                {{Column(nameof(Revision))}},
-                {{Column(nameof(ExpiredRemoved))}},
-                {{Column(nameof(PrivacyRemoved))}})
+                {{table.Column(nameof(TenantId))}},
+                {{table.Column(nameof(SourceId))}},
+                {{table.Column(nameof(RetentionTicks))}},
+                {{table.Column(nameof(Revision))}},
+                {{table.Column(nameof(ExpiredRemoved))}},
+                {{table.Column(nameof(PrivacyRemoved))}})
             VALUES ({0}, {1}, {2}, {3}, 1, 0, 0)
             ON DUPLICATE KEY UPDATE {{key}} = {{key}}
             """;
@@ -108,6 +97,7 @@ public sealed class ScimJournalInventory : IScimStorageMetadata
         var key = Key(scope);
         var existing = await db
             .Set<ScimJournalInventory>()
+            .AsTracking()
             .SingleOrDefaultAsync(row => row.Id == key, cancellationToken)
             .ConfigureAwait(false);
 

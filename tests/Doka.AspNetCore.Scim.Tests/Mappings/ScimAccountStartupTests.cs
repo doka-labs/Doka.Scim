@@ -22,6 +22,7 @@ public sealed class ScimAccountStartupTests
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         var builder = WebApplication.CreateBuilder();
+        builder.Services.AddScimTestBudget();
         builder.Services.AddScimTestChallenge();
         builder
             .WebHost
@@ -99,6 +100,7 @@ public sealed class ScimAccountStartupTests
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         var builder = WebApplication.CreateBuilder();
+        builder.Services.AddScimTestBudget();
         builder.Services.AddScimTestChallenge();
         builder
             .WebHost
@@ -116,6 +118,7 @@ public sealed class ScimAccountStartupTests
         // WHY: The client serves exactly the one host this test started and is disposed together with it.
         // ReSharper disable once ShortLivedHttpClient
         using var client = new HttpClient();
+        client.Timeout = Timeout.InfiniteTimeSpan;
 
         // Act
         await using var running = await app.StartUntilDisposedAsync(cancellationToken);
@@ -136,6 +139,7 @@ public sealed class ScimAccountStartupTests
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         var builder = WebApplication.CreateBuilder();
+        builder.Services.AddScimTestBudget();
         builder.Services.AddScimTestChallenge();
         builder
             .WebHost
@@ -184,6 +188,7 @@ public sealed class ScimAccountStartupTests
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         var builder = WebApplication.CreateBuilder();
+        builder.Services.AddScimTestBudget();
         builder.Services.AddScimTestChallenge();
         builder
             .WebHost
@@ -197,6 +202,7 @@ public sealed class ScimAccountStartupTests
         // WHY: The client serves exactly the one host this test started and is disposed together with it.
         // ReSharper disable once ShortLivedHttpClient
         using var client = new HttpClient();
+        client.Timeout = Timeout.InfiniteTimeSpan;
 
         // Act
         await using var running = await app.StartUntilDisposedAsync(cancellationToken);
@@ -204,6 +210,78 @@ public sealed class ScimAccountStartupTests
 
         // Assert
         Assert.Equal("ready", answer);
+    }
+
+    [Theory]
+    [InlineData("direct", nameof(ScimAccountPolicy.DeleteOwnedAccountOnLastSource))]
+    [InlineData("direct", nameof(ScimAccountPolicy.TransferWithdrawnRightsOnDetach))]
+    [InlineData("shared", nameof(ScimAccountPolicy.DeleteOwnedAccountOnLastSource))]
+    [InlineData("shared", nameof(ScimAccountPolicy.TransferWithdrawnRightsOnDetach))]
+    public async Task StartAsync_OwnershipSettingWithoutAnOwnershipHost_ThrowsValidationErrorNamingTheSetting(
+        string mode,
+        string setting
+    )
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var app = OwnershipApplication<PlainHost>(mode, setting);
+        await using var running = app.StopWhenDisposed();
+
+        // Act
+        var failure = await Record.ExceptionAsync(() => app.StartAsync(cancellationToken));
+
+        // Assert
+        var error = Assert.IsType<OptionsValidationException>(failure);
+        Assert.StartsWith(setting + " needs", Assert.Single(error.Failures), StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("direct")]
+    [InlineData("shared")]
+    public async Task StartAsync_OwnershipSettingWithAnOwnershipHost_Starts(
+        string mode
+    )
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var app = OwnershipApplication<OwningHost>(
+            mode,
+            nameof(ScimAccountPolicy.DeleteOwnedAccountOnLastSource));
+
+        // Act
+        await using var running = await app.StartUntilDisposedAsync(cancellationToken);
+
+        // Assert
+        Assert.True(app.Lifetime.ApplicationStarted.IsCancellationRequested);
+    }
+
+    private static WebApplication OwnershipApplication<THost>(
+        string mode,
+        string setting
+    )
+        where THost : class, IScimAccountHost<One>
+    {
+        var builder = WebApplication.CreateBuilder();
+        builder.Services.AddScimTestBudget();
+        builder.Services.AddScimTestChallenge();
+        builder
+            .WebHost
+            .UseKestrel()
+            .UseUrls("http://127.0.0.1:0");
+
+        var policy = new ScimAccountPolicy("tenant", "accounts", 1, null, [])
+        {
+            DeleteOwnedAccountOnLastSource = setting == nameof(ScimAccountPolicy.DeleteOwnedAccountOnLastSource),
+            TransferWithdrawnRightsOnDetach = setting == nameof(ScimAccountPolicy.TransferWithdrawnRightsOnDetach),
+        };
+
+        _ = mode == "direct"
+            ? builder.Services.AddScimAccountProjection<One, THost>(policy)
+            : builder.Services.AddScimSharedAccountProjection<One, One, THost>(
+                policy,
+                (_, _, _) => throw new InvalidOperationException("Startup opened a connection."));
+
+        return builder.Build();
     }
 
     private static void Profile<T>(
@@ -283,6 +361,62 @@ public sealed class ScimAccountStartupTests
     private sealed class One : DbContext;
 
     private sealed class Two : DbContext;
+
+    /// <summary>An account host whose code never runs during a start.</summary>
+    [UsedImplicitly(ImplicitUseKindFlags.InstantiatedNoFixedConstructorSignature)]
+    private class PlainHost : IScimAccountHost<One>
+    {
+        public Task<ScimAccountIdentity?> ResolveAsync(
+            One db,
+            ScimProvisioningScope scope,
+            string target,
+            string userId,
+            CancellationToken cancellationToken
+        ) => throw new NotSupportedException();
+
+        public Task<ScimLocalAccount> ReadAsync(
+            One db,
+            ScimProvisioningScope scope,
+            string target,
+            ScimAccountIdentity account,
+            CancellationToken cancellationToken
+        ) => throw new NotSupportedException();
+
+        public Task AuthorizeAsync(
+            One db,
+            ScimProvisioningScope scope,
+            string target,
+            string operation,
+            string? userId,
+            ScimAccountIdentity? account,
+            CancellationToken cancellationToken
+        ) => throw new NotSupportedException();
+
+        public Task ApplyAsync(
+            One db,
+            ScimProvisioningScope scope,
+            ScimAccountProjection projection,
+            CancellationToken cancellationToken
+        ) => throw new NotSupportedException();
+    }
+
+    [UsedImplicitly(ImplicitUseKindFlags.InstantiatedNoFixedConstructorSignature)]
+    private sealed class OwningHost : PlainHost, IScimAccountOwnershipHost<One>
+    {
+        public Task<bool> TryStageOwnedDeletionAsync(
+            One db,
+            ScimProvisioningScope scope,
+            ScimAccountProjection projection,
+            CancellationToken cancellationToken
+        ) => throw new NotSupportedException();
+
+        public Task TransferRightsAsync(
+            One db,
+            ScimProvisioningScope scope,
+            ScimAccountProjection projection,
+            CancellationToken cancellationToken
+        ) => throw new NotSupportedException();
+    }
 
     // WHY: The profile registrations only bind the row type and its member; no test creates or fills a row.
     [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]

@@ -2,7 +2,6 @@ using Doka.AspNetCore.Scim.Bulk;
 using Doka.AspNetCore.Scim.Search;
 using Doka.AspNetCore.Scim.Tests.Hosting;
 using Doka.Scim.Discovery;
-using Microsoft.AspNetCore.Http;
 
 namespace Doka.AspNetCore.Scim.Tests;
 
@@ -23,6 +22,7 @@ public sealed partial class SchemaDiscoveryTests : IAsyncLifetime
     public async ValueTask InitializeAsync()
     {
         var builder = WebApplication.CreateBuilder();
+        builder.Services.AddScimTestBudget();
         builder
             .WebHost
             .UseKestrel()
@@ -74,7 +74,11 @@ public sealed partial class SchemaDiscoveryTests : IAsyncLifetime
             .MapScimSearch();
 
         await App.StartAsync(TestContext.Current.CancellationToken);
-        Client = new HttpClient { BaseAddress = new Uri(App.Urls.Single() + "/scim/v2/") };
+        Client = new HttpClient
+        {
+            Timeout = Timeout.InfiniteTimeSpan,
+            BaseAddress = new Uri(App.Urls.Single() + "/scim/v2/"),
+        };
     }
 
     public async ValueTask DisposeAsync()
@@ -132,7 +136,7 @@ public sealed partial class SchemaDiscoveryTests : IAsyncLifetime
         string basePath
     )
     {
-        var client = new HttpClient();
+        var client = new HttpClient { Timeout = Timeout.InfiniteTimeSpan };
         client.BaseAddress = new Uri(app.Urls.Single() + basePath);
 
         return client;
@@ -262,10 +266,6 @@ public sealed partial class SchemaDiscoveryTests : IAsyncLifetime
         private static readonly ScimServiceCapabilities s_enhanced = Enhanced("request");
         private static readonly ScimServiceCapabilities s_long = Enhanced("long");
 
-        private static ScimDiscoveryAccess MemberTypes(
-            params ScimResourceTypeDefinition[] types
-        ) => new("tenant-a", "memberships", s_serviceBase, _ => true, (_, _) => true, resourceTypes: types);
-
         public ValueTask<ScimDiscoveryAccess?> ResolveAsync(
             ClaimsPrincipal caller,
             ScimDiscoveryEndpoint endpoint,
@@ -278,6 +278,44 @@ public sealed partial class SchemaDiscoveryTests : IAsyncLifetime
                 : ResourceGrant(actor);
 
             return ValueTask.FromResult(access);
+        }
+
+        private static ScimDiscoveryAccess MemberTypes(
+            params ScimResourceTypeDefinition[] types
+        ) => new("tenant-a", "memberships", s_serviceBase, _ => true, (_, _) => true, resourceTypes: types);
+
+        // A Group type whose members can only be users, although the host also serves groups.
+        private static ScimResourceTypeDefinition UserGroups()
+        {
+            var schema = ScimIdentitySchemas.Group;
+
+            return new ScimResourceTypeDefinition(
+                "Group",
+                "/Groups",
+                new ScimSchemaDefinition(
+                    schema.Id,
+                    schema.Name,
+                    schema.Attributes.Select(attribute => attribute.Name == "members"
+                        ? new ScimAttributeDefinition(
+                            attribute.Name,
+                            attribute.Type,
+                            multiValued: attribute.MultiValued,
+                            description: attribute.Description,
+                            subAttributes: attribute.SubAttributes.Select(OnlyUsers))
+                        : attribute),
+                    schema.Description));
+
+            static ScimAttributeDefinition OnlyUsers(
+                ScimAttributeDefinition child
+            ) => child.Name == "$ref"
+                ? new ScimAttributeDefinition(
+                    child.Name,
+                    child.Type,
+                    caseExact: child.CaseExact,
+                    mutability: child.Mutability,
+                    description: child.Description,
+                    referenceTypes: ["User"])
+                : child;
         }
 
         private static ScimDiscoveryAccess ServiceProviderConfigGrant(
@@ -469,6 +507,9 @@ public sealed partial class SchemaDiscoveryTests : IAsyncLifetime
                 ScimIdentityResourceTypes.Group,
                 ScimDeviceResourceTypes.Device,
                 ScimDeviceResourceTypes.EndpointApp),
+            "users-only" => MemberTypes(ScimIdentityResourceTypes.User),
+            "devices-only" => MemberTypes(ScimDeviceResourceTypes.Device),
+            "narrow-members" => MemberTypes(ScimIdentityResourceTypes.User, UserGroups()),
             "enterprise" => new ScimDiscoveryAccess(
                 "tenant-a",
                 "staff",
@@ -476,6 +517,12 @@ public sealed partial class SchemaDiscoveryTests : IAsyncLifetime
                 _ => true,
                 (_, _) => true,
                 resourceTypes: [ScimIdentityResourceTypes.User]),
+            "employees" => MemberTypes(
+                new ScimResourceTypeDefinition(
+                    "Employee",
+                    "/Employees",
+                    ScimIdentitySchemas.User,
+                    [new ScimSchemaExtension(ScimIdentitySchemas.EnterpriseUser, false)])),
             "required-private" => new ScimDiscoveryAccess(
                 "tenant-d",
                 "staff",

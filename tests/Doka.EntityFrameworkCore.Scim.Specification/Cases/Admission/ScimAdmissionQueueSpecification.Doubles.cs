@@ -29,10 +29,13 @@ public abstract partial class ScimAdmissionQueueSpecification<TServer>
             set => Interlocked.Exchange(ref _ticks, value.UtcTicks);
         }
 
+        /// <summary>Gets or sets how far the wall clock was set away from the elapsed time.</summary>
+        internal TimeSpan WallClockOffset { get; set; }
+
         // WHY: Elapsed time has to follow the time the test sets, not the real time the test takes.
         public override long TimestampFrequency => TimeSpan.TicksPerSecond;
 
-        public override DateTimeOffset GetUtcNow() => Now;
+        public override DateTimeOffset GetUtcNow() => Now + WallClockOffset;
 
         public override long GetTimestamp() => Interlocked.Read(ref _ticks);
 

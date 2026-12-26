@@ -23,6 +23,7 @@ public sealed class DirectoryExamplesTests
 
         // Act
         var error = await Record.ExceptionAsync(() => DirectoryExamples.OutboxAsync(
+            DemoEngine.MariaDb,
             store.GetConnectionString(),
             recipient.GetConnectionString(),
             loseFirstAcknowledgement: true,
@@ -41,6 +42,7 @@ public sealed class DirectoryExamplesTests
 
         // Act
         var error = await Record.ExceptionAsync(() => DirectoryExamples.SharedAsync(
+            DemoEngine.MariaDb,
             store.GetConnectionString(),
             cancellationToken));
 
@@ -57,6 +59,7 @@ public sealed class DirectoryExamplesTests
 
         // Act
         var error = await Record.ExceptionAsync(() => DirectoryExamples.CustomAsync(
+            DemoEngine.MariaDb,
             store.GetConnectionString(),
             cancellationToken));
 

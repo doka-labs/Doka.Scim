@@ -1,4 +1,7 @@
 #nullable enable
+Doka.EntityFrameworkCore.Scim.MySql.ScimMySqlServers
+static Doka.EntityFrameworkCore.Scim.MySql.ScimMySqlServers.MariaDb.get -> Doka.EntityFrameworkCore.MySql.MySqlServerVersion!
+static Doka.EntityFrameworkCore.Scim.MySql.ScimMySqlServers.MySql.get -> Doka.EntityFrameworkCore.MySql.MySqlServerVersion!
 Doka.EntityFrameworkCore.Scim.MySql.ScimMySqlExtensions
 Doka.EntityFrameworkCore.Scim.MySql.ScimMySqlExtensions.extension(Microsoft.EntityFrameworkCore.DbContextOptionsBuilder!)
 Doka.EntityFrameworkCore.Scim.MySql.ScimMySqlExtensions.extension(Microsoft.EntityFrameworkCore.DbContextOptionsBuilder!).UseScimMySql(string! connectionString, string! tablePrefix = "", Doka.EntityFrameworkCore.MySql.MySqlServerVersion? serverVersion = null) -> Microsoft.EntityFrameworkCore.DbContextOptionsBuilder!

@@ -130,6 +130,24 @@ public sealed partial class ScimPatchApplicatorTests
                 .GetString());
     }
 
+    [Fact]
+    public void Apply_ReplaceOfAComplexAttributeWithAnUnsetChild_AddsItAndKeepsTheOthers()
+    {
+        // Arrange
+        const string operations = """
+            {"op":"add","path":"name","value":{"givenName":"Max","familyName":"One"}},
+            {"op":"replace","path":"name","value":{"givenName":"Robin","middleName":"Lee"}}
+            """;
+
+        // Act
+        var result = Apply(User, ScimIdentityResourceTypes.User, operations);
+
+        // Assert
+        var name = result.Resource.GetProperty("name");
+
+        Assert.Equal("""{"familyName":"One","givenName":"Robin","middleName":"Lee"}""", Sorted(name));
+    }
+
     [Theory]
     [InlineData("""{"op":"remove","path":"userName"}""")]
     [InlineData("""{"op":"replace","path":"groups","value":[]}""")]
@@ -316,4 +334,13 @@ public sealed partial class ScimPatchApplicatorTests
         using var document = JsonDocument.Parse(json);
         return document.RootElement.Clone();
     }
+
+    private static string Sorted(
+        JsonElement value
+    ) => JsonSerializer.Serialize(
+        new SortedDictionary<string, JsonElement>(
+            value
+                .EnumerateObject()
+                .ToDictionary(member => member.Name, member => member.Value),
+            StringComparer.Ordinal));
 }

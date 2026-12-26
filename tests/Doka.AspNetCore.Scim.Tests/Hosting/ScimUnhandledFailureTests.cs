@@ -57,7 +57,7 @@ public sealed class ScimUnhandledFailureTests
                 .GetProperty("status")
                 .GetString());
 
-        Assert.Equal(
+        ScimTestExchange.AssertFailureDetail(
             "The request could not be completed.",
             error
                 .RootElement
@@ -89,6 +89,43 @@ public sealed class ScimUnhandledFailureTests
         var entry = Assert.Single(log.Entries, entry => entry.EventId == 1601);
         Assert.Equal(LogLevel.Error, entry.Level);
         Assert.Contains("System.InvalidOperationException", entry.Message, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("GET", "Repeat the request.")]
+    [InlineData("DELETE", "The outcome may be unknown: read the resource before repeating the request.")]
+    public async Task Send_HostCodeThrows_AdvisesTheNextStepAndNamesTheLoggedCorrelationId(
+        string method,
+        string advice
+    )
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var log = new ScimTestLog();
+        var policy = new ScimProviderTestPolicy
+        {
+            Log = log,
+            BeforeResolve = (_, _) => throw new InvalidOperationException(Secret),
+        };
+
+        await using var host = await ScimProviderTestHost.StartAsync(policy, cancellationToken);
+
+        // Act
+        using var response = await host.SendAsync(new HttpMethod(method), "/Users/a", cancellationToken);
+        var error = await response.ReadJsonAsync(cancellationToken);
+
+        // Assert
+        var detail = Assert.IsType<string>(
+            error
+                .GetProperty("detail")
+                .GetString());
+
+        Assert.Contains(advice, detail, StringComparison.Ordinal);
+        var correlation = detail[(detail.LastIndexOf(' ') + 1)..]
+            .TrimEnd('.');
+
+        var entry = Assert.Single(log.Entries, entry => entry.EventId == 1601);
+        Assert.Contains(correlation, entry.Message, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -152,7 +189,8 @@ public sealed class ScimUnhandledFailureTests
                 .ToArray());
 
         Assert.Equal(
-            "The bulk resource operation could not be completed.",
+            "The bulk resource operation could not be completed. Its outcome may be unknown: read the resource before "
+            + "repeating the operation.",
             operations[1]
                 .GetProperty("response")
                 .GetProperty("detail")

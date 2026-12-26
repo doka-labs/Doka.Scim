@@ -354,7 +354,8 @@ public sealed partial class ScimAsyncJourneyTests
         var token = await ResultAsync("AsyncResults/" + txn, cancellationToken);
 
         // Assert
-        var completion = (await ScimSetCodec.VerifyAsync(token, Authority.Issuer, Authority.Audience, _authority.Key))
+        var completion = ScimSetCodec
+            .Verify(token, Authority.Issuer, Authority.Audience, _authority.Key)
             .GetProperty("events")
             .GetProperty(ScimEventUris.AsyncResponse);
 
@@ -709,11 +710,8 @@ public sealed partial class ScimAsyncJourneyTests
                 "AsyncResults/" + directory + "/" + i.ToString(CultureInfo.InvariantCulture),
                 cancellationToken);
 
-            operations[i] = (await ScimSetCodec.VerifyAsync(
-                    signed,
-                    Authority.Issuer,
-                    Authority.Audience,
-                    _authority.Key))
+            operations[i] = ScimSetCodec
+                .Verify(signed, Authority.Issuer, Authority.Audience, _authority.Key)
                 .GetProperty("events")
                 .GetProperty(ScimEventUris.AsyncResponse);
         }
@@ -749,7 +747,8 @@ public sealed partial class ScimAsyncJourneyTests
                 .Single(),
             cancellationToken);
 
-        return (await ScimSetCodec.VerifyAsync(signed, Authority.Issuer, Authority.Audience, _authority.Key))
+        return ScimSetCodec
+            .Verify(signed, Authority.Issuer, Authority.Audience, _authority.Key)
             .GetProperty("events")
             .GetProperty(ScimEventUris.AsyncResponse)
             .GetProperty("status")

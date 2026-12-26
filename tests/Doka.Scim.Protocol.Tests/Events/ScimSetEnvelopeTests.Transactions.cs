@@ -1,5 +1,4 @@
 using System.Security.Cryptography;
-using System.Threading.Tasks;
 using Doka.Scim.Protocol.Async;
 using Microsoft.IdentityModel.Tokens;
 
@@ -34,7 +33,7 @@ public sealed partial class ScimSetEnvelopeTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task VerifyAsync_CompletionOrCorrelatedFeedWithoutTransaction_RejectsWithBadRequest(
+    public void VerifyAsync_CompletionOrCorrelatedFeedWithoutTransaction_RejectsWithBadRequest(
         bool correlatedFeed
     )
     {
@@ -50,7 +49,7 @@ public sealed partial class ScimSetEnvelopeTests
         var token = SignIndependently(claims, new SigningCredentials(key, SecurityAlgorithms.EcdsaSha256));
 
         // Act
-        var error = await Record.ExceptionAsync(() => ScimSetCodec.VerifyAsync(
+        var error = Record.Exception(() => ScimSetCodec.Verify(
             token,
             "issuer",
             "receiver",
@@ -65,10 +64,25 @@ public sealed partial class ScimSetEnvelopeTests
         Assert.Equal("Invalid security event token.", rejection.Message);
     }
 
+    [Fact]
+    public void VerifyAsync_OtherEventWithoutTransactionByDefault_ReturnsTheClaims()
+    {
+        // Arrange
+        using var signer = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        var key = new ECDsaSecurityKey(signer);
+        var token = SignIndependently(Claims(), new SigningCredentials(key, SecurityAlgorithms.EcdsaSha256));
+
+        // Act
+        var verified = ScimSetCodec.Verify(token, "issuer", "receiver", key);
+
+        // Assert
+        Assert.False(verified.TryGetProperty("txn", out _));
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task VerifyAsync_CompletionOrCorrelatedFeedWithTransaction_ReturnsTheTransaction(
+    public void VerifyAsync_CompletionOrCorrelatedFeedWithTransaction_ReturnsTheTransaction(
         bool correlatedFeed
     )
     {
@@ -85,7 +99,7 @@ public sealed partial class ScimSetEnvelopeTests
         var token = SignIndependently(claims, new SigningCredentials(key, SecurityAlgorithms.EcdsaSha256));
 
         // Act
-        var verified = await ScimSetCodec.VerifyAsync(
+        var verified = ScimSetCodec.Verify(
             token,
             "issuer",
             "receiver",
@@ -99,7 +113,7 @@ public sealed partial class ScimSetEnvelopeTests
     }
 
     [Fact]
-    public async Task Sign_TwoTokensOfOneTransaction_ShareTheTransactionUnderDistinctTokenIds()
+    public void Sign_TwoTokensOfOneTransaction_ShareTheTransactionUnderDistinctTokenIds()
     {
         // Arrange
         using var signer = ECDsa.Create(ECCurve.NamedCurves.nistP256);
@@ -126,8 +140,8 @@ public sealed partial class ScimSetEnvelopeTests
             signing);
 
         // Assert
-        var one = await ScimSetCodec.VerifyAsync(first, "issuer", "receiver", key, eventPolicy: s_correlated);
-        var other = await ScimSetCodec.VerifyAsync(second, "issuer", "receiver", key, eventPolicy: s_correlated);
+        var one = ScimSetCodec.Verify(first, "issuer", "receiver", key, eventPolicy: s_correlated);
+        var other = ScimSetCodec.Verify(second, "issuer", "receiver", key, eventPolicy: s_correlated);
         Assert.Equal("shared", Text(one, "txn"));
         Assert.Equal("shared", Text(other, "txn"));
         Assert.NotEqual(Text(one, "jti"), Text(other, "jti"));

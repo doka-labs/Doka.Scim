@@ -164,50 +164,6 @@ public static partial class ScimResourceInputValidator
                 ?? throw new InvalidOperationException("A validated primitive value cannot be a JSON null.");
         }
 
-        private static void CheckIgnoredChildren(
-            ScimAttributeDefinition attribute,
-            JsonElement source
-        )
-        {
-            if (attribute.Type != ScimAttributeType.Complex)
-            {
-                return;
-            }
-
-            if (source.ValueKind == JsonValueKind.Array)
-            {
-                foreach (var item in source.EnumerateArray())
-                {
-                    CheckIgnoredObject(attribute, item);
-                }
-            }
-            else
-            {
-                CheckIgnoredObject(attribute, source);
-            }
-        }
-
-        private static void CheckIgnoredObject(
-            ScimAttributeDefinition parent,
-            JsonElement source
-        )
-        {
-            if (source.ValueKind != JsonValueKind.Object)
-            {
-                return;
-            }
-
-            var seen = new HashSet<string>(StringComparer.Ordinal);
-            foreach (var item in source.EnumerateObject())
-            {
-                if (parent.TryGetSubAttribute(item.Name, out var child))
-                {
-                    RegisterOnce(seen, child.Name);
-                    CheckIgnoredChildren(child, item.Value);
-                }
-            }
-        }
-
         private static void RegisterOnce(
             HashSet<string> seen,
             string canonicalName
@@ -222,10 +178,6 @@ public static partial class ScimResourceInputValidator
         private static string Append(
             string pointer,
             string segment
-        ) => pointer
-            + "/"
-            + segment
-                .Replace("~", "~0", StringComparison.Ordinal)
-                .Replace("/", "~1", StringComparison.Ordinal);
+        ) => pointer + "/" + ScimJsonPointer.Escape(segment);
     }
 }

@@ -9,7 +9,9 @@ byte and structure limits of the provider, and the time budgets.
 `MapScimProvider` checks the original escaped request target from the server's
 `IHttpRequestFeature.RawTarget` before running the selected SCIM endpoint.
 `ScimRequestTargetOptions.MaximumBytes` defaults to 8000, including the path,
-query separator and query. A provider-controlled rejection returns HTTP 414 with
+query separator and query. A target in absolute form, such as
+`http://scim.example/scim/v2/Users`, counts with its scheme and authority. A
+provider-controlled rejection returns HTTP 414 with
 `Cache-Control: no-store`.
 
 Individually mapped endpoints apply the limit when
@@ -23,8 +25,8 @@ features](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.http
 With `builder.WebHost.UseScimKestrelHosting()`, the host resolves
 `ScimKestrelLimits`, which reports its effective request-line, header and
 minimum-rate settings. Kestrel 10 defaults to 32768 total header bytes, 100
-header fields and 30 seconds for header reception. The minimum rate is 240 bytes
-per second with five seconds of grace in each direction.
+header fields and 30 seconds for header reception. [Set the data
+rates](#set-the-data-rates) gives the minimum rates.
 
 These native limits apply to the listener and therefore cover other applications
 on the same listener. They may reject an incoming request before application
@@ -116,15 +118,55 @@ for the header section. Kestrel 10 applies it as follows:
   while a debugger is attached.
 
 The deadline applies to every endpoint on the listener. Kestrel takes it from
-the options set in code, and neither the `Kestrel` configuration section nor its
-reload changes it; restart the host to apply a new value. The provider starts no
+the options set in code. Neither the `Kestrel` configuration section nor its
+reload changes it. Restart the host to apply a new value. The provider starts no
 header timer of its own.
+
+### Set the data rates
+
+`MinRequestBodyDataRate` and `MinResponseDataRate` take a `MinDataRate` with a
+rate and a grace period. Both default to 240 bytes per second and 5 seconds.
+Kestrel accepts any rate above zero and a grace period of more than one second.
+Null switches a rate off, and `UseScimKestrelHosting` keeps it switched off.
+
+```csharp
+builder.WebHost.UseScimKestrelHosting(limits =>
+{
+    limits.MinRequestBodyDataRate = new MinDataRate(1000, TimeSpan.FromSeconds(10));
+    limits.MinResponseDataRate = new MinDataRate(1000, TimeSpan.FromSeconds(10));
+});
+```
+
+A host can also change a rate for one HTTP/1.1 request through
+`IHttpMinRequestBodyDataRateFeature` and `IHttpMinResponseDataRateFeature`. On
+HTTP/2 the response feature is missing. The request feature there only accepts
+null, which switches the rate off for that request; reading it or setting
+another value throws `NotSupportedException`. [Minimum data
+rates](https://learn.microsoft.com/en-us/aspnet/core/fundamentals/servers/kestrel/options?view=aspnetcore-10.0)
+
+Kestrel checks both rates once per second. It ignores extra time when a check
+comes late, and it does not enforce the rates while a debugger is attached.
 
 ### Body data rate
 
 A request body that arrives slower than Kestrel's `MinRequestBodyDataRate` is
 cut off before the provider acts on it. HTTP/1.1 answers 408 with a SCIM error
 body.
+
+Kestrel 10 measures the rate as follows:
+
+- It counts the body bytes the application reads, before content decoding. On
+  HTTP/1.1 the framing of chunks does not count.
+- The time runs only while the application waits for body data. Pauses of the
+  application between two reads do not count, apart from the rest of the current
+  one-second step.
+- The rate is the average since the start of the body: all counted bytes divided
+  by all counted time. A fast start can therefore cover a slower part later.
+- During the grace period nothing is cut off. After it, the average covers the
+  whole time, including the grace period.
+- The measurement ends when the body is complete.
+- On HTTP/2 the check pauses while the flow control window of the connection is
+  nearly used up, because the client may then not send.
 
 On HTTP/2, ASP.NET Core 10.0.16 and later reset only the slow stream with
 `RST_STREAM` and `INTERNAL_ERROR`; other streams on the same connection
@@ -136,6 +178,34 @@ The provider needs the 10.0.16 servicing release or later: ASP.NET Core 10.0.16
 fixes CVE-2026-133296, and the .NET runtime 10.0.16 fixes CVE-2026-128145.
 [CVE-2026-133296](https://github.com/dotnet/announcements/issues/540)
 
+### Response data rate
+
+Kestrel aborts the connection when a client takes a response too slowly. The
+status line may already be sent, so the client sees a truncated response and no
+SCIM error. A stored write stays stored; the client reads the resource or
+repeats the request.
+
+Kestrel 10 sets a deadline for the written bytes instead of an average:
+
+- Each write that Kestrel flushes adds its size divided by the rate to the time
+  allowed. The count covers all bytes written to the connection, including
+  header fields and framing.
+- A single write always gets at least the grace period, and up to one second
+  more because of the check interval. The grace period does not add up over
+  several writes.
+- The abort needs a write that is still waiting for the client when the deadline
+  passes. Bytes that fit into the buffers of the server and the operating system
+  count as written.
+- On HTTP/2 the rate applies to the whole connection. An abort ends every stream
+  of the connection. A stream that waits for the flow control window of the
+  client also counts as a waiting write.
+
+A large response therefore gives a client that stopped reading a long time. At
+the default rate, the provider's single write of a body gets as many seconds as
+the body has bytes, divided by 240. For a body of 1 MB that is more than an
+hour. Such a client occupies the connection and its buffers for that time. Set a
+higher `MinResponseDataRate` when large pages are common.
+
 ## Body size
 
 Request bodies outside Bulk are limited to 10,485,760 bytes by default; pass
@@ -145,7 +215,7 @@ creation, PUT, PATCH and POST search, including registered resource types.
 Bulk has its own budget in `ScimBulkOptions.MaxPayloadBytes`, and the push and
 poll routes of security events have theirs in
 `ScimSetTransportOptions.MaximumBytes`. All three default to 10,485,760 bytes,
-and none of them changes the others: a lower `maxBodyBytes` does not lower the
+and none of them changes the others. A lower `maxBodyBytes` does not lower the
 limit for Bulk or for security events. A body over the limit returns HTTP 413
 with a SCIM error that names the limit and has no `scimType`.
 
@@ -156,7 +226,7 @@ and the provider never raises it. Kestrel, HTTP.sys and IIS default to
 `/ServiceProviderConfig` publishes as `bulk.maxPayloadSize` the smaller of the
 Bulk budget and the server limit for `/Bulk`. That server limit is the
 size-limit metadata on the Bulk route, such as `RequestSizeLimitAttribute`, when
-present; otherwise it is the server-wide limit the discovery request carries in
+present. Otherwise it is the server-wide limit the discovery request carries in
 `IHttpMaxRequestBodySizeFeature`. Size-limit metadata on the discovery route
 itself cannot be told apart from the server-wide limit.
 
@@ -177,6 +247,10 @@ size](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.http.fea
 first provider read through complete content decoding. Each content-coding stage
 including the original transfer payload must fit its endpoint's byte limit.
 Incomplete input can yield HTTP 408.
+
+The provider decodes gzip, deflate and Brotli request bodies itself. Do not run
+request decompression middleware on SCIM routes. It removes the content coding.
+The provider would then apply its limit for encoded bytes to decoded ones.
 
 Exhausting the processing window after complete reception yields HTTP 503.
 Atomic mappings share their write's token and deadline. Admission remains
@@ -206,6 +280,16 @@ positive integers. It applies to each PATCH, including each PATCH inside Bulk.
 An accepted asynchronous operation retains its PATCH limit across host restarts.
 A PATCH with more operations than `MaximumPatchOperations` returns HTTP 400
 without a `scimType` before any change is made.
+
+## Resolved references
+
+References such as members, managers and applications have no limit of their own.
+Three other limits bound them:
+
+- The body size bounds the references one request can name.
+- The operation count bounds the PATCH or Bulk operations that name them.
+- The processing time ends a request whose references take too long to resolve;
+  it then answers HTTP 503 and changes nothing.
 
 ## PATCH paths
 
@@ -237,13 +321,24 @@ request independently, 30 seconds each by default:
   a pause adds up to the one budget; no step starts a new one.
 - Authentication and routing by the host and writing a complete result to the
   connection are not measured.
-- An exhausted budget returns HTTP 503 without a `scimType`. A write whose
-  commit is confirmed keeps its result even when its cleanup outlasts the
+- Every page of a search is a request of its own and starts a new budget.
+- The attempts of the host's EF execution strategy share the one budget of
+  their request.
+- An exhausted budget returns HTTP 503 without a `scimType`, also when a
+  database driver reports the canceled command as a failure of its own. A write
+  whose commit is confirmed keeps its result even when its cleanup outlasts the
   budget.
+  - The database provider may report the canceled command as a database error, as
+    SqlClient does. A database error after the budget is exhausted therefore
+    also answers HTTP 503, not HTTP 500. A write whose commit started but was
+    not confirmed reports the [database failure](errors.md#database-failures)
+    instead.
+  - A database error within the budget, such as the provider's own command
+    timeout, answers HTTP 500. If both limits are equal, either may answer.
 - Bulk has a read budget from request entry through grant resolution, parsing
   and subject binding; it pauses while the body arrives and while admission
   waits. Each operation then has a write budget of its own that starts with the
-  authorization preceding its change; creates that refer to each other share
+  authorization preceding its change. Creates that refer to each other share
   one. The access check a planning step runs before a cycle or an error
   attribution has a read budget of its own.
 

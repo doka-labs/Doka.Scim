@@ -64,30 +64,7 @@ public sealed class ScimCallerCredentialsTests
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
-        var policy = new ScimProviderTestPolicy
-        {
-            ExtraChannels = catalog =>
-            [
-                new ScimChannel(
-                    OktaBasicChannel,
-                    ScimChannelKind.Scim,
-                    ScimChannelOperations.Read,
-                    [],
-                    catalog
-                        .ResourceTypes
-                        .Select(ScimTestChannels.Full)
-                        .ToList())
-                {
-                    TenantId = ScimProviderTestPolicy.TenantId,
-                    CompatibilityProfile = ScimCompatibilityProfile.Okta,
-                    AcceptBasicAuthentication = true,
-                },
-            ],
-            ChannelOf = caller => caller.Identity?.Name == OktaBasicChannel
-                ? OktaBasicChannel
-                : ScimProviderTestPolicy.TenantId,
-        };
-
+        var policy = OktaBasicPolicy();
         await using var host = await ScimProviderTestHost.StartAsync(policy, cancellationToken);
 
         // Act
@@ -96,6 +73,154 @@ public sealed class ScimCallerCredentialsTests
         // Assert
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }
+
+    [Fact]
+    public async Task GetUsers_BasicCredentialsOfACallerWithoutAChannel_Returns401()
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var policy = new ScimProviderTestPolicy { ChannelOf = _ => "no-such-channel" };
+        await using var host = await ScimProviderTestHost.StartAsync(policy, cancellationToken);
+
+        // Act
+        using var response = await SendAsync(host, Basic("client"), cancellationToken);
+
+        // Assert
+        await AssertRefusedAsync(response, cancellationToken);
+    }
+
+    [Fact]
+    public async Task GetUsers_NoCredentialsWhileAChannelAcceptsBasic_NamesBothSchemes()
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var host = await ScimProviderTestHost.StartAsync(OktaBasicPolicy(), cancellationToken);
+
+        // Act
+        using var response = await host.SendAsync(HttpMethod.Get, "/Users", cancellationToken, authenticated: false);
+
+        // Assert
+        await AssertRefusedAsync(response, cancellationToken);
+        Assert.Equal(
+            ["Bearer", "Basic realm=\"SCIM\", charset=\"UTF-8\""],
+            response
+                .Headers
+                .WwwAuthenticate
+                .Select(challenge => challenge.ToString())
+                .ToArray());
+    }
+
+    [Theory]
+    [InlineData("POST", "/Bulk")]
+    [InlineData("GET", "/Schemas")]
+    [InlineData("GET", "/Unknown")]
+    public async Task Send_OtherEndpointWithoutCredentialsWhileAChannelAcceptsBasic_NamesBasic(
+        string method,
+        string path
+    )
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var host = await ScimProviderTestHost.StartAsync(OktaBasicPolicy(), cancellationToken);
+
+        // Act
+        using var response = await host.SendAsync(
+            new HttpMethod(method),
+            path,
+            cancellationToken,
+            authenticated: false);
+
+        // Assert
+        await AssertRefusedAsync(response, cancellationToken);
+        Assert.Contains(response.Headers.WwwAuthenticate, challenge => challenge.Scheme == "Basic");
+    }
+
+    [Fact]
+    public async Task GetUsers_RefusedTokenWhileAChannelAcceptsBasic_NamesBasic()
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var host = await ScimProviderTestHost.StartAsync(
+            OktaBasicPolicy(_ => Without("exp")),
+            cancellationToken);
+
+        // Act
+        using var response = await SendAsync(host, new AuthenticationHeaderValue("Bearer", "any"), cancellationToken);
+
+        // Assert
+        await AssertRefusedAsync(response, cancellationToken);
+        Assert.Contains(response.Headers.WwwAuthenticate, challenge => challenge.Scheme == "Basic");
+    }
+
+    [Fact]
+    public async Task GetUsers_HostChallengeAlreadyNamesBasic_KeepsItAsTheOnlyBasicChallenge()
+    {
+        // Arrange
+        const string challenge = "Digest realm=\"a, b\", basic realm=\"host\"";
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var host = await ScimProviderTestHost.StartAsync(
+            OktaBasicPolicy(challenge: challenge),
+            cancellationToken);
+
+        // Act
+        using var response = await host.SendAsync(HttpMethod.Get, "/Users", cancellationToken, authenticated: false);
+
+        // Assert
+        Assert.Equal(
+            ["Digest realm=\"a, b\"", "basic realm=\"host\""],
+            response
+                .Headers
+                .WwwAuthenticate
+                .Select(value => value.ToString())
+                .ToArray());
+    }
+
+    [Fact]
+    public async Task GetUsers_NoCredentialsWithoutAChannelThatAcceptsBasic_NamesOnlyTheHostScheme()
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var host = await ScimProviderTestHost.StartAsync(new ScimProviderTestPolicy(), cancellationToken);
+
+        // Act
+        using var response = await host.SendAsync(HttpMethod.Get, "/Users", cancellationToken, authenticated: false);
+
+        // Assert
+        Assert.Equal(
+            "Bearer",
+            Assert.Single(response.Headers.WwwAuthenticate)
+                .Scheme);
+    }
+
+    /// <summary>Declares an Okta channel whose callers may use HTTP Basic next to the ordinary channel.</summary>
+    internal static ScimProviderTestPolicy OktaBasicPolicy(
+        Func<string, Claim[]>? tokenClaims = null,
+        string? challenge = null
+    ) => new()
+    {
+        TokenClaims = tokenClaims,
+        Challenge = challenge,
+        ExtraChannels = catalog =>
+        [
+            new ScimChannel(
+                OktaBasicChannel,
+                ScimChannelKind.Scim,
+                ScimChannelOperations.Read,
+                [],
+                catalog
+                    .ResourceTypes
+                    .Select(ScimTestChannels.Full)
+                    .ToList())
+            {
+                TenantId = ScimProviderTestPolicy.TenantId,
+                CompatibilityProfile = ScimCompatibilityProfile.Okta,
+                AcceptBasicAuthentication = true,
+            },
+        ],
+        ChannelOf = caller => caller.Identity?.Name == OktaBasicChannel
+            ? OktaBasicChannel
+            : ScimProviderTestPolicy.TenantId,
+    };
 
     private static ScimProviderTestPolicy TokenPolicy() => new()
     {
@@ -118,6 +243,9 @@ public sealed class ScimCallerCredentialsTests
     ) => ScimTestTokens
         .Valid()
         .Where(claim => claim.Type != type)
+
+        // WHY: The fluent chain stays an explicit materialization instead of a spread.
+        // ReSharper disable once UseCollectionExpression
         .ToArray();
 
     private static AuthenticationHeaderValue Basic(

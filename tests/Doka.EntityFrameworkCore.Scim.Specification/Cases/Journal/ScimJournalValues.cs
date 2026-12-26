@@ -25,6 +25,9 @@ internal static class ScimJournalValues
 
     internal static ScimProvisioningScope AuditScope { get; } = new("tenant", "feed", "auditor");
 
+    /// <summary>Gets the same source name and actor in another tenant.</summary>
+    internal static ScimProvisioningScope OtherTenant { get; } = new("other-tenant", "feed", "auditor");
+
     internal static class RetentionRun
     {
         internal static ScimProvisioningScope Other { get; } = new("tenant", "other", "auditor");

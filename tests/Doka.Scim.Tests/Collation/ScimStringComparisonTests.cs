@@ -11,6 +11,18 @@ public sealed class ScimStringComparisonTests
 {
     private const string VectorResource = "Doka.Scim.Tests.Collation.Uca18Cases.txt";
 
+    public static TheoryData<string, string> CodePointPairs => new()
+    {
+        { "B", "a" },
+        { "1", "12" },
+        { "", $"{(char)0x0000}" },
+        { $"{(char)0x007F}", $"{(char)0x0080}" },
+        { $"{(char)0x07FF}", $"{(char)0x0800}" },
+        { $"{(char)0xD7FF}", $"{(char)0xE000}" },
+        { $"{(char)0xFFFF}", "\U00010000" },
+        { "a", $"a{(char)0x0000}" },
+    };
+
     [Theory]
     [MemberData(nameof(FoldEquivalentTexts))]
     public void GetKey_CaseInsensitiveFoldEquivalentTexts_ReturnsSameKey(
@@ -77,14 +89,7 @@ public sealed class ScimStringComparisonTests
     }
 
     [Theory]
-    [InlineData("B", "a")]
-    [InlineData("1", "12")]
-    [InlineData("", "\0")]
-    [InlineData("\u007F", "\u0080")]
-    [InlineData("\u07FF", "\u0800")]
-    [InlineData("\uD7FF", "\uE000")]
-    [InlineData("\uFFFF", "\U00010000")]
-    [InlineData("a", "a\0")]
+    [MemberData(nameof(CodePointPairs))]
     public void CompareKeys_CodePointOrder_OrdersByScalarValue(
         string lower,
         string higher

@@ -1,4 +1,5 @@
 using System.Text.Json.Nodes;
+using Doka.EntityFrameworkCore.Scim.Specification.Infrastructure;
 using Doka.Scim.Protocol.Async;
 using Doka.Scim.Protocol.Events;
 using Microsoft.AspNetCore.DataProtection;
@@ -86,7 +87,7 @@ public abstract partial class ScimSetDeliveryOperationSpecification<TServer> : S
         await using var channel = new Channel(host);
         var id = await channel.PublishAsync(cancellationToken);
         await channel.PollAsync(FeedId, """{"returnImmediately":true}""", cancellationToken);
-        var recorded = new List<ScimSetPoll>();
+        List<ScimSetPoll> recorded = [];
 
         // Act
         await channel.PollAsync(
@@ -131,9 +132,10 @@ public abstract partial class ScimSetDeliveryOperationSpecification<TServer> : S
                 PublisherCredentials: new SigningCredentials(key, SecurityAlgorithms.EcdsaSha256));
 
             var services = new ServiceCollection();
+            services.AddScimTestBudget();
             services.AddDbContext<ScimAdapterContext>(host.ConfigureFixture);
             services.AddScimResourceStore<ScimAdapterContext>();
-            services.AddSingleton<IDataProtectionProvider>(new EphemeralDataProtectionProvider());
+            services.AddSingleton<IDataProtectionProvider>(new ScimRetainedKeyRing());
             services.AddSingleton<IScimSetFeedAuthority>(new Authority(grant));
             services.AddSingleton(new ScimSetTransportOptions());
             services.AddSingleton(TimeProvider.System);

@@ -40,7 +40,7 @@ public sealed partial class ScimBulkJourneyTests
             + Guid
                 .NewGuid()
                 .ToString("N")
-            + ";Mode=Memory;Cache=Shared");
+            + ";Mode=Memory;Cache=Shared;Default Timeout=0");
 
         private readonly List<IDisposable> _owned = [];
         private WebApplication? _app;
@@ -341,6 +341,7 @@ public sealed partial class ScimBulkJourneyTests
         {
             await _connection.OpenAsync(cancellationToken);
             var builder = WebApplication.CreateBuilder();
+            builder.Services.AddScimTestBudget();
             builder.Services.AddScimTestChallenge();
             builder
                 .WebHost
@@ -420,8 +421,8 @@ public sealed partial class ScimBulkJourneyTests
 
             await app.StartAsync(cancellationToken);
             _client = clientHandler is null
-                ? new HttpClient()
-                : new HttpClient(clientHandler);
+                ? new HttpClient { Timeout = Timeout.InfiniteTimeSpan }
+                : new HttpClient(clientHandler) { Timeout = Timeout.InfiniteTimeSpan };
 
             _client.BaseAddress = new Uri(app.Urls.Single() + mount + "/");
         }

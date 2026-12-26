@@ -34,8 +34,8 @@ creates. A writer using the global descriptor receives HTTP 409 when another
 inventory owns the value.
 
 The operation reads the affected inventory in one unit: serializable on SQLite,
-PostgreSQL and SQL Server, repeatable read with explicit locking reads of the
-inventory on MariaDB and MySQL
+PostgreSQL and SQL Server. On MariaDB and MySQL it uses repeatable read with
+explicit locking reads of the inventory
 ([D-011](../decisions/D-011-run-mariadb-and-mysql-units-at-repeatable-read-with-explicit-locks.md),
 [Isolation](../reference/transactions.md#isolation)). A host check that takes
 part in the decision and runs on MariaDB or MySQL reads a snapshot unless it

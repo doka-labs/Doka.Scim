@@ -48,11 +48,12 @@ internal sealed partial class ScimDeliveryWorker : BackgroundService
     {
         while (!cancellationToken.IsCancellationRequested)
         {
+            IScimDeliveryDispatcher? dispatcher = null;
             try
             {
                 await using var scope = _factory.CreateAsyncScope();
-                var result = await registration
-                    .Resolve(scope.ServiceProvider)
+                dispatcher = registration.Resolve(scope.ServiceProvider);
+                var result = await dispatcher
                     .DispatchAsync(cancellationToken)
                     .ConfigureAwait(false);
 
@@ -63,14 +64,16 @@ internal sealed partial class ScimDeliveryWorker : BackgroundService
 
                 if (result == ScimDeliveryProgress.Blocked)
                 {
-                    ReportBlocked(_logger);
+                    var subject = dispatcher.Subject;
+                    ReportBlocked(_logger, subject.MessageId, subject.OperationId, subject.Target, subject.Mapping);
                 }
             }
             catch when (!cancellationToken.IsCancellationRequested)
             {
                 // WHY: A failed pass must not stop the hosted service; the next pass retries. The exception stays out
                 // of the log because host and store exceptions can carry protected request data.
-                ReportFailure(_logger);
+                var subject = dispatcher?.Subject;
+                ReportFailure(_logger, subject?.MessageId, subject?.OperationId, subject?.Target, subject?.Mapping);
             }
 
             await Task
@@ -79,13 +82,29 @@ internal sealed partial class ScimDeliveryWorker : BackgroundService
         }
     }
 
-    [LoggerMessage(1101, LogLevel.Warning, "A durable SCIM target delivery requires reconciliation.")]
+    [LoggerMessage(
+        1101,
+        LogLevel.Warning,
+        "A durable SCIM target delivery requires reconciliation. Message {MessageId} of operation {OperationId} for "
+        + "target {Target} mapping {Mapping}.")]
     private static partial void ReportBlocked(
-        ILogger logger
+        ILogger logger,
+        string? messageId,
+        string? operationId,
+        string target,
+        string mapping
     );
 
-    [LoggerMessage(1102, LogLevel.Error, "A durable SCIM target dispatch cycle failed.")]
+    [LoggerMessage(
+        1102,
+        LogLevel.Error,
+        "A durable SCIM target dispatch cycle failed. Message {MessageId} of operation {OperationId} for target "
+        + "{Target} mapping {Mapping}.")]
     private static partial void ReportFailure(
-        ILogger logger
+        ILogger logger,
+        string? messageId,
+        string? operationId,
+        string? target,
+        string? mapping
     );
 }

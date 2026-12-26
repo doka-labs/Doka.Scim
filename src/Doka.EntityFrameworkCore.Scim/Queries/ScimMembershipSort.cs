@@ -2,7 +2,10 @@ namespace Doka.EntityFrameworkCore.Scim;
 
 internal static class ScimMembershipSort
 {
-    internal static string Resolve(
+    /// <summary>
+    ///     Resolves the membership child to sort by. The result is null when the request may not read it.
+    /// </summary>
+    internal static string? Resolve(
         ScimIdentitySearchRequest request,
         ScimFilterPath path
     )
@@ -19,10 +22,7 @@ internal static class ScimMembershipSort
         if (!request.CanReadField(schema, parent.Name)
             || !request.CanReadField(schema, parent.Name + "." + leaf.Name))
         {
-            throw new ScimProtocolException(
-                ScimHttpStatusCodes.Forbidden,
-                null,
-                "The sort is outside the authorized field scope.");
+            return null;
         }
 
         return leaf.Name;

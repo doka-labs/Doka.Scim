@@ -142,6 +142,26 @@ public sealed partial class ScimAsyncJourneyTests
         Assert.Equal("412", other.Status);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task GetAsyncResult_ConfirmedPatchRepeatedUnderStrictWritePreconditions_CompletesWith412(
+        bool bulk
+    )
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var (target, original) = await CreateConfirmedWriteTargetAsync(cancellationToken);
+        RequireOutcome("200", (await PatchConfirmedAsync(target, original, bulk, cancellationToken)).Status);
+        _authority.StrictWritePreconditions = true;
+
+        // Act
+        var repeated = await PatchConfirmedAsync(target, original, bulk, cancellationToken);
+
+        // Assert
+        Assert.Equal("412", repeated.Status);
+    }
+
     private async Task<ConfirmedWrite> ConfirmWriteOnTwoHostsAsync(
         CancellationToken cancellationToken
     )
@@ -296,7 +316,7 @@ public sealed partial class ScimAsyncJourneyTests
                 : string.Empty),
             cancellationToken);
 
-        var claims = await ScimSetCodec.VerifyAsync(token, Authority.Issuer, Authority.Audience, _authority.Key);
+        var claims = ScimSetCodec.Verify(token, Authority.Issuer, Authority.Audience, _authority.Key);
 
         return new ConfirmedCompletion(
             bulk

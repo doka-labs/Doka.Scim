@@ -13,6 +13,9 @@ public sealed record ScimSqlServerCompatibility(
     int? EfLevel
 )
 {
+    /// <summary>Gets the error that ended the reading, or null when the server answered.</summary>
+    public Exception? Failure { get; init; }
+
     /// <summary>
     ///     Indicates membership in the SCIM configuration matrix, or null when the available evidence cannot establish
     ///     it.

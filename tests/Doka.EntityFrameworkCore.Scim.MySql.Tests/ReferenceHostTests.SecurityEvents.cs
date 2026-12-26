@@ -64,7 +64,7 @@ public sealed partial class ReferenceHostTests
         // Act
         using var accepted = await PostLaterAsync(host);
         var completion = await CompletionAsync(host, accepted, "writer");
-        var claims = await ScimSetCodec.VerifyAsync(completion, ServiceBase, "writer", material.VerificationKey);
+        var claims = ScimSetCodec.Verify(completion, ServiceBase, "writer", material.VerificationKey);
         var id = claims
             .GetProperty("events")
             .GetProperty(ScimEventUris.AsyncResponse)

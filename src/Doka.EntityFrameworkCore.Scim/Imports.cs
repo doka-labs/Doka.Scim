@@ -35,6 +35,7 @@ global using Doka.Scim.Protocol;
 global using Doka.Scim.Protocol.Accounts;
 global using Doka.Scim.Protocol.Admission;
 global using Doka.Scim.Protocol.Async;
+global using Doka.Scim.Protocol.Auditing;
 global using Doka.Scim.Protocol.Bulk;
 global using Doka.Scim.Protocol.Credentials;
 global using Doka.Scim.Protocol.Delivery;

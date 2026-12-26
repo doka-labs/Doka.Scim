@@ -25,10 +25,14 @@ internal sealed partial class EfScimCursorStateStore<TContext> : IScimCursorStat
         var deadline = _clock.GetUtcNow()
             .UtcTicks;
 
-        return await _context
-            .Set<ScimCursorReference>()
-            .Where(row => row.ExpiresUtcTicks <= deadline)
-            .ExecuteDeleteAsync(cancellationToken)
+        return await ScimCleanup
+            .RunAsync(
+                _context,
+                statementCancellationToken => _context
+                    .Set<ScimCursorReference>()
+                    .Where(row => row.ExpiresUtcTicks <= deadline)
+                    .ExecuteDeleteAsync(statementCancellationToken),
+                cancellationToken)
             .ConfigureAwait(false);
     }
 
@@ -41,67 +45,21 @@ internal sealed partial class EfScimCursorStateStore<TContext> : IScimCursorStat
     )
     {
         EnsureIndependentCommit();
-        var entity = _context.Model.RequiredEntityType(typeof(ScimCursorReference));
-        var table = StoreObjectIdentifier.Table(entity.RequiredTableName(), entity.GetSchema());
-        var sql = _context.GetService<ISqlGenerationHelper>();
-        var target = sql.DelimitIdentifier(table.Name, table.Schema);
-
-        string Column(
-            string property
-        ) => sql.DelimitIdentifier(
-            entity
-                .GetProperty(property)
-                .RequiredColumnName(table));
-
         try
         {
-            await PurgeExpiredAsync(cancellationToken)
+            await PurgeOldestAsync(cancellationToken)
                 .ConfigureAwait(false);
 
-            // WHY: A continuation must commit independently of unrelated pending entries in the host change tracker.
-            await _context
-                .Database
-                .OpenConnectionAsync(cancellationToken)
+            await ScimIndependentCommit
+                .InsertAsync<ScimCursorReference>(
+                    _context,
+                    [
+                        (nameof(ScimCursorReference.StorageKey), StorageKey(scope, key)),
+                        (nameof(ScimCursorReference.ExpiresUtcTicks), expiresAt.UtcTicks),
+                        (nameof(ScimCursorReference.ProtectedState), protectedState),
+                    ],
+                    cancellationToken)
                 .ConfigureAwait(false);
-
-            try
-            {
-                await using var command = _context
-                    .Database
-                    .GetDbConnection()
-                    .CreateCommand();
-
-                string Bind(
-                    string name,
-                    object value
-                )
-                {
-                    var parameter = command.CreateParameter();
-                    parameter.ParameterName = sql.GenerateParameterName(name);
-                    parameter.Value = value;
-                    command.Parameters.Add(parameter);
-
-                    return sql.GenerateParameterNamePlaceholder(name);
-                }
-
-                var storage = Bind("key", StorageKey(scope, key));
-                var expires = Bind("expires", expiresAt.UtcTicks);
-                var state = Bind("state", protectedState);
-                command.CommandText = $"INSERT INTO {target} ({Column(nameof(ScimCursorReference.StorageKey))}, "
-                    + $"{Column(nameof(ScimCursorReference.ExpiresUtcTicks))}, "
-                    + $"{Column(nameof(ScimCursorReference.ProtectedState))}) VALUES ({storage}, {expires}, {state})";
-
-                await command
-                    .ExecuteNonQueryAsync(cancellationToken)
-                    .ConfigureAwait(false);
-            }
-            finally
-            {
-                await _context
-                    .Database
-                    .CloseConnectionAsync()
-                    .ConfigureAwait(false);
-            }
         }
         catch (DbException)
         {
@@ -196,14 +154,40 @@ internal sealed partial class EfScimCursorStateStore<TContext> : IScimCursorStat
         }
     }
 
+    /// <summary>Removes the oldest expired references, at most as many as one write may remove.</summary>
+    private async Task PurgeOldestAsync(
+        CancellationToken cancellationToken
+    )
+    {
+        var deadline = _clock.GetUtcNow()
+            .UtcTicks;
+
+        var rows = _context.Set<ScimCursorReference>();
+        var keys = await rows
+            .Where(row => row.ExpiresUtcTicks <= deadline)
+            .OrderBy(row => row.ExpiresUtcTicks)
+            .ThenBy(row => row.StorageKey)
+            .Select(row => row.StorageKey)
+            .Take(ScimIndependentCommit.ExpiredRowsPerWrite)
+            .ToArrayAsync(cancellationToken)
+            .ConfigureAwait(false);
+
+        if (keys.Length > 0)
+        {
+            await ScimCleanup
+                .RunAsync(
+                    _context,
+                    statementCancellationToken => rows
+                        .Where(row => keys.Contains(row.StorageKey) && row.ExpiresUtcTicks <= deadline)
+                        .ExecuteDeleteAsync(statementCancellationToken),
+                    cancellationToken)
+                .ConfigureAwait(false);
+        }
+    }
+
     private void EnsureIndependentCommit()
     {
-        _context
-            .GetService<ScimCreateSession>()
-            .ThrowIfQuarantined();
-
-        if (_context.Database.CurrentTransaction is not null
-            || Transaction.Current is not null)
+        if (!ScimIndependentCommit.IsPossible(_context))
         {
             throw Unavailable();
         }

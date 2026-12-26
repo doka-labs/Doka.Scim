@@ -1,6 +1,6 @@
 namespace Doka.Scim.Accounts.Integrations;
 
-/// <summary>Runnable MariaDB 12.3 examples for SCIM mapping integration and custom attributes.</summary>
+/// <summary>Runnable examples for SCIM mapping integration and custom attributes.</summary>
 public static partial class DirectoryExamples
 {
     /// <summary>
@@ -24,16 +24,18 @@ public static partial class DirectoryExamples
 
     /// <summary>Enlists a second EF context using the same physical connection and the SCIM transaction.</summary>
     public static async Task SharedAsync(
+        DemoEngine engine,
         string database,
         CancellationToken cancellationToken
     )
     {
-        var services = Store(database);
-        services.AddDbContextFactory<ApplicationDirectory>(options => options.UseMySql(database, DemoServer.Version));
+        var services = Store(engine, database);
+        services.AddDbContextFactory<ApplicationDirectory>(options
+            => DemoAdapter.UseApplication(options, engine, database));
 
         services.AddScimSharedProfileMapping<DemoStore, ApplicationDirectory, DirectoryProfile>(
             IntegrationModels.Profile,
-            (_, connection, options) => options.UseMySql(connection, DemoServer.Version),
+            (_, connection, options) => DemoAdapter.UseApplication(options, engine, connection),
             async (target, scope, id, resolveCancellationToken) =>
             {
                 if (scope.TenantId != AccountQuickstart.Tenant
@@ -117,13 +119,14 @@ public static partial class DirectoryExamples
 
     /// <summary>Commits the SCIM write before a recipient consumes the approved fields in another database.</summary>
     public static async Task OutboxAsync(
+        DemoEngine engine,
         string database,
         string recipientDatabase,
         bool loseFirstAcknowledgement,
         CancellationToken cancellationToken
     )
     {
-        var services = OutboxServices(database, recipientDatabase, loseFirstAcknowledgement);
+        var services = OutboxServices(engine, database, recipientDatabase, loseFirstAcknowledgement);
         await using var host = services.BuildServiceProvider(
             new ServiceProviderOptions
             {
@@ -202,15 +205,15 @@ public static partial class DirectoryExamples
     }
 
     private static ServiceCollection OutboxServices(
+        DemoEngine engine,
         string database,
         string recipientDatabase,
         bool loseFirstAcknowledgement
     )
     {
-        var services = Store(database);
-        services.AddDbContextFactory<ApplicationDirectory>(options => options.UseMySql(
-            recipientDatabase,
-            DemoServer.Version));
+        var services = Store(engine, database);
+        services.AddDbContextFactory<ApplicationDirectory>(options
+            => DemoAdapter.UseApplication(options, engine, recipientDatabase));
 
         services.AddScoped<IScimFencedTargetProjection<ApplicationDirectory>, DirectoryReceiver>();
         services.AddScoped<EfScimFencedTarget<ApplicationDirectory>>();
@@ -229,11 +232,12 @@ public static partial class DirectoryExamples
     }
 
     private static ServiceCollection Store(
+        DemoEngine engine,
         string database
     )
     {
         var services = new ServiceCollection();
-        services.AddDbContext<DemoStore>(options => options.UseScimMySql(database, "Demo_", DemoServer.Version));
+        services.AddDbContext<DemoStore>(options => DemoAdapter.UseStore(options, engine, database, "Demo_"));
         services.AddScimResourceStore<DemoStore>();
 
         return services;
@@ -283,9 +287,10 @@ public static partial class DirectoryExamples
             .ConfigureAwait(false);
 
         return user
-            .Resource
-            .GetProperty("id")
-            .GetString()!;
+                .Resource
+                .GetProperty("id")
+                .GetString()
+            ?? throw new InvalidOperationException("The created user has no id.");
     }
 
     private static Task<ApplicationDirectory> TargetAsync(

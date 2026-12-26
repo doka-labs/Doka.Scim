@@ -31,7 +31,7 @@ public static partial class ScimResourceInputValidator
 
             before.TryGetProperty(id, out var old);
             after.TryGetProperty(id, out var next);
-            scan.Scan(extension.Schema, old, next, "/" + EscapeServerSegment(id), false, !oldDeclared);
+            scan.Scan(extension.Schema, old, next, "/" + ScimJsonPointer.Escape(id), false, !oldDeclared);
         }
 
         return result;

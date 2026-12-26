@@ -1,7 +1,6 @@
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
-using System.Threading.Tasks;
 using Doka.Scim.Protocol.Async;
 using Doka.Scim.Protocol.Filters;
 using Microsoft.IdentityModel.Tokens;
@@ -69,7 +68,7 @@ public sealed class ScimFullPatchLimitTests
     [InlineData("depth")]
     [InlineData("conditions")]
     [InlineData("operations")]
-    public async Task VerifyAsync_PatchWithinTheFeedBudget_ReturnsTheSignedEvents(
+    public void VerifyAsync_PatchWithinTheFeedBudget_ReturnsTheSignedEvents(
         string dimension
     )
     {
@@ -82,7 +81,7 @@ public sealed class ScimFullPatchLimitTests
         var token = Sign(events, signing, allowed);
 
         // Act
-        var verified = await ScimSetCodec.VerifyAsync(token, "issuer", "receiver", key, eventPolicy: allowed);
+        var verified = ScimSetCodec.Verify(token, "issuer", "receiver", key, eventPolicy: allowed);
 
         // Assert
         Assert.True(
@@ -100,7 +99,7 @@ public sealed class ScimFullPatchLimitTests
     [InlineData("depth")]
     [InlineData("conditions")]
     [InlineData("operations")]
-    public async Task VerifyAsync_PatchAboveTheFeedBudget_ThrowsScimProtocolException(
+    public void VerifyAsync_PatchAboveTheFeedBudget_ThrowsScimProtocolException(
         string dimension
     )
     {
@@ -114,12 +113,7 @@ public sealed class ScimFullPatchLimitTests
         var denied = Denied(dimension);
 
         // Act
-        var error = await Record.ExceptionAsync(() => ScimSetCodec.VerifyAsync(
-            token,
-            "issuer",
-            "receiver",
-            key,
-            eventPolicy: denied));
+        var error = Record.Exception(() => ScimSetCodec.Verify(token, "issuer", "receiver", key, eventPolicy: denied));
 
         // Assert
         Assert.IsType<ScimProtocolException>(error, exactMatch: false);

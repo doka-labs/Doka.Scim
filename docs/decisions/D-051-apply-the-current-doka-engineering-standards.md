@@ -1,7 +1,7 @@
 ---
 id: D-051
 status: implemented
-date: 2026-12-18
+date: 2026-12-24
 decision-makers: ["Dominic Kalkbrenner"]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
@@ -19,8 +19,8 @@ doka-profile-version: "1.0"
 ## Context and Problem Statement
 
 The implementation follows a catalog of engineering standards for .NET and C#
-projects of the Doka project family. The project specification first adopted
-a fixed snapshot of that catalog from 2026-10-28. The catalog has since been
+projects of the Doka project family. The project first adopted a fixed snapshot
+of that catalog. The catalog has since been
 extended, and the work in this repository is reviewed against its current
 version. The catalog itself requires that a project adopting it names the
 responsible maintainer and the authoritative version, and that
@@ -43,15 +43,15 @@ Which standards govern the implementation, and which version applies?
 
 - Apply the current maintained version, summarized here, with
   deviations recorded as ADRs
-- Apply only the snapshot of 2026-10-28
+- Apply only a fixed snapshot
 - Record no standards decision in the repository
 
 ## Decision Outcome
 
 Chosen option: "Apply the current maintained version, summarized here, with
-deviations recorded as ADRs", because the repository is reviewed
-against the current rules, and a public repository needs a self-contained
-statement of what they require.
+deviations recorded as ADRs", because the repository is reviewed against the
+current rules. A public repository needs a self-contained statement of what they
+require.
 
 The provisions of this decision are:
 
@@ -59,26 +59,27 @@ The provisions of this decision are:
   architecture, code, APIs, tests, samples and documentation. They do not
   select product functions; the specification and the RFCs define the
   product contract, and where they conflict, the RFCs come first.
-- The standards are maintained outside this repository. The authoritative
-  version is the current published version; a revision applies to every
-  change made after it is published.
+- The owner of this repository maintains the standards outside it. The
+  authoritative version is the current published version; a revision applies to
+  every change made after it is published.
 - Their binding areas are, in summary:
   - Principles: clear responsibilities, vertical slices, maintainability and
     resource use, sources for technical claims.
-  - C# and code: nullable reference types, analyzers as errors, pattern
-    matching and switch expressions with complete cases, functional and
-    data-oriented style, fluent materialization without spreads, spans
-    where they pay off, extension blocks, culture-independent comparisons,
-    error handling and disposal, no primary constructors except on records.
+  - C# and code: nullable reference types, analyzers as errors, pattern matching
+    and switch expressions with complete cases, and functional and data-oriented
+    style. The area covers fluent materialization without spreads, spans where
+    they pay off, and extension blocks. It also covers culture-independent
+    comparisons, error handling and disposal, and no primary constructors except
+    on records.
   - Runtime: async and cancellation passed to the actual work, timeouts as
     their own error, bounded concurrency.
   - Infrastructure: dependency approval, EF Core projections, no lazy
     loading, keyset paging where pages are large, structured logging without
     sensitive data, threat modeling for security-relevant changes.
   - Quality: tests in Arrange, Act, Assert form with separate success and
-    rejection cases and no wall-clock limits, cleanup and inspection without
-    findings, formatting and file layout rules, documentation of the public
-    API and comments that explain why.
+    rejection cases and no wall-clock limits. Cleanup and inspection without
+    findings, formatting and file layout rules. Documentation of the public API
+    and comments that explain why.
   - Documentation: README and guides, and decisions recorded as ADRs in
     MADR 4.0.0 with the Doka profile ([D-001](D-001-record-decisions-with-madr-4.0.0.md)).
 - A project-specific deviation from a standard is recorded as an ADR or, for a
@@ -96,9 +97,9 @@ The provisions of this decision are:
 
 ### Confirmation
 
-- Every change is verified with the repository's cleanup and inspection
-  profiles and the file layout check, and must leave no findings, as the
-  quality part of the standards requires.
+- Every change is verified with the repository's cleanup and inspection profiles
+  and the file layout check. It must leave no findings, as the quality part of
+  the standards requires.
 - Every change to the ADR corpus in this folder is checked against the Doka
   MADR profile before it is committed.
 
@@ -109,7 +110,7 @@ The provisions of this decision are:
 - Good, because the rules in force are the rules applied.
 - Bad, because the summary has to follow every published revision.
 
-### Apply only the snapshot of 2026-10-28
+### Apply only a fixed snapshot
 
 - Good, because the rules would never change underneath the code.
 - Bad, because later improvements, which the repository already follows,
@@ -142,6 +143,8 @@ origin notes, outside this repository.
 - 2026-12-17: Implementation confirmed by the checks under Confirmation in the test suites run on 2026-12-17.
 - 2026-12-18: Wording of the options and the outcome made project-centered;
   the decision is unchanged.
+- 2026-12-24: The provisions name the maintainer of the standards. The context
+  and the rejected option no longer name the date of the earlier snapshot.
 
 ### Implementation References
 

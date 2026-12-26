@@ -6,6 +6,16 @@ namespace Doka.EntityFrameworkCore.Scim.Specification;
 // one instance of each value.
 internal static class ScimPushOrderingValues
 {
+    internal static readonly ScimPushPolicy Wide = PushLab.Policy with { ReceiverLimit = 4 };
+
+    internal static readonly ScimSetTransportOptions Lifetimes = new()
+    {
+        RecoveryWindow = TimeSpan.FromDays(2),
+        ReceiverHold = TimeSpan.FromDays(1),
+        ReceiverHoldPolicy = "recovery",
+        HistoryLifetime = TimeSpan.FromDays(10),
+    };
+
     internal static class PushLab
     {
         internal static readonly ScimSetFeed Feed = new(

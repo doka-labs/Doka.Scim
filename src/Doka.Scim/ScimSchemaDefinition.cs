@@ -16,7 +16,7 @@ public sealed class ScimSchemaDefinition
     )
     {
         ArgumentNullException.ThrowIfNull(id);
-        if (!Uri.IsWellFormedUriString(id, UriKind.Absolute))
+        if (!ScimReferenceUri.IsAbsoluteUri(id))
         {
             throw new ArgumentException("Expected an absolute schema URI.", nameof(id));
         }

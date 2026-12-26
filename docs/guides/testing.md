@@ -22,6 +22,18 @@ cancellationToken)` to check the HTTP result. Open a new scope through
 `host.Services.CreateAsyncScope()` to assert the committed local account, field
 ownership and effective rights. Dispose the host with `await using`.
 
+`eng/package-consumer/AccountUsage.cs` is a complete example. It changes
+`active` and a group membership over SCIM and checks the local account after
+each answer. A security lock and a local override outlast an activation. The
+application keeps its own right when the group right ends. The package check
+runs it on each engine a second time with an account host that ignores the
+status. SCIM still answers 200 there, and the check of the local account fails.
+
+The package builds requests, checks the HTTP status and returns the body. It
+does not read the application's database, does not know its account rules and
+does not compare a SCIM answer with the local state. These expectations belong
+in the application's own test.
+
 ## Run the external conformance testers
 
 Four external SCIM testers check the repository's reference host from the
@@ -30,10 +42,12 @@ the host, its MariaDB schema and every tester are built in containers. From the
 repository root:
 
 ```sh
-docker compose -f docker/conformance/compose.yml run --build --rm report
-docker compose -f docker/conformance/compose.yml down --volumes
-CONFORMANCE_PROFILE=extended docker compose -f docker/conformance/compose.yml run --build --rm report
-CONFORMANCE_PROFILE=extended docker compose -f docker/conformance/compose.yml down --volumes
+docker compose -f eng/external-testers/compose.yml run --build --rm report
+docker compose -f eng/external-testers/compose.yml down --volumes
+CONFORMANCE_PROFILE=extended docker compose -f eng/external-testers/compose.yml run --build --rm report
+CONFORMANCE_PROFILE=extended docker compose -f eng/external-testers/compose.yml down --volumes
+CONFORMANCE_PROFILE=entra docker compose -f eng/external-testers/compose.yml run --build --rm report
+CONFORMANCE_PROFILE=entra docker compose -f eng/external-testers/compose.yml down --volumes
 ```
 
 The run creates a CA, TLS certificates, the signing keys and one bearer token
@@ -41,70 +55,82 @@ per tester for this run. It starts MariaDB, a test token issuer, a SET receiver
 and the reference host in an internal network without published ports. It checks
 TLS, authentication and the field grants before the first tester starts. Each
 tester has its own tenant with every operation and field of Users and Groups.
-The testers run one after another against one of two profiles of the same host
-image:
+The testers run one after another against one of three profiles of the same
+host image:
 
 | Profile | Host settings | Profile check before the testers |
 |---|---|---|
 | `standard` (default) | No `Scim:SecurityEvents`; `Scim:ConformanceTypes` `TestResource` mounts the TestResource type of scim2/test-suite; `Scim:Limits` with a Bulk payload of 1 MiB and a maximum page size of 200 | Discovery advertises no `securityEvents`; a POST with `Prefer: respond-async` returns 201 and the user is stored. |
-| `extended` | `AsyncRequest` `request`, one push feed for the checker's tenant, the same `Scim:Limits`, and `Scim:ConformanceTypes` `true`: Group with a required extension and the TestResource type of scim2/test-suite | Discovery advertises `asyncRequest` `request` and the feed's event types; the POST returns 202 with `Set-Txn` and `Location`; the requester fetches the signed completion and the stored user; a client of another tenant gets 404 and an anonymous caller 401 at the `Location`; the receiver acknowledged and verified the create notice of that user. |
+| `extended` | `AsyncRequest` `request`, one push feed for the checker's tenant, the same `Scim:Limits`, and `Scim:ConformanceTypes` `true`: Group with a required extension and the TestResource type of scim2/test-suite | Discovery advertises `asyncRequest` `request` and the feed's event types. The POST returns 202 with `Set-Txn` and `Location`. The requester fetches the signed completion and the stored user. A client of another tenant gets 404 and an anonymous caller 401 at the `Location`. The receiver acknowledged and verified the create notice of that user. |
+| `entra` | The settings of `standard`; scim-validator, scim2-tester and scim2/test-suite use clients with the Entra compatibility profile, which `activate-entra` activates before the first request | The checks of `standard`. |
 
 A failed profile check fails the run, because the counts of the testers say
 nothing about a profile that is not in place. Each profile is its own compose
 project. Results land in
 `artifacts/conformance/<CONFORMANCE_RUN>/<CONFORMANCE_PROFILE>/` (`local` by
-default): the raw output of each tester, the profile check, `summary.json` with
-every non-passing, skipped and untested check and its reason, `summary.txt` with
-the counts and the deviations nobody has judged yet, and the two public reports
-under `html/`. `DOKA_SCIM_COMMIT` and `DOKA_SCIM_VERSION` name the tested commit
-and version in the reports.
+default). They are the raw output of each tester, the profile check, and
+`summary.json` with every non-passing, skipped and untested check and its
+reason. `summary.txt` holds the counts and the deviations nobody has judged yet,
+and `html/` the three public reports. `DOKA_SCIM_COMMIT` and `DOKA_SCIM_VERSION`
+name the tested commit and version in the reports.
 
 | Report | Content |
 |---|---|
 | `scim-compliance.html` | The interactive report of scim2/test-suite: its requirements of RFC 7642, 7643 and 7644 with the RFC text. |
-| `scim-conformance-checks.html` | The profile checks and every check of scim-validator, scim2-tester and the Okta spec test with its result and, where the tool names one, its RFC reference. |
+| `scim-conformance-checks.html` | The profile checks and every check of scim-validator, scim2-tester and the Okta spec test with its result. Where the tool names one, also its RFC reference. |
+| `scim-expected-deviations.html` | Why checks do not pass: every reason with its RFC text and the checks it explains, for every profile. |
 
-The release publishes both reports of each profile; the extended ones carry the
-suffix `-extended`.
+The release publishes the first two reports of the standard and the extended
+profile; the extended ones carry the suffix `-extended`. The third report covers
+every profile and is published once. The reports of the entra profile stay with
+the raw results of the run. [External SCIM testers](../reference/external-testers.md) shows
+the same reasons in this documentation.
 
-The testers are diagnostic. Their failures appear in the reports and do not fail
-the run or a release. The run fails when a tester leaves no result, a result
-belongs to another run, or a report would contain a token or key. A tester that
-stops before its first check is shown as aborted in the reports and fails the
-run. SKIP means a tester did not evaluate a check; it is no decision that the
-requirement does not apply. The tools count in different units, so their numbers
-are not added up. The standard profile advertises neither asynchronous requests
-nor security events, so scim-validator skips its RFC 9967 checks there; the
-extended profile runs them, and `summary.json` names the reason of every check
-that a tester still skips. In the extended profile a Group needs the required
-conformance extension, so a tester that creates groups without it receives 400
-for those writes. scim2-tester gets the host's ServiceProviderConfig without
-`securityEvents` as its discovery input, because its scim2-models version
-rejects that RFC 9967 attribute; its own ServiceProviderConfig check still reads
-the full document, and the report notes the change.
+A non-passing check that is listed as a known deviation does not fail the run.
+The run fails when a non-passing check is not listed or a tester leaves no
+result. It also fails when a check that
+`eng/external-testers/report/passing-checks.json` lists as passing leaves no
+result. The same holds when a result belongs to another run, or a report would
+contain a token or key. A tester that stops before its first check is shown as
+aborted in the reports and fails the run. SKIP means a tester did not evaluate a
+check; it is no decision that the requirement does not apply. The tools count in
+different units, so their numbers are not added up. The standard profile
+advertises neither asynchronous requests nor security events. There,
+scim-validator skips its RFC 9967 checks. The extended profile runs them, and
+`summary.json` names the reason of every check that a tester still skips. In the
+extended profile a Group needs the required conformance extension. A tester that
+creates groups without it therefore receives 400 for those writes. scim2-tester
+gets the host's ServiceProviderConfig without `securityEvents` as its discovery
+input. Its scim2-models version rejects that RFC 9967 attribute. Its own
+ServiceProviderConfig check still reads the full document, and the report notes
+the change.
 
 The Okta spec test is the SCIM 2.0 test file Okta publishes for the BlazeMeter
 Runscope service. The run downloads the file at build time, checks its SHA-256
-and sends its 12 requests with `docker/conformance/okta_spec_test.py`, so it
-needs no account. Its client uses the Okta compatibility profile, because the
-test looks users up by email address through GET; the other testers use no
-profile. The script creates the one user Okta asks for and leaves out the pauses
-between the requests. It does not run the JavaScript of the Groups request,
-which only logs. A passing run shows that the published test passes; it does not
-replace a test with an Okta organization.
+and sends its 12 requests with
+`eng/external-testers/testers/okta-spec-test/okta_spec_test.py`, so it needs no
+account. Its client uses the Okta compatibility profile, because the test looks
+users up by email address through GET; the other testers use no profile. The
+script creates the one user Okta asks for and leaves out the pauses between the
+requests. It does not run the JavaScript of the Groups request, which only logs.
+A passing run shows that the published test passes; it does not replace a test
+with an Okta organization.
 
 ### Update the known deviations
 
-`docker/conformance/known-deviations.json` lists every non-passing result that
-is expected, so a red check of a tester is either explained there or is a defect
-of Doka.Scim. Each entry names the tester, the check ID, the profiles, the
-expected result (FAIL, WARN or SKIP), a category and the reason. It quotes the
-RFC lines with their exact text and lists further sources with their retrieval
-date. It names the decision record where one applies, and the upstream issue
-once it exists. The check ID is the requirement ID for scim-validator (for
-example `RFC7644-3.14-d7fe9f`), the check name for scim2-tester (for example
-`check_add_attribute[User][locale]`), the request note for the Okta spec test
-and the requirement ID for scim2/test-suite (for example `RFC7643-3.1-L940`).
+`eng/external-testers/report/known-deviations.json` lists every non-passing
+result that is expected, so a red check of a tester is either explained there or
+is a defect of Doka.Scim. Each entry names the tester, the check ID, the
+profiles, the expected result (FAIL, WARN or SKIP) and the ID of a reason.
+`reasons` states each reason once, with a title and a category. A reason quotes
+the RFC lines with their exact text and lists further sources with their
+retrieval date. `measurement` states what was measured for its checks. A reason
+also names the decision record where one applies, and the upstream issue once it
+exists. The check ID is the requirement ID for scim-validator (for example
+`RFC7644-3.14-d7fe9f`). It is the check name for scim2-tester (for example
+`check_add_attribute[User][locale]`) and the request note for the Okta spec
+test. For scim2/test-suite it is the requirement ID (for example
+`RFC7643-3.1-L940`).
 
 | Category | Meaning |
 |---|---|
@@ -126,33 +152,72 @@ no longer matches the run, because its check passed, returned another result, or
 did not run. `summary.txt` ends with the line `known deviations: <n> non-passing
 rows listed as expected, <n> not listed, <n> stale entries` followed by one
 `UNLISTED` or `STALE` line per finding; `summary.json` carries the same lists
-under `knownDeviations`. These flags are report-only for now and do not change
-the exit code.
+under `knownDeviations`. An `UNLISTED` row fails the run with exit code 1, after
+the reports are written. A `STALE` entry does not.
 
 How to update the file after a run:
 
 1. Investigate every `UNLISTED` row before anything else. Fix Doka.Scim when the
-   RFC requires the behavior the check expects; add an entry only when the
+   RFC requires the behavior the check expects. Add an entry only when the
    tester is wrong, sends invalid data, cannot reach the feature, or checks an
    optional feature. Quote the RFC lines that say so.
 2. Remove an entry reported as `STALE` because its check passed, and re-examine
    one whose check returned another result.
-3. Keep one entry per check and result; list both profiles in `profiles` when
+3. Keep one entry per check and result. List every profile in `profiles` when
    the reason is the same, and add a separate entry when the reason differs per
-   profile.
-4. Set `issue` to the upstream issue once it is filed, and rerun the profile to
-   confirm the counts.
+   profile. Use an existing reason when it applies; a reason without an entry
+   stops the report.
+4. Set `issue` of the reason to the upstream issue once it is filed, and rerun
+   the profile to confirm the counts.
+5. Run `python3 eng/external-testers/report/reason_page.py`, which writes
+   [External SCIM testers](../reference/external-testers.md) again, and commit
+   the page with the file.
 
 CI runs the testers for every pull request that is not documentation-only,
 outside the required gate. The release candidate runs them as `product-reports`,
-and the release qualification binds both reports to the release; the quality
+and the release qualification binds the five reports to the release. The quality
 dashboard shows them under Quality > Reports.
+
+### Update the passing checks
+
+`eng/external-testers/report/passing-checks.json` lists the checks that pass,
+per tester and profile. A tester that stops running a check reports nothing
+about it, so only this list shows the loss. `summary.txt` then names the check
+as `MISSING`, and the run fails. A passing check that is not in the list yet
+does not fail the run; `summary.txt` counts these checks. Repeat the runs after
+a change of a tester or of the listed deviations. Run all three profiles with
+the same `CONFORMANCE_RUN` and write the file again:
+
+```sh
+python3 eng/external-testers/report/passing_checks.py artifacts/conformance/local
+```
+
+### Prove that the testers find a defect
+
+A green run counts only when the testers catch wrong answers. Repeat this
+counter-proof after a new version of a tester, in a copy of the repository:
+
+1. Break one behavior of the provider, for example return 200 instead of 201 for
+   a created resource.
+2. Run the standard profile. It must end with exit code 1 and name `UNLISTED`
+   rows of each tester that checks the behavior.
+3. Discard the copy.
+
+Last run on 2026-12-24 with a created resource answered 200, standard profile,
+exit code 1:
+
+| Tester | Passed | Rows named `UNLISTED` | Checks that passed before and gave no result |
+| --- | --- | --- | --- |
+| scim-validator | 132 of 474 | 272 | 0 |
+| scim2-tester | 38 of 89 | 25 | 76 |
+| scim2-test-suite | 45 of 137 | 87 | 6 |
+| okta-spec-test | stopped at its setup | 0 | 12 |
 
 ### Review the third-party tools
 
 Each tool is pinned by version or commit; each image by version and
-multi-platform digest in `docker/conformance/`. The tools run only in CI and in
-local containers; none ships in a package.
+multi-platform digest in `eng/external-testers/`. The tools run only in CI and
+in local containers; none ships in a package.
 
 | Tool | Version | License | Source |
 |---|---|---|---|
@@ -169,15 +234,44 @@ local containers; none ships in a package.
 | .NET SDK and ASP.NET Core images | 10.0.405 and 10.0.16 | MIT | https://mcr.microsoft.com/en-us/artifact/mar/dotnet/sdk |
 | MariaDB image | 12.3.4, the `mariadb123` test target | GPL-2.0 | https://hub.docker.com/_/mariadb |
 
-The licenses of the tools' dependencies at their pinned versions, read from the
-package metadata (Python), the module license files (Go) and the POM files of
-the resolved Maven repository (Java): MIT, BSD-2-Clause, BSD-3-Clause, 0BSD,
-ISC, Apache-2.0, EPL-2.0 (JUnit, JaCoCo), PSF-2.0, the Unlicense, public domain
-(XZ for Java), LGPL-2.1-or-later or Apache-2.0 at the user's choice (JavaParser,
-JNA), and public domain with BSD and GPL parts (docutils).
-`scim2-tester.requirements.txt` lists every Python wheel by hash; the Go modules
-are checked against the suite's `go.sum`; the Maven dependencies come from Maven
+These are the licenses of the tools' dependencies at their pinned versions. They
+were read from the package metadata (Python), the module license files (Go) and
+the POM files of the resolved Maven repository (Java): The licenses are MIT,
+BSD-2-Clause, BSD-3-Clause, 0BSD, ISC, Apache-2.0, EPL-2.0 (JUnit, JaCoCo),
+PSF-2.0 and the Unlicense. Some parts are in the public domain (XZ for Java).
+JavaParser and JNA are under LGPL-2.1-or-later or Apache-2.0 at the user's
+choice. Docutils is in the public domain with BSD and GPL parts.
+`scim2-tester.requirements.txt` lists every Python wheel by hash. The Go modules
+are checked against the suite's `go.sum`. The Maven dependencies come from Maven
 Central at the versions of the validator's `pom.xml`.
+
+## Create a local coverage report
+
+Every test project can measure which lines and branches of the shipped packages
+its tests run. `tests/Shared/testconfig.json` names the measured assemblies and
+the format. An ordinary test run measures nothing; only the switch `--coverlet`
+starts the measurement:
+
+```sh
+dotnet test --project tests/Doka.Scim.Tests --configuration Release \
+  --results-directory artifacts/coverage/core -- --coverlet
+dotnet tool restore
+dotnet reportgenerator '-reports:artifacts/coverage/*/coverage.cobertura.*.xml' \
+  '-targetdir:artifacts/coverage-report' '-reporttypes:Html'
+```
+
+Open `artifacts/coverage-report/index.html`. It shows the covered lines and
+branches of each class in its source.
+
+Measure further projects before the last command, each with its own results
+directory below `artifacts/coverage`. The report then combines them. Delete
+`artifacts/coverage` before a new measurement, because the report reads every
+file it finds there.
+
+A covered line was executed, which does not prove that a test checks its result.
+CI does not use this report. It checks the thresholds in
+`.github/coverage-policy.json`; [Contributing](../../CONTRIBUTING.md) names the
+command.
 
 ## Check the Python scripts
 

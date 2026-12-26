@@ -1,5 +1,4 @@
 using Doka.AspNetCore.Scim.Tests.Hosting;
-using Microsoft.AspNetCore.Http;
 
 namespace Doka.AspNetCore.Scim.Tests.Events;
 
@@ -97,7 +96,7 @@ public sealed partial class ScimSetDeliveryTests
     }
 
     [Fact]
-    public async Task PostPoll_InvalidPollRequest_Returns400WithoutContent()
+    public async Task PostPoll_InvalidPollRequest_Returns400WithAScimError()
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
@@ -109,11 +108,9 @@ public sealed partial class ScimSetDeliveryTests
             """{"maxEvents":-1,"returnImmediately":true}""",
             cancellationToken);
 
-        var content = await response.Content.ReadAsByteArrayAsync(cancellationToken);
-
         // Assert
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-        Assert.Empty(content);
+        await AssertScimErrorAsync(response, "400", cancellationToken, "The SET polling request is invalid.");
     }
 
     [Fact]
@@ -213,36 +210,6 @@ public sealed partial class ScimSetDeliveryTests
         var logged = host.Log.Entries.First(IsPushWorkerEntry);
         Assert.Equal(1105, logged.EventId);
         Assert.Equal(LogLevel.Error, logged.Level);
-    }
-
-    [Fact]
-    public async Task RecoveryWorker_FirstFeedFails_LogsEvent1103AndSkipsTheRemainingFeeds()
-    {
-        // Arrange
-        var cancellationToken = TestContext.Current.CancellationToken;
-        await using var host = await SetHost.StartAsync(cancellationToken);
-        var resumed = new ConcurrentQueue<bool>();
-        host.Authority.ResolvingRecovery = () => resumed.Enqueue(true);
-
-        // Act
-        host.Authority.RecoveryWork =
-        [
-            new ScimPublicationRecoveryFeed(host.Actor, "denied"), new ScimPublicationRecoveryFeed(host.Actor, "ready"),
-        ];
-
-        host.Clock.ExpireTimers();
-        await host.Log.WaitForAsync(
-            entry => entry.Category.EndsWith("ScimPublicationRecoveryWorker", StringComparison.Ordinal),
-            cancellationToken);
-
-        // Assert
-        var logged = host.Log.Entries.First(entry => entry.Category.EndsWith(
-            "ScimPublicationRecoveryWorker",
-            StringComparison.Ordinal));
-
-        Assert.Equal(1103, logged.EventId);
-        Assert.Equal(LogLevel.Error, logged.Level);
-        Assert.Empty(resumed);
     }
 
     private static void ArrangeFeedAndDisclosureChangeDuringPoll(

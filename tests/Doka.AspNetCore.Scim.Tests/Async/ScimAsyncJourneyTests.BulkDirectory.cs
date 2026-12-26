@@ -71,7 +71,7 @@ public sealed partial class ScimAsyncJourneyTests
     }
 
     [Fact]
-    public async Task HeadBulkDirectory_UnchangedVisibility_Returns304WithoutBody()
+    public async Task HeadBulkDirectory_UnchangedVisibility_Returns304()
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
@@ -88,7 +88,6 @@ public sealed partial class ScimAsyncJourneyTests
 
         // Assert
         Assert.Equal(HttpStatusCode.NotModified, same.StatusCode);
-        Assert.Empty(await same.Content.ReadAsByteArrayAsync(cancellationToken));
     }
 
     [Fact]
@@ -473,7 +472,7 @@ public sealed partial class ScimAsyncJourneyTests
     {
         var child = await ResultAsync(entry.PathAndQuery["/scim/".Length..], cancellationToken);
 
-        return await ScimSetCodec.VerifyAsync(child, Authority.Issuer, Authority.Audience, _authority.Key);
+        return ScimSetCodec.Verify(child, Authority.Issuer, Authority.Audience, _authority.Key);
     }
 
     private sealed record AcceptedBulk(

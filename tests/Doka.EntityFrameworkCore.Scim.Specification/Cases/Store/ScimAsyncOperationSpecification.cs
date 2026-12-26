@@ -95,6 +95,7 @@ public abstract partial class ScimAsyncOperationSpecification<TServer> : ScimDat
         using var channel = new Channel(host.Provider, true);
         var tenant = ScimResourceOperationValues.Scope.TenantId;
         var services = new ServiceCollection();
+        services.AddScimTestBudget();
         services.AddLogging();
         services.AddScimChannels(
             ScimResourceCatalog.Standard,
@@ -138,19 +139,22 @@ public abstract partial class ScimAsyncOperationSpecification<TServer> : ScimDat
         Channel channel,
         string[] prefer,
         CancellationToken cancellationToken,
-        string body = Bob
+        string body = Bob,
+        string method = ScimHttpMethods.Post,
+        string? id = null
     )
     {
         await using var operation = channel.Root.CreateAsyncScope();
-        var context = new ScimOperationContext(
-            Channel.Principal(),
-            channel.Wrap(operation.ServiceProvider),
-            ScimHttpMethods.Post) { Catalog = channel.Catalog };
+        var context =
+            new ScimOperationContext(Channel.Principal(), channel.Wrap(operation.ServiceProvider), method)
+            {
+                Catalog = channel.Catalog,
+            };
 
         var request = new ScimResourceOperationRequest
         {
             Type = ScimIdentityResourceTypes.User,
-            Id = null,
+            Id = id,
             MediaType = "application/scim+json",
             Conditions = ScimConditionFields.None,
             Admission = channel.Admission,
@@ -168,7 +172,8 @@ public abstract partial class ScimAsyncOperationSpecification<TServer> : ScimDat
         Channel channel,
         string? transaction,
         string method,
-        CancellationToken cancellationToken
+        CancellationToken cancellationToken,
+        string? index = null
     )
     {
         await using var operation = channel.Root.CreateAsyncScope();
@@ -180,11 +185,11 @@ public abstract partial class ScimAsyncOperationSpecification<TServer> : ScimDat
         var request = new ScimAsyncResultRequest
         {
             Transaction = transaction ?? throw new InvalidOperationException("The write was not accepted."),
-            Index = null,
+            Index = index,
             Method = method,
             Conditions = ScimConditionFields.None,
             Admission = () => channel.Admission,
-            TransportQualifiedAsync = () => Task.FromResult(false),
+            TransportQualifiedAsync = _ => Task.FromResult(false),
         };
 
         return await ScimAsyncResultOperation.ExecuteAsync(context, request, cancellationToken);

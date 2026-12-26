@@ -23,7 +23,6 @@ public sealed partial class ScimSharedBudgetHttpTests
         { "filter", 403, "Filtering discovery resources is forbidden.", null },
         { "method", 405, "Method not allowed.", null },
         { "no access", 404, "Resource not found.", null },
-        { "failing resolver", 500, "The request could not be completed.", null },
         { "not modified", 304, null, null },
         { "failed precondition", 412, "A request precondition was not met.", null },
     };
@@ -169,6 +168,40 @@ public sealed partial class ScimSharedBudgetHttpTests
     }
 
     [Fact]
+    public async Task Discovery_FailingResolver_Returns500AndItsPermit()
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var policy = new ScimProviderTestPolicy
+        {
+            Capabilities = Capabilities(),
+            ConfigureServices = Capacity(1),
+        };
+
+        await using var host = await ScimProviderTestHost.StartAsync(policy, cancellationToken);
+        var (exchange, decorate) = FailingDiscovery("failing resolver", policy);
+
+        // Act
+        var (failed, text) = await ReadAsync(
+            SendAsync(host, exchange, cancellationToken, decorate: decorate),
+            cancellationToken);
+
+        var free = await Record.ExceptionAsync(async () =>
+        {
+            await using var lease = await EnterAsync(host.Services, cancellationToken);
+        });
+
+        // Assert
+        Assert.Equal(HttpStatusCode.InternalServerError, failed);
+        ScimTestExchange.AssertFailureDetail(
+            "The request could not be completed.",
+            ErrorFields(text)
+                .Detail);
+
+        Assert.Null(free);
+    }
+
+    [Fact]
     public async Task Discovery_ClientGoneWhileItsRequestHoldsTheOnlyPermit_ReturnsItsPermit()
     {
         // Arrange
@@ -183,9 +216,9 @@ public sealed partial class ScimSharedBudgetHttpTests
                     Capacity = 1,
                     AllowWaiting = true,
 
-                    // WHY: Long enough that only the returned permit serves the queued entry, and short enough to
-                    // end a defect.
-                    MaximumWait = TimeSpan.FromMinutes(1),
+                    // WHY: Long enough that only the returned permit serves the queued entry, whatever the machine
+                    // does.
+                    MaximumWait = TimeSpan.FromDays(1),
                 }),
             BeforeDiscovery = async (_, callbackCancellationToken) =>
             {

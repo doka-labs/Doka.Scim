@@ -4,6 +4,8 @@ namespace Doka.Scim.Protocol.Async;
 [PublicAPI]
 public static partial class ScimSetCodec
 {
+    private static readonly CryptoProviderFactory s_uncached = new() { CacheSignatureProviders = false };
+
     private static readonly JsonWebTokenHandler s_handler = new()
     {
         SetDefaultTimesOnTokenCreation = false,
@@ -100,7 +102,8 @@ public static partial class ScimSetCodec
             || events.Any(item
                 => item.Value is not JsonObject payload
                 || payload.ContainsKey(ScimSetClaims.SubjectId)
-                || !Uri.IsWellFormedUriString(item.Key, UriKind.Absolute))
+                || !ScimReferenceUri.IsAbsoluteUri(item.Key)
+                || !ScimEventUris.HasValidStructure(item.Key))
             || signing.Algorithm == SecurityAlgorithms.None)
         {
             throw new ArgumentException("Invalid signed security event envelope.");
@@ -143,12 +146,21 @@ public static partial class ScimSetCodec
 
         return s_handler.CreateToken(
             encoded.GetRawText(),
-            signing,
+            WithoutProviderCache(signing),
             new Dictionary<string, object> { [JwtHeaderParameterNames.Typ] = ScimJoseValues.SecurityEventJwt });
     }
 
+    // WHY: The default factory caches a signature provider with the key of the host. After the host disposes the key and
+    // loads it again, signing would use the disposed one. A factory or provider set by the host keeps its own caching.
+    private static SigningCredentials WithoutProviderCache(
+        SigningCredentials signing
+    ) => (signing.CryptoProviderFactory ?? signing.Key.CryptoProviderFactory) is { CustomCryptoProvider: null } factory
+        && factory == CryptoProviderFactory.Default
+            ? new SigningCredentials(signing.Key, signing.Algorithm) { CryptoProviderFactory = s_uncached }
+            : signing;
+
     /// <summary>Checks the authorized signer, algorithm, issuer, audience, type and required SCIM claims.</summary>
-    public static Task<JsonElement> VerifyAsync(
+    public static JsonElement Verify(
         string token,
         string issuer,
         string audience,
@@ -158,31 +170,21 @@ public static partial class ScimSetCodec
         ScimSetEventPolicy? eventPolicy = null
     )
     {
-        try
-        {
-            ArgumentNullException.ThrowIfNull(token);
-            ArgumentNullException.ThrowIfNull(issuer);
-            ArgumentNullException.ThrowIfNull(audience);
-            ArgumentNullException.ThrowIfNull(verificationKey);
-            ArgumentNullException.ThrowIfNull(algorithm);
+        ArgumentNullException.ThrowIfNull(token);
+        ArgumentNullException.ThrowIfNull(issuer);
+        ArgumentNullException.ThrowIfNull(audience);
+        ArgumentNullException.ThrowIfNull(verificationKey);
+        ArgumentNullException.ThrowIfNull(algorithm);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxBytes);
 
-            return Task.FromResult(
-                Verify(
-                    token,
-                    issuer,
-                    audience,
-                    verificationKey,
-                    algorithm,
-                    maxBytes,
-                    eventPolicy ?? new ScimSetEventPolicy()));
-        }
-
-        // WHY: Catch-all boundary of the Task contract: every verification failure, including argument checks, is
-        // reported through the returned task instead of being thrown synchronously from the call.
-        catch (Exception error)
-        {
-            return Task.FromException<JsonElement>(error);
-        }
+        return VerifyToken(
+            token,
+            issuer,
+            audience,
+            verificationKey,
+            algorithm,
+            maxBytes,
+            eventPolicy ?? new ScimSetEventPolicy());
     }
 
     private static JsonObject Subject(

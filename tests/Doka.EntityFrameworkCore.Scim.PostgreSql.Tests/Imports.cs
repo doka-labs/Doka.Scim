@@ -9,6 +9,7 @@ global using System.Threading;
 global using System.Threading.Tasks;
 global using Doka.EntityFrameworkCore.Scim.Specification;
 global using Doka.Scim;
+global using Doka.Scim.Protocol;
 global using Doka.Scim.Protocol.Provisioning;
 global using Doka.Scim.TestInfrastructure;
 global using Microsoft.EntityFrameworkCore;

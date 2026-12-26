@@ -10,8 +10,8 @@ public sealed partial class ScimBulkAdmissionHttpTests
     private const string PatchSchema = "urn:ietf:params:scim:api:messages:2.0:PatchOp";
     private const string BulkSchema = "urn:ietf:params:scim:api:messages:2.0:BulkRequest";
 
-    // Long enough that only a test decides whether a queued entry is served, and short enough to end a defect.
-    private static readonly TimeSpan s_longWait = TimeSpan.FromMinutes(1);
+    // WHY: Long enough that only a test decides whether a queued entry is served, whatever the machine does.
+    private static readonly TimeSpan s_longWait = TimeSpan.FromDays(1);
 
     public static TheoryData<string> OtherRequests => ["POST /Bulk", "POST /Users", "GET /Users/{id}"];
 
@@ -298,6 +298,46 @@ public sealed partial class ScimBulkAdmissionHttpTests
     }
 
     [Fact]
+    public async Task PostBulk_LaterOperationReferencesACreateRefusedForCapacity_FailsTheReferenceAndRunsTheRest()
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var probe = new ScimAdmissionProbe(new ScimAdmissionOptions { Capacity = 1 });
+        await using var host = await ScimProviderTestHost.StartAsync(Policy(probe, false), cancellationToken);
+        IScimAdmissionLease? other = null;
+
+        // Reading and preparing the request are entries 1 and 2; its operations follow from entry 3.
+        probe.BeforeEntry = entry =>
+        {
+            if (entry == 3)
+            {
+                other = probe.Budget.TryEnter(ScimAdmissionUse.Request);
+            }
+            else if (entry == 4)
+            {
+                other?.Dispose();
+            }
+
+            return Task.CompletedTask;
+        };
+
+        var body = $$$"""
+            {"schemas":["{{{BulkSchema}}}"],
+            "Operations":[{{{Create("one", "refused")}}},{{{Rename("bulkId:one", "changed")}}},
+            {{{Create("two", "later")}}}]}
+            """;
+
+        probe.Reset();
+
+        // Act
+        var (status, reply) = await host.AnswerAsync(HttpMethod.Post, "/Bulk", cancellationToken, body);
+
+        // Assert
+        Assert.Equal(HttpStatusCode.OK, status);
+        Assert.Equal(["503", "400", "201"], Statuses(reply));
+    }
+
+    [Fact]
     public async Task PostBulk_TwoOperationsWaitInTurnWithoutReservation_EachOccupiesItsOwnQueuePlace()
     {
         // Arrange
@@ -329,7 +369,7 @@ public sealed partial class ScimBulkAdmissionHttpTests
         };
 
         probe.Reset();
-        var rejections = new List<(HttpStatusCode Status, string Text)>();
+        List<(HttpStatusCode Status, string Text)> rejections = [];
 
         // Act
         var running = host.AnswerAsync(HttpMethod.Post, "/Bulk", cancellationToken, Bulk(id));

@@ -17,4 +17,14 @@ public sealed record ScimJournalRevision(
     IReadOnlyList<string> ChangedPaths,
     IReadOnlyDictionary<string, ScimJournalValues> Values,
     IReadOnlyList<ScimJournalMappingLink> Mappings
-);
+)
+{
+    /// <summary>Gets the id of the file run that caused the change, or null for any other write.</summary>
+    public string? RunId { get; init; }
+
+    /// <summary>
+    ///     Gets the position of the record in the file of the run, or null for any other write and for a resource the
+    ///     file no longer lists.
+    /// </summary>
+    public long? RunPosition { get; init; }
+}

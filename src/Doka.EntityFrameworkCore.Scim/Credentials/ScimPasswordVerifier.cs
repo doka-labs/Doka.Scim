@@ -19,10 +19,10 @@ public sealed class ScimPasswordVerifier
     /// <summary>Gets total algorithmic memory in KiB.</summary>
     public int MemoryKiB { get; internal set; }
 
-    /// <summary>Gets the iteration count.</summary>
+    /// <summary>Gets the number of Argon2 passes over the memory.</summary>
     public int Iterations { get; internal set; }
 
-    /// <summary>Gets the number of lanes.</summary>
+    /// <summary>Gets the Argon2 degree of parallelism, which changes the output.</summary>
     public int Lanes { get; internal set; }
 
     /// <summary>Gets the random salt of this assignment.</summary>

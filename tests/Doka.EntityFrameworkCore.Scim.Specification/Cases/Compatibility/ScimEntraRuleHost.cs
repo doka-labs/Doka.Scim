@@ -59,6 +59,7 @@ internal sealed partial class ScimEntraRuleHost : IAsyncDisposable
     )
     {
         var builder = WebApplication.CreateBuilder();
+        builder.Services.AddScimTestBudget();
         ScimChallengeAuthentication.Register(builder.Services);
         builder.Logging.ClearProviders();
         builder
@@ -113,7 +114,7 @@ internal sealed partial class ScimEntraRuleHost : IAsyncDisposable
         // WHY: The client serves one case only and ends with its one in-process server, so no pooled handler is
         // reused.
         // ReSharper disable once ShortLivedHttpClient
-        var client = new HttpClient();
+        var client = new HttpClient { Timeout = Timeout.InfiniteTimeSpan };
         client.BaseAddress = new Uri(app.Urls.Single() + "/scim/");
 
         return new ScimEntraRuleHost(app, client, unexpected);

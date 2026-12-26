@@ -167,14 +167,7 @@ internal static class ScimHiddenMembers
                 return;
             }
 
-            var open = path.IndexOf('[', StringComparison.Ordinal);
-            var close = path.LastIndexOf(']');
-            var plain = open < 0
-                ? path
-                : path[..open]
-                + (close >= 0
-                    ? path[(close + 1)..]
-                    : string.Empty);
+            var plain = ScimPatchPathResolver.WithoutElementFilter(path);
 
             if (Resolve(plain, true) is not var (schema, field, attribute))
             {

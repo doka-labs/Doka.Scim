@@ -8,7 +8,7 @@ Doka.EntityFrameworkCore.Scim.PostgreSql configures a host-owned PostgreSQL data
 - A host-owned connection through `UseScimPostgreSqlConnection`.
 - The same prefixed SCIM model at runtime and at design time for migrations.
 - Profile strings that may contain U+0000, stored as UTF-8 `bytea`.
-- A resource creation that fails its commit with a serialization failure or deadlock is repeated once a fresh read proves nothing was stored.
+- A resource creation that fails its commit with a serialization failure or deadlock is repeated once PostgreSQL reports its transaction as aborted.
 
 ## Compatibility
 

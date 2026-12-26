@@ -2,6 +2,7 @@ namespace Doka.Scim.Protocol.Search;
 
 internal sealed partial class ScimSearchRateAttempt
 {
+    private static readonly TimeSpan s_poll = TimeSpan.FromMilliseconds(10);
     private readonly string _aggregate;
     private readonly string _candidateAggregate;
     private readonly string _candidateClient;
@@ -18,9 +19,11 @@ internal sealed partial class ScimSearchRateAttempt
     private readonly ScimSearchRateOptions _options;
     private readonly string _queue;
     private readonly IScimSearchRateStorage _storage;
+    private readonly ScimSearchQueueWatch _watch;
     private readonly int _weight;
     private int _corrected;
     private ScimSearchRateTicket? _debit;
+    private long _entered;
     private bool _queued;
 
     internal ScimSearchRateAttempt(
@@ -34,6 +37,7 @@ internal sealed partial class ScimSearchRateAttempt
     {
         _options = options;
         _storage = storage;
+        _watch = ScimSearchQueueWatch.For(storage);
         _weight = weight;
         _candidates = candidates;
         _clock = clock;
@@ -132,22 +136,18 @@ internal sealed partial class ScimSearchRateAttempt
                     _queued = false;
 
                     return result.Decision == ScimSearchRateDecision.Acquired
-                        && (result.Ticket.Deadline == 0
-                            || _clock.GetUtcNow()
-                                .UtcTicks
-                            < result.Ticket.Deadline);
+                        && (result.Ticket.Wait == 0 || Remaining(result.Ticket) > TimeSpan.Zero);
                 }
 
                 _queued = true;
-                var remaining = result.Ticket.Deadline
-                    - _clock.GetUtcNow()
-                        .UtcTicks;
-
-                if (remaining > 0)
+                var remaining = Remaining(result.Ticket);
+                if (remaining > TimeSpan.Zero)
                 {
                     await Task
                         .Delay(
-                            TimeSpan.FromTicks(Math.Min(remaining, TimeSpan.TicksPerMillisecond * 10)),
+                            remaining < s_poll
+                                ? remaining
+                                : s_poll,
                             _clock,
                             cancellationToken)
                         .ConfigureAwait(false);
@@ -291,6 +291,12 @@ internal sealed partial class ScimSearchRateAttempt
 
         return partitions;
     }
+
+    // WHY: Only the monotonic clock of the waiting host measures the wait; setting the wall clock must neither
+    // extend nor shorten it.
+    private TimeSpan Remaining(
+        ScimSearchRateTicket ticket
+    ) => TimeSpan.FromTicks(ticket.Wait) - _clock.GetElapsedTime(_entered);
 
     private ScimSearchRateTicket ServedNext(
         List<ScimSearchRateTicket> queue

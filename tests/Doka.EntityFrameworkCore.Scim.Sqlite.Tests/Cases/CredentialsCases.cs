@@ -20,3 +20,17 @@ public sealed class SqliteScimIndexKeyEnvelopeTests : ScimIndexKeyEnvelopeSpecif
         SqliteServer server
     ) : base(server) { }
 }
+
+public sealed class SqliteScimPasswordStoreTests : ScimPasswordStoreSpecification<SqliteServer>
+{
+    public SqliteScimPasswordStoreTests(
+        SqliteServer server
+    ) : base(server) { }
+}
+
+public sealed class SqliteScimFdoTransferTests : ScimFdoTransferSpecification<SqliteServer>
+{
+    public SqliteScimFdoTransferTests(
+        SqliteServer server
+    ) : base(server) { }
+}

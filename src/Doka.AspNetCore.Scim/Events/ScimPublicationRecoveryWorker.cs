@@ -37,9 +37,8 @@ internal sealed partial class ScimPublicationRecoveryWorker : BackgroundService
         {
             try
             {
-                await using var di = _factory.CreateAsyncScope();
                 await ScimPublicationRecoveryPass
-                    .RunAsync(di.ServiceProvider, stoppingToken)
+                    .RunAsync(_factory, _logger, stoppingToken)
                     .ConfigureAwait(false);
             }
             catch when (!stoppingToken.IsCancellationRequested)
@@ -56,7 +55,7 @@ internal sealed partial class ScimPublicationRecoveryWorker : BackgroundService
     [LoggerMessage(
         1103,
         LogLevel.Error,
-        "Historical security event recovery could not finish. Outstanding obligations remain pending.")]
+        "The recovery of blocked publications could not list its feeds. The publications stay blocked.")]
     private static partial void RecoveryFailed(
         ILogger logger
     );

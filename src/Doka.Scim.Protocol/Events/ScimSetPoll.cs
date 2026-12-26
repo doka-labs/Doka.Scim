@@ -104,7 +104,7 @@ public sealed record ScimSetPoll(
                     new JsonObject
                     {
                         [ScimSetDeliveryMembers.Error] = item.Value,
-                        [ScimSetDeliveryMembers.Description] = "The event could not be accepted.",
+                        [ScimSetDeliveryMembers.Description] = ScimSetErrorCodes.Describe(item.Value),
                     });
             }
 

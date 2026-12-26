@@ -1,0 +1,17 @@
+# The host build needs the product sources, the samples and the repository-wide build settings only.
+*
+!.editorconfig
+!Directory.Build.props
+!Directory.Packages.props
+!global.json
+!NuGet.config
+!LICENSE
+!assets/
+!src/
+!samples/
+# WHY: The playground holds no build input, and its output folder changes on every start.
+samples/Doka.Scim.Playground/
+# WHY: The scripts of the containers are mounted, so a change to them needs no new host build.
+samples/Doka.Scim.ReferenceHost/Docker/
+**/bin/
+**/obj/

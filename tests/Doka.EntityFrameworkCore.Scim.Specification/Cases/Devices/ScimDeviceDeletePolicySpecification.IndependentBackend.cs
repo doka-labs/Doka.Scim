@@ -481,6 +481,11 @@ public abstract partial class ScimDeviceDeletePolicySpecification<TServer>
             ScimTargetOperation operation
         ) => administrator.ActorId == OwnerScope.ActorId;
 
+        public bool CanInspect(
+            ScimProvisioningScope administrator,
+            ScimTargetStreamKey stream
+        ) => administrator.ActorId == OwnerScope.ActorId;
+
         public bool CanReconcile(
             ScimProvisioningScope administrator,
             ScimTargetOperation operation

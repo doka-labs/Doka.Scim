@@ -87,6 +87,7 @@ public sealed class ScimAsyncResultsWithoutAuthorityTests
     )
     {
         var builder = WebApplication.CreateBuilder();
+        builder.Services.AddScimTestBudget();
         builder.Logging.ClearProviders();
         builder
             .Services

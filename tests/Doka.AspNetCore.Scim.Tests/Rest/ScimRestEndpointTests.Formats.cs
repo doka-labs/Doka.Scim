@@ -1,5 +1,4 @@
 using System.Threading.Channels;
-using Doka.AspNetCore.Scim.Hosting;
 using Doka.AspNetCore.Scim.Tests.Hosting;
 
 namespace Doka.AspNetCore.Scim.Tests.Rest;
@@ -20,6 +19,7 @@ public sealed partial class ScimRestEndpointTests
                     new ScimImportField(["number"], new ScimFilterPath(null, "externalId", null)),
                     new ScimImportField(["login"], new ScimFilterPath(null, "userName", null)),
                     new ScimImportField(["person"], new ScimFilterPath(null, "name", null)),
+                    new ScimImportField(["mails"], new ScimFilterPath(null, "emails", null)),
                     new ScimImportField(["aliases", "0"], new ScimFilterPath(null, "nickName", null)),
                     new ScimImportField(
                         ["role"],

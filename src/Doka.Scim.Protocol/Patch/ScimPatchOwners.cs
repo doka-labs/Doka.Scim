@@ -67,12 +67,7 @@ internal sealed class ScimPatchOwners
                 {
                     if (property.Value is JsonObject or JsonArray)
                     {
-                        var escaped = property
-                            .Key
-                            .Replace("~", "~0", StringComparison.Ordinal)
-                            .Replace("/", "~1", StringComparison.Ordinal);
-
-                        pending.Push((property.Value, current.Path + "/" + escaped));
+                        pending.Push((property.Value, current.Path + "/" + ScimJsonPointer.Escape(property.Key)));
                     }
                 }
             }

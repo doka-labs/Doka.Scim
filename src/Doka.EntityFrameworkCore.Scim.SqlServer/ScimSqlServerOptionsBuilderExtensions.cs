@@ -22,6 +22,7 @@ public static class ScimSqlServerOptionsBuilderExtensions
             optionsBuilder.UseGraphs();
             ScimEngineRegistration.Register(
                 ((IRelationalDbContextOptionsBuilderInfrastructure)optionsBuilder).OptionsBuilder,
+                null,
                 null);
 
             return optionsBuilder;

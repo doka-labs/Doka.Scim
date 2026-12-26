@@ -8,4 +8,12 @@ public interface IScimDeliveryBacklogInspector
     Task<ScimDeliveryBacklog> ReadBacklogAsync(
         CancellationToken cancellationToken
     );
+
+    /// <summary>
+    ///     Counts completed messages whose retention ended and that the cleanup has not handled yet. A count that keeps
+    ///     growing points to a failing cleanup.
+    /// </summary>
+    Task<ScimDeliveryCleanupBacklog> ReadCleanupBacklogAsync(
+        CancellationToken cancellationToken
+    );
 }

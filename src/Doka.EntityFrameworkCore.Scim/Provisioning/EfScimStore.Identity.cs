@@ -36,12 +36,7 @@ public sealed partial class EfScimStore<TContext>
         string name
     )
     {
-        string nameKey;
-        try
-        {
-            nameKey = _names.GetComparisonKey(name);
-        }
-        catch (ArgumentException)
+        if (!_names.TryGetComparisonKey(name, out var nameKey))
         {
             throw new ScimProtocolException(
                 ScimHttpStatusCodes.BadRequest,

@@ -58,7 +58,10 @@ sustain the corresponding database writes. [RFC 9865 section
   information for weights. Ordinary requests cost one permit.
 - An explicit `AllowWaiting` grants up to `QueueCapacity` waiting positions,
   default fifty, for at most `MaximumWait`, default one second. The first
-  admission into the queue fixes the original deadline. `NewestFirst` changes
+  admission into the queue fixes the wait, which each host measures with its own
+  monotonic clock. A position whose host stopped is removed after another host
+  has watched it for its whole wait. The operation time limit of the request
+  also ends a wait. `NewestFirst` changes
   the default FIFO selection. Full queues protect existing waiting positions.
   Head-of-line blocking can occur with mixed costs. `InstanceQueue` permits
   per-instance waiting order while keeping shared token budgets. Waiting and
@@ -68,9 +71,12 @@ sustain the corresponding database writes. [RFC 9865 section
   changes and clamped to the new capacity. Changes of budget scope start
   previously active budget domains conservatively. All serving hosts must
   receive the new policy and agree on its scope and limits. Retire old hosts and
-  qualify the transition, including existing queues. Keep clock synchronization
-  across participating replicas within the limits of the claimed timing
-  contract.
+  qualify the transition, including existing queues.
+- Credit is earned by the wall clock of the replica that serves the search, so
+  keep the clocks of all replicas synchronized. A replica whose clock is ahead
+  grants the credit of the difference once; the others earn nothing until their
+  clocks catch up. The periods of a discrete bucket start at the last instant
+  that earned credit.
 - A confirmed exhausted rate budget produces a SCIM 429 response with
   `Cache-Control: no-store`. Active-work capacity has its own admission step and
   503 response. An external retry is a new timed request. Acquired credit
@@ -89,8 +95,12 @@ search work. Failure to acknowledge a possibly committed exchange must preserve
 the unknown outcome. Restore the authoritative budget state and the migration
 seed when recovering the database. Prevent stale backup restoration from
 reintroducing a previously spent reserve. Budget cells hold opaque digests and
-accounting state. They remain available across process restarts. Elapsed waiting
-records are pruned on queue access.
+accounting state. They remain available across process restarts. A host prunes
+ended waiting positions when it accesses the queue.
+
+`ScimSearchHosting.InspectAsync` returns the effective policy in the row
+`search.rate`. It names the installation, the policy revision, the charging
+order, the budgets with their algorithms and scope, and the queue.
 
 A host can explicitly qualify a finite emergency contract. It needs a distinct
 persistent instance repository, bounded client and aggregate policies, and an

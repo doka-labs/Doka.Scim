@@ -1,7 +1,7 @@
 ---
 id: D-034
 status: implemented
-date: 2026-12-17
+date: 2026-12-24
 decision-makers: ["Dominic Kalkbrenner"]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
@@ -21,8 +21,8 @@ doka-profile-version: "1.0"
 RFC 9865 lets the provider choose what a cursor contains; it must be opaque to
 the client and may expire. A cursor has to carry the search binding,
 authorization revision and position of the next page. The provider also holds
-other short-lived secrets, such as completion results that carry credentials
-and write confirmations, that must not be readable from storage or the wire.
+other short-lived secrets that must not be readable from storage or the wire.
+Examples are completion results that carry credentials, and write confirmations.
 ASP.NET Core ships Data Protection, which hosts already configure for keys,
 rotation and sharing between replicas.
 
@@ -47,11 +47,11 @@ temporary secrets?
 
 ## Decision Outcome
 
-Chosen option: "Protected self-contained cursors with an automatic EF
-reference for large states, protected by the Data Protection adapter", because
-most cursors carry their state in the token and need only an issuer proof
-that is shared per key, large ones stay short through a reference, and
-protection follows the host's existing key management.
+Chosen option: "Protected self-contained cursors with an automatic EF reference
+for large states, protected by the Data Protection adapter", because most
+cursors carry their state in the token. They need only an issuer proof that is
+shared per key. Large ones stay short through a reference. Protection follows
+the host's existing key management.
 
 The provisions of this decision are:
 
@@ -61,16 +61,20 @@ The provisions of this decision are:
   only (`ReferenceOnly`).
 - The default protector for cursor state and temporary provisioning secrets is
   the ASP.NET Core Data Protection adapter under the host's existing
-  configuration; a host can register its own qualified protector instead.
+  configuration. A host can register its own qualified protector instead.
+- The store keeps an issuer proof for the cursors it issued. Data Protection
+  shares one proof per key; another protector needs one proof per cursor.
 - A cursor protected under another protector or another purpose is rejected as
-  `invalidCursor`; a protection failure while issuing returns HTTP 503 and
-  clears the serialized state.
+  `invalidCursor`. When the issuer proof shows that the provider issued the
+  cursor and only the key is missing, the answer is HTTP 503. A cursor under a
+  revoked key is `invalidCursor`. A protection failure while issuing returns
+  HTTP 503 and clears the serialized state.
 - Stored cursor state is bound to its tenant and source and returns nothing to
   another source.
 
 ### Consequences
 
-- Good, because ordinary cursors need no database write.
+- Good, because ordinary cursors store no position, only an issuer proof.
 - Good, because key rotation, key storage and replica sharing come from the
   host's Data Protection setup.
 - Good, because a host with strict data residency can keep every state on the
@@ -86,9 +90,9 @@ Checks already performed by the test suites:
 - `ScimSearchCursorTests.Protection` clears every serialized state after a
   successful reference issue and reports HTTP 503 and clears the state when
   protection fails.
-- `ScimSearchHttpTests.CursorState` continues a cursor of a custom protector
-  on the issuing replica, rejects it on a replica with another protector as
-  `invalidCursor`, and ignores a payload of another Data Protection purpose.
+- `ScimSearchHttpTests.CursorState` continues a cursor of a custom protector on
+  the issuing replica. It rejects it on a replica with another protector as
+  `invalidCursor`. It ignores a payload of another Data Protection purpose.
 - `ScimRootSearchSpecification` returns no cursor state to another source and
   the saved bytes to the saving source from another scope.
 
@@ -131,6 +135,8 @@ The pagination methods are recorded in
   protection adapter, before implementation.
 - 2026-12-17: Status changed from accepted to implemented.
 - 2026-12-17: Implementation confirmed by the checks under Confirmation in the test suites run on 2026-12-17.
+- 2026-12-24: The provisions name the issuer proof and HTTP 503 for a cursor
+  whose key is missing. Behavior is unchanged.
 
 ### Implementation References
 

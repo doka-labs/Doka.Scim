@@ -8,7 +8,7 @@ public sealed class ScimPutValidatorTests
     private static readonly ScimProvisioningScope s_scope = new("tenant", "source", "actor");
 
     // WHY: One client serves every short test host of the class.
-    private static readonly HttpClient s_client = new();
+    private static readonly HttpClient s_client = new() { Timeout = Timeout.InfiniteTimeSpan };
 
     [Theory]
     [InlineData("/put")]
@@ -68,6 +68,7 @@ public sealed class ScimPutValidatorTests
     )
     {
         var builder = WebApplication.CreateBuilder();
+        builder.Services.AddScimTestBudget();
         builder.Services.AddScimTestChallenge();
         if (rule is { } selected)
         {

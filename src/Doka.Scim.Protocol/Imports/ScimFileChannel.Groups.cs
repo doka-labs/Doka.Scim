@@ -23,7 +23,7 @@ public sealed partial class ScimFileChannel
 
                 if (members.Failure is { } failure)
                 {
-                    Add(groups.Kind, row.Position, row.Id, failure);
+                    Add(groups.Kind, row.Position, row.Id, failure, members.ErrorCode);
                     continue;
                 }
 
@@ -38,14 +38,15 @@ public sealed partial class ScimFileChannel
                 }
                 catch (ScimProtocolException error) when (IsRecordFault(error))
                 {
-                    Add(groups.Kind, row.Position, row.Id, Classify(error));
+                    Add(groups.Kind, row.Position, row.Id, Classify(error), error.ScimType);
                     continue;
                 }
 
-                var (id, outcome) = await WriteRowAsync(groups, row, members.Resolved, kept, cancellationToken)
+                var written = await WriteRowAsync(groups, row, members.Resolved, kept, cancellationToken)
                     .ConfigureAwait(false);
 
-                Add(groups.Kind, row.Position, id, outcome);
+                var (id, outcome, code, operationId) = written;
+                Add(groups.Kind, row.Position, id, outcome, code, operationId);
                 if (members.Pending.Count != 0
                     && id is not null
                     && outcome is not (ScimSourceSyncOutcome.InvalidRow
@@ -78,7 +79,10 @@ public sealed partial class ScimFileChannel
                 {
                     // WHY: The first pass committed the Group without this member; the committed state stays and
                     // the report names the record for a corrected run.
-                    Replace(group.Index, ScimSourceSyncOutcome.MissingMember);
+                    Results[group.Index] = Results[group.Index] with
+                    {
+                        Outcome = ScimSourceSyncOutcome.MissingMember,
+                    };
 
                     return;
                 }
@@ -86,19 +90,20 @@ public sealed partial class ScimFileChannel
                 members.Add(Member(id));
             }
 
-            var (_, outcome) = await WriteRowAsync(groups, group.Row, members, null, cancellationToken)
+            var second = await WriteRowAsync(groups, group.Row, members, null, cancellationToken)
                 .ConfigureAwait(false);
 
-            if (outcome is not (ScimSourceSyncOutcome.Updated or ScimSourceSyncOutcome.Unchanged))
+            // WHY: The first pass already reported the record as created or updated, which stays true.
+            var first = Results[group.Index];
+            Results[group.Index] = first with
             {
-                Replace(group.Index, outcome);
-            }
+                Outcome = second.Outcome is ScimSourceSyncOutcome.Updated or ScimSourceSyncOutcome.Unchanged
+                    ? first.Outcome
+                    : second.Outcome,
+                ErrorCode = second.ErrorCode,
+                OperationId = second.OperationId ?? first.OperationId,
+            };
         }
-
-        private void Replace(
-            int index,
-            ScimSourceSyncOutcome outcome
-        ) => Results[index] = Results[index] with { Outcome = outcome };
 
         /// <summary>
         ///     Resolves the member keys of a Group record into SCIM members, or returns no members when the record
@@ -127,7 +132,7 @@ public sealed partial class ScimFileChannel
                     .EnumerateArray()
                     .Any(key => ScimImportPath.ReadKey(key, []) is null))
             {
-                return new Members(null, [], ScimSourceSyncOutcome.InvalidRow);
+                return new Members(null, [], ScimSourceSyncOutcome.InvalidRow, ScimErrorKeywords.InvalidValue);
             }
 
             var resolved = new JsonArray();
@@ -142,7 +147,7 @@ public sealed partial class ScimFileChannel
 
                 if (member.Failure is { } failure)
                 {
-                    return new Members(null, [], failure);
+                    return new Members(null, [], failure, member.ErrorCode);
                 }
 
                 if (member.Id is { } id)
@@ -162,7 +167,7 @@ public sealed partial class ScimFileChannel
         ///     Resolves a member key through the key of the Users, then through the key of the Groups. A key of a
         ///     Group of the file that does not exist yet is pending.
         /// </summary>
-        private async Task<(string? Id, ScimSourceSyncOutcome? Failure)> ResolveMemberAsync(
+        private async Task<(string? Id, ScimSourceSyncOutcome? Failure, string? ErrorCode)> ResolveMemberAsync(
             Plan groups,
             Plan users,
             string key,
@@ -173,13 +178,13 @@ public sealed partial class ScimFileChannel
             {
                 if (plan.Ids.TryGetValue(key, out var known))
                 {
-                    return (known, null);
+                    return (known, null, null);
                 }
 
                 if (plan == groups
                     && plan.Keys.Contains(key))
                 {
-                    return (null, null);
+                    return (null, null, null);
                 }
 
                 ScimKeyMatch match;
@@ -190,21 +195,21 @@ public sealed partial class ScimFileChannel
                 }
                 catch (ScimProtocolException error) when (IsRecordFault(error))
                 {
-                    return (null, Classify(error));
+                    return (null, Classify(error), error.ScimType);
                 }
 
                 if (match.Ambiguous)
                 {
-                    return (null, ScimSourceSyncOutcome.AmbiguousTarget);
+                    return (null, ScimSourceSyncOutcome.AmbiguousTarget, null);
                 }
 
                 if (match.Id is { } id)
                 {
-                    return (id, null);
+                    return (id, null, null);
                 }
             }
 
-            return (null, ScimSourceSyncOutcome.MissingMember);
+            return (null, ScimSourceSyncOutcome.MissingMember, null);
         }
 
         /// <summary>
@@ -255,7 +260,8 @@ public sealed partial class ScimFileChannel
     private sealed record Members(
         JsonArray? Resolved,
         List<string> Pending,
-        ScimSourceSyncOutcome? Failure
+        ScimSourceSyncOutcome? Failure,
+        string? ErrorCode = null
     );
 
     /// <summary>The stored members a main source keeps, and the version the replacement must still match.</summary>

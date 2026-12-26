@@ -1,7 +1,7 @@
 ---
 id: D-006
 status: implemented
-date: 2026-12-21
+date: 2026-12-24
 decision-makers: ["Dominic Kalkbrenner"]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
@@ -46,8 +46,8 @@ does that require of the host's ASP.NET Core version?
 
 Chosen option: "Kestrel minimum body data rate on ASP.NET Core 10.0.16 or
 later", because Kestrel enforces `MinRequestBodyDataRate` while it receives the
-body, before the provider reads it, and since ASP.NET Core 10.0.16 it resets
-only the slow HTTP/2 stream instead of judging the whole connection.
+body, before the provider acts on it. Since ASP.NET Core 10.0.16 it resets only
+the slow HTTP/2 stream instead of judging the whole connection.
 
 The provisions of this decision are:
 
@@ -71,22 +71,21 @@ The provisions of this decision are:
   default, still bounds complete reception and decoding in the provider.
 - Good, because `UseScimKestrelHosting` exposes the effective native limits
   through `ScimKestrelLimits` for inspection.
-- Bad, because the protection depends on the host's runtime: on ASP.NET Core 10
-  before 10.0.16 Kestrel enforced the rate per connection, and the provider
-  does not check the running version.
+- Bad, because the protection depends on the host's runtime. On ASP.NET Core 10
+  before 10.0.16 Kestrel enforced the rate per connection. The provider does not
+  check the running version.
 - Bad, because the rate is a listener-wide server setting that also applies to
   other applications on the same listener.
 
 ### Confirmation
 
 - `tests/Doka.AspNetCore.Scim.Tests/Hosting/ScimSlowBodyTests.cs` sends bodies
-  slower than the minimum rate on HTTP/1.1 and HTTP/2 to each body-reading
-  entry point and expects 408 or a stream reset without effect; its positive
-  cases complete a body under the rate and create the User, and its
-  multiplexing case keeps an earlier User when another stream is slow. These
-  tests use real time because the rate is a real-time limit of Kestrel.
-  On HTTP/1.1 they assert the SCIM media type, the error schema and the
-  status `"408"` in the body.
+  slower than the minimum rate on HTTP/1.1 and HTTP/2 to each body-reading entry
+  point . It expects 408 or a stream reset without effect. Its positive cases
+  complete a body under the rate and create the User. Its multiplexing case
+  keeps an earlier User when another stream is slow. These tests use real time
+  because the rate is a real-time limit of Kestrel. On HTTP/1.1 they assert the
+  SCIM media type, the error schema and the status `"408"` in the body.
 - The tests require an ASP.NET Core runtime of 10.0.16 or later; the
   development machine used on 2026-12-10 had Microsoft.AspNetCore.App 10.0.16
   installed.
@@ -98,7 +97,7 @@ The provisions of this decision are:
 
 ### Kestrel minimum body data rate on ASP.NET Core 10.0.16 or later
 
-- Good, because the server ends the request before any SCIM code runs.
+- Good, because the server ends a slow body before any write takes effect.
 - Good, because the patched release also contains the fixes for
   CVE-2026-133296 and CVE-2026-128145.
 - Bad, because hosts have to keep their runtime at or above the patched
@@ -107,8 +106,8 @@ The provisions of this decision are:
 ### Own body rate measurement in the provider
 
 - Good, because it would not depend on the server version.
-- Bad, because it would only start once the provider reads, after the server
-  has already accepted the stream, and would duplicate a server limit with
+- Bad, because it would only start once the provider reads, after the server has
+  already accepted the stream. It would also duplicate a server limit with
   different timing.
 - Bad, because it would not cover requests to other routes on the same
   listener.
@@ -143,6 +142,8 @@ described in [Body data rate](../reference/request-limits.md#body-data-rate).
   408. The body and its test are pending.
 - 2026-12-21: The SCIM error body on the HTTP/1.1 408 is implemented with
   its test.
+- 2026-12-24: The text says that SCIM code runs before Kestrel ends a slow
+  body, but no write takes effect. The advisory of CVE-2026-128145 is a source.
 
 ### Implementation References
 
@@ -152,5 +153,6 @@ described in [Body data rate](../reference/request-limits.md#body-data-rate).
 
 ### Sources
 
+- [Microsoft Security Advisory CVE-2026-128145, .NET Denial of Service Vulnerability](https://github.com/dotnet/announcements/issues/527) (primary source; retrieved 2026-12-24). Lists 10.0.16 as the patched .NET 10 runtime.
 - [Microsoft Security Advisory CVE-2026-133296, ASP.NET Core Denial of Service Vulnerability](https://github.com/dotnet/announcements/issues/540) (primary source; retrieved 2026-12-10). States that slow streams could evade the HTTP/2 and HTTP/3 minimum body data rate and lists 10.0.16 as the patched .NET 10 runtime.
 - [RFC 7644, section 3.12, HTTP Status and Error Response Handling](https://www.rfc-editor.org/rfc/rfc7644.html#section-3.12) (primary source; retrieved 2026-10-24). Implementers MUST return errors in a JSON body.

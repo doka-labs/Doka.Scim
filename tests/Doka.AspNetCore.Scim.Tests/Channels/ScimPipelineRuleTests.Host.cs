@@ -1,3 +1,4 @@
+using Doka.AspNetCore.Scim.Tests.Hosting;
 using Doka.AspNetCore.Scim.Tests.Rest;
 
 namespace Doka.AspNetCore.Scim.Tests.Channels;
@@ -168,7 +169,8 @@ public sealed partial class ScimPipelineRuleTests
         var answer = await lab.ScimDetailAsync(HttpMethod.Put, "/Users/" + lab.Id, GivenUser, cancellationToken);
 
         // Assert
-        Assert.Equal((HttpStatusCode.InternalServerError, InsideHostUnit), answer);
+        Assert.Equal(HttpStatusCode.InternalServerError, answer.Status);
+        ScimTestExchange.AssertFailureDetail(InsideHostUnit, answer.Detail);
         await AssertUnchangedAsync(lab, cancellationToken);
     }
 
@@ -184,7 +186,14 @@ public sealed partial class ScimPipelineRuleTests
         var answer = await lab.RestAsync(HttpMethod.Put, "/users/P-1", GivenRecord, cancellationToken);
 
         // Assert
-        AssertProblem(HttpStatusCode.InternalServerError, InsideHostUnit, answer);
+        AssertProblem(HttpStatusCode.InternalServerError, answer);
+        ScimTestExchange.AssertFailureDetail(
+            InsideHostUnit,
+            answer
+                .Body
+                .GetProperty("detail")
+                .GetString());
+
         await AssertUnchangedAsync(lab, cancellationToken);
     }
 

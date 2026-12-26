@@ -86,8 +86,8 @@ synchronously.
 `IScimSetFeedAuthority` is registered and security events are not switched off,
 and answers HTTP 404 otherwise.
 
-The entry points that map a single feature do not require `AddScimProvider()`; a
-host that composes them registers what it needs, for example
+The entry points that map a single feature do not require `AddScimProvider()`. A
+host that composes them registers what it needs. Examples are
 `AddScimDeliveryWorker()` and `AddScimJournalMaintenance()`, and data protection
 for cursors and sealed values. Asynchronous requests and security events need
 `AddScimProvider()` on every host, because it registers their workers.

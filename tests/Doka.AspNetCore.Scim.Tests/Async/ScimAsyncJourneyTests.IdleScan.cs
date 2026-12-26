@@ -36,7 +36,7 @@ public sealed partial class ScimAsyncJourneyTests
         proceed.SetResult();
 
         // Assert
-        Assert.Equal(new ScimAdmissionSnapshot(1, 0, 0, 0, 0), whileLooking);
+        Assert.Equal(new ScimAdmissionSnapshot(1, 0, 0, 0, 0), ScimAdmissionCounts.Of(whileLooking));
         Assert.True(created.StatusCode == HttpStatusCode.Created, $"{(int)created.StatusCode} {text}");
     }
 
@@ -94,6 +94,6 @@ public sealed partial class ScimAsyncJourneyTests
 
         // Assert
         Assert.Equal(HttpStatusCode.Accepted, accepted.StatusCode);
-        Assert.Equal(new ScimAdmissionSnapshot(1, 0, 1, 0, 0), whileWorking);
+        Assert.Equal(new ScimAdmissionSnapshot(1, 0, 1, 0, 0), ScimAdmissionCounts.Of(whileWorking));
     }
 }

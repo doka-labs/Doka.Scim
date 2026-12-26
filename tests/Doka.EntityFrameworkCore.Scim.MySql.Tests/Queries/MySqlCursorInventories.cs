@@ -164,13 +164,13 @@ internal sealed class CursorInventory : IAsyncDisposable
         db.Database.SetCommandTimeout(0);
         var names = new ScimUserNamePreparation();
         var store = new EfScimStore<ScimSearchContext>(db, names, TimeProvider.System, []);
-        var rows = new List<(string Id, string Name, string Sort)>();
+        List<(string Id, string Name, string Sort)> rows = [];
         for (var first = 0; first < MySqlCursorInventories.Size; first += 200)
         {
             var batch = first;
             await store.RunMutationAsync(
                 Scope,
-                session =>
+                (session, _) =>
                 {
                     for (var index = batch; index < batch + 200; index++)
                     {
@@ -285,6 +285,13 @@ internal sealed class CursorInventory : IAsyncDisposable
         }
     }
 
+    /// <summary>
+    /// Returns the creation time of a row: every row has its own minute, and the minutes do not follow the ids.
+    /// </summary>
+    private static long CreatedTicks(
+        int index
+    ) => DateTime.UnixEpoch.Ticks + index * 7919L % MySqlCursorInventories.Size * TimeSpan.TicksPerMinute;
+
     private (string Id, string Name, string Sort) AddUser(
         ScimSearchContext db,
         ScimCreateSession session,
@@ -303,7 +310,14 @@ internal sealed class CursorInventory : IAsyncDisposable
             ? FormattableString.Invariant($"{prefix}-{index:D5}")
             : new Guid(bytes.AsSpan(0, 16), true).ToString("D");
 
+        // WHY: An object id differs from its first character on. Numbered keys of one customer share their first
+        // characters, so a lookup that compares only the start of the value reads all of them.
+        var external = _shape == "uuid"
+            ? new Guid(bytes.AsSpan(16, 16), true).ToString("D")
+            : FormattableString.Invariant($"customer-{index:D5}");
+
         var name = FormattableString.Invariant($"person-{index:D5}");
+        var created = CreatedTicks(index);
         var key = ScimIdentityReservation.KeyFor(Scope.TenantId, Scope.SourceId, id);
         ScimIdentityReservation.Stage(db, Scope.TenantId, Scope.SourceId, id);
         var resource = new ScimResourceRecord
@@ -315,9 +329,11 @@ internal sealed class CursorInventory : IAsyncDisposable
             ResourceType = "User",
             ResourceEndpoint = "/Users",
             BaseSchemaId = ScimIdentitySchemas.User.Id,
+            ExternalId = external,
+            DisplayName = FormattableString.Invariant($"Person {index:D5}"),
             Revision = 1,
-            CreatedUtcTicks = DateTime.UnixEpoch.Ticks,
-            ModifiedUtcTicks = DateTime.UnixEpoch.Ticks,
+            CreatedUtcTicks = created,
+            ModifiedUtcTicks = created + TimeSpan.TicksPerHour,
         };
 
         ScimIdentitySearchKeys.Apply(resource, Scope, ScimTextOrder.CodePoint);
@@ -395,6 +411,20 @@ internal sealed class CursorSession : IAsyncDisposable
     {
         await Analysis.DisposeAsync();
         await _db.DisposeAsync();
+    }
+
+    /// <summary>Reads the exact identifiers a provisioning client looks a resource up by.</summary>
+    internal async Task<(string Id, string? ExternalId, string? DisplayName)> ReadIdentifiersAsync(
+        string id,
+        CancellationToken cancellationToken
+    )
+    {
+        var row = await _db
+            .Set<ScimResourceRecord>()
+            .AsNoTracking()
+            .SingleAsync(resource => resource.Id == id, cancellationToken);
+
+        return (row.Id, row.ExternalId, row.DisplayName);
     }
 
     /// <summary>Reads a first page, a second one after its next position and the first again backward.</summary>

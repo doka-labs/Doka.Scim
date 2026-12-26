@@ -278,7 +278,7 @@ public sealed partial class ScimIdentityJourneyTests
             + Uri.EscapeDataString("userName sw \"person-\"")
             + "&cursor=";
 
-        var pages = new List<(string? Name, string? Version, bool HasNext)>();
+        List<(string? Name, string? Version, bool HasNext)> pages = [];
 
         // Act
         string? cursor = null;

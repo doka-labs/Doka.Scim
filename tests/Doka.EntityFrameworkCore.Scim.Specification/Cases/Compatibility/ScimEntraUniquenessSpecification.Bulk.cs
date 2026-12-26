@@ -67,13 +67,10 @@ public abstract partial class ScimEntraUniquenessSpecification<TServer>
     }
 
     [Theory]
-    [DatabaseLines(1, 1)]
-    [DatabaseLines(2, 3)]
-    public async Task Bulk_AgreedNumberOfRuleErrorsReached_EndsTheRequestAndStoresNothingAfterIt(
+    [DatabaseLines]
+    public async Task Bulk_FirstRuleErrorReachesTheThreshold_SkipsEveryLaterPart(
         int databaseLevel,
-        int efLevel,
-        int failOnErrors,
-        int executedParts
+        int efLevel
     )
     {
         // Arrange
@@ -86,7 +83,7 @@ public abstract partial class ScimEntraUniquenessSpecification<TServer>
         // Act
         var parts = await BulkAsync(
             host,
-            failOnErrors,
+            1,
             [
                 Part("POST", "/Groups", ScimEntraRuleHost.Group("TEAM")),
                 Part("POST", "/Groups", ScimEntraRuleHost.Group("Fresh")),
@@ -98,22 +95,57 @@ public abstract partial class ScimEntraUniquenessSpecification<TServer>
         // Assert
         Assert.Equal(4, parts.Length);
         AssertGroupConflict(parts[0]);
-        if (executedParts == 3)
-        {
-            AssertStatus("201", parts[1]);
-            AssertGroupConflict(parts[2]);
-        }
-
-        foreach (var skipped in parts.Skip(executedParts))
-        {
-            AssertStatus("424", skipped);
-            Assert.Equal(
-                ("424", null, "The Bulk error threshold was reached before this operation."),
-                ScimEntraRuleHost.ErrorBody(skipped.GetProperty("response")));
-        }
+        Assert.All(parts.Skip(1), AssertSkipped);
 
         // WHY: Only the group that existed before and the parts accepted before the threshold are stored.
-        Assert.Equal(executedParts - failOnErrors + 1, await CountAsync(host, "Groups", Source, cancellationToken));
+        Assert.Equal(1, await CountAsync(host, "Groups", Source, cancellationToken));
+    }
+
+    [Theory]
+    [DatabaseLines]
+    public async Task Bulk_SecondRuleErrorReachesTheThreshold_SkipsOnlyThePartAfterIt(
+        int databaseLevel,
+        int efLevel
+    )
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await Server.CreateAsync(databaseLevel, efLevel, cancellationToken);
+        await using var host = await StartHostAsync(database, cancellationToken);
+        await host.CreateAsync("Groups", ScimEntraRuleHost.Group("Team"), Source, cancellationToken);
+        await ActivateAsync(host, Source, cancellationToken);
+
+        // Act
+        var parts = await BulkAsync(
+            host,
+            2,
+            [
+                Part("POST", "/Groups", ScimEntraRuleHost.Group("TEAM")),
+                Part("POST", "/Groups", ScimEntraRuleHost.Group("Fresh")),
+                Part("POST", "/Groups", ScimEntraRuleHost.Group("team")),
+                Part("POST", "/Groups", ScimEntraRuleHost.Group("Late")),
+            ],
+            cancellationToken);
+
+        // Assert
+        Assert.Equal(4, parts.Length);
+        AssertGroupConflict(parts[0]);
+        AssertStatus("201", parts[1]);
+        AssertGroupConflict(parts[2]);
+        AssertSkipped(parts[3]);
+
+        // WHY: Only the group that existed before and the parts accepted before the threshold are stored.
+        Assert.Equal(2, await CountAsync(host, "Groups", Source, cancellationToken));
+    }
+
+    private static void AssertSkipped(
+        JsonElement part
+    )
+    {
+        AssertStatus("424", part);
+        Assert.Equal(
+            ("424", null, "The Bulk error threshold was reached before this operation."),
+            ScimEntraRuleHost.ErrorBody(part.GetProperty("response")));
     }
 
     private static string Part(

@@ -16,7 +16,7 @@ internal static class ScimMergePatch
     ///     import channels does.
     /// </param>
     /// <exception cref="ScimProtocolException">
-    ///     Status 400, when <paramref name="refuseUnheld" /> is set, for a patch that replaces a part of the path by a
+    ///     Status 422, when <paramref name="refuseUnheld" /> is set, for a patch that replaces a part of the path by a
     ///     value that is neither an object nor a list, or by a list where the path names a member: the record has
     ///     fields below that part and cannot hold the value itself.
     /// </exception>

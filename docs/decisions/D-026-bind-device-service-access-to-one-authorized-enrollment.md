@@ -1,7 +1,7 @@
 ---
 id: D-026
 status: implemented
-date: 2026-12-21
+date: 2026-12-24
 decision-makers: ["Dominic Kalkbrenner"]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
@@ -18,9 +18,10 @@ doka-profile-version: "1.0"
 
 ## Context and Problem Statement
 
-RFC 9944 lets a control or telemetry service authenticate EndpointApps by
-token, by certificate subject or SAN dNSName with a reverse DNS check, or by a
-prearranged external mechanism. It leaves several decisions to the server:
+RFC 9944 lets a control or telemetry service authenticate EndpointApps by token
+or by a prearranged external mechanism. It can also authenticate them by
+certificate subject or SAN dNSName with a reverse DNS check. It leaves several
+decisions to the server:
 
 - When several dNSNames or EndpointApp bindings match one connection, "it is
   left to server implementations to address any authorization conflicts".
@@ -51,41 +52,44 @@ Which defaults does the provider apply, and what can a host change?
 
 ## Considered Options
 
-- One unambiguous binding, fresh evidence, unique endpoints, owner-forwarded
-  vouchers, creator rights and reference-preserving deletion by default, each
-  with an explicit host alternative
+- Unique endpoints always. By default one unambiguous binding, fresh evidence,
+  owner-forwarded vouchers, creator rights and reference-preserving deletion.
+  Each default has an explicit host alternative
 - Most specific matching binding and the last good DNS answer during refresh
   failures
-- Strict endpoint and reference integrity by default
+- Strict reference integrity by default
 
 ## Decision Outcome
 
-Chosen option: "One unambiguous binding, fresh evidence, unique endpoints,
-owner-forwarded vouchers, creator rights and reference-preserving deletion by
-default, each with an explicit host alternative", because every default fails
-closed on authorization while leaving data in place, and each alternative is a
-named host decision.
+Chosen option: "Unique endpoints always. By default one unambiguous binding,
+fresh evidence, owner-forwarded vouchers, creator rights and
+reference-preserving deletion. Each default has an explicit host alternative",
+because every default fails closed on authorization and leaves data in place.
+Each alternative is a named host decision.
 
 The provisions of this decision are:
 
 - Service access requires one unambiguous binding. A trusted host policy may
-  resolve ambiguity to a single binding or explicitly aggregate a named set;
-  every selected binding must pass its own authentication before any
-  permission is used, and a policy change during validation invalidates the
-  pending decision.
+  resolve ambiguity to a single binding or explicitly aggregate a named set.
+  Every selected binding must pass its own authentication before any permission
+  is used. A policy change during validation invalidates the pending decision.
 - The reverse DNS check uses PTR data only within its original expiry by
-  default; a zero-TTL answer counts for the current probe only. A host can set
-  a finite serve-stale interval measured from the original expiry, which
-  applies only after a failed refresh with trusted provenance and matching
-  earlier positive data. A fresh negative answer ends eligibility. Without
-  qualified evidence the connection is not admitted.
+  default; a zero-TTL answer counts for the current probe only. A host can set a
+  finite serve-stale interval measured from the original expiry. It applies only
+  after a failed refresh with trusted provenance and matching earlier positive
+  data. A fresh negative answer ends eligibility. Without qualified evidence the
+  connection is not admitted.
 - Enterprise endpoint URLs are unique per tenant, as section 7.6.1 requires.
   A write that would assign a control or telemetry URL a second time returns
   HTTP 409 with `scimType` `uniqueness`, and discovery publishes
   `uniqueness: server`. No host option turns this off.
 - An FDO voucher is forwarded to a configured FDO owner route by default. A
   registered host component can process it directly instead. A write whose
-  collection has no route, or an ambiguous one, returns HTTP 503.
+  collection has no route, or an ambiguous one, returns HTTP 503. The
+  protected voucher copy has a lifetime that starts with the write. A transfer
+  that cannot run records whether the copy expired, is missing, cannot be
+  opened or was withdrawn. The copy is erased when the transfer ends, and its
+  row stays without the voucher for a retention period.
 - The SCIM client that creates a Device or EndpointApp is its creator within
   its tenant and source. Reads, changes and deletions require current host
   rights plus that creator identity or a valid delegation. This follows
@@ -96,7 +100,7 @@ The provisions of this decision are:
 - Deleting an EndpointApp keeps existing `Device.applications` references by
   default; those references grant nothing further. A host can restrict the
   deletion while references exist, or authorize a cleanup that removes the
-  references in the same commit; removing the last application of a Device
+  references in the same commit. Removing the last application of a Device
   returns HTTP 409.
 
 ### Consequences
@@ -119,26 +123,30 @@ The provisions of this decision are:
 
 Checks already performed by the test suites:
 
-- `ScimEndpointAccessTests` admits an aggregation whose members all hold
-  current grants, denies two matching bindings without aggregation, denies an
-  aggregation member of another tenant, admits a fresh PTR answer, admits an
-  expired PTR answer after a temporary failure only within a configured
-  maximum staleness and denies it without one, denies stale NODATA, and counts
-  a zero-TTL answer for the current probe only.
+- `ScimEndpointAccessTests` admits an aggregation whose members all hold current
+  grants. It denies two matching bindings without aggregation and denies an
+  aggregation member of another tenant. It admits a fresh PTR answer. It admits
+  an expired PTR answer after a temporary failure only within a configured
+  maximum staleness, and denies it without one. It denies stale NODATA and
+  counts a zero-TTL answer for the current probe only.
 - `ScimEnterpriseEndpointSpecification.Uniqueness` returns HTTP 409
-  `uniqueness` by default while devices share an endpoint, also under
-  concurrent creations.
+  `uniqueness` for a second device on an endpoint, also under concurrent
+  creations.
 - `ScimFdoDeliverySpecification` returns HTTP 503 for a device outside the
-  owner route, hands the committed voucher to the owner once, and keeps the
-  voucher out of the journal and responses.
+  owner route and hands the committed voucher to the owner once. The voucher
+  stays out of the journal and responses. The class also tells an expired, a lost
+  and an unauthorized transfer apart, and erases ended copies.
+- `ScimDeviceCredentialTests` stores a Device whose voucher a host component
+  processed directly, together with the effect of that component.
 - `ScimDeviceGrantSpecification` and `ScimDeviceCreatorSpecification` cover
   creator and administrative grants for reads and changes, their withdrawal
   and the correction of a creator retirement.
-- `ScimEnterpriseEndpointSpecification.ReferenceDeletion` keeps a stored
-  reference on later device writes after its app was deleted, returns HTTP 409
-  for a restricted deletion and for the only app of a device, HTTP 403 for an
-  unauthorized cleanup, and deletes the app and its references together under
-  an authorized cleanup.
+- `ScimEnterpriseEndpointSpecification` keeps a stored reference on later device
+  writes after its app was deleted.
+- `ScimEnterpriseEndpointSpecification.ReferenceDeletion` returns HTTP 409 for a
+  restricted deletion and for the only app of a device. An unauthorized cleanup
+  returns HTTP 403. An authorized cleanup deletes the app and its references
+  together.
 
 - `ScimDeviceGrantsSpecification.Delete` lets the creator and a delegation
   with the deletion right delete a Device. A peer without that right
@@ -148,41 +156,39 @@ Checks already performed by the test suites:
 
 ## Pros and Cons of the Options
 
-### One unambiguous binding, fresh evidence, unique endpoints, owner-forwarded vouchers, creator rights and reference-preserving deletion by default, each with an explicit host alternative
+### Unique endpoints always. By default one unambiguous binding, fresh evidence, owner-forwarded vouchers, creator rights and reference-preserving deletion. Each default has an explicit host alternative
 
 - Good, because the defaults fail closed for access and keep data unchanged.
 - Good, because every relaxation is an explicit, versioned host choice, and
   the RFC uniqueness of enterprise endpoints holds without one.
-- Bad, because hosts with unusual topologies have to configure more, and a
-  DNS outage beyond the PTR expiry denies connections unless the host set a
+- Bad, because hosts with unusual topologies have to configure more. A DNS
+  outage beyond the PTR expiry denies connections unless the host set a
   serve-stale interval.
 
 ### Most specific matching binding and the last good DNS answer during refresh failures
 
-Certificate mapping in web servers commonly picks the most specific match, and
-DNS resolvers that implement RFC 8767 serve stale answers while the
-authoritative servers are unreachable.
+Certificate mapping in web servers commonly picks the most specific match. DNS
+resolvers that implement RFC 8767 serve stale answers while the authoritative
+servers are unreachable.
 
 - Good, because connections keep working through DNS outages and overlapping
   wildcard bindings.
 - Good, because no host policy is needed to resolve the common overlap of a
   specific and a wildcard dNSName.
 - Bad, because "most specific" has no defined order between a subject match,
-  several SAN entries and several EndpointApps, so the chosen binding would
-  depend on the provider's ranking rather than on an authorization decision.
+  several SAN entries and several EndpointApps. The chosen binding would
+  therefore depend on the provider's ranking rather than on an authorization
+  decision.
 - Bad, because a stale positive answer keeps admitting a peer whose PTR record
   was already changed or removed, for as long as the outage lasts.
 
-### Strict endpoint and reference integrity by default
+### Strict reference integrity by default
 
-Every Device gets its own control and telemetry URLs, and an EndpointApp cannot
-be deleted while a Device references it, as a database foreign key would
-enforce.
+An EndpointApp cannot be deleted while a Device references it, as a database
+foreign key would enforce.
 
-- Good, because each URL identifies exactly one Device, and no Device ever
-  references a missing EndpointApp.
-- Bad, because it also blocks deleting an EndpointApp that Devices still
-  reference.
+- Good, because no Device ever references a missing EndpointApp.
+- Bad, because it blocks deleting an EndpointApp that Devices still reference.
 - Bad, because deleting a compromised EndpointApp would first require
   changing every referencing Device, which the caller may not be allowed to
   write.
@@ -220,6 +226,10 @@ and [Delegate device access and map device identifiers](../guides/device-delegat
   implemented with their tests. A test for another tenant stays pending.
 - 2026-12-21: The acceptance of an endpoint URL in another tenant has its
   test.
+- 2026-12-24: The options say that endpoint uniqueness has no host
+  alternative, as the provisions do since 2026-12-20. Behavior is unchanged.
+- 2026-12-24: A failed voucher transfer records its reason, and ended voucher
+  copies are erased in every case.
 
 ### Implementation References
 

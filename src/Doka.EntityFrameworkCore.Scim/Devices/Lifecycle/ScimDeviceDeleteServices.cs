@@ -49,9 +49,9 @@ public static class ScimDeviceDeleteServices
                 (store, intent, cancellationToken) => ScimSharedTransactionMapping.ExecuteAsync(
                     store,
                     ScimSharedTransactionMapping.CreateContextFactory(sp, configureLocal),
-                    local => sp
+                    (local, stageCancellationToken) => sp
                         .GetRequiredService<TPolicy>()
-                        .StageAsync(local, intent, cancellationToken),
+                        .StageAsync(local, intent, stageCancellationToken),
                     cancellationToken)));
 
             return AddDelivery<TStore>(services, route, options);

@@ -1,9 +1,9 @@
 name: doka-scim-playground
 
 # WHY: A visitor tries Doka.Scim with their own SCIM tester from a fresh checkout and Docker alone. The services
-#      reuse the reference host image, the MariaDB image and the material helpers of docker/conformance; this
-#      file only adds what the conformance run does not have: a published port, a persistent database and a
-#      CA, certificates and token that survive restarts and land in ./output for the tester.
+#      come from samples/Doka.Scim.ReferenceHost/Docker/host; this file only adds what a visitor needs: a
+#      published port, a persistent database and a CA, certificates and token that survive restarts and land in
+#      ./output for the tester.
 #
 # Run from this directory:
 #   docker compose up --build        start; the "ready" service prints the URL and the token
@@ -15,42 +15,42 @@ name: doka-scim-playground
 
 services:
   fixture:
-    extends: {file: ../../docker/conformance/compose.yml, service: fixture}
-    command: [python, /conformance/playground.py]
+    extends: {file: ../Doka.Scim.ReferenceHost/Docker/host/compose.yml, service: fixture}
+    command: [python, /scripts/playground.py]
     environment:
       PLAYGROUND_PORT: ${PLAYGROUND_PORT:-8443}
       PLAYGROUND_TOKEN_HOURS: ${PLAYGROUND_TOKEN_HOURS:-12}
       PLAYGROUND_CERTIFICATE_DAYS: ${PLAYGROUND_CERTIFICATE_DAYS:-90}
       PLAYGROUND_PROFILE: ${PLAYGROUND_PROFILE:-standard}
     volumes:
-      # WHY: Next to the modules of the conformance fixture, which the script imports.
-      - ./playground.py:/conformance/playground.py:ro
+      # WHY: Next to the material and settings modules of the reference host, which the script imports.
+      - ./playground.py:/scripts/playground.py:ro
       - ./output:/output
 
   schema:
-    extends: {file: ../../docker/conformance/compose.yml, service: schema}
+    extends: {file: ../Doka.Scim.ReferenceHost/Docker/host/compose.yml, service: schema}
 
   db:
-    extends: {file: ../../docker/conformance/compose.yml, service: db}
+    extends: {file: ../Doka.Scim.ReferenceHost/Docker/host/compose.yml, service: db}
     # WHY: The data outlives a restart; "down --volumes" resets it together with the material.
     tmpfs: !reset []
     volumes:
       - database:/var/lib/mysql
 
   issuer:
-    extends: {file: ../../docker/conformance/compose.yml, service: issuer}
+    extends: {file: ../Doka.Scim.ReferenceHost/Docker/host/compose.yml, service: issuer}
 
   # WHY: In the extended mode the host pushes the playground client's security events here; the receiver appends
   #      each verified SET to output/events.jsonl.
   receiver:
-    extends: {file: ../../docker/conformance/compose.yml, service: receiver}
+    extends: {file: ../Doka.Scim.ReferenceHost/Docker/host/compose.yml, service: receiver}
     environment:
       RECEIVER_LOG: /output/events.jsonl
     volumes:
       - ./output:/output
 
   scim:
-    extends: {file: ../../docker/conformance/compose.yml, service: scim}
+    extends: {file: ../Doka.Scim.ReferenceHost/Docker/host/compose.yml, service: scim}
     networks: [scim, published]
     ports:
       - "127.0.0.1:${PLAYGROUND_PORT:-8443}:8443"
@@ -59,10 +59,10 @@ services:
     volumes:
       - keys:/home/app/keys
 
-  # WHY: The conformance gate proves TLS, the rejected anonymous request, the token and the field grants before
+  # WHY: The gate proves TLS, the rejected anonymous request, the token and the field grants before
   #      the playground reports itself ready.
   gate:
-    extends: {file: ../../docker/conformance/compose.yml, service: gate}
+    extends: {file: ../Doka.Scim.ReferenceHost/Docker/host/compose.yml, service: gate}
 
   ready:
     image: python:3.13.18-slim-trixie@sha256:608ead88b4be5e5f73e861b3fc7cc07076c9565a907051140a252e4d7be36534

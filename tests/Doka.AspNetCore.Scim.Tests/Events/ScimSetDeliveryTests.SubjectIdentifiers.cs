@@ -23,7 +23,7 @@ public sealed partial class ScimSetDeliveryTests
         // Act
         var jti = await PublishPersonnelAsync(host, "/Personnel/52", cancellationToken);
         var original = await host.Feeds.RecoverAsync(host.Actor, "combined", false, jti, cancellationToken);
-        var claims = await ClaimsAsync(original, host.Key, agreement);
+        var claims = Claims(original, host.Key, agreement);
 
         // Assert
         Assert.IsType<string>(original);
@@ -98,7 +98,7 @@ public sealed partial class ScimSetDeliveryTests
         // Act
         var jti = await PublishPersonnelAsync(host, subject, cancellationToken);
         var original = await host.Feeds.RecoverAsync(host.Actor, "combined", false, jti, cancellationToken);
-        var claims = await ClaimsAsync(original, host.Key, receiver);
+        var claims = Claims(original, host.Key, receiver);
 
         // Assert
         Assert.IsType<string>(original);
@@ -128,10 +128,10 @@ public sealed partial class ScimSetDeliveryTests
         ArrangeRegisteredIdentifier(host, uniqueness, subject, alternateSpelling);
         var jti = await PublishPersonnelAsync(host, subject, cancellationToken);
         var original = await host.OriginalAsync("combined", jti, cancellationToken);
+        var key = host.Key;
 
         // Act
-        var unagreed = await Record.ExceptionAsync(()
-            => ScimSetCodec.VerifyAsync(original, "issuer", "audience", host.Key));
+        var unagreed = Record.Exception(() => ScimSetCodec.Verify(original, "issuer", "audience", key));
 
         // Assert
         Assert.Equal(
@@ -160,7 +160,10 @@ public sealed partial class ScimSetDeliveryTests
         ArrangeRegisteredIdentifier(host, uniqueness, subject, alternateSpelling);
         var jti = await PublishPersonnelAsync(host, subject, cancellationToken);
         var original = await host.OriginalAsync("combined", jti, cancellationToken);
-        await ArrangeRefusalAsync(() => ScimSetCodec.VerifyAsync(original, "issuer", "audience", host.Key), 400);
+        await ArrangeRefusalAsync(
+            () => Task.FromResult(ScimSetCodec.Verify(original, "issuer", "audience", host.Key)),
+            400);
+
         DenyIdentifierRead(host, alternateSpelling, denyParent);
 
         // Act
@@ -197,7 +200,10 @@ public sealed partial class ScimSetDeliveryTests
         var (identifier, _) = ArrangeRegisteredIdentifier(host, uniqueness, subject, alternateSpelling);
         var jti = await PublishPersonnelAsync(host, subject, cancellationToken);
         var original = await host.OriginalAsync("combined", jti, cancellationToken);
-        await ArrangeRefusalAsync(() => ScimSetCodec.VerifyAsync(original, "issuer", "audience", host.Key), 400);
+        await ArrangeRefusalAsync(
+            () => Task.FromResult(ScimSetCodec.Verify(original, "issuer", "audience", host.Key)),
+            400);
+
         DenyIdentifierRead(host, alternateSpelling, denyParent);
         await ArrangeRefusalAsync(
             () => host.Feeds.PublishAsync(host.Actor, "combined", original, cancellationToken),
@@ -206,7 +212,7 @@ public sealed partial class ScimSetDeliveryTests
         // Act
         var limited = await PublishPersonnelAsync(host, subject, cancellationToken);
         var withheld = await host.Feeds.RecoverAsync(host.Actor, "combined", false, limited, cancellationToken);
-        var limitedClaims = await ClaimsAsync(withheld, host.Key);
+        var limitedClaims = Claims(withheld, host.Key);
 
         // Assert
         Assert.IsType<string>(withheld);

@@ -14,8 +14,10 @@ public sealed partial class EfScimDeliveryDispatcher<TContext> : IScimDeliveryDi
     private readonly string _pipeline;
     private readonly ScimDeliveryRoute _profile;
     private readonly IScimTargetReceiver _receiver;
+    private readonly Func<CancellationToken, Task>? _receiverCleanup;
     private readonly IScimTargetRecovery? _recovery;
     private readonly string _targetLock;
+    private readonly IQueryable<string>? _withdrawnOperations;
     private readonly EfScimStore<TContext> _writer;
 
     /// <summary>Uses the authoritative SCIM write transaction for claims and acknowledgements, with target I/O outside
@@ -44,7 +46,9 @@ public sealed partial class EfScimDeliveryDispatcher<TContext> : IScimDeliveryDi
         TimeProvider clock,
         ScimDeliveryOptions options,
         IScimTargetRecovery? recovery = null,
-        IScimIncidentSink? notices = null
+        IScimIncidentSink? notices = null,
+        Func<CancellationToken, Task>? receiverCleanup = null,
+        IQueryable<string>? withdrawnOperations = null
     )
     {
         ArgumentNullException.ThrowIfNull(writer);
@@ -58,10 +62,13 @@ public sealed partial class EfScimDeliveryDispatcher<TContext> : IScimDeliveryDi
         _receiver = receiver;
         _recovery = recovery ?? receiver as IScimTargetRecovery;
         _notices = notices;
+        _receiverCleanup = receiverCleanup;
+        _withdrawnOperations = withdrawnOperations;
         _clock = clock;
         _options = options;
-        _destination = profile.Destination;
-        _targetLock = profile.TargetLock;
+        _destination = profile.DestinationKey();
+        _targetLock = profile.TargetLockKey();
+        Subject = new ScimDeliverySubject(profile.Target, profile.Mapping);
         _fingerprint = Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(options)));
         _pipeline = ScimIdentityReservation.KeyFor(_destination, profile.Mapping, profile.Kind);
     }
@@ -73,27 +80,57 @@ public sealed partial class EfScimDeliveryDispatcher<TContext> : IScimDeliveryDi
     private TContext Context => _writer.Context;
 
     /// <inheritdoc />
+    public ScimDeliverySubject Subject { get; private set; }
+
+    /// <inheritdoc />
     public async Task<ScimDeliveryProgress> DispatchAsync(
         CancellationToken cancellationToken
     )
     {
+        Subject = new ScimDeliverySubject(_profile.Target, _profile.Mapping);
         var scope = new ScimProvisioningScope(_profile.Tenant, _profile.Source, "scim-delivery");
+        try
+        {
+            return await DispatchMessageAsync(scope, cancellationToken)
+                .ConfigureAwait(false);
+        }
+        finally
+        {
+            // WHY: The cleanup follows the delivery in units of its own, so neither can stop the other.
+            if (!cancellationToken.IsCancellationRequested)
+            {
+                await CleanUpAsync(scope, cancellationToken)
+                    .ConfigureAwait(false);
+            }
+        }
+    }
+
+    private async Task<ScimDeliveryProgress> DispatchMessageAsync(
+        ScimProvisioningScope scope,
+        CancellationToken cancellationToken
+    )
+    {
         await MaintainRecoveryAsync(scope, cancellationToken)
             .ConfigureAwait(false);
 
         ClaimResult acquired;
         try
         {
-            acquired = await RunTargetMutationAsync(
-                    scope,
-                    session => ClaimAsync(session, cancellationToken),
-                    cancellationToken)
+            acquired = await RunTargetMutationAsync(scope, ClaimAsync, cancellationToken)
                 .ConfigureAwait(false);
         }
-        catch (ScimProtocolException ex) when (ex.Status == ScimHttpStatusCodes.PreconditionFailed
-            || ex is EfScimStore<TContext>.RolledBackStateConflict)
+        catch (ScimProtocolException ex) when (IsClaimLoss(ex))
         {
             return ScimDeliveryProgress.ClaimLost;
+        }
+
+        if (acquired.Item is { } item)
+        {
+            Subject = Subject with
+            {
+                MessageId = item.Id,
+                OperationId = item.OperationId,
+            };
         }
 
         if (acquired.Claim is not { } claim)
@@ -107,49 +144,19 @@ public sealed partial class EfScimDeliveryDispatcher<TContext> : IScimDeliveryDi
             return acquired.Progress;
         }
 
-        var fields = ScimJsonValues.Required<string[]>(claim.Fields);
-        ScimTargetResult result;
-        string? reason = null;
-        if (claim.Operation.Generation != _profile.Generation)
-        {
-            reason = "mapping-generation";
-        }
-        else if (claim.CollectionKey != _profile.CollectionKey)
-        {
-            reason = "collection-evidence-unavailable";
-        }
-        else if (!await _receiver
-            .IsAuthorizedAsync(claim.Operation, fields, cancellationToken)
-            .ConfigureAwait(false))
-        {
-            reason = "authorization";
-        }
-
-        if (reason is not null)
-        {
-            result = new ScimTargetResult(ScimTargetOutcome.Permanent);
-        }
-        else
-        {
-            using var payload = JsonDocument.Parse(claim.Payload);
-            using var activity = ScimTelemetry.StartContinuation("scim.delivery.deliver", claim.TraceParent);
-            try
-            {
-                result = await _receiver
-                    .DeliverAsync(claim.Operation, payload.RootElement, cancellationToken)
-                    .ConfigureAwait(false);
-            }
-            catch (Exception ex) when (ex is not (OperationCanceledException or OutOfMemoryException))
-            {
-                result = new ScimTargetResult(ScimTargetOutcome.Unknown);
-            }
-        }
+        var (result, reason) = await AttemptDeliveryAsync(claim, cancellationToken)
+            .ConfigureAwait(false);
 
         try
         {
             var progress = await RunTargetMutationAsync(
                     scope,
-                    session => FinishAsync(session, claim, result, reason, cancellationToken),
+                    (session, unitCancellationToken) => FinishAsync(
+                        session,
+                        claim,
+                        result,
+                        reason,
+                        unitCancellationToken),
                     cancellationToken)
                 .ConfigureAwait(false);
 
@@ -161,114 +168,100 @@ public sealed partial class EfScimDeliveryDispatcher<TContext> : IScimDeliveryDi
 
             return progress;
         }
-        catch (ScimProtocolException ex) when (ex.Status == ScimHttpStatusCodes.PreconditionFailed
-            || ex is EfScimStore<TContext>.RolledBackStateConflict)
+        catch (ScimProtocolException ex) when (IsClaimLoss(ex))
         {
             return ScimDeliveryProgress.ClaimLost;
         }
     }
+
+    /// <summary>Checks the claimed message and hands it to the receiver; returns the outcome to record and the reason
+    /// of an outcome this dispatcher decided itself.</summary>
+    private async Task<(ScimTargetResult Result, string? Reason)> AttemptDeliveryAsync(
+        Claim claim,
+        CancellationToken cancellationToken
+    )
+    {
+        if (claim.Operation.Generation != _profile.Generation)
+        {
+            return (new ScimTargetResult(ScimTargetOutcome.Permanent), "mapping-generation");
+        }
+
+        if (claim.CollectionKey != _profile.CollectionKey)
+        {
+            return (new ScimTargetResult(ScimTargetOutcome.Permanent), "collection-evidence-unavailable");
+        }
+
+        try
+        {
+            var fields = ScimJsonValues.Required<string[]>(claim.Fields);
+            if (!await _receiver
+                .IsAuthorizedAsync(claim.Operation, fields, cancellationToken)
+                .ConfigureAwait(false))
+            {
+                return (new ScimTargetResult(ScimTargetOutcome.Permanent), "authorization");
+            }
+        }
+        catch (Exception ex) when (IsHostFailure(ex, cancellationToken))
+        {
+            // WHY: The target has received nothing yet, so the attempt is safe to repeat and leaves no doubt.
+            return (new ScimTargetResult(ScimTargetOutcome.Transient), "authorization-unavailable");
+        }
+
+        using var payload = JsonDocument.Parse(claim.Payload);
+        using var activity = ScimTelemetry.StartContinuation("scim.delivery.deliver", claim.TraceParent);
+        try
+        {
+            return (await _receiver
+                .DeliverAsync(claim.Operation, payload.RootElement, cancellationToken)
+                .ConfigureAwait(false), null);
+        }
+        catch (Exception ex) when (IsHostFailure(ex, cancellationToken))
+        {
+            return (new ScimTargetResult(ScimTargetOutcome.Unknown), null);
+        }
+    }
+
+    /// <summary>Returns whether a failure of host code is an outcome to record rather than the end of this
+    /// pass.</summary>
+
+    // WHY: A host client reports its own timeout as a cancellation, such as HttpClient with a
+    // TaskCanceledException. Only the cancellation of the pass itself may leave the attempt without an outcome.
+    private static bool IsHostFailure(
+        Exception error,
+        CancellationToken cancellationToken
+    ) => error is not OutOfMemoryException
+        && (error is not OperationCanceledException || !cancellationToken.IsCancellationRequested);
+
+    /// <summary>Returns whether another worker changed the state this unit decided on.</summary>
+    private static bool IsClaimLoss(
+        ScimProtocolException error
+    ) => error.Status == ScimHttpStatusCodes.PreconditionFailed
+        || error is EfScimStore<TContext>.RolledBackStateConflict;
 
     /// <summary>Runs a writing stage of this dispatcher after locking the row of its target inventory.</summary>
     /// <remarks>
     /// The parallelism holds across all mappings and hosts of the target inventory, and the cleanup removes history
     /// only while no incident is open, which another unit of the target can open at the same time without sharing a
     /// row with it. Every writing unit of the target therefore starts with the same lock, before its first ordinary
-    /// read, and decides on what the preceding unit committed.
+    /// read, and decides on what the preceding unit committed. PostgreSQL and SQL Server can end the waiting unit
+    /// instead. Every stage reads its state again and changes only the database, so the unit then runs again.
     /// </remarks>
     private Task<TResult> RunTargetMutationAsync<TResult>(
         ScimProvisioningScope scope,
-        Func<ScimCreateSession, Task<TResult>> stage,
+        Func<ScimCreateSession, CancellationToken, Task<TResult>> stage,
         CancellationToken cancellationToken
-    ) => _writer.RunMutationAsync(
+    ) => _writer.RunReplayableMutationAsync(
         scope,
-        async session =>
+        async (session, unitCancellationToken) =>
         {
             await ScimCoordinationLock
-                .LockAsync(Context, [_targetLock], cancellationToken)
+                .LockAsync(Context, [_targetLock], unitCancellationToken)
                 .ConfigureAwait(false);
 
-            return await stage(session)
+            return await stage(session, unitCancellationToken)
                 .ConfigureAwait(false);
         },
-        null,
         cancellationToken);
-
-    private async Task CleanAsync(
-        ScimCreateSession session,
-        long now,
-        CancellationToken cancellationToken
-    )
-    {
-        var historyCutoff = now - Math.Min(now, _options.HistoryRetention.Ticks);
-        var payloadCutoff = now - Math.Min(now, _options.PayloadRetention.Ticks);
-        var retiredHistory = now - Math.Min(now, _options.RetiredHistoryRetention.Ticks);
-        var retiredPayload = now - Math.Min(now, _options.RetiredPayloadRetention.Ticks);
-        var eligible = await Context
-            .Set<ScimDeliveryMessage>()
-            .AsTracking()
-            .Where(row => row.Pipeline == _pipeline
-                && ((row.State == ScimDeliveryState.Confirmed
-                        && ((row.Payload != null && row.Finished <= payloadCutoff)
-                            || (row.Payload == null && row.Finished <= historyCutoff)))
-                    || ((row.State == ScimDeliveryState.Superseded || row.State == ScimDeliveryState.Cancelled)
-                        && ((row.Payload != null && row.Finished <= retiredPayload)
-                            || (row.Payload == null
-                                && row.Finished <= retiredHistory
-                                && !Context
-                                    .Set<ScimRecoveryRecord>()
-                                    .Any(repair => repair.Id == row.RecoveryId
-                                        && repair.IncidentId != null
-                                        && repair.Cleared == null))))))
-            .OrderBy(row => row.Finished)
-            .Take(64)
-            .ToListAsync(cancellationToken)
-            .ConfigureAwait(false);
-
-        foreach (var item in eligible)
-        {
-            var retired = item.State != ScimDeliveryState.Confirmed;
-            if (item.Finished
-                <= (retired
-                    ? retiredPayload
-                    : payloadCutoff))
-            {
-                item.Payload = null;
-            }
-
-            var clearancePending = retired
-                && await Context
-                    .Set<ScimRecoveryRecord>()
-                    .AnyAsync(
-                        repair => repair.Id == item.RecoveryId && repair.IncidentId != null && repair.Cleared == null,
-                        cancellationToken)
-                    .ConfigureAwait(false);
-
-            if (!clearancePending
-                && item.Finished
-                <= (retired
-                    ? retiredHistory
-                    : historyCutoff)
-                && item.Payload is null)
-            {
-                var links = await Context
-                    .Set<ScimDeliveryDependency>()
-                    .Where(link => link.Message == item.Id)
-                    .ToListAsync(cancellationToken)
-                    .ConfigureAwait(false);
-
-                foreach (var link in links)
-                {
-                    session.Approve(Context.Remove(link));
-                }
-
-                session.Approve(Context.Remove(item));
-            }
-            else
-            {
-                Approve(session, item);
-            }
-        }
-    }
 
     private void Approve(
         ScimCreateSession session,
@@ -276,7 +269,26 @@ public sealed partial class EfScimDeliveryDispatcher<TContext> : IScimDeliveryDi
     )
     {
         item.Version = checked(item.Version + 1);
-        session.Approve(Context.Entry(item));
+        var entry = Context.Entry(item);
+        if (entry.Property(row => row.State)
+                .OriginalValue
+            != item.State
+            || entry.Property(row => row.Attempts)
+                .OriginalValue
+            != item.Attempts
+            || entry.Property(row => row.OutcomeReason)
+                .OriginalValue
+            != item.OutcomeReason)
+        {
+            ScimDeliveryTransitionRecord.Stage(
+                Context,
+                session,
+                item,
+                _clock.GetUtcNow()
+                    .UtcTicks);
+        }
+
+        session.Approve(entry);
     }
 
     private bool WithinBudget(
@@ -296,8 +308,8 @@ public sealed partial class EfScimDeliveryDispatcher<TContext> : IScimDeliveryDi
 
         var delay = TimeSpan.FromTicks(Math.Max(1L, (long)(cap * (0.5 + Random.Shared.NextDouble() * 0.5))));
 
-        return minimum is not null && minimum > delay
-            ? minimum.Value
+        return minimum is { } shortest && shortest > delay
+            ? shortest
             : delay;
     }
 

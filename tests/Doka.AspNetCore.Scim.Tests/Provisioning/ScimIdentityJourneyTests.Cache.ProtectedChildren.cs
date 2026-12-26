@@ -109,7 +109,7 @@ public sealed partial class ScimIdentityJourneyTests
     private sealed class ProtectedChildResource
     {
         private const string Ble = "urn:ietf:params:scim:schemas:extension:ble:2.0:Device";
-        private static readonly string s_method = ScimSchemaUris.PairingPassKey;
+        private const string Method = ScimSchemaUris.PairingPassKey;
         private readonly bool _device;
         private readonly string _secret;
 
@@ -127,7 +127,7 @@ public sealed partial class ScimIdentityJourneyTests
             SensitiveTarget = path
                 + "?attributes="
                 + (device
-                    ? s_method + ":key"
+                    ? Method + ":key"
                     : "material.pin");
         }
 
@@ -149,9 +149,9 @@ public sealed partial class ScimIdentityJourneyTests
                         [Ble] = new Dictionary<string, object>
                         {
                             ["deviceMacAddress"] = "02:00:00:00:00:01",
-                            ["pairingMethods"] = new[] { s_method },
+                            ["pairingMethods"] = new[] { Method },
                             ["versionSupport"] = s_cacheBluetoothVersions,
-                            [s_method] = new { key = 123456 },
+                            [Method] = new { key = 123456 },
                         },
                     })
                 : """{"schemas":["urn:example:badge"],"material":[{"pin":"synthetic"}]}""";
@@ -199,7 +199,7 @@ public sealed partial class ScimIdentityJourneyTests
             if (_device)
             {
                 return resource.TryGetProperty(Ble, out var extension)
-                    && extension.TryGetProperty(s_method, out var pairing)
+                    && extension.TryGetProperty(Method, out var pairing)
                     && pairing.TryGetProperty("key", out var key)
                         ? key
                             .GetInt32()

@@ -425,7 +425,8 @@ public sealed partial class ScimAsyncJourneyTests
                 .Single();
 
         var jwt = await ResultAsync(result, cancellationToken);
-        var completion = (await ScimSetCodec.VerifyAsync(jwt, Authority.Issuer, Authority.Audience, _authority.Key))
+        var completion = ScimSetCodec
+            .Verify(jwt, Authority.Issuer, Authority.Audience, _authority.Key)
             .GetProperty("events")
             .GetProperty(ScimEventUris.AsyncResponse);
 

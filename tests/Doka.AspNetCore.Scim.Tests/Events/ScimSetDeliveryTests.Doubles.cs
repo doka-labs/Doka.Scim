@@ -1,6 +1,5 @@
 using Doka.AspNetCore.Scim.Events;
 using Doka.Scim.Protocol.Async;
-using Microsoft.AspNetCore.Http;
 
 namespace Doka.AspNetCore.Scim.Tests.Events;
 
@@ -18,7 +17,7 @@ public sealed partial class ScimSetDeliveryTests
             5,
             TimeSpan.Zero);
 
-        private readonly ConcurrentQueue<ITimer> _timers = new();
+        private readonly ConcurrentQueue<ClockTimer> _timers = new();
         private long _offset;
 
         internal void Advance(
@@ -36,6 +35,19 @@ public sealed partial class ScimSetDeliveryTests
             }
         }
 
+        /// <summary>Advances the clock and runs every timer that falls due by then, before it returns.</summary>
+        internal void Elapse(
+            TimeSpan by
+        )
+        {
+            Advance(by);
+            var now = GetUtcNow();
+            foreach (var timer in _timers)
+            {
+                timer.RunIfDue(now);
+            }
+        }
+
         public override ITimer CreateTimer(
             TimerCallback callback,
             object? state,
@@ -43,10 +55,92 @@ public sealed partial class ScimSetDeliveryTests
             TimeSpan period
         )
         {
-            var timer = base.CreateTimer(callback, state, dueTime, period);
+            var timer = new ClockTimer(
+                this,
+                base.CreateTimer(callback, state, PlatformDueTime(dueTime, period), period),
+                callback,
+                state);
+
+            timer.Schedule(dueTime);
             _timers.Enqueue(timer);
 
             return timer;
+        }
+
+        // WHY: A single deadline of a second or more belongs to the case, so that a busy machine does not end an
+        // attempt. The intervals of the workers and the short waits of the polls run in real time.
+        private static TimeSpan PlatformDueTime(
+            TimeSpan dueTime,
+            TimeSpan period
+        ) => dueTime >= TimeSpan.FromSeconds(1) && period == Timeout.InfiniteTimeSpan
+            ? Timeout.InfiniteTimeSpan
+            : dueTime;
+
+        /// <summary>A timer of the platform that also knows when it falls due on the clock of the case.</summary>
+        private sealed class ClockTimer : ITimer
+        {
+            private readonly TimerCallback _callback;
+            private readonly Clock _clock;
+            private readonly ITimer _platform;
+            private readonly object? _state;
+            private long _due = long.MaxValue;
+
+            internal ClockTimer(
+                Clock clock,
+                ITimer platform,
+                TimerCallback callback,
+                object? state
+            )
+            {
+                _clock = clock;
+                _platform = platform;
+                _callback = callback;
+                _state = state;
+            }
+
+            public bool Change(
+                TimeSpan dueTime,
+                TimeSpan period
+            )
+            {
+                Schedule(dueTime);
+
+                return _platform.Change(PlatformDueTime(dueTime, period), period);
+            }
+
+            public void Dispose()
+            {
+                Interlocked.Exchange(ref _due, long.MaxValue);
+                _platform.Dispose();
+            }
+
+            public ValueTask DisposeAsync()
+            {
+                Interlocked.Exchange(ref _due, long.MaxValue);
+
+                return _platform.DisposeAsync();
+            }
+
+            internal void Schedule(
+                TimeSpan dueTime
+            ) => Interlocked.Exchange(
+                ref _due,
+                dueTime == Timeout.InfiniteTimeSpan
+                    ? long.MaxValue
+                    : _clock.GetUtcNow()
+                        .UtcTicks
+                    + dueTime.Ticks);
+
+            internal void RunIfDue(
+                DateTimeOffset now
+            )
+            {
+                if (Interlocked.Read(ref _due) <= now.UtcTicks
+                    && Interlocked.Exchange(ref _due, long.MaxValue) != long.MaxValue)
+                {
+                    _callback(_state);
+                }
+            }
         }
     }
 
@@ -82,6 +176,15 @@ public sealed partial class ScimSetDeliveryTests
             _key = key;
         }
 
+        /// <summary>Gets or sets a rule that withdraws the grant of a feed for an operation.</summary>
+        internal Func<string, ScimSetFeedOperation, bool>? Withdrawn { get; set; }
+
+        /// <summary>Gets or sets a change of the feed keys that every later grant carries.</summary>
+        internal Func<ScimSetFeed, ScimSetFeed>? Rebind { get; set; }
+
+        /// <summary>Gets or sets the step that runs before each authorization of a transmission.</summary>
+        internal Action? ResolvingTransmission { get; set; }
+
         internal Func<HttpContext, Task>? PollHandler { get; set; }
         internal Func<HttpContext, Task>? PushHandler { get; set; }
         internal TaskCompletionSource? ReceiveGrantResolved { get; set; }
@@ -92,6 +195,7 @@ public sealed partial class ScimSetDeliveryTests
         internal IReadOnlyList<ScimPublicationRecoveryFeed> Work { get; set; } = [];
         internal bool WorkFails { get; set; }
         internal IReadOnlyList<ScimPublicationRecoveryFeed> RecoveryWork { get; set; } = [];
+        internal bool RecoveryWorkFails { get; set; }
         internal string? Correction { get; set; }
 
         internal bool CorrectionRequiresManualRelease { get; set; } = true;
@@ -121,7 +225,10 @@ public sealed partial class ScimSetDeliveryTests
 
         public Task<IReadOnlyList<ScimPublicationRecoveryFeed>> ActiveAsync(
             CancellationToken cancellationToken
-        ) => Task.FromResult(RecoveryWork);
+        ) => RecoveryWorkFails
+            ? Task.FromException<IReadOnlyList<ScimPublicationRecoveryFeed>>(
+                new InvalidOperationException("The recovery directory is unavailable."))
+            : Task.FromResult(RecoveryWork);
 
         public Task<ScimPublicationCorrection?> AuthorizeAsync(
             ScimSetFeedGrant feed,
@@ -185,9 +292,7 @@ public sealed partial class ScimSetDeliveryTests
         public async Task StageAsync(
             Host context,
             ScimProvisioningScope scope,
-            ScimResourceTypeDefinition type,
-            ScimResourceSnapshot? before,
-            ScimResourceSnapshot? after,
+            ScimResourceChange change,
             CancellationToken cancellationToken
         ) => ConfirmedLifecycle = ApplyLifecycle is null
             ? null
@@ -200,7 +305,13 @@ public sealed partial class ScimSetDeliveryTests
             CancellationToken cancellationToken
         )
         {
-            if (feedId == "denied")
+            if (operation == ScimSetFeedOperation.Transmit)
+            {
+                ResolvingTransmission?.Invoke();
+            }
+
+            if (feedId == "denied"
+                || Withdrawn?.Invoke(feedId, operation) == true)
             {
                 return Task.FromResult<ScimSetFeedGrant?>(null);
             }
@@ -231,22 +342,24 @@ public sealed partial class ScimSetDeliveryTests
                 ReceiveGrantResolved?.TrySetResult();
             }
 
+            var feed = new ScimSetFeed(
+                new ScimProvisioningScope(
+                    tenant,
+                    "source",
+                    "actor",
+                    serviceBase: SubjectServiceBase,
+                    referenceTypes: SubjectTypes,
+                    relatedIds: RelatedMembers,
+                    canRead: RecipientRead),
+                feedId,
+                incarnation,
+                "issuer",
+                "audience",
+                "receiver") { DisclosureRevision = revision };
+
             return Task.FromResult<ScimSetFeedGrant?>(
                 new ScimSetFeedGrant(
-                    new ScimSetFeed(
-                        new ScimProvisioningScope(
-                            tenant,
-                            "source",
-                            "actor",
-                            serviceBase: SubjectServiceBase,
-                            referenceTypes: SubjectTypes,
-                            relatedIds: RelatedMembers,
-                            canRead: RecipientRead),
-                        feedId,
-                        incarnation,
-                        "issuer",
-                        "audience",
-                        "receiver") { DisclosureRevision = revision },
+                    Rebind?.Invoke(feed) ?? feed,
                     _key,
                     EventPolicy: feedId == "combined"
                         ? CombinedSubjects
@@ -257,7 +370,7 @@ public sealed partial class ScimSetDeliveryTests
                         ? new SigningCredentials(_key, SecurityAlgorithms.EcdsaSha256)
                         : null,
                     Peer: new ScimSetPeer(
-                        new Uri(Endpoint, "/Events/" + feedId + "/" + target),
+                        new Uri(Endpoint, "/Events/" + feedId + "/" + target + Endpoint.Fragment),
                         (request, _) =>
                         {
                             request.Headers.Add("X-Test-Principal", tenant);

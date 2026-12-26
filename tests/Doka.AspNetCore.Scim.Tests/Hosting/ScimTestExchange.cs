@@ -98,6 +98,18 @@ internal static class ScimTestExchange
                 : null);
     }
 
+    /// <summary>Checks that the detail of a 500 names the failure, the next step and a correlation ID.</summary>
+    internal static void AssertFailureDetail(
+        string failure,
+        string? detail
+    ) => Assert.Matches(
+        "^"
+        + Regex.Escape(failure)
+        + @" (Repeat the request|The outcome may be unknown: read the resource before repeating the request)\."
+        + " If the failure persists, give the service provider the correlation ID [0-9a-f]{8}(-[0-9a-f]{4}){3}"
+        + @"-[0-9a-f]{12}\.$",
+        detail);
+
     extension(
         JsonElement resource
     )

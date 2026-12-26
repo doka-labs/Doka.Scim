@@ -24,22 +24,22 @@ concurrency:
 
 jobs:
   scope:
-    uses: doka-labs/workflows/.github/workflows/change-scope.yml@59f53c65f32a00da8d97a37aa0c08a7821ae582a # v0.13.0
+    uses: doka-labs/workflows/.github/workflows/change-scope.yml@f4f1fb96ad4d0d688ec2d06fcfee6b7b6de8cae9 # v0.14.1
 
   lint:
     needs: scope
     if: needs.scope.outputs.scope == 'full'
-    uses: doka-labs/workflows/.github/workflows/workflow-lint.yml@59f53c65f32a00da8d97a37aa0c08a7821ae582a # v0.13.0
+    uses: doka-labs/workflows/.github/workflows/workflow-lint.yml@f4f1fb96ad4d0d688ec2d06fcfee6b7b6de8cae9 # v0.14.1
 
   policy:
     needs: scope
     if: needs.scope.outputs.scope == 'full'
-    uses: doka-labs/workflows/.github/workflows/release-policy-check.yml@59f53c65f32a00da8d97a37aa0c08a7821ae582a # v0.13.0
+    uses: doka-labs/workflows/.github/workflows/release-policy-check.yml@f4f1fb96ad4d0d688ec2d06fcfee6b7b6de8cae9 # v0.14.1
 
   style:
     needs: scope
     if: needs.scope.outputs.scope == 'full'
-    uses: doka-labs/workflows/.github/workflows/code-style.yml@59f53c65f32a00da8d97a37aa0c08a7821ae582a # v0.13.0
+    uses: doka-labs/workflows/.github/workflows/code-style.yml@f4f1fb96ad4d0d688ec2d06fcfee6b7b6de8cae9 # v0.14.1
     with:
       solution: Doka.Scim.slnx
 
@@ -50,11 +50,11 @@ jobs:
 
   # WHY: Decision records are documentation, so the check runs for docs pull requests too and is not skippable.
   decision-records:
-    uses: doka-labs/workflows/.github/workflows/decision-records.yml@59f53c65f32a00da8d97a37aa0c08a7821ae582a # v0.13.0
+    uses: doka-labs/workflows/.github/workflows/decision-records.yml@f4f1fb96ad4d0d688ec2d06fcfee6b7b6de8cae9 # v0.14.1
 
   # WHY: The document describes the code, so the check runs for docs pull requests too and is not skippable.
   architecture-document:
-    uses: doka-labs/workflows/.github/workflows/architecture-document.yml@59f53c65f32a00da8d97a37aa0c08a7821ae582a # v0.13.0
+    uses: doka-labs/workflows/.github/workflows/architecture-document.yml@f4f1fb96ad4d0d688ec2d06fcfee6b7b6de8cae9 # v0.14.1
     with:
       solution: Doka.Scim.slnx
 
@@ -91,7 +91,7 @@ jobs:
     permissions:
       contents: read
       actions: read
-    uses: doka-labs/workflows/.github/workflows/coverage-gate.yml@59f53c65f32a00da8d97a37aa0c08a7821ae582a # v0.13.0
+    uses: doka-labs/workflows/.github/workflows/coverage-gate.yml@f4f1fb96ad4d0d688ec2d06fcfee6b7b6de8cae9 # v0.14.1
     with:
       reports-pattern: coverage-*
 
@@ -107,23 +107,26 @@ jobs:
     permissions:
       contents: read
       actions: read
-    uses: doka-labs/workflows/.github/workflows/package-check.yml@59f53c65f32a00da8d97a37aa0c08a7821ae582a # v0.13.0
+    uses: doka-labs/workflows/.github/workflows/package-check.yml@f4f1fb96ad4d0d688ec2d06fcfee6b7b6de8cae9 # v0.14.1
     with:
       version: ${{ needs.pack.outputs.version }}
       packages-artifact: packages
 
-  # WHY: The external SCIM testers are diagnostic until each check is judged per profile, so this job reports
-  # their results without being one of the required gate's needs; only a broken stack or missing results fail it.
+  # WHY: A non-passing check that is not listed, a broken stack or missing results fail this job. It is not one of the
+  # required gate's needs, so it does not block a merge; the release candidate runs the same testers and needs them.
   conformance:
     needs: scope
     if: needs.scope.outputs.scope == 'full'
+    permissions:
+      contents: read
+      packages: read
     uses: $/.github/workflows/conformance.yml
 
   required:
     needs: [scope, lint, policy, style, python, decision-records, architecture-document, unit, mysql, postgres,
       sqlite, sqlserver, coverage, pack, packages]
     if: always()
-    uses: doka-labs/workflows/.github/workflows/required-gate.yml@59f53c65f32a00da8d97a37aa0c08a7821ae582a # v0.13.0
+    uses: doka-labs/workflows/.github/workflows/required-gate.yml@f4f1fb96ad4d0d688ec2d06fcfee6b7b6de8cae9 # v0.14.1
     with:
       results: ${{ toJSON(needs) }}
       scope: ${{ needs.scope.outputs.scope }}
@@ -141,4 +144,4 @@ jobs:
       actions: read
       id-token: write
       attestations: write
-    uses: doka-labs/workflows/.github/workflows/release-pr-attestation.yml@59f53c65f32a00da8d97a37aa0c08a7821ae582a # v0.13.0
+    uses: doka-labs/workflows/.github/workflows/release-pr-attestation.yml@f4f1fb96ad4d0d688ec2d06fcfee6b7b6de8cae9 # v0.14.1

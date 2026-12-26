@@ -267,6 +267,51 @@ public sealed partial class ScimIdentityJourneyTests
                 result.RootElement.GetProperty("name")));
     }
 
+    [Theory]
+    [InlineData("formatted", "A. Winter")]
+    [InlineData("familyName", "Summer")]
+    public async Task PatchUser_OneNameComponent_ChangesOnlyThatComponent(
+        string component,
+        string value
+    )
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var item = await CreateNamedUserAsync(AllNameComponents(), cancellationToken);
+        var expected = AllNameComponents();
+        expected[component] = value;
+
+        // Act
+        using var patched = await SendAsync(
+            HttpMethod.Patch,
+            item,
+            "source-a",
+            JsonSerializer.Serialize(
+                new
+                {
+                    schemas = s_patchSchemas,
+                    Operations = new[]
+                    {
+                        new
+                        {
+                            op = "replace",
+                            path = "name." + component,
+                            value,
+                        },
+                    },
+                }),
+            cancellationToken);
+
+        // Assert
+        Assert.Equal(HttpStatusCode.OK, patched.StatusCode);
+        using var reloaded = await SendAsync(HttpMethod.Get, item, "source-a", cancellationToken);
+        using var result = await ReadAsync(reloaded, cancellationToken);
+        Assert.True(
+            JsonElement.DeepEquals(
+                JsonSerializer.SerializeToElement(expected),
+                result.RootElement.GetProperty("name")));
+    }
+
     private static Dictionary<string, string> AllNameComponents() => new(StringComparer.Ordinal)
     {
         ["formatted"] = "Dr Anna Maria Winter Jr",

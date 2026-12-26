@@ -6,12 +6,13 @@ internal static class ScimPepperMessage
 
     internal static void Compute(
         ScimPasswordPepperKey key,
+        string context,
         ReadOnlySpan<byte> prepared,
         Span<byte> mac
     )
     {
         var purpose = "Doka.Scim.PasswordPepper"u8;
-        var contextLength = s_utf8.GetByteCount(key.ContextId);
+        var contextLength = s_utf8.GetByteCount(context);
         var message = new byte[checked(purpose.Length + 1 + 4 + contextLength + 4 + prepared.Length)];
         try
         {
@@ -21,7 +22,7 @@ internal static class ScimPepperMessage
             tail[0] = 1;
             BinaryPrimitives.WriteInt32BigEndian(tail[1..], contextLength);
             tail = tail[5..];
-            s_utf8.GetBytes(key.ContextId, tail[..contextLength]);
+            s_utf8.GetBytes(context, tail[..contextLength]);
             tail = tail[contextLength..];
             BinaryPrimitives.WriteInt32BigEndian(tail, prepared.Length);
             prepared.CopyTo(tail[4..]);

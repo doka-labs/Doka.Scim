@@ -11,7 +11,7 @@ public sealed partial class ReferenceHostTests
     private const int ConfiguredHeaderBytes = 1024;
 
     [Fact]
-    public async Task ReferenceHostWithoutHeaderOverride_ExposesTheKestrelDefaultBudget()
+    public async Task Start_ReferenceHostWithoutHeaderOverride_ExposesTheKestrelDefaultBudget()
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;

@@ -41,10 +41,8 @@ public abstract partial class ScimAccountProjectionSpecification<TServer>
             TestCancellationToken));
 
         // Assert
-        Assert.Equal(
-            409,
-            Assert.IsType<ScimProtocolException>(error)
-                .Status);
+        var conflict = Assert.IsType<ScimProtocolException>(error);
+        Assert.Equal((409, ScimErrorKeywords.Uniqueness), (conflict.Status, conflict.ScimType));
 
         await using var fresh = Create(database, connection);
         var restarted = Takeover.Create(fresh, Hr);
@@ -151,10 +149,8 @@ public abstract partial class ScimAccountProjectionSpecification<TServer>
         var error = await Record.ExceptionAsync(() => takeover.CreateAsync(Hr, "new-login", PersonKey));
 
         // Assert
-        Assert.Equal(
-            409,
-            Assert.IsType<ScimProtocolException>(error)
-                .Status);
+        var conflict = Assert.IsType<ScimProtocolException>(error);
+        Assert.Equal((409, ScimErrorKeywords.Uniqueness), (conflict.Status, conflict.ScimType));
 
         Assert.Equal(
             2,

@@ -15,7 +15,7 @@ public sealed partial class ScimAsyncJourneyTests
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         var clock = new RequestClock();
-        var probe = await RestartWithQueueAsync(clock, TimeSpan.FromMinutes(1), cancellationToken);
+        var probe = await RestartWithQueueAsync(clock, TimeSpan.FromDays(1), cancellationToken);
         _authority.CanRun = true;
         var holder = await probe.Budget.EnterAsync(ScimAdmissionUse.Request, cancellationToken);
 
@@ -51,7 +51,7 @@ public sealed partial class ScimAsyncJourneyTests
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         var clock = new RequestClock();
-        var probe = await RestartWithQueueAsync(clock, TimeSpan.FromMinutes(1), cancellationToken);
+        var probe = await RestartWithQueueAsync(clock, TimeSpan.FromDays(1), cancellationToken);
         _authority.CanRun = true;
         var holder = await probe.Budget.EnterAsync(ScimAdmissionUse.Request, cancellationToken);
 

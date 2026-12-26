@@ -27,6 +27,12 @@ internal sealed record ScimRestOutcome
     /// <summary>Gets whether the body is a problem detail.</summary>
     internal bool IsProblem { get; init; }
 
+    /// <summary>Gets the code of the problem, or null when the problem says no more than its status.</summary>
+    internal string? ProblemCode { get; init; }
+
+    /// <summary>Gets the SCIM id of the record the answer carries, or null.</summary>
+    internal string? ResourceId { get; init; }
+
     /// <summary>Gets whether the request created the addressed record, whose location is the request target.</summary>
     internal bool Created => Status == ScimHttpStatusCodes.Created;
 

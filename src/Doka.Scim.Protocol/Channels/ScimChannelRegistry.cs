@@ -46,13 +46,24 @@ internal sealed partial class ScimChannelRegistry
 
         ServiceBase = configuration.ServiceBase;
         Capabilities = configuration.Capabilities;
+        AcceptsBasicAuthentication = policies.Any(entry => entry.Channel is
+        {
+            Kind: ScimChannelKind.Scim,
+            AcceptBasicAuthentication: true,
+        });
     }
+
+    /// <summary>Gets whether at least one SCIM channel accepts HTTP Basic authentication from its callers.</summary>
+    internal bool AcceptsBasicAuthentication { get; }
 
     /// <summary>Gets the service capabilities of discovery that no host resolver authorizes, or null.</summary>
     internal ScimServiceCapabilities? Capabilities { get; }
 
     /// <summary>Gets the service base of channels whose operations no host resolver authorizes, or null.</summary>
     internal Uri? ServiceBase { get; }
+
+    /// <summary>Gets every configured channel in declaration order.</summary>
+    internal IReadOnlyCollection<ScimChannelEntry> Channels => _channels.Values;
 
     /// <summary>Gets the grants and ranks of every channel of a tenant that has a configured channel.</summary>
     internal IScimChannelFields FieldsOf(

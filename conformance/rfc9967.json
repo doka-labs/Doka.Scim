@@ -193,11 +193,12 @@
           "tests": [
             "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.Collect_PublishedEvent_DeliversItOnceToTheReceivingTenantOnly",
             "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.SendNext_PublishedEvent_DeliversItOnceToTheReceivingTenantOnly",
-            "Doka.AspNetCore.Scim.Tests.Scenarios.ScimCrossDomainJourneyTests.Poll_RegionWithoutFeedGrant_Returns404WithoutBody"
+            "Doka.AspNetCore.Scim.Tests.Scenarios.ScimCrossDomainJourneyTests.Poll_RegionWithoutFeedGrant_Returns404WithoutNamingTheResource"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-25",
+            "verdict": "proven",
+            "digest": "6edca77ebfdc409f"
           }
         },
         {
@@ -213,8 +214,9 @@
             "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.PostUser_DuplicateNameAfterTheCompletion_CompletesWithA409ForItsOwnReservation"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "4c987f0236344e2b"
           }
         },
         {
@@ -231,7 +233,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "a4ad413d248b85c4"
           }
         },
         {
@@ -258,8 +261,9 @@
             "Doka.EntityFrameworkCore.Scim.Specification.ScimChannelFeedSpecification.RunFileAsync_FileCreatesAUser_PublishesACreateFullEventWithTheUserAndItsId"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "f25323857d04f9ba"
           }
         }
       ]
@@ -284,8 +288,9 @@
             "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.VerifyAsync_SignedRegisteredEvent_CarriesOnlyItsEventUriAndTheTransaction"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "0d400a2a73cd4c5a"
           }
         },
         {
@@ -301,8 +306,9 @@
             "Doka.Scim.Protocol.Tests.Events.ScimSetNumericDateTests.VerifyAsync_AnotherIssuer_RejectsWithInvalidIssuer"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "c94db5381bf688c3"
           }
         },
         {
@@ -319,8 +325,9 @@
             "Doka.Scim.Protocol.Tests.Events.ScimSetNumericDateTests.VerifyAsync_PublisherTicksOnEitherSideOfTheEpoch_PreservesTheTicks"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "b25a91d19ccc6ca7"
           }
         },
         {
@@ -336,8 +343,9 @@
             "Doka.Scim.Protocol.Tests.Events.ScimSetNumericDateTests.VerifyAsync_AnotherAudience_RejectsWithInvalidAudience"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "9805ed368dce7b17"
           }
         },
         {
@@ -354,8 +362,9 @@
             "Doka.Scim.Protocol.Tests.Events.ScimSetEnvelopeTests.VerifyAsync_ClaimsOutsideTheScimEventProfile_RejectsWithBadRequest"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "d9b5f83623a86d09"
           }
         }
       ]
@@ -382,8 +391,9 @@
             "Doka.Scim.Protocol.Tests.Events.ScimNoticePathTests.Provisioning_ValidChangedPaths_ReturnsTheNoticeAndFullEvents"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "0f58932723858514"
           }
         },
         {
@@ -401,8 +411,9 @@
             "Doka.Scim.Protocol.Tests.Events.ScimSetEnvelopeTests.Sign_ProvisioningEvent_CarriesTheRegisteredClaimsBesideTheScimSubject"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "60f12b1025fd350c"
           }
         },
         {
@@ -418,8 +429,9 @@
             "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.Patch_AttributeWithheldFromSubscribers_PublishesSafeFullCreateAndWholeNoticeOnTheCombinedFeed"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "9bf13b62d49b786a"
           }
         },
         {
@@ -435,8 +447,9 @@
             "Doka.Scim.Protocol.Tests.Events.ScimSetNumericDateTests.Sign_SubjectIdentifierOutsideTheAgreementOrOverridingTheEnvelope_ThrowsArgumentException"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "f84c2eed550c9956"
           }
         },
         {
@@ -446,16 +459,19 @@
           "role": "publisher",
           "statement": "The \"sub_id\" claim always contains \"uri\", the resource path relative to the provider Base URI (for example \"/Users/{id}\").",
           "applies": true,
+          "note": "The completion of a failed asynchronous creation names the path of the reserved identifier, although no resource exists: the claim is required and the RFC does not cover this case (D-018).",
           "tests": [
             "Doka.Scim.Protocol.Tests.Events.ScimSetEnvelopeTests.Sign_ProvisioningEvent_CarriesTheRegisteredClaimsBesideTheScimSubject",
             "Doka.Scim.Protocol.Tests.Events.ScimSetEnvelopeTests.Sign_SubjectUriOutsideTheRelativeResourcePath_ThrowsArgumentException",
             "Doka.Scim.Protocol.Tests.Events.ScimSetEnvelopeTests.VerifyAsync_ClaimsOutsideTheScimEventProfile_RejectsWithBadRequest",
             "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.Patch_AttributeWithheldFromSubscribers_PublishesSafeFullCreateAndWholeNoticeOnTheCombinedFeed",
-            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.GetAsyncResult_ReservedPostAfterARestart_ReturnsTheSignedCompletionOfTheCreatedUser"
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.GetAsyncResult_ReservedPostAfterARestart_ReturnsTheSignedCompletionOfTheCreatedUser",
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.GetAsyncResult_CreationThatLostItsName_NamesOnlyTheReservedSubject"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "89aa27632395bdd6"
           }
         },
         {
@@ -472,8 +488,9 @@
             "Doka.EntityFrameworkCore.Scim.Specification.ScimChannelFeedSpecification.RunFileAsync_FileCreatesAUserForANoticeFeed_NamesItsAttributesAndAUriAReaderCanGet"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "e70fc271a086cf79"
           }
         },
         {
@@ -489,8 +506,9 @@
             "Doka.Scim.Protocol.Tests.Events.ScimSetNumericDateTests.Sign_SubjectIdentifierThatIsNotAString_ThrowsArgumentException"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "11eba1113c3ac014"
           }
         },
         {
@@ -507,8 +525,9 @@
             "Doka.Scim.Protocol.Tests.Events.ScimSetResourceIdTests.VerifyAsync_InvalidOrInconsistentIdentifiers_ThrowsWithoutEchoingTheIdentifier"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "de6ac770533465f1"
           }
         },
         {
@@ -524,8 +543,9 @@
             "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.Verify_SubjectIdentifierWithoutReceiverAgreement_Throws400"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-25",
+            "verdict": "proven",
+            "digest": "4675693edff8783b"
           }
         }
       ]
@@ -553,8 +573,9 @@
             "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.VerifyAsync_FullPatchEvent_CarriesTheVersionAndThePatchOperation"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "b4047770bea57c05"
           }
         },
         {
@@ -573,8 +594,9 @@
             "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.Patch_AttributeWithheldFromSubscribers_PublishesSafeFullCreateAndWholeNoticeOnTheCombinedFeed"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "ee067970f88a0126"
           }
         },
         {
@@ -590,8 +612,9 @@
             "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.PostPoll_BothRecipientsOfOnePatch_ReceiveTheSameTransaction"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "e46200d178969ffc"
           }
         },
         {
@@ -610,8 +633,9 @@
             "Doka.Scim.Protocol.Tests.Events.ScimKnownEventPayloadTests.Sign_InvalidKnownPayload_ThrowsArgumentException"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "61380ed588c7da3f"
           }
         },
         {
@@ -630,8 +654,9 @@
             "Doka.EntityFrameworkCore.Scim.Specification.ScimChannelFeedSpecification.RunFileAsync_FileCreatesAUser_PublishesACreateFullEventWithTheUserAndItsId"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "d94da2350219e36d"
           }
         },
         {
@@ -647,8 +672,9 @@
             "Doka.AspNetCore.Scim.Tests.Scenarios.ScimCrossDomainJourneyTests.Poll_NameChangedWhileOnlyNoticesArePermitted_ReturnsOneNoticeNamingTheAttributeWithoutData"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "a530ad94588c45ba"
           }
         },
         {
@@ -666,8 +692,9 @@
             "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.ReceiveNoticeFeed_AfterAPatchOfTheImportedUser_DeliversAPatchNoticeNamingTheDisplayName"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "67983a869fb4aab3"
           }
         }
       ]
@@ -710,8 +737,9 @@
             "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.Collect_FeedMembershipTransitionOfAnActiveUser_DeliversItWithoutAResourceWrite"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "42f7089c18c1ce99"
           }
         }
       ]
@@ -735,8 +763,9 @@
             "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.Collect_FeedMembershipTransitionOfAnActiveUser_DeliversItWithoutAResourceWrite"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "860db2ca5571b1f2"
           }
         }
       ]
@@ -763,8 +792,9 @@
           "lines": [434, 441],
           "strength": "MUST",
           "role": "publisher",
-          "statement": "A provisioning event that includes \"data\" uses an event URI ending in \"full\" and carries in \"data\" the final representation of the resource, or for PATCH the processed operations that section 2.4.2 defines; otherwise the URI ends in \"notice\" and \"attributes\" lists the attributes created or modified.",
+          "statement": "A provisioning event that includes \"data\" uses an event URI ending in \"full\"; otherwise the URI ends in \"notice\" and \"attributes\" lists the attributes created or modified. In \"full\" mode \"data\" carries the values of the final representation of the resource.",
           "applies": true,
+          "note": "For PATCH \"data\" carries the processed operations of section 2.4.2 and for PUT the processed replacement body of section 2.4.3; both sections are more specific than this general sentence (D-048).",
           "tests": [
             "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.VerifyAsync_ProvisioningNoticeEvent_CarriesTheVersionAndChangedAttributesWithoutData",
             "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.VerifyAsync_FullCreateOrPutEvent_CarriesTheVersionAndTheResourceData",
@@ -778,8 +808,9 @@
             "Doka.Scim.Protocol.Tests.Events.ScimKnownEventPayloadTests.Sign_ProvisioningEventWithBothOrNeitherRepresentation_ThrowsArgumentException"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "963c1cecc967a434"
           }
         },
         {
@@ -795,8 +826,9 @@
             "Doka.Scim.Protocol.Tests.Events.ScimKnownEventPayloadTests.VerifyAsync_ProvisioningEventWithBothOrNeitherRepresentation_RejectsWithBadRequest"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "5950fa6391be9862"
           }
         },
         {
@@ -811,8 +843,9 @@
             "Doka.Scim.Protocol.Tests.Events.ScimKnownEventPayloadTests.VerifyAsync_ProvisioningEventWithBothOrNeitherRepresentation_RejectsWithBadRequest"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "3cb07c0c0a967dd1"
           }
         }
       ]
@@ -838,8 +871,9 @@
             "Doka.EntityFrameworkCore.Scim.Specification.ScimChannelFeedSpecification.RunFileAsync_FileCreatesAUser_PublishesACreateFullEventWithTheUserAndItsId"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "158fde84cef83462"
           }
         },
         {
@@ -854,8 +888,9 @@
             "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.Deliver_CreatedUserOnTheFullOnlyFeed_PublishesItsIdAsSubjectWithoutTheWithheldTitle"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "db3509be2bee42a6"
           }
         },
         {
@@ -873,8 +908,9 @@
             "Doka.EntityFrameworkCore.Scim.Specification.ScimChannelFeedSpecification.RunFileAsync_FileCreatesAUser_PublishesACreateFullEventWithTheUserAndItsId"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "6abc0b61a2db5fb0"
           }
         },
         {
@@ -891,8 +927,9 @@
             "Doka.EntityFrameworkCore.Scim.Specification.ScimChannelFeedSpecification.RunFileAsync_FileCreatesAUserForANoticeFeed_NamesItsAttributesAndAUriAReaderCanGet"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "1490a687381d1a69"
           }
         },
         {
@@ -907,8 +944,9 @@
             "Doka.EntityFrameworkCore.Scim.Specification.ScimChannelFeedSpecification.RunFileAsync_FileCreatesAUserForANoticeFeed_NamesItsAttributesAndAUriAReaderCanGet"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "032b40fd964d3225"
           }
         }
       ]
@@ -935,8 +973,9 @@
             "Doka.EntityFrameworkCore.Scim.Specification.ScimChannelFeedSpecification.RunFileAsync_ExtraFilePatchesAUser_PublishesAPatchFullEventWithItsOperations"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "2365bb2fad4e9828"
           }
         },
         {
@@ -952,8 +991,9 @@
             "Doka.AspNetCore.Scim.Tests.Scenarios.ScimCrossDomainJourneyTests.Poll_NameChangedWhileOnlyNoticesArePermitted_ReturnsOneNoticeNamingTheAttributeWithoutData"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "c3004ffdf734bc85"
           }
         }
       ]
@@ -978,8 +1018,9 @@
             "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.VerifyAsync_FullCreateOrPutEvent_CarriesTheVersionAndTheResourceData"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "3064dd4b3dc207f8"
           }
         },
         {
@@ -995,8 +1036,9 @@
             "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.VerifyAsync_ProvisioningNoticeEvent_CarriesTheVersionAndChangedAttributesWithoutData"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "bf3d40d4a1cf5607"
           }
         }
       ]
@@ -1021,8 +1063,9 @@
             "Doka.Scim.Protocol.Tests.Events.ScimKnownEventPayloadTests.VerifyAsync_InvalidKnownPayloadSignedIndependently_ThrowsScimProtocolException"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "81aa20700f088af9"
           }
         },
         {
@@ -1042,8 +1085,9 @@
             "Doka.EntityFrameworkCore.Scim.Specification.ScimPushOrderingSpecification.StageAsync_FeedRemovalWhileADeleteOfTheSubjectIsUncommitted_NeverFollowsTheDelete"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "1424822edc649287"
           }
         },
         {
@@ -1059,8 +1103,9 @@
             "Doka.Scim.Protocol.Tests.Events.ScimDeleteEventTests.VerifyAsync_ForbiddenDeleteDescription_ThrowsAfterSignatureVerification"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "f459245b325526ae"
           }
         }
       ]
@@ -1086,7 +1131,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "2b90f4dfb291d0c1"
           }
         }
       ]
@@ -1111,7 +1157,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "525b8b48b1e202b8"
           }
         },
         {
@@ -1128,7 +1175,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "5b15d13bc7f2af21"
           }
         }
       ]
@@ -1191,7 +1239,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "0a7237654f611623"
           }
         },
         {
@@ -1208,8 +1257,9 @@
             "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.PostBulk_DeferredAroundOneFailedPart_BindsEachCompletionToItsOriginalIndex"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "32666a92ea21e6d8"
           }
         },
         {
@@ -1225,7 +1275,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "1088520d3551596d"
           }
         },
         {
@@ -1241,8 +1292,9 @@
             "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.Post_LongModeWithOnlyAWaitPreference_AcknowledgesTheAppliedWait"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-25",
+            "verdict": "proven",
+            "digest": "793886bf3c8d2f64"
           }
         },
         {
@@ -1259,8 +1311,9 @@
             "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.PostBulk_AsyncPreferenceOnASynchronousConnection_RunsTheOperationsSynchronously"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-25",
+            "verdict": "proven",
+            "digest": "a8e684c7148fe331"
           }
         },
         {
@@ -1277,8 +1330,9 @@
             "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.Post_RespondAsyncWithANonScimAcceptHeader_AcceptsWithoutAContentType"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "23c7d01c3eef28ea"
           }
         },
         {
@@ -1293,8 +1347,9 @@
             "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.PostUser_DuplicateNameAfterTheCompletion_CompletesWithA409ForItsOwnReservation"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "4c3d965c74cc6471"
           }
         },
         {
@@ -1311,8 +1366,9 @@
             "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.Post_RequestModeWithSeveralAsyncPreferences_HonorsOnlyTheFirst"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "59d7f06acb07c384"
           }
         },
         {
@@ -1329,8 +1385,9 @@
             "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.SendMe_AsyncWriteOfTheBoundSubject_Returns202WithTheResourceLocation"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "a392368749060344"
           }
         },
         {
@@ -1346,8 +1403,9 @@
             "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.OptionsAsyncResult_AnyCompletionLocation_Returns204AllowingOnlyTheReadMethods"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "169151d3ccc5997d"
           }
         },
         {
@@ -1379,11 +1437,14 @@
           "tests": [
             "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.PostBulk_DeferredAroundOneFailedPart_BindsEachCompletionToItsOriginalIndex",
             "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.GetBulkDirectory_DeferredBulk_ListsEveryOperationAsALinksetEntry",
-            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.GetBulkChild_CompletedPart_CarriesItsOriginalIndexMethodStatusAndBulkId"
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.GetBulkChild_CompletedPart_CarriesItsOriginalIndexMethodStatusAndBulkId",
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.Worker_CycleEndsBeyondTheRetryLifetime_CompletesEveryPart",
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.Worker_BulkCatalogStillChangedBeyondTheRetryLifetime_CompletesEveryPartWith500"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-25",
+            "verdict": "proven",
+            "digest": "9fe7a0e528faef68"
           }
         },
         {
@@ -1398,8 +1459,9 @@
             "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.GetBulkChild_CompletedPart_CarriesItsOriginalIndexMethodStatusAndBulkId"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "ca372a277d814d61"
           }
         },
         {
@@ -1414,8 +1476,9 @@
             "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.GetBulkChild_CompletedPart_CarriesItsOriginalIndexMethodStatusAndBulkId"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "1af790e47ff589d5"
           }
         },
         {
@@ -1431,7 +1494,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "7d1f25ce33c4dbbb"
           }
         },
         {
@@ -1446,8 +1510,9 @@
             "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.PostBulk_DeferredAroundOneFailedPart_BindsEachCompletionToItsOriginalIndex"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "0b48f1250920702c"
           }
         }
       ]
@@ -1473,8 +1538,9 @@
             "Doka.Scim.Protocol.Tests.Events.ScimCompletionShapeTests.Sign_CompletionInAnotherShape_ThrowsArgumentException"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "5459f1eacd1d3a32"
           }
         },
         {
@@ -1490,8 +1556,9 @@
             "Doka.Scim.Protocol.Tests.Events.ScimCompletionShapeTests.VerifyAsync_CompletionInAnotherShape_RejectsWithBadRequest"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "a28cd52c95abf6c3"
           }
         },
         {
@@ -1507,8 +1574,9 @@
             "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.PostUser_DuplicateNameAfterTheCompletion_CompletesWithA409ForItsOwnReservation"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "6097405070ea3044"
           }
         },
         {
@@ -1525,7 +1593,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "7d1bc802e78940ae"
           }
         },
         {
@@ -1540,8 +1609,9 @@
             "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.PostUser_DuplicateNameAfterTheCompletion_CompletesWithA409ForItsOwnReservation"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "36f35ee5ca9bf027"
           }
         },
         {
@@ -1557,8 +1627,9 @@
             "Doka.Scim.Protocol.Tests.Events.ScimCompletionShapeTests.VerifyAsync_CompletionInAnotherShape_RejectsWithBadRequest"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "f173e45db4014dfd"
           }
         },
         {
@@ -1576,8 +1647,9 @@
             "Doka.Scim.Protocol.Tests.Events.ScimCompletionPayloadTests.Completed_SuppliedResourceWithoutSchemas_ThrowsArgumentException"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "42f2a385d9ddbe08"
           }
         },
         {
@@ -1594,8 +1666,9 @@
             "Doka.Scim.Protocol.Tests.Events.ScimSetEnvelopeTests.VerifyAsync_CompletionOrCorrelatedFeedWithoutTransaction_RejectsWithBadRequest"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "a8d5dd7ccfa17add"
           }
         },
         {
@@ -1609,11 +1682,13 @@
             "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.GetBulkChild_DeleteWithAStaleVersion_ReturnsA412ScimError",
             "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.PostBulk_DeferredAroundOneFailedPart_BindsEachCompletionToItsOriginalIndex",
             "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.PostUser_DuplicateNameAfterTheCompletion_CompletesWithA409ForItsOwnReservation",
-            "Doka.Scim.Protocol.Tests.Events.ScimCompletionShapeTests.VerifyAsync_CompletionInAnotherShape_RejectsWithBadRequest"
+            "Doka.Scim.Protocol.Tests.Events.ScimCompletionShapeTests.VerifyAsync_CompletionInAnotherShape_RejectsWithBadRequest",
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.Worker_ProviderErrorBeyondTheRetryLifetime_CompletesWithThatError"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-25",
+            "verdict": "proven",
+            "digest": "d5a88ef05d315de7"
           }
         },
         {
@@ -1651,8 +1726,9 @@
             "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.PostBulk_Accepted_LocatesTheCompletionOfOperationZeroAndLinksTheDirectory"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "f7a74ec2a35a3483"
           }
         },
         {
@@ -1668,8 +1744,9 @@
             "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.Post_ModeChangesAfterAcceptance_AffectsOnlyNewRequestsAndCompletesTheAcceptedTransaction"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "c21d19642bba91c6"
           }
         },
         {
@@ -1696,7 +1773,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "131155a3609fd651"
           }
         }
       ]
@@ -1724,7 +1802,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "1b82a9d5833b8aa4"
           }
         },
         {
@@ -1741,8 +1820,9 @@
             "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.GetServiceProviderConfig_EachBindingInTheSameHost_PublishesItsOwnMode"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "68ae626181131906"
           }
         },
         {
@@ -1758,8 +1838,9 @@
             "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.PostWithAsyncPreference_ConnectionWithoutAsyncOrCapability_StoresNoAsyncOperation"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "9f4a5db93031ed48"
           }
         },
         {
@@ -1775,8 +1856,9 @@
             "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.Post_LongModeWithOnlyAWaitPreference_AcknowledgesTheAppliedWait"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "38e298343a354e80"
           }
         },
         {
@@ -1792,8 +1874,9 @@
             "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.Post_RequestModeWithSeveralAsyncPreferences_HonorsOnlyTheFirst"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "f6f90399f09f2b96"
           }
         },
         {
@@ -1810,7 +1893,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "34f24427fe11be79"
           }
         },
         {
@@ -1843,11 +1927,12 @@
             "Doka.Scim.Protocol.Tests.Events.ScimSetNumericDateTests.VerifyAsync_AnotherVerificationKey_RejectsWithInvalidKey",
             "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.PostPush_TokenFailingVerification_Returns400WithAnEnglishSetErrorAndStoresNoReceipt",
             "Doka.AspNetCore.Scim.Tests.Events.ScimSetMethodTests.Send_AnyMethodWithoutCredentials_Returns401BeforeTheMethodIsJudged",
-            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.PostPoll_DisclosureChangesBeforeTheReply_Returns403WithoutContent"
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.PostPoll_DisclosureChangesBeforeTheReply_Returns403WithAScimError"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "d246ad6db771fb83"
           }
         },
         {
@@ -1865,8 +1950,9 @@
             "Doka.AspNetCore.Scim.Tests.Events.ScimSetMethodTests.Send_AnyMethodOverUnqualifiedTransport_Returns404BeforeTheMethodIsJudged"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "04da3f1e53e1126b"
           }
         },
         {
@@ -1882,7 +1968,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "cfbe6769f4fb6502"
           }
         },
         {
@@ -1900,7 +1987,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "a76717b29213d54f"
           }
         },
         {
@@ -1915,11 +2003,13 @@
             "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.Recover_DisclosureRevisionChangedAfterPublication_Throws403AndKeepsTheOriginal",
             "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.Read_DisclosureChangesDuringTheStoreRead_Throws403",
             "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.GetAsyncResult_BeforeTheCompletion_AnswersOnlyTheCaller",
-            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.ReadAsyncResult_DisclosureRevokedAfterTheCompletion_Returns404WithoutValidatorOrTransaction"
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.ReadAsyncResult_DisclosureRevokedAfterTheCompletion_Returns404WithoutValidatorOrTransaction",
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.GetAsyncResult_BeforeTheCompletionByAnotherActor_Returns404"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "895607233520e4e9"
           }
         },
         {
@@ -1937,8 +2027,9 @@
             "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.Process_InvalidEventOfAMixedSignedBatch_ReturnsFalseWithoutInvokingTheHandler"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "99364711cb2974d0"
           }
         },
         {
@@ -1956,7 +2047,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "3041d103cb77dace"
           }
         },
         {
@@ -1972,7 +2064,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "d4ac4c36432c5aa2"
           }
         },
         {
@@ -1987,8 +2080,9 @@
             "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.Patch_ManyVisibleOperationsAfterAReplace_PublishesTheEffectivePutAndTheOrderedOperations"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "88c704fc11ec4789"
           }
         },
         {
@@ -2001,11 +2095,13 @@
           "tests": [
             "Doka.AspNetCore.Scim.Tests.Provisioning.ScimIdentityJourneyTests.Send_IndividuallyMappedEndpoint_ReportsExactlyOneAnonymousAudit",
             "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.GetAsyncResult_BeforeTheCompletion_AnswersOnlyTheCaller",
-            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.ReadAsyncResult_DisclosureRevokedAfterTheCompletion_Returns404WithoutValidatorOrTransaction"
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.ReadAsyncResult_DisclosureRevokedAfterTheCompletion_Returns404WithoutValidatorOrTransaction",
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.GetAsyncResult_BeforeTheCompletionByAnotherActor_Returns404"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-25",
+            "verdict": "proven",
+            "digest": "02a9e4976d0554af"
           }
         }
       ]
@@ -2027,12 +2123,13 @@
           "tests": [
             "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.Patch_AttributeWithheldFromSubscribers_PublishesSafeFullCreateAndWholeNoticeOnTheCombinedFeed",
             "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.Publish_SubjectIdentifierTheRecipientMayNotRead_PublishesOnlyTheUri",
-            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.PostPoll_DisclosureChangesBeforeTheReply_Returns403WithoutContent",
-            "Doka.AspNetCore.Scim.Tests.Scenarios.ScimCrossDomainJourneyTests.Poll_RegionWithoutFeedGrant_Returns404WithoutBody"
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.PostPoll_DisclosureChangesBeforeTheReply_Returns403WithAScimError",
+            "Doka.AspNetCore.Scim.Tests.Scenarios.ScimCrossDomainJourneyTests.Poll_RegionWithoutFeedGrant_Returns404WithoutNamingTheResource"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-25",
+            "verdict": "proven",
+            "digest": "2451b44628db0b54"
           }
         },
         {
@@ -2105,7 +2202,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "42c7cf4af977ab19"
           }
         }
       ]
@@ -2132,17 +2230,21 @@
           "lines": [1188, 1202],
           "strength": "descriptive",
           "role": "publisher/receiver/registrant",
-          "statement": "SCIM event URIs use the \"event\" sub-namespace with the structure urn:ietf:params:scim:event:{class}:{name}:{other}.",
+          "statement": "SCIM event URIs use the \"event\" sub-namespace with the structure urn:ietf:params:scim:event:{class}:{name}:{other}, where class is one of \"feed\", \"prov\" or \"misc\".",
           "applies": true,
+          "note": "Signing refuses a URI of this namespace with another class or without a name. A received event the provider does not know is refused unless the parties agreed to ignore supplements.",
           "tests": [
             "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.GetServiceProviderConfig_RegisteredEventUris_AdvertisesExactlyThem",
             "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.VerifyAsync_SignedRegisteredEvent_CarriesOnlyItsEventUriAndTheTransaction",
             "Doka.AspNetCore.Scim.Tests.Async.ScimSetProfileTests.VerifyAsync_KnownEventSigned_AcceptsTheEvent",
-            "Doka.AspNetCore.Scim.Tests.Async.ScimSetProfileTests.VerifyAsync_SupplementWithoutAgreement_Rejects"
+            "Doka.AspNetCore.Scim.Tests.Async.ScimSetProfileTests.VerifyAsync_SupplementWithoutAgreement_Rejects",
+            "Doka.Scim.Protocol.Tests.Events.ScimSetEnvelopeTests.Sign_ScimEventUriWithoutARegisteredClassAndAName_ThrowsArgumentException",
+            "Doka.Scim.Protocol.Tests.Events.ScimSetEnvelopeTests.Sign_EventUriOfARegisteredClassOrAnotherNamespace_ReturnsAToken"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "176d8ebca3c55083"
           }
         },
         {
@@ -2158,8 +2260,9 @@
             "Doka.Scim.Protocol.Tests.Events.ScimSetEnvelopeTests.VerifyAsync_EventKeyThatIsNotAnAbsoluteUri_RejectsWithBadRequest"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "d871aacdcd2ea4aa"
           }
         },
         {
@@ -2172,11 +2275,14 @@
           "tests": [
             "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.VerifyAsync_SignedRegisteredEvent_CarriesOnlyItsEventUriAndTheTransaction",
             "Doka.Scim.Protocol.Tests.Events.ScimDeleteEventTests.Sign_ForbiddenDeleteDescription_ThrowsArgumentException",
-            "Doka.Scim.Protocol.Tests.Events.ScimDeleteEventTests.VerifyAsync_ForbiddenDeleteDescription_ThrowsAfterSignatureVerification"
+            "Doka.Scim.Protocol.Tests.Events.ScimDeleteEventTests.VerifyAsync_ForbiddenDeleteDescription_ThrowsAfterSignatureVerification",
+            "Doka.Scim.Protocol.Tests.Events.ScimSetEnvelopeTests.Sign_EventKeyThatIsNotAnAbsoluteUri_ThrowsArgumentException",
+            "Doka.Scim.Protocol.Tests.Events.ScimSetEnvelopeTests.VerifyAsync_EventKeyThatIsNotAnAbsoluteUri_RejectsWithBadRequest"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "c75ae14f21384de4"
           }
         },
         {
@@ -2241,8 +2347,9 @@
             "Doka.AspNetCore.Scim.Tests.Async.ScimSetProfileTests.VerifyAsync_KnownEventSigned_AcceptsTheEvent"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "80fb840a7587e36b"
           }
         },
         {
@@ -2258,8 +2365,9 @@
             "Doka.AspNetCore.Scim.Tests.Async.ScimSetProfileTests.VerifyAsync_KnownEventSigned_AcceptsTheEvent"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "1c602551406daecb"
           }
         },
         {
@@ -2275,8 +2383,9 @@
             "Doka.AspNetCore.Scim.Tests.Async.ScimSetProfileTests.VerifyAsync_KnownEventSigned_AcceptsTheEvent"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "7bd80a693a051175"
           }
         },
         {
@@ -2292,8 +2401,9 @@
             "Doka.AspNetCore.Scim.Tests.Async.ScimSetProfileTests.VerifyAsync_KnownEventSigned_AcceptsTheEvent"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "dd0971fa1f0e0b64"
           }
         },
         {
@@ -2309,8 +2419,9 @@
             "Doka.AspNetCore.Scim.Tests.Async.ScimSetProfileTests.VerifyAsync_KnownEventSigned_AcceptsTheEvent"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "1b1dbd6a7d0e4972"
           }
         },
         {
@@ -2326,8 +2437,9 @@
             "Doka.AspNetCore.Scim.Tests.Async.ScimSetProfileTests.VerifyAsync_KnownEventSigned_AcceptsTheEvent"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "223b5441acc108a6"
           }
         },
         {
@@ -2343,8 +2455,9 @@
             "Doka.AspNetCore.Scim.Tests.Async.ScimSetProfileTests.VerifyAsync_KnownEventSigned_AcceptsTheEvent"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "74bb80c3ccdc5691"
           }
         },
         {
@@ -2360,8 +2473,9 @@
             "Doka.AspNetCore.Scim.Tests.Async.ScimSetProfileTests.VerifyAsync_KnownEventSigned_AcceptsTheEvent"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "6b34da931528432e"
           }
         },
         {
@@ -2377,8 +2491,9 @@
             "Doka.AspNetCore.Scim.Tests.Async.ScimSetProfileTests.VerifyAsync_KnownEventSigned_AcceptsTheEvent"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "2ec1cc7b9aca12eb"
           }
         },
         {
@@ -2394,8 +2509,9 @@
             "Doka.AspNetCore.Scim.Tests.Async.ScimSetProfileTests.VerifyAsync_KnownEventSigned_AcceptsTheEvent"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "87426b22071de5a0"
           }
         },
         {
@@ -2411,8 +2527,9 @@
             "Doka.AspNetCore.Scim.Tests.Async.ScimSetProfileTests.VerifyAsync_KnownEventSigned_AcceptsTheEvent"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "e697851f4c9e714f"
           }
         },
         {
@@ -2428,8 +2545,9 @@
             "Doka.AspNetCore.Scim.Tests.Async.ScimSetProfileTests.VerifyAsync_KnownEventSigned_AcceptsTheEvent"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "ba9938d4f4ddb5a7"
           }
         }
       ]

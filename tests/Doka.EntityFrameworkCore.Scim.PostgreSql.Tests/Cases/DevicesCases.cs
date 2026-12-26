@@ -41,3 +41,10 @@ public sealed class PostgreSqlScimDeviceGrantTests : ScimDeviceGrantSpecificatio
         PostgreSqlServer server
     ) : base(server) { }
 }
+
+public sealed class PostgreSqlScimDeviceStorageTests : ScimDeviceStorageSpecification<PostgreSqlServer>
+{
+    public PostgreSqlScimDeviceStorageTests(
+        PostgreSqlServer server
+    ) : base(server) { }
+}

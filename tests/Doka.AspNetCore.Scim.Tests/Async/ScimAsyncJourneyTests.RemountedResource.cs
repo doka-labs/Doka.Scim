@@ -91,7 +91,7 @@ public sealed partial class ScimAsyncJourneyTests
         var signed = await ResultAsync(post.ResultPath, cancellationToken);
 
         // Assert
-        var claims = await ScimSetCodec.VerifyAsync(signed, Authority.Issuer, Authority.Audience, _authority.Key);
+        var claims = ScimSetCodec.Verify(signed, Authority.Issuer, Authority.Audience, _authority.Key);
         Assert.Equal(
             post.Transaction,
             claims
@@ -195,7 +195,8 @@ public sealed partial class ScimAsyncJourneyTests
 
         // Assert
         Assert.Equal(signed, again);
-        var id = (await ScimSetCodec.VerifyAsync(signed, Authority.Issuer, Authority.Audience, _authority.Key))
+        var id = ScimSetCodec
+            .Verify(signed, Authority.Issuer, Authority.Audience, _authority.Key)
             .GetProperty("events")
             .GetProperty(ScimEventUris.AsyncResponse)
             .GetProperty("response")

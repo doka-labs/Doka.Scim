@@ -7,8 +7,7 @@ public sealed partial class ScimIdentityJourneyTests
     private const string PassKeyPairing = ScimSchemaUris.PairingPassKey;
     private const string BleAddress = "\"deviceMacAddress\":\"02:00:00:00:00:02\"";
 
-    private const string OwnershipVoucher =
-        "-----BEGIN OWNERSHIP VOUCHER-----\\nAQID\\n-----END OWNERSHIP VOUCHER-----";
+    private const string OwnershipVoucher = @"-----BEGIN OWNERSHIP VOUCHER-----\nAQID\n-----END OWNERSHIP VOUCHER-----";
 
     private static readonly (string Extension, string Incomplete, string Complete, HttpStatusCode CompleteStatus)[]
         s_requiredFieldCases =

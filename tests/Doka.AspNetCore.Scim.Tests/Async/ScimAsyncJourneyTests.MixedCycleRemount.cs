@@ -158,7 +158,8 @@ public sealed partial class ScimAsyncJourneyTests
     /// and submits a deferred bulk that creates a label and a folder referencing each other.
     /// </summary>
     private async Task<MixedCycle> SubmitMixedCycleAsync(
-        CancellationToken cancellationToken
+        CancellationToken cancellationToken,
+        TimeSpan? retryLifetime = null
     )
     {
         var label = new ScimResourceTypeDefinition(
@@ -188,6 +189,11 @@ public sealed partial class ScimAsyncJourneyTests
             {
                 Configure = builder =>
                 {
+                    if (retryLifetime is { } lifetime)
+                    {
+                        AddRetryLifetime(builder.Services, lifetime);
+                    }
+
                     builder.Services.AddSingleton<IScimAsyncAuthority>(authority);
                     builder.Services.AddDbContext<Host>(options => options.AddInterceptors(interceptor));
                 },
@@ -214,6 +220,8 @@ public sealed partial class ScimAsyncJourneyTests
             .GetValues("Set-Txn")
             .Single();
 
+        // WHY: With a retry lifetime the case is about a part that cannot run from the start.
+        authority.Remounted = retryLifetime is not null;
         _authority.CanRun = true;
 
         return new MixedCycle(authority, directory);
@@ -240,7 +248,7 @@ public sealed partial class ScimAsyncJourneyTests
             "/mixed/AsyncResults/" + cycle.Directory + "/" + index.ToString(CultureInfo.InvariantCulture),
             cancellationToken);
 
-        return await ScimSetCodec.VerifyAsync(jwt, Authority.Issuer, Authority.Audience, _authority.Key);
+        return ScimSetCodec.Verify(jwt, Authority.Issuer, Authority.Audience, _authority.Key);
     }
 
     private sealed record MixedCycle(

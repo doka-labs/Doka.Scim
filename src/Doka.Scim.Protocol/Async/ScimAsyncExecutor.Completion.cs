@@ -44,16 +44,38 @@ internal sealed partial class ScimAsyncExecutor
                 return;
             }
 
+            // WHY: A changed catalog leaves the operation to the host until its retry lifetime ends. After that the
+            // failure is the result even though the catalog is still changed.
+            if (!Expired
+                && !await HoldsCatalogAsync(restored, active, cancellationToken)
+                    .ConfigureAwait(false))
+            {
+                return;
+            }
+
+            if (await _store
+                .FailAsync(_intent, Failure(error), _passed, cancellationToken)
+                .ConfigureAwait(false))
+            {
+                _worker.Settle(_intent);
+            }
+        }
+
+        /// <summary>Checks that the operation still runs under the reference catalog it was accepted with.</summary>
+        private async Task<bool> HoldsCatalogAsync(
+            ClaimsPrincipal? restored,
+            ScimAsyncGrant active,
+            CancellationToken cancellationToken
+        )
+        {
             if (_catalogChecked)
             {
-                if (restored is null
-                    || await RestoreAccessAsync(restored, active, Data, cancellationToken)
-                        .ConfigureAwait(false) is null)
-                {
-                    return;
-                }
+                return restored is not null
+                    && await RestoreAccessAsync(restored, active, Data, cancellationToken)
+                        .ConfigureAwait(false) is not null;
             }
-            else if (!(await ScimAsyncReferenceCatalog
+
+            var binding = await ScimAsyncReferenceCatalog
                 .ResolveAsync(
                     _services,
                     _worker._host.MountedCatalogs,
@@ -63,16 +85,9 @@ internal sealed partial class ScimAsyncExecutor
                     Data,
                     _intent,
                     cancellationToken)
-                .ConfigureAwait(false)).Matches)
-            {
-                return;
-            }
-
-            await _store
-                .FailAsync(_intent, Failure(error), cancellationToken)
                 .ConfigureAwait(false);
 
-            _worker.Settle(_intent);
+            return binding.Matches;
         }
 
         private ScimAsyncTerminal Failure(

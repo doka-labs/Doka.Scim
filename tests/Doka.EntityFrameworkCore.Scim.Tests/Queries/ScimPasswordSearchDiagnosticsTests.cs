@@ -5,14 +5,16 @@ namespace Doka.EntityFrameworkCore.Scim.Tests.Queries;
 public sealed class ScimPasswordSearchDiagnosticsTests
 {
     [Fact]
-    public void MissingPasswordSearchPrerequisites_SearchWithoutAdmission_ReportsAdmissionAndIndex()
+    public void FindMissingPasswordSearchPrerequisites_SearchWithoutAdmission_ReportsAdmissionAndIndex()
     {
         // Arrange
         using var db = new ScimSearchContext(new DbContextOptionsBuilder<ScimSearchContext>().Options);
         var ordinary = new EfScimIdentitySearch<ScimSearchContext>(db, new ScimUserNamePreparation());
 
         // Act
-        var missing = ordinary.MissingPasswordSearchPrerequisites.ToArray();
+        var missing = ordinary
+            .FindMissingPasswordSearchPrerequisites()
+            .ToArray();
 
         // Assert
         Assert.Equal(
@@ -24,7 +26,8 @@ public sealed class ScimPasswordSearchDiagnosticsTests
     }
 
     [Fact]
-    public void MissingPasswordSearchPrerequisites_SearchWithAdmission_ReportsOnlyTheIndexWithoutCallingTheAdmission()
+    public void
+        FindMissingPasswordSearchPrerequisites_SearchWithAdmission_ReportsOnlyTheIndexWithoutCallingTheAdmission()
     {
         // Arrange
         using var db = new ScimSearchContext(new DbContextOptionsBuilder<ScimSearchContext>().Options);
@@ -35,7 +38,9 @@ public sealed class ScimPasswordSearchDiagnosticsTests
             new UnexpectedAdmission());
 
         // Act
-        var missing = coordinated.MissingPasswordSearchPrerequisites.ToArray();
+        var missing = coordinated
+            .FindMissingPasswordSearchPrerequisites()
+            .ToArray();
 
         // Assert
         Assert.Equal([ScimPasswordSearchPrerequisite.ConfidentialComparisonIndex], missing);

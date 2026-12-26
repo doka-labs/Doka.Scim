@@ -1,5 +1,5 @@
 using Doka.AspNetCore.Scim.Credentials;
-using Microsoft.AspNetCore.DataProtection;
+using Doka.AspNetCore.Scim.Tests.Hosting;
 
 namespace Doka.AspNetCore.Scim.Tests.Provisioning;
 
@@ -84,7 +84,7 @@ public sealed partial class ScimIdentityJourneyTests
     private static ScimDeviceCredentialStore CreateCacheTestCredentials(
         CacheCredentialReader grants
     ) => new(
-        new ScimDeviceCredentialProtection(new EphemeralDataProtectionProvider()),
+        new ScimDeviceCredentialProtection(new ScimReplaceableKeyRing()),
         disclosure: grants,
         customDisclosure: grants);
 

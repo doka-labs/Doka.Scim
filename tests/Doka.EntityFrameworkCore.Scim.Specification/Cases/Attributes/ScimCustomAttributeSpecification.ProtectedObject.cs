@@ -1,7 +1,7 @@
 using Doka.AspNetCore.Scim.Credentials;
+using Doka.EntityFrameworkCore.Scim.Specification.Infrastructure;
 using Doka.Scim.Protocol.Credentials;
 using Doka.Scim.Protocol.Patch;
-using Microsoft.AspNetCore.DataProtection;
 
 namespace Doka.EntityFrameworkCore.Scim.Specification;
 
@@ -244,7 +244,7 @@ public abstract partial class ScimCustomAttributeSpecification<TServer>
 
         private readonly DbContext _db;
         private readonly string _operation;
-        private readonly ScimCustomAttributeProtection _protection = new(new EphemeralDataProtectionProvider());
+        private readonly ScimCustomAttributeProtection _protection = new(new ScimRetainedKeyRing());
         private readonly ScimProvisioningScope _scope;
         private readonly EfScimStore<DbContext> _writer;
         private ScimResourceSnapshot? _created;

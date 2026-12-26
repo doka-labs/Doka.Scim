@@ -45,32 +45,33 @@ internal static class ScimSearchArms
                     multiple,
                     validator);
 
-                try
-                {
-                    var filter = new ArmFilter(
-                        request,
-                        sql,
-                        validator,
-                        multiple,
-                        row,
-                        context,
-                        collation,
-                        new ScimSearchVersionCandidates(arm));
+                var filter = new ArmFilter(
+                    request,
+                    sql,
+                    validator,
+                    multiple,
+                    row,
+                    context,
+                    collation,
+                    new ScimSearchVersionCandidates(arm));
 
-                    var condition = Compile(filter);
-                    if (filter.VersionCandidates.HasCandidates
-                        || filter.VersionCandidates.UsesWireVersion)
+                if (Compile(filter) is not { } condition)
+                {
+                    if (arm.Variant is null)
                     {
-                        versionFilters.Add(filter.VersionCandidates);
+                        throw ScimSearchFields.Denied();
                     }
 
-                    branch = Expression.AndAlso(branch, condition);
-                }
-                catch (ScimProtocolException error) when (error.Status == ScimHttpStatusCodes.Forbidden
-                    && arm.Variant is not null)
-                {
                     continue;
                 }
+
+                if (filter.VersionCandidates.HasCandidates
+                    || filter.VersionCandidates.UsesWireVersion)
+                {
+                    versionFilters.Add(filter.VersionCandidates);
+                }
+
+                branch = Expression.AndAlso(branch, condition);
             }
 
             any = Expression.OrElse(any, branch);
@@ -126,7 +127,10 @@ internal static class ScimSearchArms
         return Expression.AndAlso(branch, Expression.Invoke(permitted, row));
     }
 
-    private static Expression Compile(
+    /// <summary>
+    ///     Builds the condition of a branch. The result is null when the filter names a field the branch may not read.
+    /// </summary>
+    private static Expression? Compile(
         ArmFilter filter
     )
     {
@@ -200,7 +204,12 @@ internal static class ScimSearchArms
                     results.Push(Expression.Not(results.Pop()));
                     break;
                 default:
-                    results.Push(Leaf(filter, entry.Node));
+                    if (Leaf(filter, entry.Node) is not { } leaf)
+                    {
+                        return null;
+                    }
+
+                    results.Push(leaf);
                     break;
             }
         }
@@ -209,7 +218,7 @@ internal static class ScimSearchArms
     }
 
     /// <summary>Binds one comparison, answering the metadata and schema comparisons without stored values.</summary>
-    private static Expression Leaf(
+    private static Expression? Leaf(
         ArmFilter filter,
         ScimFilter node
     )
@@ -269,10 +278,12 @@ internal static class ScimSearchArms
             return ResourceTypeMatch(filter, node);
         }
 
-        return Expression.Invoke(filter.Sql.Bind(node), filter.Row);
+        return filter.Sql.Bind(node) is { } predicate
+            ? Expression.Invoke(predicate, filter.Row)
+            : null;
     }
 
-    private static ConstantExpression MetaPresence(
+    private static ConstantExpression? MetaPresence(
         ArmFilter filter,
         ScimAttributeFilter container
     )
@@ -281,10 +292,7 @@ internal static class ScimSearchArms
         var type = request.ResourceType;
         if (!request.CanReadField(type.BaseSchema.Id, ScimAttributeNames.Meta))
         {
-            throw new ScimProtocolException(
-                ScimHttpStatusCodes.Forbidden,
-                null,
-                "The search is outside the authorized field scope.");
+            return null;
         }
 
         _ = filter.Validator.Bind(container, type);
@@ -303,7 +311,7 @@ internal static class ScimSearchArms
                 : present);
     }
 
-    private static ConstantExpression ResourceTypeMatch(
+    private static ConstantExpression? ResourceTypeMatch(
         ArmFilter filter,
         ScimFilter node
     )
@@ -313,10 +321,7 @@ internal static class ScimSearchArms
         if (!request.CanReadField(type.BaseSchema.Id, ScimAttributeNames.Meta)
             || !request.CanReadField(type.BaseSchema.Id, ScimAttributePaths.MetaResourceType))
         {
-            throw new ScimProtocolException(
-                ScimHttpStatusCodes.Forbidden,
-                null,
-                "The search is outside the authorized field scope.");
+            return null;
         }
 
         var metadata = JsonSerializer.SerializeToElement(new { meta = new { resourceType = type.Name } });

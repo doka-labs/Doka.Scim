@@ -132,7 +132,7 @@ public sealed partial class ScimFileChannel
         }
 
         if (Groups is null
-            && (snapshot.Groups.Count != 0 || snapshot.UnreadGroups != 0))
+            && (snapshot.Groups.Count != 0 || snapshot.UnreadGroups.Count != 0))
         {
             throw new ArgumentException("The channel has no Group format.", nameof(snapshot));
         }
@@ -150,6 +150,7 @@ public sealed partial class ScimFileChannel
 
         var report = new ScimSourceSyncReport([])
         {
+            RunId = host.RunId,
             PlannedUserRemovals = users.Removals.Count,
             PlannedGroupRemovals = groups?.Removals.Count ?? 0,
             UserRemovalsWithheld = run.Complete && users.Withheld,
@@ -161,6 +162,8 @@ public sealed partial class ScimFileChannel
         {
             return report with
             {
+                // WHY: The fluent chain stays an explicit materialization instead of a spread.
+                // ReSharper disable once UseCollectionExpression
                 Results = run.Results.ToImmutableArray(),
                 Blocked = true,
             };
@@ -185,6 +188,8 @@ public sealed partial class ScimFileChannel
             .RemoveAsync(users, Removal, cancellationToken)
             .ConfigureAwait(false);
 
+        // WHY: The fluent chain stays an explicit materialization instead of a spread.
+        // ReSharper disable once UseCollectionExpression
         return report with { Results = run.Results.ToImmutableArray() };
     }
 

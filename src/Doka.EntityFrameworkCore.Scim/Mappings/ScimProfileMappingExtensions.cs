@@ -43,7 +43,7 @@ public static class ScimProfileMappingExtensions
                 projection,
                 resolve,
                 provider.GetService<IScimProfileManagerAccess>(),
-                static (db, stage, _) => stage(db)));
+                static (db, stage, cancellationToken) => stage(db, cancellationToken)));
 
             return services;
         }
@@ -88,7 +88,9 @@ public static class ScimProfileMappingExtensions
         where TApplication : DbContext
         where TTarget : class
     {
-        private readonly Func<TStore, Func<TApplication, Task<bool>>, CancellationToken, Task<bool>> _execute;
+        private readonly Func<TStore, Func<TApplication, CancellationToken, Task<bool>>, CancellationToken, Task<bool>>
+            _execute;
+
         private readonly IScimProfileManagerAccess? _managerAccess;
         private readonly HashSet<string> _managerFields;
         private readonly ScimProfileProjection<TTarget> _projection;
@@ -103,7 +105,7 @@ public static class ScimProfileMappingExtensions
             Func<TApplication, ScimProvisioningScope, string, CancellationToken, Task<ScimProfileTarget<TTarget>?>>
                 resolve,
             IScimProfileManagerAccess? managerAccess,
-            Func<TStore, Func<TApplication, Task<bool>>, CancellationToken, Task<bool>> execute
+            Func<TStore, Func<TApplication, CancellationToken, Task<bool>>, CancellationToken, Task<bool>> execute
         )
         {
             _projection = projection;
@@ -121,30 +123,32 @@ public static class ScimProfileMappingExtensions
         public async Task StageAsync(
             TStore db,
             ScimProvisioningScope scope,
-            ScimResourceTypeDefinition type,
-            ScimResourceSnapshot? before,
-            ScimResourceSnapshot? after,
+            ScimResourceChange change,
             CancellationToken cancellationToken
         )
         {
-            if (after is null
-                || !_projection.ResourceType.MatchesCollection(type.Name, type.Endpoint, type.BaseSchema.Id))
+            if (change.After is null
+                || !_projection.ResourceType.MatchesCollection(
+                    change.Type.Name,
+                    change.Type.Endpoint,
+                    change.Type.BaseSchema.Id))
             {
                 return;
             }
 
             await _execute(
                     db,
-                    async application =>
+                    async (application, stageCancellationToken) =>
                     {
                         var target = await _resolve(
                                 application,
                                 scope,
-                                after
+                                change
+                                    .After
                                     .Resource
                                     .GetProperty(ScimAttributeNames.Id)
                                     .GetRequiredString(),
-                                cancellationToken)
+                                stageCancellationToken)
                             .ConfigureAwait(false);
 
                         if (target is null)
@@ -152,10 +156,10 @@ public static class ScimProfileMappingExtensions
                             return false;
                         }
 
-                        var prior = before?.Resource ?? default;
+                        var prior = change.Before?.Resource ?? default;
                         if (_managerFields.Count == 0)
                         {
-                            _projection.Apply(target.Account, prior, after.Resource, target.CanApply);
+                            _projection.Apply(target.Account, prior, change.After.Resource, target.CanApply);
                             return true;
                         }
 
@@ -169,10 +173,10 @@ public static class ScimProfileMappingExtensions
                                 scope,
                                 _recipient,
                                 scope.SourceId,
-                                type,
+                                change.Type,
                                 prior,
                                 authorized,
-                                cancellationToken)
+                                stageCancellationToken)
                             .ConfigureAwait(false);
 
                         var next = await ScimProfileManagerDisplay
@@ -181,16 +185,16 @@ public static class ScimProfileMappingExtensions
                                 scope,
                                 _recipient,
                                 scope.SourceId,
-                                type,
-                                after.Resource,
+                                change.Type,
+                                change.After.Resource,
                                 authorized,
-                                cancellationToken)
+                                stageCancellationToken)
                             .ConfigureAwait(false);
 
                         _projection.Apply(
                             target.Account,
                             prior,
-                            after.Resource,
+                            change.After.Resource,
                             target.CanApply,
                             _managerFields,
                             previous,

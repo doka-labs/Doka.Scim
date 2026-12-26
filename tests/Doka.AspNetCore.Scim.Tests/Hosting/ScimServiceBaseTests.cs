@@ -74,4 +74,52 @@ public sealed class ScimServiceBaseTests
         Assert.Null(discovery);
         Assert.Equal(new Uri("https://scim.example/tenants/a/scim/v2/"), provisioning.Scope.ServiceBase);
     }
+
+    // RFC 9110 section 4.2.4: a sender must not put the user information of an http URI into a message.
+    [Theory]
+    [InlineData("https://user@scim.example/scim/v2")]
+    [InlineData("https://user:word@scim.example/scim/v2")]
+    [InlineData("https://@scim.example/scim/v2")]
+    public void CreateProvisioningAccess_ServiceBaseWithUserInformation_ThrowsArgumentExceptionNamingServiceBase(
+        string address
+    )
+    {
+        // Arrange
+        var scope = new ScimProvisioningScope("tenant", "source", "client");
+
+        // Act
+        var error = Record.Exception(() => new ScimProvisioningAccess(
+            scope,
+            new Uri(address),
+            _ => true,
+            (_, _) => true,
+            (_, _) => true));
+
+        // Assert
+        Assert.Equal(
+            "serviceBase",
+            Assert.IsType<ArgumentException>(error)
+                .ParamName);
+    }
+
+    [Fact]
+    public void CreateDiscoveryAccess_ServiceBaseWithUserInformation_ThrowsArgumentExceptionNamingServiceBase()
+    {
+        // Arrange
+        var address = new Uri("https://user@scim.example/scim/v2");
+
+        // Act
+        var error = Record.Exception(() => new ScimDiscoveryAccess(
+            "tenant",
+            "source",
+            address,
+            _ => true,
+            (_, _) => true));
+
+        // Assert
+        Assert.Equal(
+            "serviceBase",
+            Assert.IsType<ArgumentException>(error)
+                .ParamName);
+    }
 }

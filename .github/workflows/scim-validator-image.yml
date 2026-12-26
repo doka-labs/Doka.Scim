@@ -1,0 +1,115 @@
+name: scim-validator image
+
+# Publishes the container of eng/external-testers/testers/scim-validator for the external tester run. The build
+# downloads several hundred Maven artifacts; publishing it once keeps those downloads out of every CI run. Only a
+# tag scim-validator-image-v<number> starts it, so a changed Dockerfile is published deliberately.
+
+on:
+  push:
+    tags:
+      - "scim-validator-image-v*"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  IMAGE: ghcr.io/doka-labs/doka-scim-tester-scim-validator
+
+jobs:
+  # WHY: Each architecture is built on its own runner, because an emulated Maven build takes many times as long.
+  # The arm64 runner is 24.04, because actionlint does not know the 26.04 label yet; the build runs in the container.
+  build:
+    name: Build (${{ matrix.arch }})
+    runs-on: ${{ matrix.runner }}
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      matrix:
+        include:
+          - { arch: amd64, runner: ubuntu-26.04 }
+          - { arch: arm64, runner: ubuntu-24.04-arm }
+
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Read the number from the tag
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          number="${TAG#scim-validator-image-v}"
+          if ! [[ "$number" =~ ^[1-9][0-9]*$ ]]; then
+            echo "::error::The tag $TAG does not end in a number."
+            exit 1
+          fi
+          echo "NUMBER=$number" >> "$GITHUB_ENV"
+
+      - name: Build the image
+        env:
+          ARCH: ${{ matrix.arch }}
+        run: |
+          docker build --provenance=false --tag "$IMAGE:$NUMBER-$ARCH" \
+            eng/external-testers/testers/scim-validator
+
+      # WHY: The tester runs in a network without internet access, so a missing artifact would fail only there.
+      - name: Compile the suite without a network
+        env:
+          ARCH: ${{ matrix.arch }}
+        run: |
+          docker run --rm --network none "$IMAGE:$NUMBER-$ARCH" mvn --batch-mode --no-transfer-progress --offline \
+            test -Dtest=NoTestSelectedAtBuild -Dsurefire.failIfNoSpecifiedTests=false
+
+      - name: Log in to the registry
+        env:
+          TOKEN: ${{ github.token }}
+          ACTOR: ${{ github.actor }}
+        run: printf '%s' "$TOKEN" | docker login ghcr.io --username "$ACTOR" --password-stdin
+
+      # WHY: compose.yml pins the published digest, so a number never gets a second content. Only the registry's
+      # answer that the reference does not exist frees the number; any other failure proves nothing.
+      - name: Refuse a published number
+        run: |
+          if answer="$(docker buildx imagetools inspect "$IMAGE:$NUMBER" 2>&1)"; then
+            echo "::error::$IMAGE:$NUMBER is already published."
+            exit 1
+          fi
+          if [[ "$answer" != *"$IMAGE:$NUMBER: not found"* ]]; then
+            echo "$answer"
+            echo "::error::The registry does not say whether $IMAGE:$NUMBER is published."
+            exit 1
+          fi
+
+      - name: Push the image of this architecture
+        env:
+          ARCH: ${{ matrix.arch }}
+        run: docker push "$IMAGE:$NUMBER-$ARCH"
+
+  publish:
+    name: Publish
+    needs: build
+    runs-on: ubuntu-26.04
+    permissions:
+      packages: write
+
+    steps:
+      - name: Log in to the registry
+        env:
+          TOKEN: ${{ github.token }}
+          ACTOR: ${{ github.actor }}
+        run: printf '%s' "$TOKEN" | docker login ghcr.io --username "$ACTOR" --password-stdin
+
+      - name: Join both architectures under the number
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          reference="$IMAGE:${TAG#scim-validator-image-v}"
+          docker buildx imagetools create --tag "$reference" "$reference-amd64" "$reference-arm64"
+          digest="$(docker buildx imagetools inspect "$reference" --format '{{json .Manifest}}' | jq -er .digest)"
+          echo "\`$reference@$digest\`" >> "$GITHUB_STEP_SUMMARY"

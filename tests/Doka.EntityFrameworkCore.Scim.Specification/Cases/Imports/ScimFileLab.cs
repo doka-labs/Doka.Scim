@@ -1,4 +1,5 @@
 using Doka.Scim.Protocol.Admission;
+using Doka.Scim.Protocol.Auditing;
 using Doka.Scim.Protocol.Importing;
 using Microsoft.Extensions.Options;
 
@@ -38,7 +39,12 @@ internal sealed class ScimFileLab : IAsyncDisposable
 
     private static readonly string[] s_groupFields = ["externalId", "displayName", "members"];
 
-    private static readonly string[] s_extraFields = ["locale", ScimIdentitySchemas.EnterpriseUser.Id + ":costCenter"];
+    private static readonly string[] s_extraFields =
+    [
+        "locale",
+        ScimIdentitySchemas.EnterpriseUser.Id + ":costCenter",
+        ScimIdentitySchemas.EnterpriseUser.Id + ":manager",
+    ];
 
     private static readonly ScimChannel[] s_channels =
     [
@@ -52,7 +58,7 @@ internal sealed class ScimFileLab : IAsyncDisposable
             | ScimChannelOperations.Delete,
             [],
             [
-                new ScimChannelResourceGrant("User", s_userFields, s_userFields, Ranks(1)),
+                new ScimChannelResourceGrant("User", s_userFields, ["password", .. s_userFields], Ranks(1)),
                 new ScimChannelResourceGrant("Group", s_groupFields, s_groupFields),
             ])
         {
@@ -66,10 +72,7 @@ internal sealed class ScimFileLab : IAsyncDisposable
             [
                 // WHY: The channel resolves its keys by externalId without a read grant on it; the key attribute of a
                 // file channel is configuration, not data the channel reads.
-                new ScimChannelResourceGrant(
-                    "User",
-                    [BadgeSchema + ":badge", "locale", ScimIdentitySchemas.EnterpriseUser.Id + ":costCenter"],
-                    s_extraFields),
+                new ScimChannelResourceGrant("User", [BadgeSchema + ":badge", .. s_extraFields], s_extraFields),
             ])
         {
             TenantId = Tenant,
@@ -115,21 +118,10 @@ internal sealed class ScimFileLab : IAsyncDisposable
         },
     ];
 
-    private static readonly Lazy<ServiceProvider> s_channelServices = new(() => new ServiceCollection()
-        .AddLogging()
-        .AddScimChannels(
-            Catalog,
-            channels =>
-            {
-                channels.ServiceBase = s_service;
-                foreach (var channel in s_channels)
-                {
-                    channels.Add(channel);
-                }
-            })
-        .BuildServiceProvider());
+    private static readonly Lazy<ServiceProvider> s_channelServices = new(() => ChannelServices(s_channels));
 
     private readonly ScimLocalAdmission _admission = new(new ScimAdmissionOptions(), TimeProvider.System);
+    private readonly ServiceProvider _channels;
     private readonly ScimAdapterHost _host;
     private readonly bool _hostResolver;
     private readonly ScimProvisioningScope _scope;
@@ -138,10 +130,14 @@ internal sealed class ScimFileLab : IAsyncDisposable
 
     private ScimFileLab(
         ScimAdapterHost host,
-        bool hostResolver
+        bool hostResolver,
+        ServiceProvider channels,
+        ScimAccessRecorder audit
     )
     {
+        Audit = audit;
         _host = host;
+        _channels = channels;
         _hostResolver = hostResolver;
         _scope = hostResolver
             ? s_hostScope
@@ -163,6 +159,9 @@ internal sealed class ScimFileLab : IAsyncDisposable
                 false),
         ]);
 
+    /// <summary>Gets or sets which qualified field paths the identity of the channels may read.</summary>
+    internal Func<string, string, bool> CanReadField { get; set; } = (_, _) => true;
+
     /// <summary>Gets or sets which qualified field paths the identity of the channels may write.</summary>
     internal Func<string, string, bool> CanWriteField { get; set; } = (_, _) => true;
 
@@ -181,6 +180,15 @@ internal sealed class ScimFileLab : IAsyncDisposable
     /// <summary>Gets or sets the page size of the searches of the channel identity, or null for the default.</summary>
     internal int? SearchPageSize { get; set; }
 
+    /// <summary>Sets the only pagination method of the channel identity, or null when both are offered.</summary>
+    internal ScimPaginationMethod? OnlyPagination { get; set; }
+
+    /// <summary>Gets or sets whether the channel identity may send a filter and a sort order.</summary>
+    internal bool OffersFilterAndSort { get; set; } = true;
+
+    /// <summary>Gets or sets the estimator of the cursor totals, or null for the exact count.</summary>
+    internal IScimSearchTotalEstimator? CursorEstimator { get; set; }
+
     /// <summary>Gets or sets whether the host offers the field origins that the store records.</summary>
     internal bool RecordsOrigins { get; set; } = true;
 
@@ -189,9 +197,17 @@ internal sealed class ScimFileLab : IAsyncDisposable
     /// </summary>
     internal int? StopAtCreation { get; set; }
 
+    /// <summary>Gets the access observations of the host.</summary>
+    internal ScimAccessRecorder Audit { get; }
+
     public async ValueTask DisposeAsync()
     {
         _stop.Dispose();
+        if (_channels != s_channelServices.Value)
+        {
+            await _channels.DisposeAsync();
+        }
+
         await _host.DisposeAsync();
     }
 
@@ -203,9 +219,13 @@ internal sealed class ScimFileLab : IAsyncDisposable
         ScimTestDatabase database,
         CancellationToken cancellationToken,
         IInterceptor? interceptor = null,
-        bool hostResolver = true
-    ) => new(
-        await ScimAdapterHost.StartAsync(
+        bool hostResolver = true,
+        Action<IServiceCollection>? configureServices = null,
+        ScimDeliveryProfile? delivery = null
+    )
+    {
+        var audit = new ScimAccessRecorder();
+        var host = await ScimAdapterHost.StartAsync(
             database,
             _ => { },
             builder =>
@@ -215,27 +235,147 @@ internal sealed class ScimFileLab : IAsyncDisposable
                     builder.AddInterceptors(interceptor);
                 }
             },
-            cancellationToken),
-        hostResolver);
+            cancellationToken,
+            services =>
+            {
+                Extend(services, audit, configureServices);
+                if (delivery is not null)
+                {
+                    services.AddScoped<IScimResourceMapping<ScimAdapterContext>>(_
+                        => new ScimDeliveryMapping<ScimAdapterContext>(delivery));
+                }
+            });
+
+        return new ScimFileLab(host, hostResolver, s_channelServices.Value, audit);
+    }
+
+    /// <summary>
+    ///     Starts the host again on the database of an earlier one, with a configuration that lacks a channel.
+    /// </summary>
+    internal static async Task<ScimFileLab> RestartWithoutAsync(
+        ScimTestDatabase database,
+        string removedChannel,
+        CancellationToken cancellationToken,
+        Action<IServiceCollection>? configureServices = null
+    )
+    {
+        var audit = new ScimAccessRecorder();
+        var host = await ScimAdapterHost.StartAsync(
+            database,
+            _ => { },
+            _ => { },
+            cancellationToken,
+            services => Extend(services, audit, configureServices),
+            createTables: false);
+
+        return new ScimFileLab(
+            host,
+            true,
+            ChannelServices(s_channels.Where(channel => channel.Id != removedChannel)),
+            audit);
+    }
+
+    private static void Extend(
+        IServiceCollection services,
+        ScimAccessRecorder audit,
+        Action<IServiceCollection>? configureServices
+    )
+    {
+        services.AddSingleton<IScimAccessAudit>(audit);
+        configureServices?.Invoke(services);
+    }
+
+    private static ServiceProvider ChannelServices(
+        IEnumerable<ScimChannel> configured
+    ) => new ServiceCollection()
+        .AddLogging()
+        .AddScimChannels(
+            Catalog,
+            channels =>
+            {
+                channels.ServiceBase = s_service;
+                foreach (var channel in configured)
+                {
+                    channels.Add(channel);
+                }
+            })
+        .BuildServiceProvider();
+
+    /// <summary>Calls the services of the store inside the process of the host, without a request or a file.</summary>
+    internal async Task<TResult> CallAsync<TResult>(
+        Func<IServiceProvider, ScimProvisioningScope, Task<TResult>> call
+    )
+    {
+        await using var scope = _host.Provider.CreateAsyncScope();
+
+        return await call(scope.ServiceProvider, _scope.WithServiceBase(s_service));
+    }
 
     private static Dictionary<string, int> Ranks(
         int rank
     ) => s_userFields.ToDictionary(field => field, _ => rank, StringComparer.Ordinal);
 
-    /// <summary>Runs a file through the given channel definition.</summary>
+    /// <summary>Runs a file through the given channel definition, under a random run id unless one is given.</summary>
     internal async Task<ScimSourceSyncReport> RunAsync(
         ScimFileChannel channel,
         ScimSourceSnapshot snapshot,
         ScimSourceSyncMode mode,
-        CancellationToken cancellationToken
+        CancellationToken cancellationToken,
+        string? runId = null
     )
     {
         await using var scope = _host.Provider.CreateAsyncScope();
         var caller = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.Name, "importer")], "job"));
-        var host = new ScimFileRunHost(caller, new Services(scope.ServiceProvider, this), Catalog, _admission);
+        var host = new ScimFileRunHost(caller, new Services(scope.ServiceProvider, this), Catalog, _admission)
+        {
+            RunId = runId
+                ?? Guid
+                    .NewGuid()
+                    .ToString("N"),
+        };
+
         using var run = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, _stop.Token);
 
         return await channel.RunAsync(host, snapshot, mode, run.Token);
+    }
+
+    /// <summary>Opens an application scope of the host.</summary>
+    internal AsyncServiceScope CreateScope() => _host.CreateScope();
+
+    /// <summary>Lists the journal entries of the inventory in the order of their changes.</summary>
+    internal async Task<IReadOnlyList<ScimJournalEntry>> ReadJournalAsync(
+        CancellationToken cancellationToken
+    )
+    {
+        await using var scope = _host.Provider.CreateAsyncScope();
+
+        return await scope
+            .ServiceProvider
+            .GetRequiredService<ScimAdapterContext>()
+            .Set<ScimJournalEntry>()
+            .AsNoTracking()
+            .Where(row => row.SourceId == _scope.SourceId)
+            .OrderBy(row => row.ChangedUtcTicks)
+            .ThenBy(row => row.Revision)
+            .ToListAsync(cancellationToken);
+    }
+
+    /// <summary>Delivers one stored message of the profile to the target, as the delivery worker does.</summary>
+    internal async Task<ScimDeliveryProgress> DispatchAsync(
+        ScimDeliveryProfile profile,
+        IScimTargetReceiver receiver,
+        CancellationToken cancellationToken
+    )
+    {
+        await using var scope = _host.Provider.CreateAsyncScope();
+        var dispatcher = new EfScimDeliveryDispatcher<ScimAdapterContext>(
+            scope.ServiceProvider.GetRequiredService<EfScimStore<ScimAdapterContext>>(),
+            profile,
+            receiver,
+            TimeProvider.System,
+            new ScimDeliveryOptions());
+
+        return await dispatcher.DispatchAsync(cancellationToken);
     }
 
     /// <summary>Creates a User through the store, as a SCIM client of the inventory would.</summary>
@@ -259,6 +399,19 @@ internal sealed class ScimFileLab : IAsyncDisposable
                 .GetProperty("id")
                 .GetString()
             ?? throw new InvalidOperationException("The arranged user has no id.");
+    }
+
+    /// <summary>Deletes a User through the store, as another writer of the inventory would.</summary>
+    internal async Task DeleteUserAsync(
+        string id,
+        CancellationToken cancellationToken
+    )
+    {
+        await using var scope = _host.Provider.CreateAsyncScope();
+        await scope
+            .ServiceProvider
+            .GetRequiredService<IScimResourceService>()
+            .DeleteAsync(_scope.WithServiceBase(s_service), UserType, id, null, cancellationToken);
     }
 
     internal async Task<JsonElement> GetAsync(
@@ -340,7 +493,7 @@ internal sealed class ScimFileLab : IAsyncDisposable
             if (serviceType == typeof(IOptions<ScimChannelConfiguration>)
                 || serviceType == typeof(ScimChannelRegistry))
             {
-                return s_channelServices.Value.GetService(serviceType);
+                return _lab._channels.GetService(serviceType);
             }
 
             return serviceType == typeof(IScimFieldOriginLookup) && !_lab.RecordsOrigins
@@ -380,7 +533,7 @@ internal sealed class ScimFileLab : IAsyncDisposable
                 s_hostScope,
                 s_service,
                 _ => true,
-                (_, _) => true,
+                _lab.CanReadField,
                 _lab.CanWriteField,
                 _lab.SearchPageSize is { } size
                     ? new ScimSearchGrant(
@@ -390,7 +543,14 @@ internal sealed class ScimFileLab : IAsyncDisposable
                         {
                             DefaultPageSize = size,
                             MaximumPageSize = size,
+                            AllowCursor = _lab.OnlyPagination != ScimPaginationMethod.Offset,
+                            AllowOffset = _lab.OnlyPagination != ScimPaginationMethod.Cursor,
+                            AllowFilter = _lab.OffersFilterAndSort,
+                            AllowSort = _lab.OffersFilterAndSort,
                         })
+                    {
+                        CursorEstimator = _lab.CursorEstimator,
+                    }
                     : null);
         }
     }

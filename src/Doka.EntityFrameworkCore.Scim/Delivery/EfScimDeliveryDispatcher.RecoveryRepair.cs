@@ -7,10 +7,7 @@ public sealed partial class EfScimDeliveryDispatcher<TContext>
         CancellationToken cancellationToken
     )
     {
-        var claim = await RunTargetMutationAsync(
-                scope,
-                session => ClaimRepairAsync(session, cancellationToken),
-                cancellationToken)
+        var claim = await RunTargetMutationAsync(scope, ClaimRepairAsync, cancellationToken)
             .ConfigureAwait(false);
 
         if (claim is null)
@@ -25,7 +22,7 @@ public sealed partial class EfScimDeliveryDispatcher<TContext>
             (proof, obstacle) = await AttemptRepairAsync(claim.Request, cancellationToken)
                 .ConfigureAwait(false);
         }
-        catch (Exception ex) when (ex is not (OperationCanceledException or OutOfMemoryException))
+        catch (Exception ex) when (IsHostFailure(ex, cancellationToken))
         {
             obstacle = "repair-outcome-unconfirmed";
             proof = null;
@@ -33,7 +30,12 @@ public sealed partial class EfScimDeliveryDispatcher<TContext>
 
         await RunTargetMutationAsync(
                 scope,
-                session => CompleteRepairAsync(session, claim, proof, obstacle, cancellationToken),
+                (session, unitCancellationToken) => CompleteRepairAsync(
+                    session,
+                    claim,
+                    proof,
+                    obstacle,
+                    unitCancellationToken),
                 cancellationToken)
             .ConfigureAwait(false);
 
@@ -135,7 +137,10 @@ public sealed partial class EfScimDeliveryDispatcher<TContext>
                 return "current-input-release-unavailable";
             }
 
-            using var document = JsonDocument.Parse(row.Payload);
+            var payload = await WithoutEndedMaintenanceAsync(row.Payload, cancellationToken)
+                .ConfigureAwait(false);
+
+            using var document = JsonDocument.Parse(payload);
             inputs.Add(new ScimRepairItem(row.Operation(), document.RootElement.Clone()));
         }
 
@@ -147,7 +152,7 @@ public sealed partial class EfScimDeliveryDispatcher<TContext>
         CancellationToken cancellationToken
     )
     {
-        if (!await CurrentPolicyAsync(session, cancellationToken)
+        if (!await EnsureCurrentPolicyAsync(session, cancellationToken)
             .ConfigureAwait(false))
         {
             return null;
@@ -258,7 +263,7 @@ public sealed partial class EfScimDeliveryDispatcher<TContext>
         CancellationToken cancellationToken
     )
     {
-        if (!await CurrentPolicyAsync(session, cancellationToken)
+        if (!await EnsureCurrentPolicyAsync(session, cancellationToken)
             .ConfigureAwait(false))
         {
             return false;

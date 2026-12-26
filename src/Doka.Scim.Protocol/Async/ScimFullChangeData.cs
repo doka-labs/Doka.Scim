@@ -80,38 +80,36 @@ internal static class ScimFullChangeData
             return false;
         }
 
-        try
+        foreach (var operation in operations.EnumerateArray())
         {
-            foreach (var operation in operations.EnumerateArray())
+            if (!ScimPatchParser.TryReadFields(operation, out var fields, out _))
             {
-                var action = ScimPatchParser.ReadFields(operation, out var path, out var value);
-                if (path.ValueKind == JsonValueKind.Undefined)
-                {
-                    if (action == ScimPatchAction.Remove
-                        || value.ValueKind != JsonValueKind.Object)
-                    {
-                        return false;
-                    }
-                }
-                else
-                {
-                    if (path.ValueKind != JsonValueKind.String
-                        || (action != ScimPatchAction.Remove && value.ValueKind == JsonValueKind.Undefined))
-                    {
-                        return false;
-                    }
+                return false;
+            }
 
-                    var text = path.GetRequiredString();
-                    if (!ScimPatchPathResolver.IsValidPath(text, policy.PatchPathLimits))
-                    {
-                        return false;
-                    }
+            var (action, path, value) = fields;
+            if (path.ValueKind == JsonValueKind.Undefined)
+            {
+                if (action == ScimPatchAction.Remove
+                    || value.ValueKind != JsonValueKind.Object)
+                {
+                    return false;
                 }
             }
-        }
-        catch (ScimProtocolException)
-        {
-            return false;
+            else
+            {
+                if (path.ValueKind != JsonValueKind.String
+                    || (action != ScimPatchAction.Remove && value.ValueKind == JsonValueKind.Undefined))
+                {
+                    return false;
+                }
+
+                var text = path.GetRequiredString();
+                if (!ScimPatchPathResolver.IsValidPath(text, policy.PatchPathLimits))
+                {
+                    return false;
+                }
+            }
         }
 
         return true;
@@ -133,7 +131,7 @@ internal static class ScimFullChangeData
         {
             if (item.ValueKind != JsonValueKind.String
                 || item.GetString() is not { } id
-                || !Uri.IsWellFormedUriString(id, UriKind.Absolute)
+                || !ScimReferenceUri.IsAbsoluteUri(id)
                 || !ids.Add(id))
             {
                 return false;

@@ -37,6 +37,7 @@ internal static class ScimEntryPoints
     )
     {
         var builder = WebApplication.CreateBuilder();
+        builder.Services.AddScimTestBudget();
         builder.Services.AddScimTestChallenge();
         builder.Services.AddScimTestTransport();
         builder.Services.AddScimProvider();

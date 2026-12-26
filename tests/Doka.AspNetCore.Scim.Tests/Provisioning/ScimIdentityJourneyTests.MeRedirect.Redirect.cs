@@ -209,7 +209,11 @@ public sealed partial class ScimIdentityJourneyTests
             """{"schemas":["urn:ietf:params:scim:schemas:core:2.0:User"],"userName":"alias-one","displayName":"old"}""";
 
         private readonly string? _body;
-        private readonly HttpClient _client = new(new HttpClientHandler { AllowAutoRedirect = false });
+
+        private readonly HttpClient _client = new(new HttpClientHandler { AllowAutoRedirect = false })
+        {
+            Timeout = Timeout.InfiniteTimeSpan,
+        };
 
         private readonly HttpMethod _method;
 

@@ -107,10 +107,11 @@ internal static partial class ScimAsyncBulkRequests
                         .EnsureAccessAsync(_context, cmd, cancellationToken)
                         .ConfigureAwait(false);
                 }
-                catch (ScimProtocolException)
+                catch (ScimProtocolException error) when (!error.IsProviderFailure)
                 {
                     // WHY: A request without an authorized historical subject completes through the normal Bulk
-                    // pipeline.
+                    // pipeline. A failure of the provider is no refusal: nothing is stored yet, so the client can
+                    // repeat the whole request.
                     return false;
                 }
 
@@ -358,7 +359,6 @@ internal static partial class ScimAsyncBulkRequests
         )
         {
             var reception = _reception ?? throw new InvalidOperationException("The wait has not started.");
-            var clock = reception.Clock;
 
             while (reception.Elapsed < _waitBudget)
             {
@@ -380,18 +380,9 @@ internal static partial class ScimAsyncBulkRequests
                     break;
                 }
 
-                var remaining = _waitBudget - reception.Elapsed;
-                if (remaining > TimeSpan.Zero)
-                {
-                    await Task
-                        .Delay(
-                            remaining < TimeSpan.FromMilliseconds(50)
-                                ? remaining
-                                : TimeSpan.FromMilliseconds(50),
-                            clock,
-                            cancellationToken)
-                        .ConfigureAwait(false);
-                }
+                await reception
+                    .WaitForNextLookAsync(_waitBudget, cancellationToken)
+                    .ConfigureAwait(false);
             }
 
             await ReauthorizeAliasesAsync(cancellationToken)

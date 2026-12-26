@@ -54,6 +54,8 @@ public sealed partial class ScimIdentityJourneyTests
         // WHY: The fixture client follows redirects; this test needs one client that reports them instead.
         // ReSharper disable once ShortLivedHttpClient
         using var client = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false });
+        client.Timeout = Timeout.InfiniteTimeSpan;
+
         using var request = new HttpRequestMessage(
             new HttpMethod(method),
             new Uri(Assert.IsType<Uri>(Client.BaseAddress, exactMatch: false), "Me"));

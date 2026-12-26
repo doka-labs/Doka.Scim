@@ -14,10 +14,10 @@ public sealed partial class ScimFileChannel
         {
             foreach (var row in plan.Rows)
             {
-                var (id, outcome) = await WriteRowAsync(plan, row, null, null, cancellationToken)
+                var written = await WriteRowAsync(plan, row, null, null, cancellationToken)
                     .ConfigureAwait(false);
 
-                Add(plan.Kind, row.Position, id, outcome);
+                Add(plan.Kind, row.Position, written.Id, written.Outcome, written.ErrorCode, written.OperationId);
             }
         }
 
@@ -30,7 +30,7 @@ public sealed partial class ScimFileChannel
         /// <param name="members">The members a Group record sets, or null when it keeps its members.</param>
         /// <param name="kept">The current state of a Group whose members a main source keeps, or null.</param>
         /// <param name="cancellationToken">Cancels the write.</param>
-        private async Task<(string? Id, ScimSourceSyncOutcome Outcome)> WriteRowAsync(
+        private async Task<Written> WriteRowAsync(
             Plan plan,
             PlannedRow row,
             JsonArray? members,
@@ -39,10 +39,12 @@ public sealed partial class ScimFileChannel
         )
         {
             var id = row.Id ?? plan.Ids.GetValueOrDefault(row.Key);
+            var write = new ScimFileWrite(_host.RunId, row.Position);
+            Write = write;
             try
             {
-                return RunRole == Role.Main
-                    ? await ReplaceAsync(plan, row, id, members ?? kept?.Stored, kept, cancellationToken)
+                var (writtenId, outcome) = RunRole == Role.Main
+                    ? await ReplaceAsync(plan, row, id, members, kept, cancellationToken)
                         .ConfigureAwait(false)
                     : await PatchAsync(
                             plan,
@@ -56,10 +58,16 @@ public sealed partial class ScimFileChannel
                             members,
                             cancellationToken)
                         .ConfigureAwait(false);
+
+                return new Written(writtenId, outcome, null, write.OperationId);
             }
             catch (ScimProtocolException error) when (IsRecordFault(error))
             {
-                return (id, Classify(error));
+                return new Written(id, Classify(error), error.ScimType, write.OperationId);
+            }
+            finally
+            {
+                Write = null;
             }
         }
 
@@ -76,9 +84,9 @@ public sealed partial class ScimFileChannel
             var format = plan.Format;
             var resource = format.Map.CreateResource(ScimJsonInput.ValidateImportObject(row.Fields), false);
             format.Key.Set(resource, format.Type, row.Key);
-            if (members is not null)
+            if ((members ?? kept?.Stored) is { } list)
             {
-                resource[ScimAttributeNames.Members] = members.DeepClone();
+                resource[ScimAttributeNames.Members] = list.DeepClone();
             }
 
             if (id is null)
@@ -132,7 +140,10 @@ public sealed partial class ScimFileChannel
                     id,
                     resource,
                     cancellationToken,
-                    kept?.Conditions)
+                    kept?.Conditions,
+                    keptValues: members is null
+                        ? ScimKeptValues.Members(_ => true)
+                        : null)
                 .ConfigureAwait(false);
 
             return (id, replaced.Write?.Unchanged == true
@@ -154,12 +165,7 @@ public sealed partial class ScimFileChannel
             // WHY: A record of a complete file is the state of the channel's own fields, so a field it lacks or leaves
             // empty is removed, but only where this channel wrote the current value. A record of a changes file
             // leaves a field it lacks unchanged, as a SCIM PATCH does.
-            plan.Format.Map.AddOperations(
-                ScimJsonInput.ValidateImportObject(row.Fields),
-                Complete,
-                operations,
-                false,
-                null);
+            plan.Format.Map.AddOperations(ScimJsonInput.ValidateImportObject(row.Fields), Complete, operations, null);
 
             if (Complete)
             {
@@ -178,7 +184,7 @@ public sealed partial class ScimFileChannel
                 operations.Add(Operation(ScimPatchOperations.Replace, ScimAttributeNames.Members, members));
             }
 
-            return (id, await PatchAsync(plan.Format.Type, id, operations, cancellationToken)
+            return (id, await PatchAsync(plan.Format, id, operations, cancellationToken)
                 .ConfigureAwait(false));
         }
 
@@ -196,7 +202,7 @@ public sealed partial class ScimFileChannel
 
         /// <summary>Runs one PATCH and reports whether it changed the resource.</summary>
         private async Task<ScimSourceSyncOutcome> PatchAsync(
-            ScimResourceTypeDefinition type,
+            ScimFileResource format,
             string id,
             JsonArray operations,
             CancellationToken cancellationToken,
@@ -214,7 +220,13 @@ public sealed partial class ScimFileChannel
                 [ScimMessageMembers.Operations] = operations,
             };
 
-            var outcome = await ExecuteAsync(type, ScimHttpMethods.Patch, id, patch, cancellationToken)
+            var outcome = await ExecuteAsync(
+                    format.Type,
+                    ScimHttpMethods.Patch,
+                    id,
+                    patch,
+                    cancellationToken,
+                    keptValues: ScimKeptValues.Patch(format.Map.ReferencesByValue, _ => false))
                 .ConfigureAwait(false);
 
             return outcome.Write?.Unchanged == true
@@ -259,54 +271,64 @@ public sealed partial class ScimFileChannel
             CancellationToken cancellationToken
         )
         {
-            var type = plan.Format.Type;
             foreach (var resource in plan.Removals)
             {
                 ScimSourceSyncOutcome outcome;
+                string? code = null;
+                var write = new ScimFileWrite(_host.RunId, null);
+                Write = write;
                 try
                 {
                     outcome = RunRole == Role.Extra
                         ? await PatchAsync(
-                                type,
+                                plan.Format,
                                 resource.Id,
                                 new JsonArray(
                                     resource
                                         .Paths
                                         .Select(path => (JsonNode?)Operation(ScimPatchOperations.Remove, path, null))
+
+                                        // WHY: The fluent chain stays an explicit materialization instead of a spread.
+                                        // ReSharper disable once UseCollectionExpression
                                         .ToArray()),
                                 cancellationToken,
                                 ScimSourceSyncOutcome.Cleared)
                             .ConfigureAwait(false)
-                        : await RemoveAsync(type, resource.Id, removal, cancellationToken)
+                        : await RemoveAsync(plan.Format, resource.Id, removal, cancellationToken)
                             .ConfigureAwait(false);
                 }
                 catch (ScimProtocolException error) when (IsRecordFault(error))
                 {
                     outcome = Classify(error);
+                    code = error.ScimType;
+                }
+                finally
+                {
+                    Write = null;
                 }
 
-                Add(plan.Kind, null, resource.Id, outcome);
+                Add(plan.Kind, null, resource.Id, outcome, code, write.OperationId);
             }
         }
 
         private async Task<ScimSourceSyncOutcome> RemoveAsync(
-            ScimResourceTypeDefinition type,
+            ScimFileResource format,
             string id,
             ScimSourceRemoval removal,
             CancellationToken cancellationToken
         )
         {
             if (removal == ScimSourceRemoval.Delete
-                || type.BaseSchema.Id != ScimIdentitySchemas.User.Id)
+                || format.Type.BaseSchema.Id != ScimIdentitySchemas.User.Id)
             {
-                await ExecuteAsync(type, ScimHttpMethods.Delete, id, null, cancellationToken)
+                await ExecuteAsync(format.Type, ScimHttpMethods.Delete, id, null, cancellationToken)
                     .ConfigureAwait(false);
 
                 return ScimSourceSyncOutcome.Deleted;
             }
 
             return await PatchAsync(
-                    type,
+                    format,
                     id,
                     [Operation(ScimPatchOperations.Replace, ScimAttributeNames.Active, JsonValue.Create(false))],
                     cancellationToken,
@@ -314,4 +336,12 @@ public sealed partial class ScimFileChannel
                 .ConfigureAwait(false);
         }
     }
+
+    /// <summary>The outcome of one record, with the error code of a refusal and the operation of a write.</summary>
+    private sealed record Written(
+        string? Id,
+        ScimSourceSyncOutcome Outcome,
+        string? ErrorCode,
+        string? OperationId
+    );
 }

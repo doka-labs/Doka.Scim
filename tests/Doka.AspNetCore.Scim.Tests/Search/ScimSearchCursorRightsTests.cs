@@ -125,6 +125,50 @@ public sealed class ScimSearchCursorRightsTests
     }
 
     [Fact]
+    public async Task GetUsers_HostAcceptsThePriorPolicyRevision_ContinuesTheCursor()
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var policy = new ScimProviderTestPolicy { SearchGrant = new ScimSearchGrant(null, "rights-1") };
+        await using var host = await StartWithUsersAsync(policy, cancellationToken);
+        var first = await host.ReadAsync(HttpMethod.Get, FirstPage, HttpStatusCode.OK, cancellationToken);
+        policy.SearchGrant = new ScimSearchGrant(null, "rights-2")
+        {
+            CanContinuePriorRevision = prior => prior == "rights-1",
+        };
+
+        // Act
+        var (status, next) = await host.AnswerAsync(HttpMethod.Get, NextPage + Cursor(first), cancellationToken);
+
+        // Assert
+        Assert.Equal(HttpStatusCode.OK, status);
+        Assert.Single(
+            next
+                .GetProperty("Resources")
+                .EnumerateArray());
+    }
+
+    [Fact]
+    public async Task GetUsers_HostAcceptsOnlyAnotherPriorPolicyRevision_ReturnsInvalidCursor()
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var policy = new ScimProviderTestPolicy { SearchGrant = new ScimSearchGrant(null, "rights-1") };
+        await using var host = await StartWithUsersAsync(policy, cancellationToken);
+        var first = await host.ReadAsync(HttpMethod.Get, FirstPage, HttpStatusCode.OK, cancellationToken);
+        policy.SearchGrant = new ScimSearchGrant(null, "rights-3")
+        {
+            CanContinuePriorRevision = prior => prior == "rights-2",
+        };
+
+        // Act
+        var answer = await host.AnswerAsync(HttpMethod.Get, NextPage + Cursor(first), cancellationToken);
+
+        // Assert
+        AssertInvalidCursor(answer);
+    }
+
+    [Fact]
     public async Task GetUsers_CursorWithoutSearchGrantAfterAFieldReadRightIsWithdrawn_ReturnsInvalidCursor()
     {
         // Arrange
@@ -133,6 +177,28 @@ public sealed class ScimSearchCursorRightsTests
         await using var host = await StartWithUsersAsync(policy, cancellationToken);
         var first = await host.ReadAsync(HttpMethod.Get, FirstPage, HttpStatusCode.OK, cancellationToken);
         policy.CanReadField = (_, path) => path != "displayName";
+
+        // Act
+        var answer = await host.AnswerAsync(HttpMethod.Get, NextPage + Cursor(first), cancellationToken);
+
+        // Assert
+        AssertInvalidCursor(answer);
+    }
+
+    [Fact]
+    public async Task GetUsers_CursorOfAnotherReadableEmailType_ReturnsInvalidCursor()
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var policy = new ScimProviderTestPolicy
+        {
+            ExtraChannels = catalog => [EmailReader(catalog, "work"), EmailReader(catalog, "home")],
+        };
+
+        await using var host = await StartWithUsersAsync(policy, cancellationToken);
+        policy.ChannelOf = _ => "work";
+        var first = await host.ReadAsync(HttpMethod.Get, FirstPage, HttpStatusCode.OK, cancellationToken);
+        policy.ChannelOf = _ => "home";
 
         // Act
         var answer = await host.AnswerAsync(HttpMethod.Get, NextPage + Cursor(first), cancellationToken);
@@ -168,6 +234,84 @@ public sealed class ScimSearchCursorRightsTests
                 .GetProperty("userName")
                 .GetString());
     }
+
+    [Theory]
+    [InlineData("rights-1", HttpStatusCode.OK)]
+    [InlineData("rights-0", HttpStatusCode.BadRequest)]
+    public async Task GetUsers_NewPolicyRevisionWithAHostProof_ContinuesOnlyTheProvenRevision(
+        string proven,
+        HttpStatusCode expected
+    )
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var policy = new ScimProviderTestPolicy { SearchGrant = new ScimSearchGrant(null, "rights-1") };
+        await using var host = await StartWithUsersAsync(policy, cancellationToken);
+        var first = await host.ReadAsync(HttpMethod.Get, FirstPage, HttpStatusCode.OK, cancellationToken);
+        policy.SearchGrant = new ScimSearchGrant(null, "rights-2")
+        {
+            CanContinuePriorRevision = revision => revision == proven,
+        };
+
+        // Act
+        var (status, _) = await host.AnswerAsync(HttpMethod.Get, NextPage + Cursor(first), cancellationToken);
+
+        // Assert
+        Assert.Equal(expected, status);
+    }
+
+    [Fact]
+    public async Task GetUsers_HostProofAfterObjectRightsAreNarrowed_WithholdsTheRevokedUsers()
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var policy = new ScimProviderTestPolicy { SearchGrant = new ScimSearchGrant(null, "rights-1") };
+        await using var host = await StartWithUsersAsync(policy, cancellationToken);
+        var first = await host.ReadAsync(HttpMethod.Get, FirstPage, HttpStatusCode.OK, cancellationToken);
+        var visible = await IdsAsync(host, cancellationToken);
+        policy.SearchGrant = new ScimSearchGrant([visible["bob"]], "rights-2")
+        {
+            CanContinuePriorRevision = _ => true,
+        };
+
+        // Act
+        var (status, next) = await host.AnswerAsync(HttpMethod.Get, NextPage + Cursor(first), cancellationToken);
+
+        // Assert
+        Assert.Equal(HttpStatusCode.OK, status);
+        Assert.Equal(
+            1,
+            next
+                .GetProperty("totalResults")
+                .GetInt32());
+
+        Assert.DoesNotContain("carol", next.GetRawText(), StringComparison.Ordinal);
+    }
+
+    /// <summary>Gets a channel that reads every field, but only the emails of one type.</summary>
+    private static ScimChannel EmailReader(
+        ScimResourceCatalog catalog,
+        string type
+    ) => new(
+        type,
+        ScimChannelKind.Scim,
+        ScimChannelOperations.Read,
+        [],
+        catalog
+            .ResourceTypes
+            .Select(resource => new ScimChannelResourceGrant(
+                resource.Name,
+                ScimTestChannels
+                    .Except(resource, path => path == "emails", _ => true)
+                    .Read
+                    .Concat(
+                        resource.Name == "User"
+                            ? [$"emails[type eq \"{type}\"]"]
+                            : [])))
+            .ToList())
+    {
+        TenantId = ScimProviderTestPolicy.TenantId,
+    };
 
     private static ScimSearchGrant RetainingGrant(
         IReadOnlyCollection<string>? allowedIds,

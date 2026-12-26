@@ -173,6 +173,23 @@ public sealed partial class ScimJsonDuplicateResolutionTests
     }
 
     [Fact]
+    public void Resolve_PathlessPatchNamingAnUnknownAttributeTwice_LeavesTheDocumentUnchanged()
+    {
+        // Arrange
+        var utf8 = """
+            {"schemas":["urn:ietf:params:scim:api:messages:2.0:PatchOp"],"Operations":[{"op":"replace","value":
+            {"unknown":"first","unknown":"last"}}]}
+            """u8.ToArray();
+
+        // Act
+        var effective = ResolveAliasedPatch(utf8, out var count);
+
+        // Assert
+        Assert.Equal(0, count);
+        Assert.Equal(utf8, effective.ToArray());
+    }
+
+    [Fact]
     public void Parse_PathlessPatchResolvedAcrossAliases_YieldsOneOperationWithTwoAssignments()
     {
         // Arrange

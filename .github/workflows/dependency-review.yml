@@ -14,4 +14,15 @@ concurrency:
 
 jobs:
   dependency-review:
-    uses: doka-labs/workflows/.github/workflows/dependency-review.yml@59f53c65f32a00da8d97a37aa0c08a7821ae582a # v0.13.0
+    uses: doka-labs/workflows/.github/workflows/dependency-review.yml@f4f1fb96ad4d0d688ec2d06fcfee6b7b6de8cae9 # v0.14.1
+    with:
+      # WHY: The external tester scim2-tester pulls in these packages; they never ship with a package of this
+      # repository. lark declares MIT without an SPDX expression, typing-extensions declares PSF-2.0, and docutils
+      # mixes public domain, BSD and GPL parts. Each license was reviewed at exactly this version.
+      # https://pypi.org/project/docutils/0.23.1/
+      # https://pypi.org/project/lark/1.3.1/
+      # https://pypi.org/project/typing-extensions/4.16.0/
+      additional-license-exceptions: >-
+        pkg:pypi/docutils@0.23.1,
+        pkg:pypi/lark@1.3.1,
+        pkg:pypi/typing-extensions@4.16.0

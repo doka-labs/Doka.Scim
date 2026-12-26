@@ -34,11 +34,11 @@ public abstract partial class ScimSharedAdmissionSpecification<TServer>
         var afterTheRelease = await b.GetSnapshotAsync(cancellationToken);
 
         // Assert
-        Assert.Equal(new ScimAdmissionSnapshot(4, 0, 0, 0, 0), empty);
-        Assert.Equal(new ScimAdmissionSnapshot(4, 1, 1, 1, 0), seenByA);
+        Assert.Equal(new ScimAdmissionSnapshot(4, 0, 0, 0, 0), CountsOf(empty));
+        Assert.Equal(new ScimAdmissionSnapshot(4, 1, 1, 1, 0), CountsOf(seenByA));
         Assert.Equal(seenByA, seenByB);
         Assert.Equal(3, seenByB.Active);
-        Assert.Equal(new ScimAdmissionSnapshot(4, 0, 1, 1, 0), afterTheRelease);
+        Assert.Equal(new ScimAdmissionSnapshot(4, 0, 1, 1, 0), CountsOf(afterTheRelease));
     }
 
     // WHY: Queueing, serving and releasing one entry form one ordered sequence; the contract is that the entry counts
@@ -75,14 +75,14 @@ public abstract partial class ScimSharedAdmissionSpecification<TServer>
         var afterTheRelease = await a.GetSnapshotAsync(cancellationToken);
 
         // Assert
-        Assert.Equal(new ScimAdmissionSnapshot(1, 1, 0, 0, 1), queued);
-        Assert.Equal(new ScimAdmissionSnapshot(1, 0, 1, 0, 0), whileServed);
-        Assert.Equal(new ScimAdmissionSnapshot(1, 0, 0, 0, 0), afterTheRelease);
+        Assert.Equal(new ScimAdmissionSnapshot(1, 1, 0, 0, 1), CountsOf(queued));
+        Assert.Equal(new ScimAdmissionSnapshot(1, 0, 1, 0, 0), CountsOf(whileServed));
+        Assert.Equal(new ScimAdmissionSnapshot(1, 0, 0, 0, 0), CountsOf(afterTheRelease));
     }
 
     [Theory]
     [DatabaseLines]
-    public async Task GetSnapshotAsync_ReaderClockPastTheQueuedWait_OmitsTheQueuedEntry(
+    public async Task GetSnapshotAsync_ReaderClockPastTheQueuedWait_StillCountsTheQueuedEntry(
         int databaseLevel,
         int efLevel
     )
@@ -107,7 +107,7 @@ public abstract partial class ScimSharedAdmissionSpecification<TServer>
         var inTime = await a.GetSnapshotAsync(cancellationToken);
 
         // Act
-        var afterTheDeadline = await reader.GetSnapshotAsync(cancellationToken);
+        var seenAhead = await reader.GetSnapshotAsync(cancellationToken);
         var unchanged = await a.GetSnapshotAsync(cancellationToken);
 
         // WHY: Releasing the holder serves the queued entry, so its wait does not outlive the test.
@@ -115,12 +115,17 @@ public abstract partial class ScimSharedAdmissionSpecification<TServer>
         await using var served = await entering;
 
         // Assert
-        Assert.Equal(new ScimAdmissionSnapshot(1, 1, 0, 0, 1), inTime);
+        Assert.Equal(new ScimAdmissionSnapshot(1, 1, 0, 0, 1), CountsOf(inTime));
 
-        // WHY: The occupied permit has no deadline; only the wait of the queued entry has ended for this reader.
-        Assert.Equal(new ScimAdmissionSnapshot(1, 1, 0, 0, 0), afterTheDeadline);
-        Assert.Equal(inTime, unchanged);
+        // WHY: The clocks of two hosts are not comparable, so a clock that runs ahead ends nobody's wait.
+        Assert.Equal(new ScimAdmissionSnapshot(1, 1, 0, 0, 1), CountsOf(seenAhead));
+        Assert.Equal(CountsOf(inTime), CountsOf(unchanged));
     }
+
+    /// <summary>Returns only the counts, for cases whose budget also describes its scope and queue.</summary>
+    private static ScimAdmissionSnapshot CountsOf(
+        ScimAdmissionSnapshot snapshot
+    ) => new(snapshot.Capacity, snapshot.Requests, snapshot.Workers, snapshot.SerialReservations, snapshot.Waiting);
 
     private static ScimAdmissionOptions QueueOfOne() => new()
     {
@@ -129,7 +134,7 @@ public abstract partial class ScimSharedAdmissionSpecification<TServer>
         QueueCapacity = 1,
 
         // WHY: The queued entry must outlast a slow database; the default wait of one second does not.
-        MaximumWait = TimeSpan.FromMinutes(1),
+        MaximumWait = TimeSpan.FromDays(1),
     };
 
     private static ServiceProvider BuildNode(

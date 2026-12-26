@@ -7,6 +7,7 @@ public static partial class ScimDiscoveryEndpointExtensions
     // WHY: The mapping entry points stay classic extension methods. An extension block adds a public
     // compiler-generated marker type whose marker method takes the receiver as its first parameter, so reflection
     // over the public mapping methods of the assembly would report it as one more entry point.
+    // ReSharper disable once ConvertToExtensionBlock
 
     /// <summary>
     ///     Maps the three discovery routes and the generated help page. The service configuration and the help page
@@ -75,6 +76,7 @@ public static partial class ScimDiscoveryEndpointExtensions
         bool allowAnonymous
     )
     {
+        ScimMountedDiscovery.Record(endpoints.ServiceProvider, endpoint, allowAnonymous);
         var routes = endpoints
             .MapGroup("/" + endpoint)
             .DisableCookieRedirect();
@@ -114,16 +116,9 @@ public static partial class ScimDiscoveryEndpointExtensions
         if (!route.AllowAnonymous
             && http.User.Identities.All(identity => !identity.IsAuthenticated))
         {
-            await http
-                .ChallengeAsync()
+            await ScimChallenge
+                .AnswerAsync(http)
                 .ConfigureAwait(false);
-
-            if (http.Response is { HasStarted: false, StatusCode: StatusCodes.Status401Unauthorized })
-            {
-                await ScimHttpResponse
-                    .ErrorAsync(http, StatusCodes.Status401Unauthorized, "Authentication required.")
-                    .ConfigureAwait(false);
-            }
 
             return;
         }

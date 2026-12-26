@@ -8,9 +8,17 @@ namespace Doka.EntityFrameworkCore.Scim;
 public sealed partial class EfScimAdmissionCoordinator<TContext> : IScimAdmissionCoordinator
     where TContext : DbContext
 {
+    private const int EntryAttempts = 10;
+
+    // WHY: A return that gives up leaves its permit occupied until a verified recovery, so it tries for several
+    // seconds where an entry answers its caller after about one.
+    private const int ReturnAttempts = 40;
+
     private readonly TimeProvider _clock;
     private readonly Guid _owner = Guid.NewGuid();
     private readonly IServiceScopeFactory _scopes;
+    private readonly long _started;
+    private readonly DateTimeOffset _startedAt;
 
     /// <summary>
     ///     Creates a coordinator using fresh contexts and the steady clock of this host for pending waits.
@@ -22,6 +30,8 @@ public sealed partial class EfScimAdmissionCoordinator<TContext> : IScimAdmissio
     {
         _scopes = scopes ?? throw new ArgumentNullException(nameof(scopes));
         _clock = clock ?? throw new ArgumentNullException(nameof(clock));
+        _started = _clock.GetTimestamp();
+        _startedAt = _clock.GetUtcNow();
     }
 
     // WHY: IScimAdmissionCoordinator declares the ValueTask return type.
@@ -29,17 +39,29 @@ public sealed partial class EfScimAdmissionCoordinator<TContext> : IScimAdmissio
     public async ValueTask<IScimAdmissionLease?> TryEnterAsync(
         ScimAdmissionUse use,
         CancellationToken cancellationToken
-    ) => await AcquireAsync(use, false, cancellationToken)
-        .ConfigureAwait(false);
+    ) => (await AcquireAsync(use, false, cancellationToken)
+        .ConfigureAwait(false)).Permit;
 
     // WHY: IScimAdmissionCoordinator declares the ValueTask return type.
     /// <inheritdoc />
     public async ValueTask<IScimAdmissionLease> EnterAsync(
         ScimAdmissionUse use,
         CancellationToken cancellationToken
-    ) => await AcquireAsync(use, true, cancellationToken)
-            .ConfigureAwait(false)
-        ?? throw Overloaded();
+    )
+    {
+        var (permit, refusal) = await AcquireAsync(use, true, cancellationToken)
+            .ConfigureAwait(false);
+
+        return permit ?? throw ScimAdmissionRefusals.Overloaded(refusal);
+    }
+
+    /// <summary>Gets the time since this coordinator was created, added to the wall clock of that moment.</summary>
+    /// <remarks>
+    ///     WHY: The wall clock can be set forward or back during a wait. This reading advances only with the
+    ///     monotonic clock, and the ledger still shows recognizable instants. Readings of two coordinators have
+    ///     different origins, so only their differences may cross hosts.
+    /// </remarks>
+    private DateTimeOffset SteadyNow() => _startedAt + _clock.GetElapsedTime(_started);
 
     /// <summary>Updates the installation policy without releasing active work or evicting waiters.</summary>
     public Task ConfigureAsync(
@@ -75,27 +97,15 @@ public sealed partial class EfScimAdmissionCoordinator<TContext> : IScimAdmissio
 
     /// <summary>Reads the occupancy of the shared budget across all hosts for operational diagnosis.</summary>
     /// <remarks>
-    ///     The snapshot shows the configured capacity, the occupied permits by their use and the queued callers
-    ///     whose wait has not ended by the clock of this host. It changes nothing in the store and carries no
-    ///     tenant, source, client or request data. Accepted asynchronous work that waits for a worker holds no
-    ///     permit and is counted by the asynchronous store.
+    ///     The snapshot shows the policy in force, the occupied permits by their use and the queued callers. A
+    ///     queued caller of another host counts until this host has measured itself that the wait is over or that
+    ///     the caller's host has stopped. The snapshot changes nothing in the store and carries no tenant, source,
+    ///     client or request data. Accepted asynchronous work that waits for a worker holds no permit and is
+    ///     counted by the asynchronous store.
     /// </remarks>
     public Task<ScimAdmissionSnapshot> GetSnapshotAsync(
         CancellationToken cancellationToken
-    ) => MutateAsync(
-        state =>
-        {
-            var now = _clock.GetUtcNow();
-
-            return (
-                new ScimAdmissionSnapshot(
-                    state.Policy.Capacity,
-                    state.Active.Values.Count(permit => permit.Use == ScimAdmissionUse.Request),
-                    state.Active.Values.Count(permit => permit.Use == ScimAdmissionUse.Worker),
-                    state.Active.Values.Count(permit => permit.Use == ScimAdmissionUse.SerialReservation),
-                    state.Pending.Count(waiter => waiter.Deadline > now)), false);
-        },
-        cancellationToken);
+    ) => MutateAsync(state => (Describe(state), false), cancellationToken);
 
     /// <summary>
     ///     Releases one orphan only after the trusted application confirms completion, rollback, and cleanup of its
@@ -128,7 +138,7 @@ public sealed partial class EfScimAdmissionCoordinator<TContext> : IScimAdmissio
             .ConfigureAwait(false);
     }
 
-    private async Task<IScimAdmissionLease?> AcquireAsync(
+    private async Task<(IScimAdmissionLease? Permit, ScimAdmissionRefusal Refusal)> AcquireAsync(
         ScimAdmissionUse use,
         bool mayWait,
         CancellationToken cancellationToken
@@ -144,12 +154,12 @@ public sealed partial class EfScimAdmissionCoordinator<TContext> : IScimAdmissio
 
                 if (result == State.Granted)
                 {
-                    return new Permit(this, acquisition.Id);
+                    return (new Permit(this, acquisition.Id), default);
                 }
 
                 if (result == State.Denied)
                 {
-                    return null;
+                    return (null, acquisition.Refusal);
                 }
 
                 acquisition.Started = true;
@@ -173,21 +183,39 @@ public sealed partial class EfScimAdmissionCoordinator<TContext> : IScimAdmissio
 
     // WHY: Releasing a permit or waiter is cleanup that must finish even after the caller cancelled, so it takes no
     // token and the ledger update runs with CancellationToken.None.
-    private Task<bool> ReleaseAsync(
+    private async Task ReleaseAsync(
         Guid id
-    ) => MutateAsync(
-        state =>
+    )
+    {
+        try
         {
-            var changed = state.Active.Remove(id);
-            changed |= state.Pending.RemoveAll(w => w.Id == id) != 0;
+            await MutateAsync(
+                    state =>
+                    {
+                        var changed = state.Active.Remove(id);
+                        changed |= state.Pending.RemoveAll(w => w.Id == id) != 0;
 
-            return (true, changed);
-        },
-        CancellationToken.None);
+                        return (true, changed);
+                    },
+                    CancellationToken.None,
+                    ReturnAttempts)
+                .ConfigureAwait(false);
+        }
+        catch
+        {
+            // WHY: The permit may still be recorded, so the snapshot shows it as ended work that occupies capacity.
+            _unreturned.TryAdd(id, 0);
+
+            throw;
+        }
+
+        _unreturned.TryRemove(id, out _);
+    }
 
     private async Task<T> MutateAsync<T>(
         [InstantHandle(RequireAwait = true)] Func<Ledger, (T Result, bool Changed)> update,
-        CancellationToken cancellationToken
+        CancellationToken cancellationToken,
+        int attempts = EntryAttempts
     )
     {
         // WHY: Admission uses its own short-lived unit and must survive rollback of the business transaction.
@@ -198,8 +226,15 @@ public sealed partial class EfScimAdmissionCoordinator<TContext> : IScimAdmissio
         await using var scope = _scopes.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<TContext>();
         var rows = db.Set<ScimAdmissionState>();
-        while (true)
+        for (var attempt = 0; attempt < attempts; attempt++)
         {
+            if (attempt > 0)
+            {
+                await ScimConflictBackoff
+                    .DelaySharedRowAsync(attempt - 1, cancellationToken)
+                    .ConfigureAwait(false);
+            }
+
             cancellationToken.ThrowIfCancellationRequested();
             var row = await rows
                 .AsNoTracking()
@@ -231,12 +266,9 @@ public sealed partial class EfScimAdmissionCoordinator<TContext> : IScimAdmissio
                 return result;
             }
         }
-    }
 
-    private static ScimProtocolException Overloaded() => new(
-        ScimHttpStatusCodes.ServiceUnavailable,
-        null,
-        "The configured SCIM operation capacity is occupied.");
+        throw ScimAdmissionRefusals.Contended();
+    }
 
     private enum State { Granted, Waiting, Denied }
 
@@ -278,11 +310,13 @@ public sealed partial class EfScimAdmissionCoordinator<TContext> : IScimAdmissio
 
         public bool ReservationAttempted { get; private set; }
 
+        public ScimAdmissionRefusal Refusal { get; private set; }
+
         public (State Result, bool Changed) Decide(
             Ledger state
         )
         {
-            var now = _coordinator._clock.GetUtcNow();
+            var now = _coordinator.SteadyNow();
             var changed = _coordinator.RemoveEnded(state, Id, now);
             if (state.Active.ContainsKey(Id))
             {
@@ -292,6 +326,7 @@ public sealed partial class EfScimAdmissionCoordinator<TContext> : IScimAdmissio
             var waiting = state.Pending.Find(w => w.Id == Id);
             if (Started && waiting is null)
             {
+                Refusal = ScimAdmissionRefusal.Expired;
                 return (State.Denied, changed);
             }
 
@@ -303,7 +338,8 @@ public sealed partial class EfScimAdmissionCoordinator<TContext> : IScimAdmissio
                 && (next is null || next.Id == Id))
             {
                 ReservationAttempted = true;
-                state.Active.Add(Id, new ScimOutstandingPermit(Id, _coordinator._owner, now) { Use = _use });
+                var acquiredAt = _coordinator._clock.GetUtcNow();
+                state.Active.Add(Id, new ScimOutstandingPermit(Id, _coordinator._owner, acquiredAt) { Use = _use });
                 if (waiting is not null)
                 {
                     state.Pending.Remove(waiting);
@@ -318,9 +354,15 @@ public sealed partial class EfScimAdmissionCoordinator<TContext> : IScimAdmissio
             }
 
             if (!_mayWait
-                || !state.Policy.AllowWaiting
-                || state.Pending.Count >= (state.Policy.QueueCapacity ?? state.Policy.Capacity))
+                || !state.Policy.AllowWaiting)
             {
+                Refusal = ScimAdmissionRefusal.Occupied;
+                return (State.Denied, changed);
+            }
+
+            if (state.Pending.Count >= state.Policy.EffectiveQueueCapacity)
+            {
+                Refusal = ScimAdmissionRefusal.QueueFull;
                 return (State.Denied, changed);
             }
 

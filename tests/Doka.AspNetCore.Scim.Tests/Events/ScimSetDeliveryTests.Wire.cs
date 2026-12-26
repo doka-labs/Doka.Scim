@@ -2,7 +2,6 @@ using System.IO;
 using System.Security.Authentication;
 using Doka.AspNetCore.Scim.Events;
 using Doka.Scim.Protocol.Async;
-using Microsoft.AspNetCore.Http;
 using Microsoft.IdentityModel.JsonWebTokens;
 
 namespace Doka.AspNetCore.Scim.Tests.Events;
@@ -208,7 +207,9 @@ public sealed partial class ScimSetDeliveryTests
         // Assert
         Assert.Equal(HttpStatusCode.BadRequest, denied.StatusCode);
         Assert.Equal("en", Assert.Single(denied.Content.Headers.ContentLanguage));
-        Assert.Equal("The event could not be accepted.", Text(json.RootElement, "description"));
+        Assert.Equal(
+            "The body is not a security event that this feed accepts. Check its form, claims and event types.",
+            Text(json.RootElement, "description"));
     }
 
     [Theory]
@@ -305,6 +306,7 @@ public sealed partial class ScimSetDeliveryTests
     {
         // Arrange
         var services = new ServiceCollection();
+        services.AddScimTestBudget();
         services.AddLogging();
         services.AddScimProvider();
         await using var provider = services.BuildServiceProvider();

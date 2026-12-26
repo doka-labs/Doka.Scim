@@ -77,7 +77,7 @@ internal sealed partial class EfScimAsyncStore<TContext> : IScimAsyncStore, ISci
         CancellationToken cancellationToken
     ) => _writer.RunMutationAsync(
         intent.Scope,
-        session =>
+        (session, _) =>
         {
             Stage(intent, session);
 
@@ -101,14 +101,14 @@ internal sealed partial class EfScimAsyncStore<TContext> : IScimAsyncStore, ISci
 
         return _writer.RunMutationAsync(
             first.Scope,
-            session =>
+            (session, _) =>
             {
                 HashSet<int> ranks = [];
                 for (var i = 0; i < intents.Count; i++)
                 {
                     var item = intents[i];
                     if (item.BatchSlot is not { } slot
-                        || !Guid.TryParseExact(slot.Directory, "N", out _)
+                        || !Guid.TryParseExact(slot.Directory, "N", out var _)
                         || slot.DirectoryUri != first.BatchSlot?.DirectoryUri
                         || slot.Directory != first.BatchSlot?.Directory
                         || slot.OriginalIndex != i
@@ -138,13 +138,22 @@ internal sealed partial class EfScimAsyncStore<TContext> : IScimAsyncStore, ISci
         CancellationToken cancellationToken
     )
     {
-        var rows = await _context
+        var operations = _context
             .Set<ScimAsyncOperation>()
-            .AsNoTracking()
             .Where(row => row.Directory == directory
                 && row.Tenant == scope.TenantId
                 && row.Source == scope.SourceId
-                && row.Actor == scope.ActorId)
+                && row.Actor == scope.ActorId);
+
+        // WHY: Inside a store transaction the commit of one part depends on the state of the others. A plain read
+        // would answer from the snapshot of an engine that runs under repeatable read.
+        if (_context.Database.CurrentTransaction is not null)
+        {
+            operations = ScimRowLocking.Shared(_context, operations);
+        }
+
+        var rows = await operations
+            .AsNoTracking()
             .OrderBy(row => row.OriginalIndex)
             .Select(row => new
             {
@@ -161,6 +170,7 @@ internal sealed partial class EfScimAsyncStore<TContext> : IScimAsyncStore, ISci
                 row.SubjectId,
                 row.Completed,
                 row.Failed,
+                row.Status,
             })
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
@@ -177,7 +187,13 @@ internal sealed partial class EfScimAsyncStore<TContext> : IScimAsyncStore, ISci
                 row.SubjectId,
                 row.Completed.HasValue
                     ? row.Failed
-                    : null) { CollectionKey = row.CollectionKey })
+                    : null)
+            {
+                CollectionKey = row.CollectionKey,
+                Status = row.Completed.HasValue
+                    ? row.Status
+                    : null,
+            })
             .ToArray();
     }
 

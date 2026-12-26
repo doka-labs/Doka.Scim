@@ -41,4 +41,23 @@ public static class ScimEventUris
 
     /// <summary>An asynchronous request completed.</summary>
     public const string AsyncResponse = Prefix + "misc:asyncresp";
+
+    private static readonly string[] s_classes = ["feed", "prov", "misc"];
+
+    // WHY: RFC 9967 section 7.3 closes the list of classes and requires a name after the class. A URI outside the event
+    // namespace of SCIM is not bound by that structure.
+    internal static bool HasValidStructure(
+        string uri
+    )
+    {
+        if (!uri.StartsWith(Prefix, StringComparison.OrdinalIgnoreCase))
+        {
+            return true;
+        }
+
+        var parts = uri[Prefix.Length..]
+            .Split(':');
+
+        return parts.Length > 1 && s_classes.Contains(parts[0], StringComparer.Ordinal) && parts[1].Length > 0;
+    }
 }

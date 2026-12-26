@@ -227,6 +227,40 @@ public sealed partial class ScimDeviceCredentialTests
                 .GetInt32());
     }
 
+    [Theory]
+    [InlineData("replace", "null")]
+    [InlineData("remove", "")]
+    public async Task PatchAsync_PassKeyRemovedOrClearedBeforeAValidEdit_Returns400MutabilityAndKeepsTheSealedKey(
+        string operation,
+        string value
+    )
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var journey = await PassKeyJourney.ArrangeAsync(PassKeyStep.Reject, cancellationToken);
+        var first = operation == "remove"
+            ? $$"""{"op":"remove","path":"{{PassKey}}:key"}"""
+            : PassKeyJourney.Replace(value);
+
+        // Act
+        var error = await Record.ExceptionAsync(() => journey.Device.PatchAsync(
+            s_scope,
+            first + "," + $$"""{"op":"add","path":"{{PassKey}}:key","value":42}""",
+            cancellationToken));
+
+        // Assert
+        var rejected = Assert.IsType<ScimProtocolException>(error);
+        Assert.Equal((400, "mutability"), (rejected.Status, rejected.ScimType));
+        Assert.Equal(journey.Cipher, await CiphertextAsync(journey.Device.Db, cancellationToken));
+        Assert.Equal(
+            2,
+            await journey
+                .Device
+                .Db
+                .Set<ScimJournalEntry>()
+                .CountAsync(cancellationToken));
+    }
+
     private static ScimIdentitySearchRequest PassKeyRequest(
         string id
     ) => new(

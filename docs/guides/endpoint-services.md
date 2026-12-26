@@ -53,11 +53,17 @@ certificate and token validation capability of this service. A qualified
 agreement can also select prearranged external authentication in the absence of
 both credentials.
 
+`certificateInfo.subjectName` is optional. When it is missing or null, the
+agreement receives null as the subject and decides whether it accepts the
+enrollment. Certificate authentication needs a name to compare: a certificate
+is never admitted for a binding without one. Reject such an enrollment in the
+agreement unless the service assigns the name when it installs the binding.
+
 An EndpointApp creation returns the issued `clientToken` by default, and every
 later read returns it to a caller whose field grant covers it. [RFC 9944 section
 6.2](https://www.rfc-editor.org/rfc/rfc9944.html#section-6.2) A registered
-`IScimDeviceCredentialDisclosure` narrows this per actor, resource and field;
-when it withholds the token and no other route exists, the creation returns 403.
+`IScimDeviceCredentialDisclosure` narrows this per actor, resource and field.
+When it withholds the token and no other route exists, the creation returns 403.
 Direct delivery in a synchronous Bulk part also requires
 `ScimProvisioningAccess.AllowDirectBulkCredentials`, a versioned disclosure
 grant and verified confidential transport. The host can authorize the individual
@@ -140,7 +146,8 @@ X.509 validation uses the installed custom roots, client-authentication purpose,
 the leaf and its chain. Native online revocation validation is the default. A
 host-supplied revocation authority must provide positive, time-bounded status
 for each non-anchor certificate and its exact issuer. The full signed subject is
-compared as an ordered RDN sequence with unordered AVA sets. Case-ignore
+compared as an ordered sequence of relative distinguished names (RDNs). The
+attribute values inside one RDN have no order. Case-ignore
 DirectoryString comparison uses the frozen Unicode 3.2 LDAP preparation profile,
 including the verified variation-selector correction. The optional DN matcher
 supports additional registered attribute syntaxes. [RFC 5280 sections 6 and
@@ -181,8 +188,13 @@ directory-name comparison only.
 
 ## Choose resource identifiers
 
-The provider issues lowercase UUIDv4 identifiers by default. To use UUIDv7 for
-new resources, register the allocator alongside the EF store. HTTP, local
+The provider issues lowercase UUIDv4 identifiers by default. Their 122 random
+bits come from the secure random source of the operating system, so an identifier
+does not reveal others. An identifier still grants no access: every request is
+authorized. [Guid.NewGuid
+remarks](https://learn.microsoft.com/en-us/dotnet/api/system.guid.newguid?view=net-10.0#remarks)
+
+To use UUIDv7 for new resources, register the allocator alongside the EF store. HTTP, local
 writes, bulk references and asynchronous acceptance use the same inventory-aware
 policy.
 
@@ -219,28 +231,33 @@ A Device application reference requires the actual EndpointApp identifier to be
 UUID-formatted. A standalone EndpointApp with a different opaque identifier
 remains addressable by its original case-sensitive ID. Use the returned Location
 or escape the ID as one URI path segment. An escaped slash (`%2F`), an escaped
-literal percent and a space are supported. A backslash, control characters,
-malformed UTF-16, empty or whitespace identifiers, dot segments, the `.search`
-segment in any case and identifiers containing the reserved case-sensitive
-string `bulkId` are rejected on new allocation.
+literal percent and a space are supported. New allocation rejects these
+identifiers: Those with a backslash, control characters or malformed UTF-16, and
+empty or whitespace identifiers. It also rejects dot segments, the `.search`
+segment in any case, and identifiers containing the reserved case-sensitive
+string `bulkId`.
 
 Each assigned enterprise endpoint belongs to one Device of the tenant. The
 schemas publish `deviceControlEnterpriseEndpoint` and
-`telemetryEnterpriseEndpoint` with `uniqueness: server`, and the store claims
-each assigned URL in the write transaction, across every source and every
-collection based on the Device schema. It compares control URLs with control
-URLs and telemetry URLs with telemetry URLs, case-exactly. A resolver that
-returns a URL another Device holds makes the write fail with HTTP 409 and
-`scimType` `uniqueness`; deleting the Device releases its URLs. [RFC 9944
-section 7.6.1](https://www.rfc-editor.org/rfc/rfc9944.html#section-7.6.1)
+`telemetryEnterpriseEndpoint` with `uniqueness: server`. The store claims each
+assigned URL in the write transaction across every source and every collection
+based on the Device schema. It compares control URLs with control URLs and
+telemetry URLs with telemetry URLs, case-exactly. A resolver that returns a URL
+another Device holds makes the write fail with HTTP 409 and `scimType`
+`uniqueness`; deleting the Device releases its URLs. [RFC 9944 section
+7.6.1](https://www.rfc-editor.org/rfc/rfc9944.html#section-7.6.1)
 
 By default, deleting an EndpointApp preserves existing Device references. Register
 `IScimEnterpriseReferenceDeletion` to restrict deletion or authorize cleanup.
 Restriction covers referencing devices in the same tenant and source, including
 host collections based on the Device schema. For cleanup, the host supplies a
-write grant for each device and its collection. Removing the last assigned
+write grant for each device and its collection. A grant without a service base
+uses the one of the deleting request. Removing the last assigned
 application produces a conflict. The store commits the authorized device
 changes and the EndpointApp deletion together.
+
+A PUT that leaves out the applications extension ends every reference of the
+Device, together with the URLs the server assigned.
 
 ## Route FDO vouchers from custom Device collections
 
@@ -258,3 +275,11 @@ stores share a tenant and source name, or one context derives from the other. An
 absent or ambiguous route returns 503 during the write. A registered owner
 receives the actual collection name in the delivery operation and can use it in
 its own authorization check.
+
+A voucher copy waits for its owner for 24 hours from the original write;
+`transferLifetime` changes this. After that the store erases the copy and the
+transfer is blocked. The transfer row stays 90 days after its end without the
+voucher; `completedRetention` changes this. The row of a transfer that did not
+end stays until an operator resolves its delivery. [Device and EndpointApp
+services](../architecture/device-services.md#fdo-voucher-transfer) lists the
+reasons that a failed transfer names.

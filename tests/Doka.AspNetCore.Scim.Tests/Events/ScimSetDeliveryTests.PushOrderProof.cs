@@ -118,8 +118,8 @@ public sealed partial class ScimSetDeliveryTests
     {
         var first = SignPlain(host, "/Users/A");
         var second = SignPlain(host, "/Users/B");
-        var a = Assert.IsType<string>(Text(await ClaimsAsync(first, host.Key), "jti"), exactMatch: false);
-        var b = Assert.IsType<string>(Text(await ClaimsAsync(second, host.Key), "jti"), exactMatch: false);
+        var a = Assert.IsType<string>(Text(Claims(first, host.Key), "jti"), exactMatch: false);
+        var b = Assert.IsType<string>(Text(Claims(second, host.Key), "jti"), exactMatch: false);
         host.Authority.Prerequisites = claims => new ScimPushPrerequisites
         {
             Events =

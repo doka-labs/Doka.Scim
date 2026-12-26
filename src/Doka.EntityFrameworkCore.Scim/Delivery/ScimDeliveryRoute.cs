@@ -7,30 +7,27 @@ internal sealed record ScimDeliveryRoute(
     string Mapping,
     long Generation,
     string Kind,
-    bool AccountProjection = false
+    bool AccountProjection = false,
+    string? DeviceService = null
 )
 {
     internal string? CollectionKey { get; init; }
 
-    internal string? DeviceService { get; init; }
+    /// <summary>Computes the coordination row every writing unit of this target inventory locks first.</summary>
+    internal string TargetLockKey() => ScimIdentityReservation.KeyFor("delivery", "target", DestinationKey());
 
-    /// <summary>Gets the coordination row every writing unit of this target inventory locks first.</summary>
-    internal string TargetLock => ScimIdentityReservation.KeyFor("delivery", "target", Destination);
-
-    internal string Destination
+    /// <summary>Computes the key of the target inventory that this route delivers to.</summary>
+    internal string DestinationKey()
     {
-        get
+        var key = ScimDeliveryProfile.DestinationKey(Tenant, Source, Target);
+        if (DeviceService is { } service)
         {
-            var key = ScimDeliveryProfile.DestinationKey(Tenant, Source, Target);
-            if (DeviceService is { } service)
-            {
-                return ScimIdentityReservation.KeyFor(key, "device-withdrawal", service);
-            }
-
-            return AccountProjection
-                ? ScimIdentityReservation.KeyFor(key, "account-projection", "destination")
-                : key;
+            return ScimIdentityReservation.KeyFor(key, "device-withdrawal", service);
         }
+
+        return AccountProjection
+            ? ScimIdentityReservation.KeyFor(key, "account-projection", "destination")
+            : key;
     }
 
     internal static string CollectionKeyFor(
@@ -63,6 +60,7 @@ internal sealed record ScimDeliveryRoute(
         long? revision,
         string operationId,
         bool deleted,
+        ScimDeliveryCause cause,
         string? contributionBaseSource,
         JsonElement payload,
         long now,
@@ -75,12 +73,8 @@ internal sealed record ScimDeliveryRoute(
     {
         var type = Kind;
         var session = context.GetService<ScimCreateSession>();
-        var destination = Destination;
-        var streamId = ScimDeliveryProfile.StreamKey(destination, Mapping, type, id);
-        if (contributionBaseSource is not null)
-        {
-            streamId = ScimIdentityReservation.KeyFor(streamId, "private-contribution", contributionBaseSource);
-        }
+        var destination = DestinationKey();
+        var streamId = StreamKey(id, contributionBaseSource);
 
         var streams = context.Set<ScimDeliveryStreamRecord>();
         var stream = streams.Local.FindEntry(streamId)
@@ -125,6 +119,9 @@ internal sealed record ScimDeliveryRoute(
             CollectionKey = CollectionKey,
             TraceParent = ScimTelemetry.CurrentTraceParent(),
             ResourceRevision = revision,
+            Change = cause.Change,
+            PreviousRevision = cause.PreviousRevision,
+            ChangedFields = cause.ChangedFields,
             ContributionBaseSource = contributionBaseSource,
             AccountProjection = AccountProjection,
             ManagementMarker = management is null
@@ -135,6 +132,7 @@ internal sealed record ScimDeliveryRoute(
         };
 
         session.Approve(context.Add(message));
+        ScimDeliveryTransitionRecord.Stage(context, session, message, now);
         StageDependencies(
             context,
             session,
@@ -146,6 +144,19 @@ internal sealed record ScimDeliveryRoute(
             dependencies);
 
         return message;
+    }
+
+    /// <summary>Gets the key of the ordered deliveries of one object or of one private contribution to it.</summary>
+    internal string StreamKey(
+        string id,
+        string? contributionBaseSource
+    )
+    {
+        var key = ScimDeliveryProfile.StreamKey(DestinationKey(), Mapping, Kind, id);
+
+        return contributionBaseSource is null
+            ? key
+            : ScimIdentityReservation.KeyFor(key, "private-contribution", contributionBaseSource);
     }
 
     private static void StageDependencies(

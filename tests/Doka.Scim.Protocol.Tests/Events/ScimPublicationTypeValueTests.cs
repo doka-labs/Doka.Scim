@@ -173,5 +173,8 @@ public sealed class ScimPublicationTypeValueTests
                 ?.GetValue<string>()
             ?? string.Empty)
         .Order(StringComparer.Ordinal)
+
+        // WHY: The fluent chain stays an explicit materialization instead of a spread.
+        // ReSharper disable once UseCollectionExpression
         .ToArray();
 }

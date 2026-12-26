@@ -41,6 +41,17 @@ public sealed class ScimSearchParameterCarrierTests
     [InlineData("/Users/.search?sortBy=userName", """ "sortBy":"userName" """)]
     [InlineData("/Users/.search?sortOrder=ascending", """ "sortOrder":"ascending" """)]
     [InlineData("/.search?count=1", """ "count":1 """)]
+    [InlineData("/Users/.search?cursor=", """ "cursor":"" """)]
+    [InlineData("/Users/.search?cursor=abc", """ "cursor":null """)]
+    [InlineData("/Users/.search?attributes=userName", """ "attributes":["userName"] """)]
+    [InlineData("/Users/.search?attributes=userName", """ "attributes":[] """)]
+    [InlineData("/Users/.search?excludedAttributes=name", """ "excludedAttributes":["name"] """)]
+    [InlineData("/Users/.search?excludedAttributes=name", """ "excludedAttributes":null """)]
+    [InlineData("/Users/.search?count=1", """ "count":0 """)]
+    [InlineData("/Users/.search?startIndex=1", """ "startIndex":0 """)]
+    [InlineData("/Users/.search?filter=userName%20pr", """ "filter":"" """)]
+    [InlineData("/Users/.search?filter=userName%20pr", """ "filter":null """)]
+    [InlineData("/Users/.search?sortBy=userName", """ "sortBy":"" """)]
     public async Task PostSearch_SameFieldInTargetAndBody_Returns400WithoutScimTypeOrValues(
         string target,
         string member
@@ -68,7 +79,7 @@ public sealed class ScimSearchParameterCarrierTests
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var host = await ScimProviderTestHost.StartAsync(new ScimProviderTestPolicy(), cancellationToken);
         await host.CreateUserAsync("existing", cancellationToken);
-        var body = $$"""{"schemas":["{{SearchSchema}}"],"filter":"userName eq \"existing\""}""";
+        const string body = $$"""{"schemas":["{{SearchSchema}}"],"filter":"userName eq \"existing\""}""";
 
         // Act
         var (pageStatus, page) = await host.AnswerAsync(
@@ -350,7 +361,7 @@ public sealed class ScimSearchParameterCarrierTests
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var host = await StartWithBodyPrecedenceAsync(cancellationToken);
-        var body = $$"""{"schemas":["{{SearchSchema}}"],"filter":"userName pr"}""";
+        const string body = $$"""{"schemas":["{{SearchSchema}}"],"filter":"userName pr"}""";
 
         // Act
         var (pageStatus, page) = await host.AnswerAsync(
@@ -379,7 +390,7 @@ public sealed class ScimSearchParameterCarrierTests
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var host = await StartWithBodyPrecedenceAsync(cancellationToken);
-        var body = $$"""{"schemas":["{{SearchSchema}}"],"filter":"userName pr"}""";
+        const string body = $$"""{"schemas":["{{SearchSchema}}"],"filter":"userName pr"}""";
 
         // Act
         using var response = await host.SendAsync(
@@ -429,7 +440,7 @@ public sealed class ScimSearchParameterCarrierTests
         var cancellationToken = TestContext.Current.CancellationToken;
         var log = new ScimTestLog();
         await using var host = await StartWithBodyPrecedenceAsync(cancellationToken, log);
-        var body = $$"""{"schemas":["{{SearchSchema}}"],"count":2,"filter":"userName pr"}""";
+        const string body = $$"""{"schemas":["{{SearchSchema}}"],"count":2,"filter":"userName pr"}""";
 
         // Act
         var (postStatus, _) = await host.AnswerAsync(

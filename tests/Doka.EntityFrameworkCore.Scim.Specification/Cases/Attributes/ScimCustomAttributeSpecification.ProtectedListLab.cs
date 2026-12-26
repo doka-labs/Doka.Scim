@@ -1,7 +1,7 @@
 using Doka.AspNetCore.Scim.Credentials;
+using Doka.EntityFrameworkCore.Scim.Specification.Infrastructure;
 using Doka.Scim.Protocol.Credentials;
 using Doka.Scim.Protocol.Patch;
-using Microsoft.AspNetCore.DataProtection;
 
 namespace Doka.EntityFrameworkCore.Scim.Specification;
 
@@ -51,7 +51,7 @@ public abstract partial class ScimCustomAttributeSpecification<TServer>
         private readonly CancellationToken _cancellationToken;
 
         private readonly DbContext _db;
-        private readonly ScimCustomAttributeProtection _protection = new(new EphemeralDataProtectionProvider());
+        private readonly ScimCustomAttributeProtection _protection = new(new ScimRetainedKeyRing());
         private readonly RevokingMapping _revocation;
         private readonly EfScimStore<DbContext> _writer;
         private ScimResourceSnapshot? _created;
@@ -277,9 +277,7 @@ public abstract partial class ScimCustomAttributeSpecification<TServer>
         public Task StageAsync(
             DbContext context,
             ScimProvisioningScope scope,
-            ScimResourceTypeDefinition type,
-            ScimResourceSnapshot? before,
-            ScimResourceSnapshot? after,
+            ScimResourceChange change,
             CancellationToken cancellationToken
         )
         {

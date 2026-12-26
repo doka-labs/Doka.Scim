@@ -2,6 +2,8 @@ namespace Doka.EntityFrameworkCore.Scim;
 
 public sealed partial class ScimDeviceCredentialStore
 {
+    internal const int IrkTagKeyBytes = 32;
+
     internal static string BluetoothSchema { get; } = ScimDeviceSchemas.DeviceExtensions
         .Single(item => item.TryGetAttribute(ScimAttributeNames.Irk, out _))
         .Id;
@@ -116,13 +118,29 @@ public sealed partial class ScimDeviceCredentialStore
                 null,
                 "A unique identity resolving key requires the registered index key protection.");
 
-        var binding = IrkTagKeyBinding(tenantId);
-
         // WHY: A write that reached here without the committed key runs inside a host-owned transaction; it creates
         // the key in that transaction.
         return await ScimIndexKeyEnvelopes
-                .TryOpenAsync(db, protection, binding, cancellationToken)
-                .ConfigureAwait(false)
-            ?? ScimIndexKeyEnvelopes.StageNewForUse(db, protection, binding, 32);
+            .OpenOrStageAsync(
+                db,
+                protection,
+                IrkTagKeyBinding(tenantId),
+                IrkTagKeyBytes,
+                StoredIrks(db, tenantId),
+                cancellationToken)
+            .ConfigureAwait(false);
     }
+
+    /// <summary>Selects the identity resolving keys of the tenant, whose claims carry tags of its key.</summary>
+    internal static IQueryable<ScimDeviceCredentialRecord> StoredIrks(
+        DbContext db,
+        string tenantId
+    ) => db
+        .Set<ScimDeviceCredentialRecord>()
+        .AsNoTracking()
+        .Where(record => record.SchemaId == BluetoothSchema
+            && record.Attribute == ScimAttributeNames.Irk
+            && db
+                .Set<ScimResourceRecord>()
+                .Any(resource => resource.StorageKey == record.StorageKey && resource.TenantId == tenantId));
 }

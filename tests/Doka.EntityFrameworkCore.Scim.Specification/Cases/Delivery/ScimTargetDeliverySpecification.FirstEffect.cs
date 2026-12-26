@@ -213,7 +213,6 @@ public abstract partial class ScimTargetDeliverySpecification<TServer>
         private readonly ScimTestDatabase _database;
         private readonly JsonElement _fields;
         private readonly List<bool> _insideTransaction = [];
-        private readonly EfScimFencedTarget<TargetDb> _sink;
 
         private FirstEffectPin(
             ScimTestDatabase database,
@@ -225,7 +224,7 @@ public abstract partial class ScimTargetDeliverySpecification<TServer>
             _cancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
             Targets = new TargetFactory(database, QueryTrackingBehavior.TrackAll, extend);
             Projection = new TargetProjection { CheckFirstEffect = CheckAsync };
-            _sink = new EfScimFencedTarget<TargetDb>(Targets, Projection);
+            Sink = new EfScimFencedTarget<TargetDb>(Targets, Projection);
             _fields = JsonSerializer.SerializeToElement(new Dictionary<string, bool> { [Field] = true });
         }
 
@@ -256,6 +255,8 @@ public abstract partial class ScimTargetDeliverySpecification<TServer>
         internal TargetFactory Targets { get; }
 
         internal TargetProjection Projection { get; }
+
+        internal EfScimFencedTarget<TargetDb> Sink { get; }
 
         /// <summary>Gets or sets the message the first effect is pinned to.</summary>
         internal string? Pin { get; set; }
@@ -296,7 +297,22 @@ public abstract partial class ScimTargetDeliverySpecification<TServer>
         internal Task<ScimTargetResult> DeliverAsync(
             ScimTargetOperation operation,
             CancellationToken cancellationToken
-        ) => _sink.DeliverAsync(operation, _fields, cancellationToken);
+        ) => Sink.DeliverAsync(operation, _fields, cancellationToken);
+
+        /// <summary>Repairs the first message by delivering its values again.</summary>
+        internal Task<ScimRepairProof?> RepairAsync(
+            CancellationToken cancellationToken
+        ) => Sink.RepairAsync(
+            new ScimRepairRequest(
+                "recovery",
+                First,
+                First,
+                "1",
+                1,
+                ScimRepairMethod.Redeliver,
+                null),
+            [new ScimRepairItem(First, _fields)],
+            cancellationToken);
 
         /// <summary>Delivers without a pin, with a pin on another message and cancelled during the check.</summary>
         internal async Task ArrangeRefusedAttemptsAsync(

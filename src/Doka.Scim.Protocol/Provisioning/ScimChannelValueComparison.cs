@@ -104,14 +104,7 @@ internal static class ScimChannelValueComparison
             definition.TryGetSubAttribute(name, out var child)
                 ? child
                 : null,
-            Member(left, name),
-            Member(right, name)));
+            left.MemberOrDefault(name),
+            right.MemberOrDefault(name)));
     }
-
-    private static JsonElement Member(
-        JsonElement value,
-        string name
-    ) => value.TryGetProperty(name, out var member)
-        ? member
-        : default;
 }

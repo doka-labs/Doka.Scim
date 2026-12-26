@@ -38,6 +38,13 @@ public sealed partial class ScimSetDeliveryTests
         internal ECDsa Signer { get; } = ECDsa.Create(ECCurve.NamedCurves.nistP256);
         internal Authority Authority { get; }
         internal ScimTestLog Log { get; } = new();
+        internal ScimAccessRecorder Audit { get; } = new();
+
+        private ScimSetTransportOptions Options { get; init; } = new()
+        {
+            PollTimeout = TimeSpan.FromMilliseconds(100),
+        };
+
         internal ClaimsPrincipal Actor { get; } = Authority.Principal("normal");
         private QueryTrackingBehavior Tracking { get; }
         internal ECDsaSecurityKey Key => new(Signer);
@@ -75,12 +82,31 @@ public sealed partial class ScimSetDeliveryTests
             CancellationToken cancellationToken
         ) => StartAsync(QueryTrackingBehavior.TrackAll, cancellationToken);
 
-        internal static async Task<SetHost> StartAsync(
+        internal static Task<SetHost> StartAsync(
             QueryTrackingBehavior tracking,
+            CancellationToken cancellationToken
+        ) => StartAsync(
+            tracking,
+            new ScimSetTransportOptions { PollTimeout = TimeSpan.FromMilliseconds(100) },
+            cancellationToken);
+
+        internal static Task<SetHost> StartAsync(
+            QueryTrackingBehavior tracking,
+            ScimSetTransportOptions transport,
+            CancellationToken cancellationToken
+        ) => StartAsync(new SetHost(tracking) { Options = transport }, cancellationToken);
+
+        /// <summary>Starts a provider whose SET delivery uses the given limits and lifetimes.</summary>
+        internal static Task<SetHost> StartAsync(
+            ScimSetTransportOptions options,
+            CancellationToken cancellationToken
+        ) => StartAsync(new SetHost(QueryTrackingBehavior.TrackAll) { Options = options }, cancellationToken);
+
+        private static async Task<SetHost> StartAsync(
+            SetHost host,
             CancellationToken cancellationToken
         )
         {
-            var host = new SetHost(tracking);
             try
             {
                 await host.RunAsync(cancellationToken);
@@ -163,26 +189,55 @@ public sealed partial class ScimSetDeliveryTests
         /// <summary>Builds a second publisher whose SET client keeps the handler that the provider registers.</summary>
         internal ServiceProvider PlatformClientPublisher() => Publisher(false);
 
+        /// <summary>
+        ///     Builds a second publisher whose platform trusts the certificate of the receiver as its own root, so only
+        ///     the name in the certificate decides.
+        /// </summary>
+        internal ServiceProvider PrivateRootPublisher() => Publisher(false, PrivateRootHandler);
+
+        private SocketsHttpHandler PrivateRootHandler()
+        {
+            var policy = new X509ChainPolicy
+            {
+                TrustMode = X509ChainTrustMode.CustomRootTrust,
+                RevocationMode = X509RevocationMode.NoCheck,
+            };
+
+            policy.CustomTrustStore.Add(
+                _certificate ?? throw new InvalidOperationException("The SET host is not started."));
+
+            return new SocketsHttpHandler
+            {
+                AllowAutoRedirect = false,
+                SslOptions = new SslClientAuthenticationOptions { CertificateChainPolicy = policy },
+            };
+        }
+
         private ServiceProvider Publisher(
-            bool trustsTheTestCertificate
+            bool trustsTheTestCertificate,
+            Func<HttpMessageHandler>? handler = null
         )
         {
             var services = new ServiceCollection();
+            services.AddScimTestBudget();
             services.AddLogging();
             services.AddSingleton<TimeProvider>(Clock);
             services.AddSingleton(App.Services.GetRequiredService<IDataProtectionProvider>());
             services.AddDbContext<Host>(options => options
-                .UseSqlite("Data Source=" + _db + ";Pooling=False", provider => provider.UseScim())
+                .UseSqlite("Data Source=" + _db + ";Pooling=False;Default Timeout=0", provider => provider.UseScim())
                 .UseScimStore("Set_"));
 
             services.AddScimResourceStore<Host>();
             services.AddSingleton<IScimSetFeedAuthority>(Authority);
             services.AddScimProvider();
+            var client = services.AddHttpClient("Doka.Scim.SET");
             if (trustsTheTestCertificate)
             {
-                services
-                    .AddHttpClient("Doka.Scim.SET")
-                    .ConfigurePrimaryHttpMessageHandler(ClientHandler);
+                client.ConfigurePrimaryHttpMessageHandler((primary, _) => TrustFixture(primary));
+            }
+            else if (handler is not null)
+            {
+                client.ConfigurePrimaryHttpMessageHandler(handler);
             }
 
             return services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
@@ -192,7 +247,7 @@ public sealed partial class ScimSetDeliveryTests
             CancellationToken cancellationToken
         )
         {
-            var request = new CertificateRequest("CN=localhost", _tls, HashAlgorithmName.SHA256);
+            var request = new CertificateRequest("CN=scim-receiver.example", _tls, HashAlgorithmName.SHA256);
             var names = new SubjectAlternativeNameBuilder();
             names.AddIpAddress(IPAddress.Loopback);
             request.CertificateExtensions.Add(names.Build());
@@ -218,6 +273,7 @@ public sealed partial class ScimSetDeliveryTests
 
             _certificate = certificate;
             var builder = WebApplication.CreateBuilder();
+            builder.Services.AddScimTestBudget();
             builder.Services.AddScimTestChallenge();
             builder.Logging.ClearProviders();
             builder.Logging.AddProvider(Log);
@@ -229,22 +285,23 @@ public sealed partial class ScimSetDeliveryTests
 
             builder.Services.AddSingleton<TimeProvider>(Clock);
             builder.Services.AddDbContext<Host>(options => options
-                .UseSqlite("Data Source=" + _db + ";Pooling=False", provider => provider.UseScim())
+                .UseSqlite("Data Source=" + _db + ";Pooling=False;Default Timeout=0", provider => provider.UseScim())
                 .UseScimStore("Set_")
                 .UseQueryTrackingBehavior(Tracking));
 
             builder.Services.AddScimResourceStore<Host>();
             builder.Services.AddSingleton<IScimResourceMapping<Host>>(Authority);
             builder.Services.AddSingleton<IScimSetFeedAuthority>(Authority);
+            builder.Services.AddSingleton<IScimAccessAudit>(Audit);
             builder.Services.AddSingleton<IScimPublicationSubscriptions>(Authority);
             builder.Services.AddSingleton<IScimPublicationCorrectionAuthority>(Authority);
             builder.Services.AddScimProvider();
-            builder.Services.AddSingleton(new ScimSetTransportOptions { PollTimeout = TimeSpan.FromMilliseconds(100) });
+            builder.Services.AddSingleton(Options);
 
             builder
                 .Services
                 .AddHttpClient("Doka.Scim.SET")
-                .ConfigurePrimaryHttpMessageHandler(ClientHandler);
+                .ConfigurePrimaryHttpMessageHandler((handler, _) => TrustFixture(handler));
 
             builder.Services.AddSingleton<IScimPushFeedDirectory>(Authority);
             var app = builder.Build();
@@ -316,7 +373,12 @@ public sealed partial class ScimSetDeliveryTests
 
             await app.StartAsync(cancellationToken);
             Authority.Endpoint = Address("https");
-            _client = new HttpClient(ClientHandler()) { BaseAddress = Authority.Endpoint };
+            _client = new HttpClient(ClientHandler())
+            {
+                Timeout = Timeout.InfiniteTimeSpan,
+                BaseAddress = Authority.Endpoint,
+            };
+
             _client.DefaultRequestHeaders.Add("X-Test-Principal", "normal");
         }
 
@@ -327,7 +389,12 @@ public sealed partial class ScimSetDeliveryTests
         {
             var handler = ClientHandler();
             handler.SslProtocols = protocol;
-            var client = new HttpClient(handler) { BaseAddress = Authority.Endpoint };
+            var client = new HttpClient(handler)
+            {
+                Timeout = Timeout.InfiniteTimeSpan,
+                BaseAddress = Authority.Endpoint,
+            };
+
             client.DefaultRequestHeaders.Add("X-Test-Principal", "normal");
 
             return client;
@@ -336,13 +403,27 @@ public sealed partial class ScimSetDeliveryTests
         private HttpClientHandler ClientHandler() => new()
         {
             AllowAutoRedirect = false,
-            ServerCertificateCustomValidationCallback = (_, peer, _, errors) => peer is not null
-                && _certificate is not null
-                && (errors & ~SslPolicyErrors.RemoteCertificateChainErrors) == 0
-                && peer
-                    .RawData
-                    .AsSpan()
-                    .SequenceEqual(_certificate.RawData),
+            ServerCertificateCustomValidationCallback = IsFixtureCertificate,
         };
+
+        private void TrustFixture(
+            HttpMessageHandler handler
+        ) => Assert.IsType<HttpClientHandler>(handler)
+            .ServerCertificateCustomValidationCallback = IsFixtureCertificate;
+
+        // WHY: The fixture certificate is self-signed. Everything else of the provider's own handler stays in place, so
+        // the tests cover its redirect, cookie and protocol settings.
+        private bool IsFixtureCertificate(
+            HttpRequestMessage request,
+            X509Certificate2? peer,
+            X509Chain? chain,
+            SslPolicyErrors errors
+        ) => peer is not null
+            && _certificate is not null
+            && (errors & ~SslPolicyErrors.RemoteCertificateChainErrors) == 0
+            && peer
+                .RawData
+                .AsSpan()
+                .SequenceEqual(_certificate.RawData);
     }
 }

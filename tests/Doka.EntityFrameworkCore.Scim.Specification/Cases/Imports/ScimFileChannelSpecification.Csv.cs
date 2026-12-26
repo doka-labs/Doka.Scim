@@ -34,8 +34,16 @@ public abstract partial class ScimFileChannelSpecification<TServer>
             cancellationToken);
 
         // Assert
-        Assert.Equal(1, users.Unread);
-        Assert.Equal([(1L, ScimSourceSyncOutcome.Created), (3L, ScimSourceSyncOutcome.Created)], Rows(report));
+        Assert.Equal([new ScimUnreadRecord(2, "tabular.conversion.invalidFormat")], users.Unread);
+        Assert.Equal(
+            [
+                (2L, ScimSourceSyncOutcome.Unreadable),
+                (1L, ScimSourceSyncOutcome.Created),
+                (3L, ScimSourceSyncOutcome.Created),
+            ],
+            Rows(report));
+
+        Assert.Equal("tabular.conversion.invalidFormat", report.Results[0].ErrorCode);
 
         Assert.True(report.UserRemovalsWithheld);
         var cleo = await GetAsync(lab, ScimIdentityResourceTypes.User, Id(report, 3), cancellationToken);
@@ -76,8 +84,16 @@ public abstract partial class ScimFileChannelSpecification<TServer>
             cancellationToken);
 
         // Assert
-        Assert.Equal(3, users.Unread);
-        Assert.Empty(report.Results);
+        Assert.Equal(
+            [
+                (2L, ScimSourceSyncOutcome.Unreadable, "tabular.conversion.invalidFormat"),
+                (null, ScimSourceSyncOutcome.Unreadable, ScimUnreadRecord.Withheld),
+            ],
+            report
+                .Results
+                .Select(result => (result.Position, result.Outcome, result.ErrorCode))
+                .ToArray());
+
         Assert.True(report.UserRemovalsWithheld);
         Assert.Equal(before, await ReadAsync(lab, null, cancellationToken));
     }

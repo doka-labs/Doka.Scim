@@ -51,11 +51,11 @@ public sealed partial class ScimAsyncJourneyTests
             .Single();
 
         _authority.CanRun = true;
-        var parts = new List<(string? Txn, string? Method, string? Status)>();
+        List<(string? Txn, string? Method, string? Status)> parts = [];
         for (var index = 0; index < 3; index++)
         {
             var child = await ResultAsync($"AsyncResults/{txn}/{index}", cancellationToken);
-            var claims = await ScimSetCodec.VerifyAsync(child, Authority.Issuer, Authority.Audience, _authority.Key);
+            var claims = ScimSetCodec.Verify(child, Authority.Issuer, Authority.Audience, _authority.Key);
             var completion = claims
                 .GetProperty("events")
                 .GetProperty(ScimEventUris.AsyncResponse);

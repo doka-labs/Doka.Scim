@@ -1,3 +1,5 @@
+using System.Text.RegularExpressions;
+
 namespace Doka.EntityFrameworkCore.Scim.PostgreSql.Tests;
 
 public sealed class PostgreSqlScimIdentitySearchTests : ScimIdentitySearchSpecification<PostgreSqlServer>
@@ -55,4 +57,36 @@ public sealed class PostgreSqlScimFilterEquivalenceTests : ScimFilterEquivalence
     public PostgreSqlScimFilterEquivalenceTests(
         PostgreSqlServer server
     ) : base(server) { }
+}
+
+public sealed class PostgreSqlScimKeysetPlanTests : ScimKeysetPlanSpecification<PostgreSqlServer>
+{
+    public PostgreSqlScimKeysetPlanTests(
+        PostgreSqlServer server
+    ) : base(server) { }
+
+    protected override string Statistics => "ANALYZE";
+
+    protected override Task<string> ExplainAsync(
+        DbCommand command,
+        CancellationToken cancellationToken
+    )
+    {
+        command.CommandText = "EXPLAIN (ANALYZE, COSTS OFF, TIMING OFF) " + command.CommandText;
+
+        return ReadTextAsync(command, 0, cancellationToken);
+    }
+
+    protected override void AssertBounded(
+        string plan
+    ) => Assert.All(
+        Regex
+            .Split(plan, @"\n(?=\s*->)", RegexOptions.CultureInvariant)
+            .Where(node => node.Contains("Plan_ScimResources", StringComparison.Ordinal))
+            .SelectMany(node => Regex.Matches(
+                node,
+                @"(?:rows=|Rows Removed by [^:]+: )(\d+)",
+                RegexOptions.CultureInvariant))
+            .Select(match => int.Parse(match.Groups[1].Value, CultureInfo.InvariantCulture)),
+        rows => Assert.InRange(rows, 0, 100));
 }

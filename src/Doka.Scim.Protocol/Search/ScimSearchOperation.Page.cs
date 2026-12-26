@@ -92,25 +92,11 @@ internal static partial class ScimSearchOperation
     private static bool IsNotModified(
         ScimOperationContext context,
         ScimSearchOperationRequest operation
-    )
-    {
-        var method = context.Method;
-        if (method is not (ScimHttpMethods.Get or ScimHttpMethods.Head))
-        {
-            return false;
-        }
-
-        var status = ScimHttpPreconditions
-            .Parse(operation.Conditions, context.Services.GetService<TimeProvider>() ?? TimeProvider.System)
-            .Evaluate(method, true, null, null);
-
-        return status switch
-        {
-            null => false,
-            ScimHttpStatusCodes.NotModified => true,
-            _ => throw new ScimProtocolException(status.Value, null, "A request precondition was not met."),
-        };
-    }
+    ) => context.Method is ScimHttpMethods.Get or ScimHttpMethods.Head
+        && ScimHttpPreconditions.IsCollectionNotModified(
+            operation.Conditions,
+            context.Services.GetService<TimeProvider>() ?? TimeProvider.System,
+            context.Method);
 
     /// <summary>
     ///     Projects the rows of the page in response order until their serialized size reaches the page byte
@@ -125,7 +111,7 @@ internal static partial class ScimSearchOperation
     )
     {
         var length = page.Resources.Count;
-        var selected = new List<(JsonObject Row, int Bytes)>();
+        List<(JsonObject Row, int Bytes)> selected = [];
         long resourceBytes = 0;
         for (var index = 0; index < length; index++)
         {
@@ -161,6 +147,9 @@ internal static partial class ScimSearchOperation
     ///     Serializes the list response with its cursors, dropping rows from the end until the response fits the
     ///     page byte target or a single row remains.
     /// </summary>
+
+    // WHY: Every round rewrites the same output object, and the cursors, the start index and the byte count of a round
+    // depend on each other. A split would only pass that state around.
     private static (ScimSearchCursors.Prepared? Forward, ScimSearchCursors.Prepared? Previous, byte[] Response) Compose(
         ScimSearchRequest request,
         ScimIdentityPage page,
@@ -240,9 +229,14 @@ internal static partial class ScimSearchOperation
             forward = (cursor, request.Count > 0) switch
             {
                 (false, _) => null,
-                (true, true) => nextBoundary is null
-                    ? null
-                    : prepare(nextBoundary, false, first + selected.Count - 1),
+                (true, true) when nextBoundary is not null => prepare(nextBoundary, false, first + selected.Count - 1),
+
+                // WHY: An empty backward page means that every row before the anchor is gone. The remaining matches
+                // follow, so RFC 9865 section 2 requires a nextCursor, which starts at the first match.
+                // https://www.rfc-editor.org/rfc/rfc9865#section-2
+                (true, true) => backward && length == 0 && page.TotalResults is not 0
+                    ? prepare(null, false, 0)
+                    : null,
 
                 // WHY: RFC 9865 section 2 omits nextCursor only when no further page exists. A count-only page
                 // returns no rows, so its cursor keeps the position this page started from.

@@ -12,7 +12,6 @@ public sealed partial class EfScimStore<TContext>
         private readonly ScimWriteGuard? _guard;
         private readonly string _id;
         private readonly string _operation;
-        private readonly ImmutableArray<ScimPatchOperation> _publicationPatch;
         private readonly ScimResourceInput? _replacement;
         private readonly ScimProvisioningScope _scope;
         private readonly ScimCreateSession _session;
@@ -33,10 +32,12 @@ public sealed partial class EfScimStore<TContext>
         private bool _generated;
         private ImmutableArray<ScimWriteOnlyInput> _generatedPrivate = [];
         private AttributeGeneration? _generation;
+        private bool _kept;
         private Dictionary<string, ScimResourceRecord>? _membershipTargets;
         private ScimPatchResult? _patchResult;
         private bool _preserved;
         private JsonObject _previous = [];
+        private ImmutableArray<ScimPatchOperation> _publicationPatch;
         private Dictionary<string, JsonElement> _storedPrivate = [];
         private ScimUser? _user;
 
@@ -179,6 +180,9 @@ public sealed partial class EfScimStore<TContext>
             _channelElements = ScimChannelElements.Retain(_scope, _type, _previous, _desired, _replacement is not null)
                 | ScimChannelElements.KeepEqual(_scope, _type, _previous, _desired, _evaluator);
 
+            // WHY: The elements hidden from the channel are back in their lists by now, so a kept list has them once.
+            KeepValues();
+
             ScimCustomCredentialStore.RetainServerExtensions(_type, _desired, _storedPrivate.Keys);
             _preserved = _scope.MemberCarriers?.Preserve(_previous, _desired) == true;
             _enterpriseFields = await _store
@@ -221,6 +225,41 @@ public sealed partial class EfScimStore<TContext>
         }
 
         /// <summary>
+        ///     Puts back the stored values the channel leaves alone, over any rule for omitted attributes, and drops
+        ///     the references its new identifiers make stale.
+        /// </summary>
+        private void KeepValues()
+        {
+            if (_scope.KeptValues is not { } kept)
+            {
+                return;
+            }
+
+            var operations = new JsonArray();
+            kept.DropStaleReferences(_type, _previous, _desired, operations);
+            var restored = kept.Restore(_type, _previous, _desired, operations);
+            _kept = operations.Count > 0 || restored.Count > 0;
+            if (_replacement is null
+                && operations.Count > 0)
+            {
+                // WHY: A full event replays the recorded PATCH and is not published when the result differs, so the
+                // PATCH names these changes too.
+                _publicationPatch = _publicationPatch.AddRange(
+                    ScimPatchParser.ParseElement(
+                        JsonSerializer.SerializeToElement(
+                            new JsonObject
+                            {
+                                [ScimAttributeNames.Schemas] = new JsonArray { ScimMessageUris.PatchOp },
+                                [ScimMessageMembers.Operations] = operations,
+                            }),
+                        _type));
+            }
+
+            _session.AppliedPutRules.RemoveAll(rule => restored.Any(path => rule == path
+                || rule.StartsWith(path + ".", StringComparison.Ordinal)));
+        }
+
+        /// <summary>
         ///     Assigns or validates the server-generated values, supplies a new default Bluetooth address and
         ///     validates the Entra profile.
         /// </summary>
@@ -240,7 +279,7 @@ public sealed partial class EfScimStore<TContext>
                 _assigned,
                 _patchResult);
 
-            _generation = _store.Generators(_scope, _type, _id, _fields, cancellationToken);
+            _generation = _store.Generators(_scope, _type, _id, _fields);
             var newOwnerPaths = _generation is null
                 ? null
                 : ScimResourceInputValidator.NewServerValuePaths(
@@ -259,8 +298,9 @@ public sealed partial class EfScimStore<TContext>
                         protection.Contains,
                         _evaluator,
                         _generation,
-                        fillMissingOnly: true,
-                        newOwnerPaths: newOwnerPaths)
+                        true,
+                        newOwnerPaths,
+                        cancellationToken)
                     .ConfigureAwait(false);
 
                 if (_generated)
@@ -273,7 +313,6 @@ public sealed partial class EfScimStore<TContext>
                 ScimResourceInputValidator.ValidateServerValues(_type, _fields, protection.Contains, _evaluator);
             }
 
-            ScimResourceInputValidator.ValidateManagerIdentity(_fields, _evaluator);
             if (!_existingBle
                 && ScimBleAddressDefault.Supply(_type, _desired))
             {
@@ -281,6 +320,16 @@ public sealed partial class EfScimStore<TContext>
                 _fields = JsonSerializer.SerializeToElement(_desired);
             }
 
+            await ValidateIdentityRulesAsync(cancellationToken)
+                .ConfigureAwait(false);
+        }
+
+        /// <summary>Validates the manager reference and the Entra profile of the requested fields.</summary>
+        private async Task ValidateIdentityRulesAsync(
+            CancellationToken cancellationToken
+        )
+        {
+            ScimResourceInputValidator.ValidateManagerIdentity(_fields, _evaluator);
             await ScimEntraRules
                 .ValidateAsync(
                     _store._context,
@@ -295,7 +344,10 @@ public sealed partial class EfScimStore<TContext>
         /// <summary>
         ///     Stages the credential, device, private and returned protected values and names their paths.
         /// </summary>
+        /// <param name="preparedCredential">The password change derived before this transaction, if any.</param>
+        /// <param name="cancellationToken">Cancels the staging.</param>
         public async Task<IReadOnlyList<string>> StageProtectedAsync(
+            ScimPreparedCredentialChange? preparedCredential,
             CancellationToken cancellationToken
         )
         {
@@ -304,7 +356,7 @@ public sealed partial class EfScimStore<TContext>
                 ? null
                 : await _store
                     ._credentials
-                    .PrepareAsync(_scope, _type, _credentials, _fields, cancellationToken)
+                    .ConfirmAsync(_scope, _type, _credentials, _fields, preparedCredential, cancellationToken)
                     .ConfigureAwait(false);
 
             if (_credential is not null)
@@ -370,6 +422,7 @@ public sealed partial class EfScimStore<TContext>
             {
                 // WHY: A resent value changes no field but moves its origin to a higher or equal rank.
                 StageResentOrigins();
+                _scope.TransactionEvidence?.ObserveUnchanged();
 
                 return await _store
                     .ProjectCallerAsync(
@@ -406,6 +459,7 @@ public sealed partial class EfScimStore<TContext>
                         || _enterpriseFields
                         || _defaultedAddress
                         || _storedPrivate.Count > 0
+                        || _kept
                         || _preserved
                         || _channelElements),
                     cancellationToken)

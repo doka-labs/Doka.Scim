@@ -46,6 +46,11 @@ public static class ScimFencedTargetModel
                 .IsUnicode(false)
                 .ValueGeneratedNever();
 
+            // WHY: The receipts hold keys and markers of the store, whose own tables do not depend on the default
+            // character set of their database either. Only the MariaDB and MySQL provider reads this annotation.
+            ScimMySqlCharacterSet.Apply(streams.Metadata);
+            ScimMySqlCharacterSet.Apply(receipts.Metadata);
+
             return builder;
         }
     }

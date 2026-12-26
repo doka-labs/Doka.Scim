@@ -39,7 +39,7 @@ public sealed partial class ScimAsyncJourneyTests
         var token = await ResultAsync("AsyncResults/" + queued.LaterTransaction, cancellationToken);
 
         // Assert
-        var claims = await ScimSetCodec.VerifyAsync(token, Authority.Issuer, Authority.Audience, _authority.Key);
+        var claims = ScimSetCodec.Verify(token, Authority.Issuer, Authority.Audience, _authority.Key);
         Assert.Equal(
             queued.LaterTransaction,
             claims

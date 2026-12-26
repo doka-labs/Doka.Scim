@@ -20,7 +20,7 @@ internal static partial class ScimSearchOperation
         var cursor = request.Method == ScimPaginationMethod.Cursor;
         var beyondRange = !cursor && request.StartIndex > long.MaxValue;
         var projections = new Dictionary<string, ScimResourceProjection>(StringComparer.Ordinal);
-        var objectProjections = new Dictionary<(string Type, string Id), ScimResourceProjection>();
+        Dictionary<(string Type, string Id), ScimResourceProjection> objectProjections = [];
         List<ScimIdentitySearchRequest> requests = [];
         foreach (var item in ordered)
         {
@@ -106,6 +106,21 @@ internal static partial class ScimSearchOperation
 
         return variants;
     }
+
+    /// <summary>
+    ///     Replaces an estimated or unknown total of a first cursor page with the number of its rows when no page
+    ///     follows, because the page then holds every match.
+    /// </summary>
+    private static ScimIdentityPage WithExactTotal(
+        ScimIdentityPage page,
+        int count
+    ) => count > 0 && page is { Next: null, CountEvidence: { } evidence } && page.TotalResults == evidence.Value
+        ? page with
+        {
+            TotalResults = page.Resources.Count,
+            CountEvidence = null,
+        }
+        : page;
 
     /// <summary>Rejects a page whose counts, cursor boundaries, snapshots or identities are inconsistent.</summary>
     private static void CheckPage(

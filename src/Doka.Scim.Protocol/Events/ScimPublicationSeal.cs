@@ -3,8 +3,22 @@ namespace Doka.Scim.Protocol.Events;
 /// <summary>Signs, verifies, encrypts and protects one prepared publication for its feed.</summary>
 internal static class ScimPublicationSeal
 {
+    /// <summary>Verifies a signed event of the feed before its encryption, as its recipient would.</summary>
+    internal static JsonElement VerifySigned(
+        ScimSetFeedGrant grant,
+        string signed,
+        int maximumBytes
+    ) => ScimSetCodec.Verify(
+        signed,
+        grant.Feed.Issuer,
+        grant.Feed.Audience,
+        grant.VerificationKey,
+        grant.SigningAlgorithm,
+        maximumBytes,
+        grant.EventPolicy);
+
     /// <summary>Seals the events of one change for the feed under the agreement that covers them.</summary>
-    internal static async Task<ScimPreparedPublication> SealAsync(
+    internal static ScimPreparedPublication Seal(
         ScimSetFeedGrant grant,
         string agreement,
         IReadOnlyList<string> paths,
@@ -14,9 +28,13 @@ internal static class ScimPublicationSeal
         JsonObject events,
         IDataProtectionProvider protection,
         TimeProvider clock,
-        ScimSetEventPolicy? subjectPolicy = null
+        ScimSetEventPolicy? subjectPolicy,
+        CancellationToken cancellationToken
     )
     {
+        // WHY: Signing, verification and encryption are processor work without a token of their own, so a canceled
+        // unit stops here, before the next event.
+        cancellationToken.ThrowIfCancellationRequested();
         var signed = ScimSetCodec.Sign(
             grant.Feed.Issuer,
             grant.Feed.Audience,
@@ -28,15 +46,7 @@ internal static class ScimPublicationSeal
             grant.PublisherCredentials ?? throw new InvalidOperationException("Missing authorized event signing key."),
             subjectPolicy ?? ScimOutboundSubject.ForFeed(grant, subject));
 
-        var claims = await ScimSetCodec
-            .VerifyAsync(
-                signed,
-                grant.Feed.Issuer,
-                grant.Feed.Audience,
-                grant.VerificationKey,
-                grant.SigningAlgorithm,
-                eventPolicy: grant.EventPolicy)
-            .ConfigureAwait(false);
+        var claims = VerifySigned(grant, signed, ScimSetTransportOptions.DefaultMaximumBytes);
 
         var id = claims
             .GetProperty(JwtRegisteredClaimNames.Jti)

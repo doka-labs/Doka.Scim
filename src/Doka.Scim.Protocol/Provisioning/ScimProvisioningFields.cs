@@ -123,9 +123,7 @@ internal static class ScimProvisioningFields
                 .Path
                 .Split('/')
                 .Skip(1)
-                .Select(part => part
-                    .Replace("~1", "/", StringComparison.Ordinal)
-                    .Replace("~0", "~", StringComparison.Ordinal))
+                .Select(ScimJsonPointer.Unescape)
                 .ToArray();
 
             var extension = type.Extensions.FirstOrDefault(e => e.Schema.Id == segments[0]);

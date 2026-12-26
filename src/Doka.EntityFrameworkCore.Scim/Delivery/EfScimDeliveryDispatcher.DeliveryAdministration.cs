@@ -65,6 +65,14 @@ public sealed partial class EfScimDeliveryDispatcher<TContext>
                 .SingleOrDefaultAsync(cancellationToken)
                 .ConfigureAwait(false);
 
+        var transitions = await Context
+            .Set<ScimDeliveryTransitionRecord>()
+            .AsNoTracking()
+            .Where(transition => transition.Message == row.Id)
+            .OrderBy(transition => transition.Number)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
         return new ScimTargetDeliveryStatus(
             row.Operation(),
             row.State.ToString(),
@@ -78,7 +86,13 @@ public sealed partial class EfScimDeliveryDispatcher<TContext>
             recoveryId,
             repair?.IncidentId,
             repair?.LastObstacle,
-            repair?.Attempts ?? 0) { EvidenceId = row.EvidenceId };
+            repair?.Attempts ?? 0)
+        {
+            EvidenceId = row.EvidenceId,
+            Transitions = transitions
+                .Select(transition => transition.Public())
+                .ToArray(),
+        };
     }
 
     /// <summary>Resolves an uncertain outcome only upon independently verified target completion and fencing of older
@@ -124,14 +138,14 @@ public sealed partial class EfScimDeliveryDispatcher<TContext>
 
         return await RunTargetMutationAsync(
                 administrator,
-                session => ReconcileInSessionAsync(
+                (session, unitCancellationToken) => ReconcileInSessionAsync(
                     session,
                     administrator,
                     messageId,
                     row,
                     authority,
                     proof,
-                    cancellationToken),
+                    unitCancellationToken),
                 cancellationToken)
             .ConfigureAwait(false);
     }
@@ -146,7 +160,7 @@ public sealed partial class EfScimDeliveryDispatcher<TContext>
         CancellationToken cancellationToken
     )
     {
-        if (!await CurrentPolicyAsync(session, cancellationToken)
+        if (!await EnsureCurrentPolicyAsync(session, cancellationToken)
             .ConfigureAwait(false))
         {
             return false;

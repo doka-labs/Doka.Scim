@@ -129,6 +129,7 @@ public sealed class ScimProviderRegistrationTests
         // WHY: The client serves exactly the one host this test started and is disposed together with it.
         // ReSharper disable once ShortLivedHttpClient
         using var client = new HttpClient();
+        client.Timeout = Timeout.InfiniteTimeSpan;
         client.BaseAddress = new Uri(app.Urls.Single());
 
         // Act

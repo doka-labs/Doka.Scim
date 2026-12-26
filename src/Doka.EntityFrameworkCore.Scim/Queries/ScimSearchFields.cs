@@ -2,7 +2,10 @@ namespace Doka.EntityFrameworkCore.Scim;
 
 internal static class ScimSearchFields
 {
-    internal static ScimSearchField Resolve(
+    /// <summary>
+    ///     Resolves the stored field of a path. The result is null when the request may not read the field.
+    /// </summary>
+    internal static ScimSearchField? Resolve(
         ScimIdentitySearchRequest request,
         ScimFilterPath path
     )
@@ -26,10 +29,7 @@ internal static class ScimSearchFields
             || !request.CanReadField(schema, parent.Name)
             || !request.CanReadField(schema, canonical))
         {
-            throw new ScimProtocolException(
-                ScimHttpStatusCodes.Forbidden,
-                null,
-                "The search is outside the authorized field scope.");
+            return null;
         }
 
         if (!schema.Equals(type.BaseSchema.Id, StringComparison.OrdinalIgnoreCase))
@@ -55,6 +55,11 @@ internal static class ScimSearchFields
     ) => ScimFilterParser.TryParsePath(text ?? ScimAttributeNames.Id, out var path)
         ? path
         : throw Unsupported();
+
+    internal static ScimProtocolException Denied() => new(
+        ScimHttpStatusCodes.Forbidden,
+        null,
+        "The search is outside the authorized field scope.");
 
     internal static ScimProtocolException Unsupported() => new(
         ScimHttpStatusCodes.BadRequest,

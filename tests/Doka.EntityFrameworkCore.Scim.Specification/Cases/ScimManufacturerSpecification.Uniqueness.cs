@@ -100,6 +100,73 @@ public abstract partial class ScimManufacturerSpecification<TServer>
 
     [Theory]
     [DatabaseLines]
+    public async Task Post_IrkAfterTheTagKeyWasLost_Returns503AndCreatesNoNewKey(
+        int databaseLevel,
+        int efLevel
+    )
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await Server.CreateAsync(databaseLevel, efLevel, cancellationToken);
+        await using var host = new ScimIsolatedHost(database);
+        await using var lab = await Lab.StartAsync(host.Configure, false, host.ConfigureShared, cancellationToken);
+        await lab.CreateAsync("one", Lab.Bluetooth("42:01:02:9A:5F:02", true, Lab.Irk), Lab.TypedSource);
+        await lab
+            .Db
+            .Set<ScimIndexKeyEnvelope>()
+            .ExecuteDeleteAsync(cancellationToken);
+
+        // Act
+        var reply = await lab.SendAsync(
+            HttpMethod.Post,
+            Lab.Bluetooth("42:01:02:9A:5F:02", true, Lab.Irk),
+            source: Lab.TypedSource);
+
+        // Assert
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, reply.Status);
+        Assert.False(
+            await lab
+                .Db
+                .Set<ScimIndexKeyEnvelope>()
+                .AnyAsync(cancellationToken));
+    }
+
+    [Theory]
+    [DatabaseLines]
+    public async Task Post_FirstIrkAfterAnUnusedTagKeyWasLost_Returns201WithANewKey(
+        int databaseLevel,
+        int efLevel
+    )
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await Server.CreateAsync(databaseLevel, efLevel, cancellationToken);
+        await using var host = new ScimIsolatedHost(database);
+        await using var lab = await Lab.StartAsync(host.Configure, false, host.ConfigureShared, cancellationToken);
+        await lab.CreateAsync("one", Lab.Bluetooth("42:01:02:9A:5F:02", true, Lab.Irk), Lab.TypedSource);
+        await lab.SendAsync(HttpMethod.Delete, id: lab.IdOf("one"), source: Lab.TypedSource);
+        await lab
+            .Db
+            .Set<ScimIndexKeyEnvelope>()
+            .ExecuteDeleteAsync(cancellationToken);
+
+        // Act
+        var reply = await lab.SendAsync(
+            HttpMethod.Post,
+            Lab.Bluetooth("42:01:02:9A:5F:02", true, Lab.Irk),
+            source: Lab.TypedSource);
+
+        // Assert
+        Assert.Equal(HttpStatusCode.Created, reply.Status);
+        Assert.True(
+            await lab
+                .Db
+                .Set<ScimIndexKeyEnvelope>()
+                .AnyAsync(cancellationToken));
+    }
+
+    [Theory]
+    [DatabaseLines]
     public async Task Post_ConcurrentDuplicates_CreateOneAndRejectOneForUniqueness(
         int databaseLevel,
         int efLevel

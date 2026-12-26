@@ -5,7 +5,8 @@ namespace Doka.AspNetCore.Scim.Tests.Bulk;
 
 public sealed partial class ScimBulkJourneyTests
 {
-    private const string UnconfirmedDetail = "The bulk resource operation could not be confirmed.";
+    private const string UnconfirmedDetail = "The bulk resource operation could not be confirmed. Its outcome may be "
+        + "unknown: read the resource before repeating the operation.";
 
     [Theory]
     [InlineData(false, null, 1L)]

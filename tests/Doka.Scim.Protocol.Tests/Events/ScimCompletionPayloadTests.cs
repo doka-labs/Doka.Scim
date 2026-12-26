@@ -1,5 +1,4 @@
 using System.Security.Cryptography;
-using System.Threading.Tasks;
 using Doka.Scim.Protocol.Async;
 using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Tokens;
@@ -97,7 +96,7 @@ public sealed class ScimCompletionPayloadTests
 
     [Theory]
     [InlineData("{\"schemas\":[\"urn:example:custom\"],\"id\":\"1\"}")]
-    public async Task VerifyAsync_SuppliedResourceIdentifiesItsSubject_ReturnsTheSubjectId(
+    public void VerifyAsync_SuppliedResourceIdentifiesItsSubject_ReturnsTheSubjectId(
         string json
     )
     {
@@ -108,7 +107,7 @@ public sealed class ScimCompletionPayloadTests
         var independent = SignIndependently(ResourceEvents(json), "/People/alias", "1", signing);
 
         // Act
-        var claims = await ScimSetCodec.VerifyAsync(independent, "issuer", "receiver", key);
+        var claims = ScimSetCodec.Verify(independent, "issuer", "receiver", key);
 
         // Assert
         Assert.Equal(
@@ -123,7 +122,7 @@ public sealed class ScimCompletionPayloadTests
     [InlineData("{}")]
     [InlineData("{\"id\":\"1\"}")]
     [InlineData("{\"schemas\":[\"urn:example:custom\"],\"id\":\"2\"}")]
-    public async Task VerifyAsync_SuppliedResourceDoesNotIdentifyItsSubject_RejectsWithBadRequest(
+    public void VerifyAsync_SuppliedResourceDoesNotIdentifyItsSubject_RejectsWithBadRequest(
         string json
     )
     {
@@ -134,7 +133,7 @@ public sealed class ScimCompletionPayloadTests
         var independent = SignIndependently(ResourceEvents(json), "/People/alias", "1", signing);
 
         // Act
-        var error = await Record.ExceptionAsync(() => ScimSetCodec.VerifyAsync(independent, "issuer", "receiver", key));
+        var error = Record.Exception(() => ScimSetCodec.Verify(independent, "issuer", "receiver", key));
 
         // Assert
         var failure = Assert.IsType<ScimProtocolException>(error);
@@ -150,7 +149,7 @@ public sealed class ScimCompletionPayloadTests
     [InlineData("detail", "false")]
     [InlineData("Detail", "null")]
     [InlineData("scimType", "42")]
-    public async Task VerifyAsync_KnownOptionalFieldOfAnotherType_RejectsWithBadRequest(
+    public void VerifyAsync_KnownOptionalFieldOfAnotherType_RejectsWithBadRequest(
         string field,
         string json
     )
@@ -162,7 +161,7 @@ public sealed class ScimCompletionPayloadTests
         var independent = SignIndependently(FailedEvents(field, json), "/Users/1", null, signing);
 
         // Act
-        var error = await Record.ExceptionAsync(() => ScimSetCodec.VerifyAsync(independent, "issuer", "receiver", key));
+        var error = Record.Exception(() => ScimSetCodec.Verify(independent, "issuer", "receiver", key));
 
         // Assert
         var rejection = Assert.IsType<ScimProtocolException>(error, exactMatch: false);
@@ -230,7 +229,7 @@ public sealed class ScimCompletionPayloadTests
     [InlineData(false, false)]
     [InlineData(true, false)]
     [InlineData(true, true)]
-    public async Task VerifyAsync_OptionalFieldsAndAdditionalData_KeepTheirOriginalMeaning(
+    public void VerifyAsync_OptionalFieldsAndAdditionalData_KeepTheirOriginalMeaning(
         bool failed,
         bool extras
     )
@@ -269,7 +268,7 @@ public sealed class ScimCompletionPayloadTests
             signing);
 
         // Act
-        var claims = await ScimSetCodec.VerifyAsync(wire, "issuer", "receiver", key);
+        var claims = ScimSetCodec.Verify(wire, "issuer", "receiver", key);
 
         // Assert
         Assert.True(

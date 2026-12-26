@@ -171,9 +171,7 @@ public abstract partial class ScimAccountProjectionSpecification<TServer> : Scim
         public Task StageAsync(
             Db context,
             ScimProvisioningScope scope,
-            ScimResourceTypeDefinition type,
-            ScimResourceSnapshot? before,
-            ScimResourceSnapshot? after,
+            ScimResourceChange change,
             CancellationToken cancellationToken
         ) => throw new InvalidOperationException("The next mapping rejected the change.");
     }
@@ -385,7 +383,7 @@ public abstract partial class ScimAccountProjectionSpecification<TServer> : Scim
             return true;
         }
 
-        public Task TransferRightsOnDetachAsync(
+        public Task TransferRightsAsync(
             Db db,
             ScimProvisioningScope scope,
             ScimAccountProjection projection,

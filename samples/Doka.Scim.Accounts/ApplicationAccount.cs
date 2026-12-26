@@ -13,7 +13,11 @@ public sealed class ApplicationAccount
     public required string ScimId { get; init; }
 
     public string? Name { get; set; }
+
+    // WHY: The managed profile assigns the property through its expression, which the analysis cannot see.
+    [UsedImplicitly(ImplicitUseKindFlags.Assign)]
     public string? Locale { get; set; }
+
     public bool ProfileLinked { get; set; }
     public bool NameOwnedLocally { get; set; }
     public bool AdministrativeActive { get; set; }

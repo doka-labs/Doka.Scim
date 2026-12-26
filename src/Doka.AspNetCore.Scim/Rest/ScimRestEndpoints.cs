@@ -3,7 +3,7 @@ namespace Doka.AspNetCore.Scim.Rest;
 /// <summary>
 ///     Maps the REST channel of ADR D-054: records in the customer format below <c>/{prefix}/users/{key}</c> and
 /// <c>/{prefix}/groups/{key}</c>, lists of them on <c>/{prefix}/users</c> and <c>/{prefix}/groups</c>, JSON merge
-///     patches, problem details and idempotent POST.
+///     patches, problem details and idempotent writes.
 /// </summary>
 [PublicAPI]
 public static class ScimRestEndpoints
@@ -36,7 +36,12 @@ public static class ScimRestEndpoints
         var routes = ScimAccessAudit
             .ForEndpoints(endpoints)
             .MapGroup("/" + channel.Prefix)
-            .WithMetadata(catalog, catalog.Schemas, new ScimBodyLimit(maxBodyBytes))
+            .WithMetadata(
+                catalog,
+                catalog.Schemas,
+                new ScimBodyLimit(maxBodyBytes),
+                ScimChallenge.WithoutBasic.Instance,
+                ProblemDetailErrors.Instance)
             .DisableCookieRedirect();
 
         foreach (var resource in resources)
@@ -46,6 +51,10 @@ public static class ScimRestEndpoints
                 : "/groups";
 
             var route = new Route(channel, resource, catalog, maxBodyBytes);
+
+            // WHY: The handler reads the key itself, because a request without one takes the same path. Binding the
+            // parameter would turn the route into a described API endpoint in the OpenAPI document of the host.
+            // ReSharper disable once RouteTemplates.RouteParameterIsNotPassedToMethod
             routes.Map(collection + "/{key}", http => HandleAsync(http, route, false));
             routes.Map(collection, http => HandleAsync(http, route, true));
         }
@@ -66,13 +75,15 @@ public static class ScimRestEndpoints
         }
         catch (ScimProtocolException error) when (!http.Response.HasStarted)
         {
-            outcome = ScimRestProblem.From(error);
+            outcome = error.Status == ScimHttpStatusCodes.InternalServerError
+                ? ScimRestProblem.Create(error.Status, ScimFailureAdvice.Report(http, error.Message))
+                : ScimRestProblem.From(error, route.Channel);
         }
         catch (Exception error) when (ScimHttpResponse.CanReportDatabaseFailure(http, error))
         {
             outcome = ScimRestProblem.Create(
                 ScimHttpStatusCodes.InternalServerError,
-                "The request could not be completed.");
+                ScimFailureAdvice.Report(http, "The request could not be completed."));
         }
 
         if (outcome is not null)
@@ -101,7 +112,7 @@ public static class ScimRestEndpoints
                 : null;
         }
 
-        var method = http.Request.Method.ToUpperInvariant();
+        var method = http.Request.Method;
 
         // WHY: The channel has no partial PUT; a range would otherwise be stored as the whole record.
         // https://www.rfc-editor.org/rfc/rfc9110#section-14.5
@@ -169,8 +180,8 @@ public static class ScimRestEndpoints
     }
 
     /// <summary>
-    ///     Requires a record as application/json, or a merge patch as application/merge-patch+json, and a declared
-    ///     length within the limit.
+    ///     Requires a record as application/json, or a merge patch as application/merge-patch+json, in supported
+    ///     content codings and with a declared length within the limit.
     /// </summary>
     private static void CheckContent(
         HttpRequest request,
@@ -197,6 +208,7 @@ public static class ScimRestEndpoints
                 "The request media type is unsupported.");
         }
 
+        ScimContentCodings.ReadCodings(request);
         if (request.ContentLength > limit)
         {
             throw ScimContentDecoding.TooLarge(limit);
@@ -216,7 +228,7 @@ public static class ScimRestEndpoints
         return ScimJsonInput.WithoutPreamble(bytes);
     }
 
-    private static Task WriteAsync(
+    internal static Task WriteAsync(
         HttpContext http,
         ScimRestOutcome outcome
     )
@@ -259,7 +271,7 @@ public static class ScimRestEndpoints
 
         response.ContentType = outcome.ContentType;
         response.ContentLength = body.Length;
-        if (HttpMethods.IsHead(http.Request.Method))
+        if (http.Request.Method == ScimHttpMethods.Head)
         {
             return Task.CompletedTask;
         }
@@ -268,6 +280,12 @@ public static class ScimRestEndpoints
             .Body
             .WriteAsync(body, http.RequestAborted)
             .AsTask();
+    }
+
+    /// <summary>Marks an endpoint whose errors are problem details instead of SCIM errors.</summary>
+    internal sealed class ProblemDetailErrors
+    {
+        internal static readonly ProblemDetailErrors Instance = new();
     }
 
     /// <summary>The channel, collection and limits a route of the channel serves.</summary>

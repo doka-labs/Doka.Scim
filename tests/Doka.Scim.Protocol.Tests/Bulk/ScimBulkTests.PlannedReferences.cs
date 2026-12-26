@@ -99,6 +99,74 @@ public sealed partial class ScimBulkTests
                 .GetString());
     }
 
+    [Theory]
+    [InlineData(ScimCompatibilityProfile.Default, "manager", "invalidPath")]
+    [InlineData(ScimCompatibilityProfile.Okta, "manager", "invalidPath")]
+    [InlineData(
+        ScimCompatibilityProfile.Default,
+        "urn:ietf:params:scim:schemas:extension:enterprise:2.0:User:manager",
+        null)]
+    [InlineData(
+        ScimCompatibilityProfile.Okta,
+        "urn:ietf:params:scim:schemas:extension:enterprise:2.0:User:manager",
+        null)]
+    public void PlanAsyncAcceptance_EntraManagerIdentifierOutsideTheProfile_NamesNoDependency(
+        ScimCompatibilityProfile profile,
+        string path,
+        string? failure
+    )
+    {
+        // Arrange
+        var request = ManagerIdentifierBeforeItsCreate(path)
+            .WithProfile(profile);
+
+        // Act
+        var plan = Assert.IsType<IReadOnlyList<ScimAsyncBulkPart>>(
+            ScimBulkExecutor.PlanAsyncAcceptance(request, s_types, s_root),
+            exactMatch: false);
+
+        // Assert
+        Assert.Equal(failure, plan[0].Failure?.ScimType);
+        Assert.Empty(plan[0].Dependencies);
+        Assert.True(plan[0].ExecutionOrder < plan[1].ExecutionOrder);
+        Assert.DoesNotContain(
+            plan[1].SubjectId,
+            plan[0]
+                .Command
+                .Data
+                ?.GetRawText()
+            ?? string.Empty,
+            StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("manager")]
+    [InlineData("urn:ietf:params:scim:schemas:extension:enterprise:2.0:User:manager")]
+    public void PlanAsyncAcceptance_EntraManagerIdentifier_WaitsForTheCreateAndTakesItsIdentifier(
+        string path
+    )
+    {
+        // Arrange
+        var request = ManagerIdentifierBeforeItsCreate(path)
+            .WithProfile(ScimCompatibilityProfile.Entra);
+
+        // Act
+        var plan = Assert.IsType<IReadOnlyList<ScimAsyncBulkPart>>(
+            ScimBulkExecutor.PlanAsyncAcceptance(request, s_types, s_root),
+            exactMatch: false);
+
+        // Assert
+        Assert.All(plan, static part => Assert.Null(part.Failure));
+        Assert.Contains(1, plan[0].Dependencies);
+        Assert.Equal(
+            plan[1].SubjectId,
+            Assert
+                .NotNull(plan[0].Command.Data)
+                .GetProperty("Operations")[0]
+                .GetProperty("value")
+                .GetString());
+    }
+
     [Fact]
     public void PlanAsyncAcceptance_ExtensionReferences_ResolvesOnlyWritableChildrenOfTheRegisteredSchemaId()
     {
@@ -266,4 +334,15 @@ public sealed partial class ScimBulkTests
 
         return [target, ScimIdentityResourceTypes.User];
     }
+
+    private static ScimBulkRequest ManagerIdentifierBeforeItsCreate(
+        string path
+    ) => Parse(
+        $$"""
+        {"method":"PATCH","path":"/Users/employee",
+        "data":{"schemas":["urn:ietf:params:scim:api:messages:2.0:PatchOp"],
+         "Operations":[{"op":"Add","path":"{{path}}","value":"bulkId:boss"}]} },
+        {"method":"POST","path":"/Users","bulkId":"boss",
+        "data":{"schemas":["urn:ietf:params:scim:schemas:core:2.0:User"],"userName":"boss"} }
+        """);
 }

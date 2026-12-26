@@ -220,6 +220,7 @@ public sealed partial class ScimProxyTransportTests
             var accountsData = accounts.RawData;
             var membershipsData = memberships.RawData;
             var builder = WebApplication.CreateBuilder();
+            builder.Services.AddScimTestBudget();
             builder.Services.AddScimTestChallenge();
             builder.WebHost.UseKestrel(options => options.Listen(
                 IPAddress.Loopback,

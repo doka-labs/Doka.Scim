@@ -161,13 +161,6 @@ public sealed class ScimDeliveryProfile
         string id
     ) => ScimIdentityReservation.KeyFor(destination, mapping, ScimIdentityReservation.KeyFor(type, "resource", id));
 
-    private static JsonElement Extension(
-        JsonElement resource,
-        string schema
-    ) => resource.TryGetProperty(schema, out var extension)
-        ? extension
-        : default;
-
     internal JsonElement Project(
         JsonElement resource
     )
@@ -182,7 +175,7 @@ public sealed class ScimDeliveryProfile
             var field = _fields[index];
             var section = field.Schema == Type.BaseSchema.Id
                 ? resource
-                : Extension(resource, field.Schema);
+                : resource.MemberOrDefault(field.Schema);
 
             var value = section.ValueKind == JsonValueKind.Object
                 && section.TryGetProperty(field.Parent.Name, out var parent)

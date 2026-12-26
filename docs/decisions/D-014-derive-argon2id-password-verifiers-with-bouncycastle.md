@@ -1,7 +1,7 @@
 ---
 id: D-014
 status: implemented
-date: 2026-12-17
+date: 2026-12-24
 decision-makers: ["Dominic Kalkbrenner"]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
@@ -21,8 +21,9 @@ doka-profile-version: "1.0"
 The store keeps password verifiers for users whose source supplies a password,
 derived with Argon2id as specified in RFC 9106. The base class library of
 .NET 10 offers PBKDF2 (`Rfc2898DeriveBytes`) but no Argon2 function; the
-reference assemblies of .NET 10.0.8 contain no Argon2 type. The engineering
-standards require a recorded decision for every third-party runtime dependency.
+reference assemblies of .NET 10.0.8 contain no Argon2 type. The standards of
+[D-051](D-051-apply-the-current-doka-engineering-standards.md) require a
+recorded decision for every third-party runtime dependency.
 
 Which library derives the Argon2id verifiers?
 
@@ -114,6 +115,8 @@ NuGetAudit checks it on every restore.
 - 2026-12-17: Accepted by Dominic Kalkbrenner in the review of the decision records.
 - 2026-12-17: Status changed from accepted to implemented.
 - 2026-12-17: Implementation confirmed by the checks under Confirmation in the test suites run on 2026-12-17.
+- 2026-12-24: RFC 9106 is listed as a source, and the context links D-051 for
+  the standards.
 
 ### Implementation References
 
@@ -124,4 +127,5 @@ NuGetAudit checks it on every restore.
 
 ### Sources
 
+- [RFC 9106, Argon2 Memory-Hard Function for Password Hashing and Proof-of-Work Applications](https://www.rfc-editor.org/rfc/rfc9106.html) (primary source; retrieved 2026-12-15). Argon2id and its test vector.
 - [BouncyCastle.Cryptography 2.7.0 package metadata](https://api.nuget.org/v3-flatcontainer/bouncycastle.cryptography/2.7.0/bouncycastle.cryptography.nuspec) (primary source; retrieved 2026-12-15)

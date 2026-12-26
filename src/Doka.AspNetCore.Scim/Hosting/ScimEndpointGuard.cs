@@ -2,7 +2,7 @@ using BadHttpRequestException = Microsoft.AspNetCore.Http.BadHttpRequestExceptio
 
 namespace Doka.AspNetCore.Scim.Hosting;
 
-/// <summary>Wraps every SCIM endpoint so that transport and unexpected failures end in a SCIM error.</summary>
+/// <summary>Wraps every SCIM endpoint so that transport and unexpected failures end in an error body.</summary>
 internal static partial class ScimEndpointGuard
 {
     private const string FailureDetail = "The request could not be completed.";
@@ -26,7 +26,7 @@ internal static partial class ScimEndpointGuard
     )
     {
         if (!await ScimTransportSecurity
-            .AcceptAsync(http)
+            .AcceptAsync(http, http.RequestAborted)
             .ConfigureAwait(false))
         {
             await ScimTransportSecurity
@@ -87,13 +87,18 @@ internal static partial class ScimEndpointGuard
                     .CreateLogger(typeof(ScimEndpointGuard)),
                 error.GetType()
                     .FullName,
+                ScimRequestCorrelation.For(http)
+                    .Id,
                 error);
 
             http.Response.Clear();
             http.Response.Headers.CacheControl = "no-store";
             ScimSubjectLocation.Restore(http);
             await ScimHttpResponse
-                .ErrorAsync(http, ScimHttpStatusCodes.InternalServerError, FailureDetail)
+                .WriteErrorAsync(
+                    http,
+                    ScimHttpStatusCodes.InternalServerError,
+                    ScimFailureAdvice.Describe(http, FailureDetail))
                 .ConfigureAwait(false);
         }
     }
@@ -103,8 +108,8 @@ internal static partial class ScimEndpointGuard
     )
     {
         http.Response.Headers.CacheControl = "no-store";
-        await http
-            .ChallengeAsync()
+        await ScimChallenge
+            .IssueAsync(http)
             .ConfigureAwait(false);
 
         if (!http.Response.HasStarted)
@@ -119,10 +124,11 @@ internal static partial class ScimEndpointGuard
         EventId = 1601,
         EventName = "ScimUnhandledFailure",
         Level = LogLevel.Error,
-        Message = "A SCIM request failed with an unhandled {ExceptionType}.")]
+        Message = "A SCIM request failed with an unhandled {ExceptionType} under correlation {CorrelationId}.")]
     private static partial void Failed(
         ILogger logger,
         string? exceptionType,
+        Guid correlationId,
         Exception error
     );
 

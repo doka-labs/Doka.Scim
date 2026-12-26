@@ -29,7 +29,7 @@ public static partial class ScimBulkExecutor
         ScimServiceBase.Validate(serviceBase);
         var work = request
             .Entries
-            .Select((entry, index) => Prepare(entry, index, types, limits, request.MaximumJsonDepth))
+            .Select((entry, index) => Prepare(entry, index, types, limits, request))
             .ToArray();
 
         if (work.Any(entry => entry.Type is null
@@ -101,6 +101,9 @@ public static partial class ScimBulkExecutor
         return Array.AsReadOnly(
             result
                 .Select(part => part ?? throw new InvalidOperationException("A Bulk operation was left unplanned."))
+
+                // WHY: The fluent chain stays an explicit materialization instead of a spread.
+                // ReSharper disable once UseCollectionExpression
                 .ToArray());
     }
 

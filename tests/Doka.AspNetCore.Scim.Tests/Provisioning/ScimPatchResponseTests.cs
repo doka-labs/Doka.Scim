@@ -123,6 +123,62 @@ public sealed class ScimPatchResponseTests
                 .GetString());
     }
 
+    [Fact]
+    public async Task Patch_OneHundredOperationsUnderTheDefault_AppliesThemInOrder()
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var host = await ScimProviderTestHost.StartAsync(new ScimProviderTestPolicy(), cancellationToken);
+        var path = "/Users/"
+            + (await host.CreateUserAsync("existing", cancellationToken))
+            .GetProperty("id")
+            .GetString();
+
+        // Act
+        var (status, patched) = await host.AnswerAsync(
+            HttpMethod.Patch,
+            path,
+            cancellationToken,
+            Patch("userName", Names(100)));
+
+        // Assert
+        Assert.Equal(HttpStatusCode.OK, status);
+        Assert.Equal(
+            "name-99",
+            patched
+                .GetProperty("userName")
+                .GetString());
+    }
+
+    [Fact]
+    public async Task Patch_OneHundredAndOneOperationsUnderTheDefault_Returns400WithoutEffect()
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var host = await ScimProviderTestHost.StartAsync(new ScimProviderTestPolicy(), cancellationToken);
+        var path = "/Users/"
+            + (await host.CreateUserAsync("existing", cancellationToken))
+            .GetProperty("id")
+            .GetString();
+
+        // Act
+        var (status, _) = await host.AnswerAsync(
+            HttpMethod.Patch,
+            path,
+            cancellationToken,
+            Patch("userName", Names(101)));
+
+        var (_, after) = await host.AnswerAsync(HttpMethod.Get, path, cancellationToken);
+
+        // Assert
+        Assert.Equal(HttpStatusCode.BadRequest, status);
+        Assert.Equal(
+            "existing",
+            after
+                .GetProperty("userName")
+                .GetString());
+    }
+
     [Theory]
     [InlineData("")]
     [InlineData("?excludedAttributes=displayName")]
@@ -336,6 +392,13 @@ public sealed class ScimPatchResponseTests
             HttpStatusCode.Created,
             cancellationToken,
             $$"""{"schemas":["urn:ietf:params:scim:schemas:core:2.0:Group"],"displayName":"{{name}}"}""");
+
+    private static string[] Names(
+        int count
+    ) => Enumerable
+        .Range(0, count)
+        .Select(index => "name-" + index.ToString(CultureInfo.InvariantCulture))
+        .ToArray();
 
     private static string Patch(
         string attribute,

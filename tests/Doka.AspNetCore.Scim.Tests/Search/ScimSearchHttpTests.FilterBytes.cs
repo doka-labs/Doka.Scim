@@ -214,20 +214,15 @@ public sealed partial class ScimSearchHttpTests
         Assert.Contains("65536", (string?)body["detail"], StringComparison.Ordinal);
     }
 
-    [Theory]
-    [InlineData(null, " 200 ")]
-    [InlineData(8000, " 414 ")]
-    public async Task Get_HostTargetLimitRaised_AppliesItUnlessTheGrantSetsALowerOne(
-        int? grantLimit,
-        string expected
-    )
+    [Fact]
+    public async Task Get_HostTargetLimitRaised_AcceptsTheLongTarget()
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var host = new ScimSearchHttpTests();
         await host.StartAsync(new SearchHostOptions { RequestLineBytes = 12000 }, cancellationToken);
         host.App.Services.GetRequiredService<FixturePolicies>()
-            .RequestTargetBytes = grantLimit;
+            .RequestTargetBytes = null;
 
         await host.CreateSelectedAndOtherAsync(cancellationToken);
         var target = EnlargedFilterTarget(9000);
@@ -240,7 +235,31 @@ public sealed partial class ScimSearchHttpTests
 
         // Assert
         Assert.InRange(target.Length, 9001, 12000);
-        Assert.Contains(expected, status, StringComparison.Ordinal);
+        Assert.Contains(" 200 ", status, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Get_GrantSetsALowerTargetLimitThanTheHost_Returns414()
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var host = new ScimSearchHttpTests();
+        await host.StartAsync(new SearchHostOptions { RequestLineBytes = 12000 }, cancellationToken);
+        host.App.Services.GetRequiredService<FixturePolicies>()
+            .RequestTargetBytes = 8000;
+
+        await host.CreateSelectedAndOtherAsync(cancellationToken);
+        var target = EnlargedFilterTarget(9000);
+
+        // Act
+        var (status, _) = await GetOverRawTcpAsync(
+            Assert.IsType<Uri>(host.Client.BaseAddress, exactMatch: false),
+            target,
+            cancellationToken);
+
+        // Assert
+        Assert.InRange(target.Length, 9001, 12000);
+        Assert.Contains(" 414 ", status, StringComparison.Ordinal);
     }
 
     private async Task CreateSelectedAndOtherAsync(

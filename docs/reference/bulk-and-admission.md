@@ -68,10 +68,10 @@ Once the error threshold is reached, no remaining operation is run. Each is
 reported in the response with HTTP 424, no `scimType` and the detail "The Bulk
 error threshold was reached before this operation."
 
-RFC 7644 section 3.7 describes failing the remaining operations, while the
-example in section 3.7.3 returns only the error and the results before it; the
-provider reports the remaining operations so that every operation of the request
-has a result. [RFC 7644 section
+RFC 7644 section 3.7 describes failing the remaining operations. The example in
+section 3.7.3 returns only the error and the results before it. The provider
+reports the remaining operations so that every operation of the request has a
+result. [RFC 7644 section
 3.7](https://www.rfc-editor.org/rfc/rfc7644.html#section-3.7)
 
 ## Parallel pairs
@@ -108,19 +108,21 @@ every Bulk request runs in request order.
 A host that needs pairs with such writers registers its own
 `IScimResourceService` that implements `IScimBulkResourceIsolation`. The
 provider asks the service of the request through `CanExecuteScopedPairAsync` and
-passes the services of the two dispatch scopes; true runs the pair, false keeps
+passes the services of the two dispatch scopes. True runs the pair, false keeps
 request order. True is correct only for effects the host has actually checked
 for both operations under its `IScimBulkHostIsolation` guard.
 
 With shared admission, the second operation of a pair takes a `Request` permit
-from the shared ledger and returns it with the pair; without a free second
-permit both operations run in request order.
+from the shared ledger and returns it with the pair. Without a free second
+permit both operations run in request order. A transient HTTP 503 from the
+independence proof is the result of the first operation; the second operation
+then runs on its own.
 
 A `/Me` operation, a source with an active Entra compatibility binding and
 several tenants or sources on one host follow the same rules. A pair only
 reaches resources of its caller's inventory. A Bulk request that was accepted
-for asynchronous completion never runs pairs: the worker executes its operations
-one after the other in dependency order, and each completion stays bound to its
+for asynchronous completion never runs pairs. The worker executes its operations
+one after the other in dependency order. Each completion stays bound to its
 original zero-based index.
 
 ## Host transactions
@@ -130,11 +132,11 @@ commits in a unit of work of its own. The provider refuses a request that
 arrives while the host holds a transaction on the context of the request or an
 ambient `TransactionScope`. The response before the first operation is HTTP 500
 with no `scimType` and the detail "A Bulk request cannot run inside a host
-transaction."; nothing is written and no permit is taken.
+transaction." Nothing is written and no permit is taken.
 
 A single create, replace, patch or delete request is refused the same way. This
-also applies when the host has unsaved changes on the context of the request;
-the detail is "A SCIM write cannot run inside a host transaction or beside
+also applies when the host has unsaved changes on the context of the request.
+The detail is "A SCIM write cannot run inside a host transaction or beside
 unsaved host changes." Reads are not refused. A custom resource service reports
 this state by implementing `IScimHostUnitOfWork`. Host work that has to commit
 together with one operation belongs into an `IScimResourceMapping`.
@@ -156,16 +158,16 @@ write](conditional-requests.md#repeats-of-a-conditional-write).
 running host. A full host rejects new work with HTTP 503.
 
 The budget belongs to the running host, not to a route group, tenant,
-provisioning source, client or service scope: every resource read, search,
+provisioning source, client or service scope. Every resource read, search,
 write, Bulk request, `/Me` request and discovery request of that host draws on
 the same permits. Mapping or registering the provider more than once adds none.
-Registering the resource store for a further context adds none either; each
+Registering the resource store for a further context adds none either. Each
 provider service is registered once, so the store registered first keeps serving
 the provider. A second host has a budget of its own.
 
 The host reads `ScimAdmissionOptions` when it first needs a permit and keeps
-those limits until it stops; replacing the registered options afterwards changes
-nothing, so restart the host to apply new limits. No header, query parameter or
+those limits until it stops. Replacing the registered options afterwards changes
+nothing. Restart the host to apply new limits. No header, query parameter or
 body member of a request selects a budget or the Bulk reservation unit.
 
 Discovery counts like any read: `/Schemas`, `/ResourceTypes` and
@@ -202,16 +204,16 @@ budget. A running host does not switch between the two.
 Work admitted by a host without the registration is counted only in that host's
 local budget and never appears in the shared ledger. While hosts are being moved
 to the shared budget, the shared limit therefore covers only the hosts that
-already carry the registration; stop the remaining hosts or let their work
+already carry the registration. Stop the remaining hosts or let their work
 finish before relying on it.
 
 ### Waits in shared mode
 
-Waiting in shared mode needs no synchronized clocks. Each host needs only a
-steady clock of its own, one that advances at the normal rate. A queued caller
-ends at the deadline its own host stored at entry; changing `MaximumWait` or the
-order later neither extends nor shortens it. No host judges the deadline of
-another host's caller by its own wall clock.
+Waiting in shared mode needs no synchronized clocks. Each host measures waits
+with its own monotonic clock, so setting the system time neither extends nor
+ends a wait. A queued caller ends at the deadline its own host stored at entry;
+changing `MaximumWait` or the order later neither extends nor shortens it. No
+host judges the deadline of another host's caller by its own clock.
 
 While a host has queued callers it renews a mark in the coordination row. The
 interval is one eighth of the wait, at least every second and at most every 50
@@ -223,26 +225,33 @@ a stopped host's caller therefore leaves the queue 500 milliseconds after
 another host first looks at it. For any configured wait it leaves after four
 seconds at the latest.
 
-Until then it keeps its place: under FIFO the callers behind it are not served,
-and a request that does not wait is rejected with HTTP 503. Each host counts
-from its own first look, so a host that restarts counts anew; a host that keeps
+Until then it keeps its place. Under FIFO the callers behind it are not served.
+A request that does not wait is rejected with HTTP 503. Each host counts from
+its own first look, so a host that restarts counts anew. A host that keeps
 running for the stale time removes the entry. A host loses its queued callers
-when other hosts saw its mark unchanged for four renewal intervals, for example
-because it could not reach the database. These callers receive HTTP 503.
+when other hosts saw its mark unchanged for four renewal intervals. This
+happens, for example, when it cannot reach the database. These callers receive
+HTTP 503.
 
 ### Coordinator failures
 
 When the coordinator fails while the provider asks it for a permit, the request
 is rejected with HTTP 503. The error has no `scimType` and the detail "The SCIM
 operation capacity could not be confirmed." The provider logs warning event
-4019. This holds for a database failure of the shared coordinator and for any
-      other exception of a coordinator the host registered itself. A cancelled
-      wait stays a cancellation. A `ScimProtocolException` the coordinator
-      throws, such as its own HTTP 503 for an occupied budget, reaches the
-      client unchanged.
+4019. This holds for a database failure of the shared coordinator. It also holds
+      for any other exception of a coordinator the host registered itself,
+      including its own timeout. A wait that the caller cancels stays a
+      cancellation. A `ScimProtocolException` the coordinator throws, such as
+      its own HTTP 503 for an occupied budget, reaches the client unchanged.
+
+All hosts update one coordination row. A host that loses an update to another
+host waits and tries again, at most ten times in total for a permit. After that
+the request is rejected with the same HTTP 503 and detail; event 4019 is not
+logged, because the coordinator answered. A host tries up to 40 times to return
+a permit, because a permit that is not returned stays occupied.
 
 Inside Bulk the affected operation receives the error as its own result and the
-operations before it keep theirs; when the reservation of `ReserveSerialRequest`
+operations before it keep theirs. When the reservation of `ReserveSerialRequest`
 cannot be obtained, the whole Bulk request is rejected and no operation runs.
 Reading an asynchronous result is rejected the same way; nothing has started for
 that read, so the client can read again later.
@@ -251,8 +260,8 @@ An individual request refused this way did not run and can be repeated as it is.
 For Bulk the safe repetition depends on where the refusal happened. When the
 reservation of `ReserveSerialRequest` was refused, no operation ran and the
 whole request can be repeated. When a single operation was refused, the
-operations before it may have been applied: inspect each result, keep the
-successful operations and their `bulkId` references, and resubmit only the
+operations before it may have been applied. Inspect each result and keep the
+successful operations and their `bulkId` references. Resubmit only the
 outstanding operations.
 
 Event 4019 alone does not mean that anything was rolled back. The provider never
@@ -262,8 +271,8 @@ provider logs warning event 4018, and the permit stays occupied until
 `RecoverAsync` releases it.
 
 While the asynchronous worker cannot obtain a permit, it takes no work. It logs
-the failed scan as an error and tries again at its next `WorkerInterval`;
-accepted operations stay pending and run after the coordinator answers again.
+the failed scan as an error and tries again at its next `WorkerInterval`.
+Accepted operations stay pending and run after the coordinator answers again.
 
 ## Snapshots of the budget
 
@@ -274,16 +283,28 @@ Bulk request under `ReserveSerialRequest`. The use labels the permit for
 diagnosis and never changes its cost; all uses draw on the one budget.
 
 `ScimAdmission.GetSnapshot(services)` returns a `ScimAdmissionSnapshot` of the
-host's built-in budget: its capacity, the occupied permits per use and the
-number of queued callers. It returns null when the host registered a coordinator
-other than `ScimLocalAdmission`. `ScimAdmission.GetSnapshot` reads the built-in
-budget only.
+host's built-in budget. It returns null when the host registered a coordinator
+other than `ScimLocalAdmission`. In shared mode,
+`EfScimAdmissionCoordinator<TContext>.GetSnapshotAsync` returns the same record
+for the shared budget of all hosts.
 
-In shared mode, `EfScimAdmissionCoordinator<TContext>.GetSnapshotAsync` returns
-the same `ScimAdmissionSnapshot` for the shared budget of all hosts: the
-configured capacity, the occupied permits per use and the queued callers whose
-wait has not ended by the clock of the reading host. `GetOutstandingAsync` lists
-every occupied permit of all hosts with its owner, acquisition time and use.
+| Property | Meaning |
+| --- | --- |
+| `Scope` | Whether the budget belongs to the host or to the installation |
+| `Capacity` | Permits the budget grants at once |
+| `Requests`, `Workers`, `SerialReservations`, `Active` | Occupied permits per use and in total |
+| `Queue` | Effective size, maximum wait and order of the queue; null when waiting is off |
+| `Waiting` | Queued callers |
+| `OldestWait` | Time the longest queued caller has waited; null when nobody waits |
+| `ActiveAboveLimit`, `WaitingAboveLimit` | Permits and callers above a limit that was reduced while they were admitted |
+| `Unreturned` | Occupied permits whose work ended on the reading host but whose return was not recorded |
+
+In shared mode a queued caller of another host counts for a limited time. It
+ends when the reading host has measured itself that the wait is over or that the
+caller's host stopped. `GetOutstandingAsync` lists every occupied permit of all
+hosts with its owner, acquisition time and use.
+[Telemetry](telemetry.md#admission) lists the metrics of waits, held permits and
+unreturned permits.
 
 A custom `IScimAdmissionCoordinator` receives the use as the first argument of
 `EnterAsync` and `TryEnterAsync`. The snapshots and the list carry no tenant,

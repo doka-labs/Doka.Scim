@@ -169,11 +169,12 @@
             "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.CustomUserLifecycle_EndpointNeedingEscapes_KeepsTheReturnedLocationThroughout",
             "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.PostUser_OpaqueId_ReturnsTheEscapedItemLocation",
             "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.RequestUser_AtTheEscapedOpaqueItemUrl_Returns200",
-            "Doka.EntityFrameworkCore.Scim.Specification.ScimEscapedMembershipSpecification.GetAsync_ReferenceBelowAnEscapedEndpoint_KeepsTheEscape"
+            "Doka.EntityFrameworkCore.Scim.Specification.ScimEscapedMembershipSpecification.GetAsync_ReferenceBelowAnEscapedEndpoint_NormalizesOnlyTheValueOfTheClient"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-25",
+            "verdict": "proven",
+            "digest": "ae70264493e9bbe8"
           }
         },
         {
@@ -210,7 +211,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "5ed4fb2824130b46"
           }
         },
         {
@@ -237,7 +239,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "8ae649d33f0a3410"
           }
         }
       ]
@@ -273,7 +276,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "29f7cb94dc3d4e54"
           }
         },
         {
@@ -302,7 +306,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "f2891fe0a29ca4e9"
           }
         },
         {
@@ -322,7 +327,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "b2a455efed0ef8ad"
           },
           "note": "A bearer token whose issuer states that no client authentication took place, as Microsoft Entra does with appidacr or azpacr 0, is refused with HTTP 401. Okta access tokens carry no such statement."
         },
@@ -341,7 +347,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "0db861a8c682d9eb"
           }
         },
         {
@@ -369,7 +376,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "4641d065063877de"
           }
         },
         {
@@ -377,8 +385,9 @@
           "lines": [296, 305],
           "strength": "SHOULD",
           "role": "provider",
-          "statement": "When HTTP Basic authentication is used, the provider should combine it with additional factors and consider stronger methods.",
+          "statement": "HTTP Basic authentication should be avoided, because it uses a single factor based on a relatively static, symmetric secret; a provider that uses it SHOULD combine it with other factors, and implementers are encouraged to use stronger authentication methods.",
           "applies": true,
+          "note": "HTTP Basic authentication is refused with HTTP 401, because the provider cannot observe further factors. A channel of the Okta profile may accept it as the compatibility of a named client (D-058), since Okta offers Basic authentication for its SCIM connections.",
           "tests": [
             "Doka.EntityFrameworkCore.Scim.MySql.Tests.ReferenceHostTests.PostUsers_BasicCredentialsOrUntrustedSigner_Returns401WithABearerChallenge",
             "Doka.AspNetCore.Scim.Tests.Hosting.ScimCallerCredentialsTests.GetUsers_BasicCredentials_Returns401",
@@ -387,10 +396,10 @@
             "Doka.Scim.Protocol.Tests.Channels.ScimChannelBasicAuthenticationTests.Compile_BasicAuthenticationOfAnOktaChannel_ReportsNothing"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
-          },
-          "note": "HTTP Basic authentication is refused with HTTP 401, because the provider cannot observe further factors. A channel of the Okta profile may accept it as the compatibility of a named client (D-058), since Okta offers Basic authentication for its SCIM connections."
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "8c3fe2bc44a733a3"
+          }
         },
         {
           "id": "rfc7644-2-10",
@@ -404,11 +413,18 @@
             "Doka.EntityFrameworkCore.Scim.MySql.Tests.ReferenceHostTests.PostUsers_BasicCredentialsOrUntrustedSigner_Returns401WithABearerChallenge",
             "Doka.AspNetCore.Scim.Tests.Hosting.ScimHostAuthenticationTests.MapScimProvider_ChallengeWithoutStatus401AndWwwAuthenticate_ThrowsMissingPrerequisite",
             "Doka.AspNetCore.Scim.Tests.Hosting.ScimHostAuthenticationTests.GetUsers_AnonymousCallerOfHostWithAnHttpChallenge_Returns401WithWwwAuthenticate",
-            "Doka.AspNetCore.Scim.Tests.Hosting.ScimHostAuthenticationTests.MapScimProvider_HostCannotChallengeCallers_ThrowsMissingPrerequisite"
+            "Doka.AspNetCore.Scim.Tests.Hosting.ScimHostAuthenticationTests.MapScimProvider_HostCannotChallengeCallers_ThrowsMissingPrerequisite",
+            "Doka.AspNetCore.Scim.Tests.Hosting.ScimCallerCredentialsTests.GetUsers_NoCredentialsWhileAChannelAcceptsBasic_NamesBothSchemes",
+            "Doka.AspNetCore.Scim.Tests.Hosting.ScimCallerCredentialsTests.Send_OtherEndpointWithoutCredentialsWhileAChannelAcceptsBasic_NamesBasic",
+            "Doka.AspNetCore.Scim.Tests.Hosting.ScimCallerCredentialsTests.GetUsers_RefusedTokenWhileAChannelAcceptsBasic_NamesBasic",
+            "Doka.AspNetCore.Scim.Tests.Hosting.ScimCallerCredentialsTests.GetUsers_HostChallengeAlreadyNamesBasic_KeepsItAsTheOnlyBasicChallenge",
+            "Doka.AspNetCore.Scim.Tests.Hosting.ScimCallerCredentialsTests.GetUsers_NoCredentialsWithoutAChannelThatAcceptsBasic_NamesOnlyTheHostScheme",
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Get_WithoutAuthenticationWhileAScimChannelAcceptsBasic_DoesNotNameBasic"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "bfe45df9185e6071"
           }
         },
         {
@@ -426,8 +442,9 @@
             "Doka.EntityFrameworkCore.Scim.MySql.Tests.ReferenceHostTests.ResolveAsync_DiscoveryPrincipal_BindsOnlyTheAuthenticatedPrimarySubject"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-25",
+            "verdict": "proven",
+            "digest": "e8b80a917c036987"
           }
         },
         {
@@ -455,7 +472,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "06658cb26dd3aa96"
           }
         },
         {
@@ -493,7 +511,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "b159b0bdf9179f3d"
           }
         },
         {
@@ -514,7 +533,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "2a416212f1be6851"
           },
           "note": "The provider requires the issuer, audience and expiry that RFC 7521 section 5.2 makes mandatory and refuses expired tokens and plain transport; the signature or MAC check of RFC 7521 section 8.1 is part of the token validation of the host and cannot be observed on the request."
         }
@@ -541,7 +561,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "a2c73c24ef3914ad"
           }
         }
       ]
@@ -585,8 +606,9 @@
             "Doka.AspNetCore.Scim.Tests.Hosting.ScimRequestMediaTypeTests.Send_BodyOfAnUnsupportedMediaType_Returns415WithoutEffect"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "f35ba9a99d4d6900"
           }
         },
         {
@@ -603,7 +625,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "ffec19c1bebeaba1"
           }
         },
         {
@@ -621,7 +644,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "b5ff0054b57f9b7a"
           }
         },
         {
@@ -638,7 +662,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "48f5142032ce1512"
           }
         },
         {
@@ -657,8 +682,9 @@
             "Doka.AspNetCore.Scim.Tests.Provisioning.ScimIdentityJourneyTests.PutDevice_ClientMetaAndInactiveState_KeepsIdentityTypeAndServerDefault"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "b3111583e07a781f"
           }
         },
         {
@@ -676,8 +702,9 @@
             "Doka.AspNetCore.Scim.Tests.Provisioning.ScimIdentityJourneyTests.PostUser_UnassignedOptionalValues_ReturnsTheStoredRepresentationWithoutThem"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "d60fc771094009e6"
           }
         }
       ]
@@ -706,7 +733,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "f91e20bfad53c44c"
           },
           "note": "The resource types of the library, User, Group, Device and EndpointApp, use their name with an appended s as endpoint. The endpoint of a resource type the host defines is named by the host, the role that RFC 7644 section 3.2 addresses there; the library cannot derive a plural, since a name such as Person may become Persons or People and a name such as Staff stays unchanged (D-058, another role)."
         },
@@ -724,7 +752,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "2ef83f598d736839"
           }
         },
         {
@@ -741,7 +770,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "04a9c3cb369b6306"
           }
         },
         {
@@ -758,7 +788,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "ce4a9335cfe63b2f"
           }
         },
         {
@@ -773,7 +804,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "7bcb574b6a4e58f6"
           }
         },
         {
@@ -792,7 +824,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "780aca20bc540a51"
           }
         },
         {
@@ -810,7 +843,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "854ac10070af3d17"
           }
         },
         {
@@ -828,7 +862,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "1ab1c8ac86f5a6a2"
           }
         },
         {
@@ -848,7 +883,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "a48087953fc723e6"
           }
         },
         {
@@ -859,13 +895,14 @@
           "statement": "/ServiceProviderConfig supports GET to retrieve the service provider configuration.",
           "applies": true,
           "tests": [
-            "Doka.AspNetCore.Scim.Tests.SchemaDiscoveryTests.GetDiscovery_AuthorizedDocument_ContentLocationEqualsMetaLocation",
             "Doka.AspNetCore.Scim.Tests.SchemaDiscoveryTests.GetConfiguration_LimitsGrant_PublishesCoreCapabilitiesAndDistinctBulkLimits",
-            "Doka.AspNetCore.Scim.Tests.SchemaDiscoveryTests.MutateDiscovery_Collection_Returns405ErrorWithTheReadMethods"
+            "Doka.AspNetCore.Scim.Tests.SchemaDiscoveryTests.MutateDiscovery_Collection_Returns405ErrorWithTheReadMethods",
+            "Doka.AspNetCore.Scim.Tests.SchemaDiscoveryTests.GetServiceProviderConfig_AuthorizedCaller_ReturnsTheConfigurationItselfWithoutAListEnvelope"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "7328ea706f68d1dc"
           }
         },
         {
@@ -876,12 +913,14 @@
           "statement": "/ResourceTypes supports GET to retrieve the supported resource types.",
           "applies": true,
           "tests": [
-            "Doka.AspNetCore.Scim.Tests.SchemaDiscoveryTests.GetDiscovery_AuthorizedDocument_ContentLocationEqualsMetaLocation",
-            "Doka.AspNetCore.Scim.Tests.SchemaDiscoveryTests.MutateDiscovery_Collection_Returns405ErrorWithTheReadMethods"
+            "Doka.AspNetCore.Scim.Tests.SchemaDiscoveryTests.MutateDiscovery_Collection_Returns405ErrorWithTheReadMethods",
+            "Doka.AspNetCore.Scim.Tests.SchemaDiscoveryTests.GetResourceTypes_EnterpriseExtensionGranted_ListsUserWithTheOptionalExtension",
+            "Doka.AspNetCore.Scim.Tests.SchemaDiscoveryTests.GetDiscoveryCollection_AuthorizedCaller_ReturnsAListResponseOfEveryVisibleItem"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "34678f6255f5308d"
           }
         },
         {
@@ -892,12 +931,13 @@
           "statement": "/Schemas supports GET to retrieve the supported resource schemas.",
           "applies": true,
           "tests": [
-            "Doka.AspNetCore.Scim.Tests.SchemaDiscoveryTests.GetDiscovery_AuthorizedDocument_ContentLocationEqualsMetaLocation",
-            "Doka.AspNetCore.Scim.Tests.SchemaDiscoveryTests.MutateDiscovery_Collection_Returns405ErrorWithTheReadMethods"
+            "Doka.AspNetCore.Scim.Tests.SchemaDiscoveryTests.MutateDiscovery_Collection_Returns405ErrorWithTheReadMethods",
+            "Doka.AspNetCore.Scim.Tests.SchemaDiscoveryTests.GetDiscoveryCollection_AuthorizedCaller_ReturnsAListResponseOfEveryVisibleItem"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "e5fb3f56747779b0"
           }
         },
         {
@@ -917,7 +957,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "8c7e29bcd7f1336f"
           }
         },
         {
@@ -944,7 +985,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "3370c3feee6e9620"
           }
         },
         {
@@ -962,7 +1004,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "0fb80bb63ecab75f"
           }
         },
         {
@@ -980,7 +1023,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "788f180ba9764209"
           }
         }
       ]
@@ -1005,7 +1049,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "293279130a303709"
           }
         },
         {
@@ -1023,8 +1068,9 @@
             "Doka.AspNetCore.Scim.Tests.Provisioning.ScimIdentityJourneyTests.PostDeviceResource_ClientSuppliedGroups_IgnoresTheReadOnlyGroups"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "410d2a35025c5603"
           }
         },
         {
@@ -1045,7 +1091,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "9f046c571ffa9a25"
           }
         },
         {
@@ -1064,7 +1111,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "37074f5618fbb871"
           }
         },
         {
@@ -1081,7 +1129,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "2297042287e78f99"
           },
           "note": "The only server default is isRandom of the BLE extension; RFC 9944 defines its default false as the meaning of an absent value, so a null for it is stored and returned as that default."
         },
@@ -1097,8 +1146,9 @@
             "Doka.AspNetCore.Scim.Tests.Provisioning.ScimIdentityJourneyTests.Post_ClientSuppliedIdAndMeta_AssignsTheServerIdentityLocationAndVersion"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "2c28109dfd15aaa3"
           }
         },
         {
@@ -1115,8 +1165,9 @@
             "Doka.AspNetCore.Scim.Tests.Provisioning.ScimIdentityJourneyTests.PostDevice_BleWithoutAnAddressMode_ReturnsTheServerDefault"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "3d6db7b1b4cc3335"
           }
         },
         {
@@ -1131,8 +1182,9 @@
             "Doka.AspNetCore.Scim.Tests.Provisioning.ScimIdentityJourneyTests.Post_ClientSuppliedIdAndMeta_AssignsTheServerIdentityLocationAndVersion"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "27def5b06479ac06"
           }
         },
         {
@@ -1144,11 +1196,14 @@
           "applies": true,
           "tests": [
             "Doka.AspNetCore.Scim.Tests.Provisioning.ScimIdentityJourneyTests.Post_UserNameDifferingOnlyInCase_Returns409AndKeepsTheOneCommittedUser",
-            "Doka.AspNetCore.Scim.Tests.Provisioning.ScimIdentityJourneyTests.PostUser_EquivalentInternationalName_Returns409Uniqueness"
+            "Doka.AspNetCore.Scim.Tests.Provisioning.ScimIdentityJourneyTests.PostUser_EquivalentInternationalName_Returns409Uniqueness",
+            "Doka.AspNetCore.Scim.Tests.Scenarios.ScimTwoSourceAccountTests.PostUser_AccountOfAnotherUserOfTheTenant_Returns409UniquenessWithoutCreating",
+            "Doka.EntityFrameworkCore.Scim.Specification.ScimAccountProjectionSpecification.CreateUserAsync_SecondUserForAnOwnedProfileWithoutAStatusMapping_Returns409AndRollsBack"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "928b9218757eb60c"
           }
         },
         {
@@ -1183,8 +1238,9 @@
             "Doka.AspNetCore.Scim.Tests.Provisioning.ScimIdentityJourneyTests.Post_Group_ReturnsJsonGroupWithoutUserFields"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "58d630379195b91b"
           }
         }
       ]
@@ -1208,8 +1264,9 @@
             "Doka.AspNetCore.Scim.Tests.Provisioning.ScimIdentityJourneyTests.Post_ClientSuppliedIdAndMeta_AssignsTheServerIdentityLocationAndVersion"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "43deede003039861"
           }
         }
       ]
@@ -1235,7 +1292,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "14da0663d6202b94"
           }
         },
         {
@@ -1273,8 +1331,9 @@
             "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.Get_ResourceWithASelectionOrAnUnknownParameter_ReturnsTheResource"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "f572112841dbf79a"
           },
           "note": "A query parameter (filter, sortBy, sortOrder, startIndex, count or cursor) on a read of a single resource answers HTTP 501, which Section 3.12 names for an operation the provider does not support; attributes and excludedAttributes stay available there."
         },
@@ -1295,7 +1354,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "f5bce7069b89951a"
           },
           "note": "A cursor continuation binds every query parameter of the initial query, as RFC 9865 section 2 requires the client to repeat them unchanged; a continuation whose unrecognized parameters differ answers HTTP 400 invalidCursor."
         },
@@ -1312,7 +1372,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "8b426c92c692758b"
           }
         },
         {
@@ -1329,7 +1390,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "278d7e5476faf53e"
           }
         },
         {
@@ -1345,7 +1407,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "e59153d5c7b13eac"
           }
         },
         {
@@ -1363,7 +1426,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "19c40fa34bd529bd"
           },
           "note": "Cursor pages report startIndex as well: RFC 9865 adds cursors to the list response without lifting this requirement, and a cursor carries the index of its boundary row."
         },
@@ -1382,7 +1446,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "f07885003b3706f5"
           }
         },
         {
@@ -1397,7 +1462,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "e126b3348beab00c"
           }
         },
         {
@@ -1435,8 +1501,9 @@
             "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.Get_ResourceWithASelectionOrAnUnknownParameter_ReturnsTheResource"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "141c97cb67c4deac"
           },
           "note": "A query parameter (filter, sortBy, sortOrder, startIndex, count or cursor) on a read of a single resource answers HTTP 501, which Section 3.12 names for an operation the provider does not support; attributes and excludedAttributes stay available there."
         },
@@ -1460,7 +1527,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "0f7042b33ab2d751"
           }
         },
         {
@@ -1479,7 +1547,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "147b01ca622caa42"
           }
         },
         {
@@ -1504,7 +1573,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "fe5e86122c3c8f54"
           }
         }
       ]
@@ -1519,9 +1589,9 @@
         {
           "id": "rfc7644-3.4.2.2-01",
           "lines": [926, 934],
-          "strength": "MAY",
+          "strength": "MUST",
           "role": "provider",
-          "statement": "Filtering is optional and advertised through ServiceProviderConfig filter; when a filter is given, only matching resources are returned.",
+          "statement": "Filtering is OPTIONAL for a provider, and clients MAY discover it through the filter attribute of ServiceProviderConfig; when a client specifies a filter, only the resources that match it SHALL be returned.",
           "applies": true,
           "tests": [
             "Doka.AspNetCore.Scim.Tests.Hosting.ScimDefaultCapabilitiesTests.GetUsers_FilterAndCapabilitiesNameOnlyAuthenticationSchemes_ReturnsTheMatchingUser",
@@ -1530,8 +1600,9 @@
             "Doka.AspNetCore.Scim.Tests.Search.ScimFilterHttpTests.PostSearch_FilterWithinTheGrammar_ReturnsExactlyTheMatchingUsers"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "0ef062e69559aeed"
           }
         },
         {
@@ -1548,7 +1619,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "dfa45c0b234414a9"
           }
         },
         {
@@ -1564,7 +1636,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "03327de05d3f3e63"
           }
         },
         {
@@ -1579,8 +1652,9 @@
             "Doka.EntityFrameworkCore.Scim.Specification.ScimFilterEquivalenceSpecification.Filter_CaseOfTheTable_SelectsTheExpectedUsersInTheDatabaseAndInTheEvaluator"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "ab129eab7db49520"
           }
         },
         {
@@ -1595,8 +1669,9 @@
             "Doka.EntityFrameworkCore.Scim.Specification.ScimFilterEquivalenceSpecification.Filter_CaseOfTheTable_SelectsTheExpectedUsersInTheDatabaseAndInTheEvaluator"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "a904fec4e0f836ac"
           }
         },
         {
@@ -1611,8 +1686,9 @@
             "Doka.EntityFrameworkCore.Scim.Specification.ScimFilterEquivalenceSpecification.Filter_CaseOfTheTable_SelectsTheExpectedUsersInTheDatabaseAndInTheEvaluator"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "c974a152579db3f0"
           }
         },
         {
@@ -1627,8 +1703,9 @@
             "Doka.EntityFrameworkCore.Scim.Specification.ScimFilterEquivalenceSpecification.Filter_CaseOfTheTable_SelectsTheExpectedUsersInTheDatabaseAndInTheEvaluator"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "76d8b796fa3856cd"
           }
         },
         {
@@ -1643,8 +1720,9 @@
             "Doka.EntityFrameworkCore.Scim.Specification.ScimFilterEquivalenceSpecification.Filter_CaseOfTheTable_SelectsTheExpectedUsersInTheDatabaseAndInTheEvaluator"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "267da07aab7fd493"
           }
         },
         {
@@ -1660,8 +1738,9 @@
             "Doka.Scim.Protocol.Tests.Filters.ScimFilterEvaluatorTests.IsPresent_OnlyNullEmptyObjectAndEmptyTextInsideADeeplyNestedDocument_ReturnsFalse"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "9499e9ca3a3651f7"
           }
         },
         {
@@ -1681,8 +1760,9 @@
             "Doka.EntityFrameworkCore.Scim.Specification.ScimTextOrderSpecification.SearchAsync_RangeFilterOnATextThatIgnoresCase_FollowsTheCollationInEitherOrder"
           ],
           "review": {
-            "date": "2026-12-22",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "c4f9814956d58576"
           }
         },
         {
@@ -1702,8 +1782,9 @@
             "Doka.EntityFrameworkCore.Scim.Specification.ScimTextOrderSpecification.SearchAsync_RangeFilterOnATextThatIgnoresCase_FollowsTheCollationInEitherOrder"
           ],
           "review": {
-            "date": "2026-12-22",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "e71d4bbfc7b7d22e"
           }
         },
         {
@@ -1723,8 +1804,9 @@
             "Doka.EntityFrameworkCore.Scim.Specification.ScimTextOrderSpecification.SearchAsync_RangeFilterOnATextThatIgnoresCase_FollowsTheCollationInEitherOrder"
           ],
           "review": {
-            "date": "2026-12-22",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "d50869e2d70ac6c3"
           }
         },
         {
@@ -1744,8 +1826,9 @@
             "Doka.EntityFrameworkCore.Scim.Specification.ScimTextOrderSpecification.SearchAsync_RangeFilterOnATextThatIgnoresCase_FollowsTheCollationInEitherOrder"
           ],
           "review": {
-            "date": "2026-12-22",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "1067e76c9f46a298"
           }
         },
         {
@@ -1760,8 +1843,9 @@
             "Doka.EntityFrameworkCore.Scim.Specification.ScimFilterEquivalenceSpecification.Filter_CaseOfTheTable_SelectsTheExpectedUsersInTheDatabaseAndInTheEvaluator"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "7424cb9edec1dce9"
           }
         },
         {
@@ -1776,8 +1860,9 @@
             "Doka.EntityFrameworkCore.Scim.Specification.ScimFilterEquivalenceSpecification.Filter_CaseOfTheTable_SelectsTheExpectedUsersInTheDatabaseAndInTheEvaluator"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "566e23a3fae28ac3"
           }
         },
         {
@@ -1792,8 +1877,9 @@
             "Doka.EntityFrameworkCore.Scim.Specification.ScimFilterEquivalenceSpecification.Filter_CaseOfTheTable_SelectsTheExpectedUsersInTheDatabaseAndInTheEvaluator"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "66d3d5c515e96eea"
           }
         },
         {
@@ -1809,7 +1895,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "dca79cb4af599d19"
           }
         },
         {
@@ -1827,8 +1914,9 @@
             "Doka.EntityFrameworkCore.Scim.Specification.ScimFilterEquivalenceSpecification.Filter_CaseOfTheTable_SelectsTheExpectedUsersInTheDatabaseAndInTheEvaluator"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "ae635c68586388dd"
           }
         },
         {
@@ -1846,7 +1934,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "d8c83d25eba98d89"
           }
         },
         {
@@ -1865,9 +1954,10 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "55c37ff000ffb63d"
           },
-          "note": "Only a channel with the Entra profile may compare a sub-attribute with eq after the bracket, a client compatibility recorded in D-004."
+          "note": "Only a channel with the Entra profile may compare a sub-attribute with eq after the bracket, a client compatibility recorded in D-027."
         },
         {
           "id": "rfc7644-3.4.2.2-21",
@@ -1883,7 +1973,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "9370a5760f51214a"
           }
         },
         {
@@ -1901,7 +1992,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "ce7887c0ca74d22b"
           }
         },
         {
@@ -1918,7 +2010,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "13a994e0d7179694"
           }
         },
         {
@@ -1936,7 +2029,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "04d9a68e02b16ee4"
           }
         },
         {
@@ -1953,7 +2047,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "7d64f07195007ca8"
           }
         },
         {
@@ -1971,7 +2066,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "f7e55a8bf9c4eb0b"
           }
         },
         {
@@ -1989,7 +2085,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "8175315e99d5e140"
           },
           "note": "An inner \"$\" is accepted in filter attribute names, as RFC 7643 section 2.1 allows for every attribute name, although the nameChar rule of this section omits it (D-022)."
         },
@@ -2007,7 +2104,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "0daec969ee93241a"
           }
         },
         {
@@ -2024,7 +2122,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "0bf414984c5b2478"
           }
         },
         {
@@ -2040,7 +2139,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "60c6194438c73b14"
           }
         },
         {
@@ -2055,8 +2155,9 @@
             "Doka.EntityFrameworkCore.Scim.Specification.ScimFilterEquivalenceSpecification.Filter_CaseOfTheTable_SelectsTheExpectedUsersInTheDatabaseAndInTheEvaluator"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "ca92ba60d96c7d15"
           }
         },
         {
@@ -2073,7 +2174,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "cca87160be00b2ae"
           },
           "note": "The provider rejects a comparison of a singular complex attribute and reads a comparison of a multi-valued complex attribute without sub-attribute, such as emails co \"example.com\" in Figure 2, as a comparison of its value sub-attribute."
         },
@@ -2090,7 +2192,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "c00f9154be174c85"
           }
         },
         {
@@ -2106,7 +2209,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "06283599717d5f88"
           }
         },
         {
@@ -2121,8 +2225,9 @@
             "Doka.EntityFrameworkCore.Scim.Specification.ScimFilterEquivalenceSpecification.Filter_CaseOfTheTable_SelectsTheExpectedUsersInTheDatabaseAndInTheEvaluator"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "7d254df62ba4feb7"
           }
         },
         {
@@ -2138,7 +2243,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "8625de6fd1a3880e"
           }
         },
         {
@@ -2176,7 +2282,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "67d4f91d0edfb93d"
           }
         },
         {
@@ -2194,7 +2301,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "6c7165124730f507"
           }
         },
         {
@@ -2210,7 +2318,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "920c8a87c87eae01"
           }
         },
         {
@@ -2227,7 +2336,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "f6850f1b18f24868"
           }
         },
         {
@@ -2246,7 +2356,8 @@
           ],
           "review": {
             "date": "2026-12-22",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "017a348e5a6f830d"
           }
         }
       ]
@@ -2281,7 +2392,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "e2db2ba12eea12d1"
           }
         },
         {
@@ -2299,7 +2411,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "52c014389c47ce36"
           }
         },
         {
@@ -2317,7 +2430,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "e8921c6689c12855"
           }
         },
         {
@@ -2333,7 +2447,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "58ed7959cc7f4436"
           }
         },
         {
@@ -2349,7 +2464,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "1905953d291761bd"
           }
         },
         {
@@ -2383,7 +2499,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "9ed82c5db88e0cd2"
           }
         },
         {
@@ -2401,7 +2518,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "139a14a0cfd1771a"
           }
         },
         {
@@ -2409,15 +2527,17 @@
           "lines": [1447, 1453],
           "strength": "MUST",
           "role": "provider",
-          "statement": "The excludedAttributes parameter removes attributes only from the default set; attributes with returned always are still returned.",
+          "statement": "The excludedAttributes parameter names attributes, in standard attribute notation, to remove from the default set; it has no effect on attributes whose returned characteristic is always.",
           "applies": true,
           "tests": [
             "Doka.AspNetCore.Scim.Tests.Provisioning.ScimIdentityJourneyTests.GetBadge_ProjectionOnSingleOrCollectionRead_AppliesAllFourReturnedRules",
-            "Doka.Scim.Protocol.Tests.Projection.ScimResourceProjectionTests.Apply_QualifiedExtensionFieldAndIdExcluded_KeepsIdAndOtherAuthorizedFields"
+            "Doka.Scim.Protocol.Tests.Projection.ScimResourceProjectionTests.Apply_QualifiedExtensionFieldAndIdExcluded_KeepsIdAndOtherAuthorizedFields",
+            "Doka.AspNetCore.Scim.Tests.Provisioning.ScimAttributeNotationTests.GetUser_ExcludedAttributesInAnyNotation_OmitsOnlyThemAndKeepsTheMinimumSet"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "819f6a1931ac82e0"
           }
         }
       ]
@@ -2445,7 +2565,26 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "24c8f3e2b54f7188"
+          }
+        },
+        {
+          "id": "rfc7644-3.4.3-12",
+          "lines": [1467, 1469],
+          "strength": "MUST",
+          "role": "provider",
+          "statement": "A POST to a valid SCIM endpoint that ends in /.search is a query operation.",
+          "applies": true,
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Search.ScimQueryResponseTests.PostSearch_MembersOfTheGetQuery_ReturnsTheSameQueryResponse",
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchWithoutGrantTests.PostRootSearch_WithoutSearchGrant_ReturnsTheMatchingUser",
+            "Doka.AspNetCore.Scim.Tests.Provisioning.ScimIdentityJourneyTests.SendSearch_MethodOtherThanPost_Returns405ScimErrorAllowingPostAndOptions"
+          ],
+          "review": {
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "58ac92f710d346c9"
           }
         },
         {
@@ -2461,7 +2600,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "58da160ecbf48f99"
           }
         },
         {
@@ -2478,7 +2618,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "66809e7c87f13777"
           }
         },
         {
@@ -2486,16 +2627,18 @@
           "lines": [1486, 1492],
           "strength": "MUST",
           "role": "provider",
-          "statement": "The SearchRequest excludedAttributes member is an optional string array that removes default attributes but not attributes with returned always.",
+          "statement": "The SearchRequest excludedAttributes member is an optional string array that names attributes, in standard attribute notation, to remove from the default set; it has no effect on attributes whose returned characteristic is always.",
           "applies": true,
           "tests": [
             "Doka.AspNetCore.Scim.Tests.Search.ScimQueryResponseTests.PostSearch_MembersOfTheGetQuery_ReturnsTheSameQueryResponse",
             "Doka.AspNetCore.Scim.Tests.Search.ScimQueryResponseTests.PostSearch_ProjectionMembers_ReturnOnlySelectedOrRemainingAttributes",
-            "Doka.AspNetCore.Scim.Tests.Search.ScimQueryResponseTests.PostSearch_RequestOutsideTheSearchRequestShape_Returns400InvalidSyntax"
+            "Doka.AspNetCore.Scim.Tests.Search.ScimQueryResponseTests.PostSearch_RequestOutsideTheSearchRequestShape_Returns400InvalidSyntax",
+            "Doka.AspNetCore.Scim.Tests.Provisioning.ScimAttributeNotationTests.GetUser_ExcludedAttributesInAnyNotation_OmitsOnlyThemAndKeepsTheMinimumSet"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "f430912e1cb3d41c"
           }
         },
         {
@@ -2511,7 +2654,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "41f7e9e0fcdee5b3"
           }
         },
         {
@@ -2527,7 +2671,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "48232e836110d967"
           }
         },
         {
@@ -2543,7 +2688,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "469cca900fcae358"
           }
         },
         {
@@ -2559,7 +2705,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "3dc61cf8280a86bd"
           }
         },
         {
@@ -2578,7 +2725,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "3ac9b56fb09a2c72"
           }
         },
         {
@@ -2597,7 +2745,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "4e9f80b0dd669e5a"
           }
         },
         {
@@ -2634,7 +2783,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "a379e06bb88abc1f"
           }
         },
         {
@@ -2654,7 +2804,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "ce54a9c535aee148"
           }
         }
       ]
@@ -2678,7 +2829,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "51bbdd8f63920b4f"
           }
         },
         {
@@ -2698,7 +2850,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "78ffd70d9e184816"
           }
         },
         {
@@ -2718,7 +2871,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "248abc353677031e"
           }
         },
         {
@@ -2739,7 +2893,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "57d4040cac4f6813"
           }
         },
         {
@@ -2758,7 +2913,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "f220f1002b20bc01"
           }
         },
         {
@@ -2776,7 +2932,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "9e3b20db69675e96"
           }
         },
         {
@@ -2792,7 +2949,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "f8802068bdc2fb31"
           }
         },
         {
@@ -2808,7 +2966,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "ce6e0dcd20c0b705"
           }
         },
         {
@@ -2824,7 +2983,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "aad59f62c026ed5a"
           }
         },
         {
@@ -2862,7 +3022,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "89e99acb2daf26db"
           }
         },
         {
@@ -2881,7 +3042,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "072a2ee9816503a0"
           }
         },
         {
@@ -2897,8 +3059,9 @@
             "Doka.Scim.Protocol.Tests.Patch.ScimPatchParserTests.Parse_SchemaListWithARepeatedOrInvalidEntry_ThrowsInvalidSyntax"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "9a5a7208c96cf3b7"
           }
         },
         {
@@ -2915,7 +3078,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "df887dd76d115cb7"
           }
         },
         {
@@ -2947,7 +3111,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "abc916fa9f7f9653"
           }
         },
         {
@@ -2971,7 +3136,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "bbdaeeae464f83f8"
           }
         },
         {
@@ -3006,7 +3172,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "a6c9424ed0b9e0aa"
           }
         },
         {
@@ -3024,7 +3191,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "af37f05b2452e3fc"
           }
         },
         {
@@ -3045,7 +3213,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "bdd595c18522ae05"
           }
         },
         {
@@ -3064,7 +3233,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "29569d272b26bc7a"
           }
         },
         {
@@ -3085,7 +3255,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "2e24ebf3e0644b44"
           }
         },
         {
@@ -3102,7 +3273,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "b5caaf217cac0742"
           }
         }
       ]
@@ -3128,7 +3300,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "fe59bcc9e8f37df5"
           }
         },
         {
@@ -3147,7 +3320,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "9823e958b77cbce2"
           }
         },
         {
@@ -3166,7 +3340,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "2cc6b36d45c83c50"
           }
         },
         {
@@ -3182,7 +3357,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "6cb5d75632092d80"
           }
         },
         {
@@ -3200,7 +3376,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "65b1dd058e07f0a5"
           }
         },
         {
@@ -3216,7 +3393,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "f8b0ac42b9c774ee"
           }
         },
         {
@@ -3237,7 +3415,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "86878869281960e1"
           }
         },
         {
@@ -3257,7 +3436,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "87d4b9157958b21d"
           }
         },
         {
@@ -3293,7 +3473,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "7a9f2e6256a1aa13"
           }
         },
         {
@@ -3310,7 +3491,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "7a2f7255fa87a1a5"
           }
         },
         {
@@ -3330,7 +3512,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "5e19438ea0af141e"
           }
         },
         {
@@ -3349,7 +3532,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "466f4193b0eb288c"
           }
         },
         {
@@ -3357,15 +3541,17 @@
           "lines": [2159, 2164],
           "strength": "MUST",
           "role": "provider",
-          "statement": "A remove with a filter on complex sub-attributes deletes the matching records; if no records remain, the parent attribute is unassigned.",
+          "statement": "A remove with a complex filter on the sub-attributes of a complex multi-valued attribute deletes the matching records. Sub-attributes whose values were removed SHALL be considered unassigned, and so SHALL the attribute when no records remain.",
           "applies": true,
           "tests": [
             "Doka.AspNetCore.Scim.Tests.Provisioning.ScimIdentityJourneyTests.PatchUser_RemoveNickNameAndFilteredEmails_KeepsOnlyTheUnmatchedEmail",
-            "Doka.AspNetCore.Scim.Tests.Provisioning.ScimIdentityJourneyTests.PatchUser_RemoveTheLastEmail_RemovesTheEmailsAndKeepsTheUser"
+            "Doka.AspNetCore.Scim.Tests.Provisioning.ScimIdentityJourneyTests.PatchUser_RemoveTheLastEmail_RemovesTheEmailsAndKeepsTheUser",
+            "Doka.AspNetCore.Scim.Tests.Provisioning.ScimIdentityJourneyTests.PatchUser_RemoveASubAttributeOfTheFilteredEmails_LeavesItUnassignedAndKeepsTheRecords"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "56f2e7e468d3631e"
           }
         },
         {
@@ -3384,7 +3570,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "2573854c5ed6dfff"
           }
         },
         {
@@ -3402,7 +3589,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "e8214ffd648e3848"
           }
         },
         {
@@ -3443,7 +3631,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "3acb17934aa1b508"
           }
         },
         {
@@ -3461,7 +3650,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "c99648f3b7f17353"
           }
         },
         {
@@ -3479,7 +3669,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "430f907e279216ff"
           }
         },
         {
@@ -3500,7 +3691,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "8cd8b0be05fbc814"
           }
         },
         {
@@ -3511,11 +3703,13 @@
           "statement": "A replace on a complex attribute replaces or sets the supplied sub-attributes and keeps sub-attributes not supplied.",
           "applies": true,
           "tests": [
-            "Doka.Scim.Protocol.Tests.Patch.ScimPatchApplicatorTests.Apply_ReplaceOfAComplexAttribute_PreservesItsUnspecifiedChildren"
+            "Doka.Scim.Protocol.Tests.Patch.ScimPatchApplicatorTests.Apply_ReplaceOfAComplexAttribute_PreservesItsUnspecifiedChildren",
+            "Doka.Scim.Protocol.Tests.Patch.ScimPatchApplicatorTests.Apply_ReplaceOfAComplexAttributeWithAnUnsetChild_AddsItAndKeepsTheOthers"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "892f233fac687fe6"
           }
         },
         {
@@ -3536,7 +3730,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "cdc7eadc561c3c1f"
           },
           "note": "Records that the replacement makes share a type and value pair are merged into one, since RFC 7643 section 2.4 asks not to return a pair twice (D-023)."
         },
@@ -3555,7 +3750,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "0a713d601d7fd7d2"
           }
         },
         {
@@ -3575,7 +3771,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "19a440ed23ce67f2"
           }
         },
         {
@@ -3612,7 +3809,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "30bff8c47d925080"
           }
         },
         {
@@ -3627,7 +3825,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "b1790708834da487"
           }
         },
         {
@@ -3643,7 +3842,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "e186f8b12bf5f405"
           }
         },
         {
@@ -3680,7 +3880,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "2692d7d03f500cc7"
           }
         },
         {
@@ -3696,7 +3897,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "e467d1382e2e0cab"
           }
         },
         {
@@ -3713,7 +3915,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "b0abeef190f7cd9c"
           }
         },
         {
@@ -3729,7 +3932,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "8b198b7f3cb052cf"
           }
         },
         {
@@ -3745,7 +3949,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "24761ece4f3ec6a4"
           }
         },
         {
@@ -3763,7 +3968,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "f289e59c3d292916"
           }
         },
         {
@@ -3782,7 +3988,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "969af9c5ad9533d8"
           }
         },
         {
@@ -3798,7 +4005,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "083e5a1836fa4d01"
           }
         },
         {
@@ -3815,7 +4023,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "2aa5aa8fcef88e9e"
           }
         },
         {
@@ -3835,7 +4044,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "6d04f8a926751bb8"
           },
           "note": "A failed Bulk operation through /Me carries the /Me address the client sent as its location, so no address the caller may no longer be bound to is disclosed; the response release replaces it with the permanent location where the caller is still bound (D-047)."
         },
@@ -3854,7 +4064,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "0becafd4b4b8b241"
           },
           "note": "A Bulk operation through /Me that the host redirects answers 308 with the permanent location and a SCIM message under response; the redirect applies nothing (D-047)."
         },
@@ -3871,7 +4082,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "24295b5ba4f5b2b2"
           }
         },
         {
@@ -3888,7 +4100,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "c5e794b29d851813"
           }
         },
         {
@@ -3903,11 +4116,13 @@
             "Doka.AspNetCore.Scim.Tests.Bulk.ScimBulkJourneyTests.PostBulk_DatabaseRejectsTheGroupWithoutThreshold_ReportsThe500AndCreatesTheUser",
             "Doka.AspNetCore.Scim.Tests.Provisioning.ScimDatabaseFailureTests.PostBulk_DatabaseFailureInOneOperation_AttributesItAndAppliesTheOthers",
             "Doka.AspNetCore.Scim.Tests.Bulk.ScimBulkJourneyTests.PostBulk_FailOnErrorsThreshold_StopsOnlyWhenReachable",
-            "Doka.AspNetCore.Scim.Tests.Hosting.ScimUnhandledFailureTests.PostBulk_HostCodeThrowsInOneOperation_ReportsA500ForItAndKeepsTheOtherResults"
+            "Doka.AspNetCore.Scim.Tests.Hosting.ScimUnhandledFailureTests.PostBulk_HostCodeThrowsInOneOperation_ReportsA500ForItAndKeepsTheOtherResults",
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.Worker_EarlierPartWithoutAGrantBeyondTheRetryLifetime_DecidesTheLaterParts"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-25",
+            "verdict": "proven",
+            "digest": "0bc4aa0f38c4a0f6"
           }
         },
         {
@@ -3923,7 +4138,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "267246b979ff3e18"
           }
         },
         {
@@ -3942,7 +4158,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "2de5dbf34076610c"
           }
         }
       ]
@@ -3969,7 +4186,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "c906578e9e6d9976"
           }
         },
         {
@@ -4006,7 +4224,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "a26c9c6017dc2bf3"
           }
         },
         {
@@ -4022,7 +4241,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "d0e65565e13a1a54"
           }
         },
         {
@@ -4052,7 +4272,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "9784adc82dcfd336"
           }
         },
         {
@@ -4091,7 +4312,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "68fe3896bdd26fea"
           },
           "note": "A failed Bulk operation through /Me carries the /Me address the client sent as its location, so no address the caller may no longer be bound to is disclosed; the response release replaces it with the permanent location where the caller is still bound (D-047)."
         },
@@ -4108,7 +4330,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "bf611d39c299faa5"
           },
           "note": "The provider follows the examples: status is the HTTP status code as a string, and a failed operation carries a SCIM error under response (D-044)."
         },
@@ -4129,7 +4352,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "4a47f4abf0fa5e53"
           }
         },
         {
@@ -4158,7 +4382,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "7a41e1a61f06f823"
           }
         },
         {
@@ -4175,7 +4400,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "0e5c168c7a41c46d"
           }
         },
         {
@@ -4211,7 +4437,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "588fd18b2a2926f8"
           }
         },
         {
@@ -4230,7 +4457,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "322f4942a77a4c2f"
           }
         },
         {
@@ -4271,7 +4499,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "32ebb6e7a9397b19"
           }
         },
         {
@@ -4288,8 +4517,9 @@
             "Doka.AspNetCore.Scim.Tests.Hosting.ScimSuffixPathTests.Get_SamePathWithoutTheSuffix_Returns200"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "c43ea286bf5c1431"
           }
         },
         {
@@ -4304,7 +4534,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "7e522d82eb1600eb"
           }
         },
         {
@@ -4322,7 +4553,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "bb78f7a0919a6fa8"
           }
         },
         {
@@ -4337,7 +4569,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "d3f1d8eaee954a64"
           }
         },
         {
@@ -4352,7 +4585,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "2c2387db8f952fdc"
           }
         },
         {
@@ -4367,7 +4601,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "6ca5eab47850a98c"
           }
         }
       ]
@@ -4391,7 +4626,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "ad7bbaf8cb93dea3"
           }
         },
         {
@@ -4412,7 +4648,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "04730335cf9615ea"
           }
         },
         {
@@ -4428,7 +4665,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "79633cfb4351377c"
           }
         },
         {
@@ -4445,7 +4683,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "7f0891ff6986077b"
           }
         },
         {
@@ -4482,7 +4721,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "41e2fff35814489a"
           }
         },
         {
@@ -4500,7 +4740,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "f2c39d478ee9439d"
           }
         },
         {
@@ -4518,7 +4759,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "50cc149a96724b8a"
           }
         }
       ]
@@ -4548,7 +4790,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "fca331bb7ae89a79"
           }
         },
         {
@@ -4565,7 +4808,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "5673de93b8dc5291"
           }
         },
         {
@@ -4584,8 +4828,9 @@
             "Doka.AspNetCore.Scim.Tests.Provisioning.ScimIdentityJourneyTests.SendMe_RedirectingSubject_Returns308AndLeavesEveryStoredRowAsItWas"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-25",
+            "verdict": "proven",
+            "digest": "50989ccb0a967115"
           }
         },
         {
@@ -4610,7 +4855,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "ddeaa98ae2fc5f37"
           },
           "note": "Where the caller has no aliased resource, such as an unbound subject, a binding that changed during the request or a withdrawn grant, the response carries no Location, because no permanent location of an aliased resource exists for it (D-047)."
         },
@@ -4622,11 +4868,14 @@
           "statement": "For POST to /Me, the provider determines the resource type from the subject and the request attributes.",
           "applies": true,
           "tests": [
-            "Doka.AspNetCore.Scim.Tests.Provisioning.ScimIdentityJourneyTests.PostMe_NewSubject_ReturnsTheUserLocationInHeadersAndMeta"
+            "Doka.AspNetCore.Scim.Tests.Provisioning.ScimIdentityJourneyTests.PostMe_NewSubject_ReturnsTheUserLocationInHeadersAndMeta",
+            "Doka.AspNetCore.Scim.Tests.Provisioning.ScimSubjectTypeTests.PostMe_SubjectBoundToACustomType_CreatesThatType",
+            "Doka.AspNetCore.Scim.Tests.Provisioning.ScimSubjectTypeTests.PostMe_SchemasOfAnotherType_Returns400WithoutCreating"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "d54a5d6724690cd3"
           }
         }
       ]
@@ -4656,8 +4905,9 @@
             "Doka.AspNetCore.Scim.Tests.Hosting.ScimUnhandledFailureTests.Send_HostCodeThrowsAnUnexpectedException_Returns500WithAScimErrorWithoutItsDetail"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "a69600a24c2b1552"
           }
         },
         {
@@ -4676,8 +4926,9 @@
             "Doka.AspNetCore.Scim.Tests.Hosting.ScimDefaultCapabilitiesTests.PostBulk_OneOperationOverTheDefaultLimit_Returns413WithoutWriting"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "5412ce61f65070c3"
           }
         },
         {
@@ -4695,7 +4946,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "0440b35b3946d7be"
           }
         },
         {
@@ -4713,8 +4965,9 @@
             "Doka.AspNetCore.Scim.Tests.Hosting.ScimMessageSchemaTests.Send_EnvelopeNamingAnotherMessageSchema_Returns400WithoutEffect"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "1d52873ba32099fd"
           }
         },
         {
@@ -4734,7 +4987,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "b777b6b5c3e4d145"
           }
         },
         {
@@ -4754,8 +5008,9 @@
             "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.SendMe_AsyncWriteThroughARedirectingSubject_Returns308WithoutAcceptingTheOperation"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-25",
+            "verdict": "proven",
+            "digest": "ddb08953143f779c"
           }
         },
         {
@@ -4775,7 +5030,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "ce14eedc58d76379"
           }
         },
         {
@@ -4796,7 +5052,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "5416a7e558620b53"
           }
         },
         {
@@ -4813,7 +5070,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "cb36b80d4f21f18a"
           }
         },
         {
@@ -4832,7 +5090,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "62fab31c08e67c57"
           }
         },
         {
@@ -4849,7 +5108,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "5beb5effa444b8bd"
           }
         },
         {
@@ -4867,7 +5127,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "030846122d19e283"
           }
         },
         {
@@ -4887,7 +5148,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "fb5361628fe91151"
           }
         },
         {
@@ -4895,16 +5157,19 @@
           "lines": [3786, 3788],
           "strength": "SHOULD",
           "role": "provider",
-          "statement": "HTTP 500 Internal Server Error indicates an internal error, with helpful debugging advice where possible.",
+          "statement": "HTTP 500 Internal Server Error indicates an internal error, and the provider SHOULD provide helpful debugging advice in the answer.",
           "applies": true,
+          "note": "The detail names the next step, such as reading the resource when the outcome is unknown, and the correlation ID of the log entry; it discloses no internal detail.",
           "tests": [
             "Doka.AspNetCore.Scim.Tests.Provisioning.ScimDatabaseFailureTests.Create_DatabaseFailure_Returns500ScimErrorWithoutEffect",
             "Doka.AspNetCore.Scim.Tests.Provisioning.ScimDatabaseFailureTests.PostBulk_DatabaseFailureInOneOperation_AttributesItAndAppliesTheOthers",
-            "Doka.AspNetCore.Scim.Tests.Hosting.ScimUnhandledFailureTests.Send_HostCodeThrowsAnUnexpectedException_Returns500WithAScimErrorWithoutItsDetail"
+            "Doka.AspNetCore.Scim.Tests.Hosting.ScimUnhandledFailureTests.Send_HostCodeThrowsAnUnexpectedException_Returns500WithAScimErrorWithoutItsDetail",
+            "Doka.AspNetCore.Scim.Tests.Hosting.ScimUnhandledFailureTests.Send_HostCodeThrows_AdvisesTheNextStepAndNamesTheLoggedCorrelationId"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "6c217cb15ed1d793"
           }
         },
         {
@@ -4923,7 +5188,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "7ef0c5c3c9a6a216"
           }
         },
         {
@@ -4941,7 +5207,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "acb1bc38845f857a"
           }
         },
         {
@@ -4960,7 +5227,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "5dd8730bda1e4c5e"
           }
         },
         {
@@ -4978,7 +5246,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "79fcfe282e2e1081"
           }
         },
         {
@@ -4995,7 +5264,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "667905d64647efee"
           }
         },
         {
@@ -5014,7 +5284,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "37e8e41a0277bf0b"
           }
         },
         {
@@ -5031,7 +5302,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "b71d5f89e6e16e2c"
           }
         },
         {
@@ -5047,7 +5319,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "e1793660e9f5f9ff"
           }
         },
         {
@@ -5068,7 +5341,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "e3ea86cd53eed97c"
           }
         },
         {
@@ -5083,7 +5357,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "b636b2f06f84a11f"
           }
         },
         {
@@ -5100,7 +5375,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "3318b0e34c588752"
           }
         },
         {
@@ -5117,7 +5393,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "1bc4f7e64b7cbbaf"
           }
         },
         {
@@ -5133,8 +5410,9 @@
             "Doka.EntityFrameworkCore.Scim.Specification.ScimEntraUniquenessSpecification.Bulk_PartsThatViolateARule_GetTheirOwnErrorWhileTheOtherPartsKeepTheirResult"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "763fc65a0e64d10e"
           }
         },
         {
@@ -5171,7 +5449,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "1aeecc337d385298"
           }
         },
         {
@@ -5187,7 +5466,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "b90d68f412c247a4"
           }
         }
       ]
@@ -5220,7 +5500,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "db0865728969111f"
           },
           "note": "A successful PUT answer carries the ETag header by default, also after a transformed write; RFC 9110 section 9.3.4 forbids that validator, and a host selects the HTTP rule with ScimPutValidatorOptions (D-037, D-058)."
         },
@@ -5248,8 +5529,9 @@
             "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.Read_MatchingIfNoneMatch_ReturnsNotModifiedWithoutBodyVaryingByAcceptAndUnstored"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "85b57bc883ddd1c1"
           }
         },
         {
@@ -5268,7 +5550,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "c1e98be27baab2c5"
           }
         }
       ]
@@ -5294,7 +5577,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "449485408b9eb91c"
           }
         },
         {
@@ -5316,7 +5600,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "0bd7e087f48b8be0"
           },
           "note": "All supported schemas are read as the schemas the provider supports for the requesting channel. Section 2 leaves the authorization model out of scope, the choice D-058 case 2 lets a record settle, so a channel sees only the schemas of its granted resource types and fields (D-054)."
         },
@@ -5334,8 +5619,9 @@
             "Doka.AspNetCore.Scim.Tests.SchemaDiscoveryTests.GetResourceType_OfficeType_AdvertisesItsBaseSchemaAndTheGrantedExtensions"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "b32c41541ed0e423"
           }
         },
         {
@@ -5352,7 +5638,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "29cb49b97ecb1d71"
           }
         },
         {
@@ -5371,7 +5658,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "988fc4885bc8a496"
           },
           "note": "A filter on a discovery endpoint is refused with HTTP 403 instead, as Section 4 recommends with SHOULD (rfc7644-4-06, D-021)."
         },
@@ -5389,7 +5677,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "591fe77878016128"
           }
         },
         {
@@ -5418,6 +5707,7 @@
           "role": "provider",
           "statement": "Before comparing or checking uniqueness of userName and password, the provider applies the PRECIS preparation, enforcement and comparison rules of RFC 7613 Sections 3 and 4.",
           "applies": true,
+          "note": "The case mapping uses Unicode toLowerCase: RFC 7613 section 3.2.2 requires uppercase and titlecase characters to be mapped to lowercase and only prefers Default Case Folding, and RFC 8265 appendix A, which obsoletes RFC 7613, prefers toLowerCase. A sharp s and a final sigma therefore stay distinct from \"ss\" and a medial sigma (D-031). Passwords follow the OpaqueString profile, whose rules RFC 7613 and RFC 8265 define alike.",
           "tests": [
             "Doka.AspNetCore.Scim.Tests.Provisioning.ScimIdentityJourneyTests.PostUser_EquivalentInternationalName_Returns409Uniqueness",
             "Doka.AspNetCore.Scim.Tests.Provisioning.ScimIdentityJourneyTests.PostUser_DistinctInternationalName_CreatesASecondUser",
@@ -5429,13 +5719,16 @@
             "Doka.Scim.Tests.Credentials.ScimPasswordPreparationTests.PrepareForComparison_VectorWithPreparedForm_ReturnsPreparedUtf8",
             "Doka.Scim.Tests.Credentials.ScimPasswordPreparationTests.PrepareForComparison_VectorWithoutPreparedForm_ThrowsArgumentException",
             "Doka.Scim.Tests.Credentials.ScimPasswordPreparationTests.PrepareForAssignment_VectorWithAcceptedLength_ReturnsPreparedUtf8",
-            "Doka.Scim.Tests.Credentials.ScimPasswordPreparationTests.PrepareForAssignment_VectorWithRejectedLength_ThrowsArgumentException"
+            "Doka.Scim.Tests.Credentials.ScimPasswordPreparationTests.PrepareForAssignment_VectorWithRejectedLength_ThrowsArgumentException",
+            "Doka.EntityFrameworkCore.Scim.Tests.Credentials.ScimPasswordVerificationTests.VerifyAsync_PasswordStoredDecomposed_ComparesByTheOpaqueStringProfile",
+            "Doka.Scim.Tests.Credentials.ScimPasswordPreparationTests.Vectors_IndependentSet_HasSeventyOneEntries",
+            "Doka.AspNetCore.Scim.Tests.Provisioning.ScimInvalidUserNameTests.Write_UserNameOutsideTheProfile_Returns400InvalidValueWithoutEffect"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
-          },
-          "note": "The case mapping uses Unicode toLowerCase: RFC 7613 section 3.2.2 requires uppercase and titlecase characters to be mapped to lowercase and only prefers Default Case Folding, and RFC 8265 appendix A, which obsoletes RFC 7613, prefers toLowerCase. A sharp s and a final sigma therefore stay distinct from \"ss\" and a medial sigma (D-031). Passwords follow the OpaqueString profile, whose rules RFC 7613 and RFC 8265 define alike."
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "1f3081cdb3e56939"
+          }
         }
       ]
     },
@@ -5464,7 +5757,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "ec067c03c7c85a34"
           }
         },
         {
@@ -5503,7 +5797,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "893b37cb9e6f5f75"
           }
         },
         {
@@ -5523,7 +5818,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "58fb5d2f8d0fc69f"
           }
         },
         {
@@ -5542,7 +5838,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "d806b318648e954c"
           }
         },
         {
@@ -5565,7 +5862,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "5026ee12eb8fb341"
           }
         },
         {
@@ -5584,7 +5882,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "3d8ef8f175da03d7"
           }
         },
         {
@@ -5603,7 +5902,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "ed5ef0fed1ad2270"
           }
         }
       ]
@@ -5632,7 +5932,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "aa2aaedaeebe3d41"
           }
         },
         {
@@ -5652,7 +5953,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "dd04984107f1e1fe"
           }
         }
       ]
@@ -5697,7 +5999,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "6f60550c094bfbf3"
           }
         },
         {
@@ -5712,7 +6015,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "d266573129b1d458"
           }
         }
       ]
@@ -5740,8 +6044,9 @@
             "Doka.AspNetCore.Scim.Tests.Hosting.ScimTransportSecurityTests.Send_PlainHttpToSingleFeatureEntryPoints_Returns403WithScimError"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "cfe291ba01773747"
           }
         },
         {
@@ -5758,7 +6063,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "760f23223f67bda4"
           }
         },
         {
@@ -5798,7 +6104,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "764560dd7f72aa37"
           },
           "note": "The provider requires the issuer, audience and expiry that RFC 7521 section 5.2 makes mandatory and refuses expired tokens and plain transport; the signature or MAC check of RFC 7521 section 8.1 is part of the token validation of the host and cannot be observed on the request."
         }
@@ -5816,10 +6123,18 @@
           "lines": [4377, 4381],
           "strength": "MUST",
           "role": "provider/host/issuer",
-          "statement": "Bearer tokens and cookies contain sufficient entropy to prevent random guessing.",
-          "applies": false,
-          "reason": "Applies to the bearer-token issuer and the host's session-cookie authentication; the provider issues no bearer token or cookie and only consumes the principal the host has authenticated.",
-          "tests": []
+          "statement": "Bearer tokens and cookies MUST contain sufficient entropy to prevent a random guessing attack, because their possession may authorize the holder to read, modify or delete resources.",
+          "applies": true,
+          "note": "The provider issues one bearer token, the clientToken of an EndpointApp: 32 bytes of the cryptographic random number generator. The bearer tokens and cookies of callers come from the token issuer and the host authentication.",
+          "tests": [
+            "Doka.AspNetCore.Scim.Tests.Credentials.ScimDeviceCredentialTests.CreateAsync_EndpointAppWithADisclosurePolicy_IssuesA32ByteClientToken",
+            "Doka.AspNetCore.Scim.Tests.Credentials.ScimDeviceCredentialTests.CreateAsync_TwoEndpointApps_IssuesDifferentClientTokens"
+          ],
+          "review": {
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "201231fa068c3ef9"
+          }
         },
         {
           "id": "rfc7644-7.4-02",
@@ -5834,7 +6149,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "2a16c59fc551d738"
           }
         },
         {
@@ -5853,7 +6169,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "4f8cd1cf1d0aa100"
           },
           "note": "A bearer token without an exp claim, or whose exp lies more than the five minutes of allowed clock skew in the past, is refused with HTTP 401."
         },
@@ -5882,7 +6199,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "2c0f438be0316048"
           }
         }
       ]
@@ -5933,8 +6251,9 @@
             "Doka.AspNetCore.Scim.Tests.Scenarios.ScimTwoSourceAccountTests.GetUser_ClientReadsTheUserOfTheOtherSource_Returns404"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "d822845334d18e1a"
           },
           "note": "The privacy considerations of RFC 7643 section 9.3 are proven at rfc7643-9.3-06: passwords are stored only as Argon2id verifiers, protected values are stored encrypted, and reads are limited to granted fields and sources; the database at rest and its backups belong to the database operation of the host (D-040)."
         }
@@ -5961,7 +6280,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "afc6189112fa6899"
           }
         },
         {
@@ -5981,9 +6301,10 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "46ab50fe81ede8e2"
           },
-          "note": "Personal data in a GET filter means the sub-attributes of name and addresses other than type and primary, the value and display of emails, phoneNumbers and ims, a userName containing @, and attributes the host restricts; the choice of these values is recorded in D-040, passwords in D-032. Only a channel with the Entra or Okta profile may look up userName and emails values with eq by GET, a client compatibility recorded in D-004."
+          "note": "Personal data in a GET filter means the sub-attributes of name and addresses other than type and primary, the value and display of emails, phoneNumbers and ims, a userName containing @, and attributes the host restricts; the choice of these values is recorded in D-061, passwords in D-032. Only a channel with the Entra or Okta profile may look up userName and emails values with eq by GET, a client compatibility recorded in D-027."
         },
         {
           "id": "rfc7644-7.5.2-03",
@@ -6019,7 +6340,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "1d4153734594924d"
           }
         },
         {
@@ -6035,7 +6357,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "7d9bd1a170dfc189"
           }
         },
         {
@@ -6053,7 +6376,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "1dcc9b6d094403b5"
           }
         },
         {
@@ -6104,8 +6428,9 @@
             "Doka.AspNetCore.Scim.Tests.Bulk.ScimBulkPartResultTests.PostBulk_CreateUserWithAPassword_ReturnsTheResourceWithoutPasswordOrVerifier"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-25",
+            "verdict": "proven",
+            "digest": "665fdda07ebeb04a"
           }
         },
         {
@@ -6123,7 +6448,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "58b5e9eb9f292752"
           }
         },
         {
@@ -6145,8 +6471,9 @@
             "Doka.Scim.Protocol.Tests.Patch.ScimPatchApplicatorTests.Apply_PasswordReplacement_KeepsTheValueOutOfTheResourceAndTheSerializedResult"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-25",
+            "verdict": "proven",
+            "digest": "f616f299bb7d6cdb"
           }
         },
         {
@@ -6169,7 +6496,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "363fa978d18103fc"
           }
         },
         {
@@ -6187,7 +6515,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "7f2950633d415818"
           }
         },
         {
@@ -6205,7 +6534,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "a6dc2fa94626541b"
           }
         },
         {
@@ -6225,7 +6555,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "335af494c95fe515"
           }
         },
         {
@@ -6244,15 +6575,9 @@
           "strength": "descriptive",
           "role": "administrator/host",
           "statement": "Temporary lockouts and increasing response delays (tar pits) are example countermeasures against online attacks.",
-          "applies": true,
-          "tests": [
-            "Doka.AspNetCore.Scim.Tests.SearchRate.ScimSearchRateTests.Search_OneHundredPasswordOccurrencesOneMinuteAfterTheReserveWasSpent_Returns429",
-            "Doka.AspNetCore.Scim.Tests.SearchRate.ScimSearchRateTests.Search_OneHundredOccurrencesTenMinutesAfterTheReserveWasSpent_Returns400AfterAdmission"
-          ],
-          "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
-          }
+          "applies": false,
+          "reason": "Applies to the identity service that verifies end-user password logins; the provider performs no user login, locks no account and delays no response.",
+          "tests": []
         },
         {
           "id": "rfc7644-7.7-11",
@@ -6287,7 +6612,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "52f86e3a65d7ff84"
           }
         }
       ]
@@ -6318,7 +6644,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "de4cf188c90d0882"
           },
           "note": "The case mapping uses Unicode toLowerCase: RFC 7613 section 3.2.2 requires uppercase and titlecase characters to be mapped to lowercase and only prefers Default Case Folding, and RFC 8265 appendix A, which obsoletes RFC 7613, prefers toLowerCase. A sharp s and a final sigma therefore stay distinct from \"ss\" and a medial sigma (D-031). Passwords follow the OpaqueString profile, whose rules RFC 7613 and RFC 8265 define alike."
         }
@@ -6363,8 +6690,9 @@
             "Doka.AspNetCore.Scim.Tests.Hosting.ScimResponseMediaTypeTests.Send_AcceptAdmittingScimJsonOrNeitherFormat_AnswersAsApplicationScimJsonWithoutParameters"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "59a22da09ababec4"
           }
         },
         {
@@ -6391,7 +6719,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "69f98c430c3f63a6"
           }
         },
         {
@@ -6429,7 +6758,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "4aba7b30ef642684"
           }
         },
         {
@@ -6446,7 +6776,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "c16c31148907d6e9"
           }
         },
         {
@@ -6462,7 +6793,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "d8c8c2e65d753165"
           }
         },
         {
@@ -6478,8 +6810,9 @@
             "Doka.Scim.Protocol.Tests.Patch.ScimPatchParserTests.Parse_SchemaListWithARepeatedOrInvalidEntry_ThrowsInvalidSyntax"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "a73ef8219af90433"
           }
         },
         {
@@ -6495,7 +6828,8 @@
           ],
           "review": {
             "date": "2026-12-21",
-            "verdict": "proven"
+            "verdict": "proven",
+            "digest": "cfcac11c015af72d"
           }
         },
         {
@@ -6510,8 +6844,9 @@
             "Doka.AspNetCore.Scim.Tests.Provisioning.ScimDatabaseFailureTests.PostBulk_DatabaseFailureInOneOperation_AttributesItAndAppliesTheOthers"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "7e8831ce839b119e"
           }
         },
         {
@@ -6527,8 +6862,9 @@
             "Doka.AspNetCore.Scim.Tests.Provisioning.ScimDatabaseFailureTests.Create_DatabaseFailure_Returns500ScimErrorWithoutEffect"
           ],
           "review": {
-            "date": "2026-12-21",
-            "verdict": "proven"
+            "date": "2026-12-24",
+            "verdict": "proven",
+            "digest": "e97c34a6e818b340"
           }
         }
       ]

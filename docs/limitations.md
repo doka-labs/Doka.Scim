@@ -10,14 +10,15 @@
 | A Bulk request is not one transaction | Each operation commits on its own, except creations that refer to each other; a failure leaves the earlier operations applied | [Bulk](architecture/bulk-and-async.md#bulk) |
 | Bulk operations rarely run in parallel | Any resource mapping or durable delivery keeps every Bulk request in request order, and so do the PostgreSQL and SQL Server adapters | [D-005](decisions/D-005-run-bulk-operations-in-request-order-unless-proven-independent.md) |
 | A write never joins a transaction of the host | A request that meets an open host transaction, or unsaved changes on its context, fails with HTTP 500 and writes nothing | [Bulk operations and admission](reference/bulk-and-admission.md) |
+| Writes outside the store are not supported for SCIM tables | Supported paths are SCIM over HTTP, the REST and file channels, and the public methods of the store. The check in `SaveChanges` refuses other changes to SCIM rows, but it sees only tracked entities. `ExecuteUpdate`, `ExecuteDelete`, raw SQL and other programs bypass it, so versions, journal, events and account rights stay unchanged | [Create application users only through SCIM](guides/without-http-provider.md#create-application-users-only-through-scim) |
 | A commit without a confirmed outcome is not repeated | The client receives an error although the write may be stored; the host reconciles | [D-010](decisions/D-010-run-provider-units-through-the-host-execution-strategy.md) |
 | Deep index pages cost more | An index page reaches the database as an offset, so its cost grows with `startIndex`; cursor pages avoid this | [D-008](decisions/D-008-keep-rfc-7644-index-pagination-next-to-cursors.md) |
 | A cursor walk is no snapshot | A walk over data that changes meanwhile can miss or repeat a resource | [D-036](decisions/D-036-define-cursor-pagination-rules-left-open-by-rfc-9865.md) |
 | The order of case-exact strings is one setting per database | A change rewrites the sort keys of all tenants and ends the cursors issued before | [Select the order of case-exact strings](guides/database-adapters.md#select-the-order-of-case-exact-strings) |
 | One password derivation runs at a time by default | Further password writes answer HTTP 503 until the host allows waiting or more derivations | [D-033](decisions/D-033-store-structured-argon2id-verifiers-with-an-optional-host-pepper.md) |
 | The password blocklist is fixed per package version | A host that needs current breach data adds its own policy | [D-029](decisions/D-029-check-new-passwords-against-length-and-an-offline-blocklist.md) |
-| A Full event feed can have gaps | A change that a Full-only feed cannot represent is blocked until its agreement is corrected; the write itself succeeds | [D-039](decisions/D-039-decouple-scim-writes-from-full-event-representability.md) |
-| The result directory of asynchronous Bulk is a Doka profile | A general SCIM client has to be told how to read it | [D-018](decisions/D-018-answer-asynchronous-bulk-requests-with-a-result-directory.md) |
+| A Full event feed can have gaps | A change that a Full-only feed cannot represent is blocked until its agreement is corrected; the write itself succeeds. [InspectPublication](guides/set-push.md#check-a-full-only-agreement) lists the attributes concerned | [D-039](decisions/D-039-decouple-scim-writes-from-full-event-representability.md) |
+| The result directory of asynchronous Bulk is a Doka profile | A general SCIM client has to be told how to read it; the [profile](reference/async-and-events.md#completion-directory) describes it | [D-018](decisions/D-018-answer-asynchronous-bulk-requests-with-a-result-directory.md) |
 | A permit of the shared admission budget survives its process | Capacity stays occupied after a crash until an operator proves that the work ended | [Shared capacity stays occupied](runbooks/deployment-and-recovery.md#shared-capacity-stays-occupied) |
 | Trimming and native AOT are not qualified | No package declares support for either | [Platform matrix](support-and-qualification.md#platform-matrix) |
 
@@ -55,7 +56,7 @@
 | No test runs against a real tenant | The profiles follow the documented request forms; behavior outside them has no evidence | [D-027](decisions/D-027-limit-client-conventions-to-named-profiles-and-agreements.md) |
 | The Entra profile needs an inventory without conflicts | Its activation is refused until the reported conflicts are corrected | [Activate the Entra profile of a connection](guides/entra-profile.md) |
 | The Okta profile ignores a password on creation | A connection that syncs real passwords sets them after the creation | [D-027](decisions/D-027-limit-client-conventions-to-named-profiles-and-agreements.md) |
-| Both clients look up Users by a filter in the URL | Email addresses can appear in the logs of the host and its proxies | [D-040](decisions/D-040-share-audit-transport-and-transfer-duties-with-the-host.md) |
+| Both clients look up Users by a filter in the URL | Email addresses can appear in the logs of the host and its proxies | [D-061](decisions/D-061-refuse-personal-data-in-get-filters.md) |
 
 ### Application
 

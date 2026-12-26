@@ -17,6 +17,12 @@ internal static class ScimAsyncRetentionValues
         [1],
         [2]) { CollectionKey = ScimAsyncIntent.CollectionKeyFor(ScimIdentityResourceTypes.User) };
 
+    internal static readonly ScimAsyncOptions Lifetimes = new()
+    {
+        ResultLifetime = TimeSpan.FromDays(7),
+        HistoryLifetime = TimeSpan.FromDays(90),
+    };
+
     internal static class ManagerLab
     {
         internal static readonly string Enterprise = ScimIdentitySchemas.EnterpriseUser.Id;

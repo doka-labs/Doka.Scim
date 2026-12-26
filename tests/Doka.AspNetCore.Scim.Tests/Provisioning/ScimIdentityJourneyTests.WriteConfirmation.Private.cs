@@ -3,17 +3,12 @@ namespace Doka.AspNetCore.Scim.Tests.Provisioning;
 public sealed partial class ScimIdentityJourneyTests
 {
     // WHY: A retry is only meaningful after the original write, so the commit and its retry form one Act.
-    [Theory]
-    [InlineData(true, HttpStatusCode.OK)]
-    [InlineData(false, HttpStatusCode.PreconditionFailed)]
-    public async Task PatchPrivateRetry_SameValue_IsConfirmedOnlyWithAnIndependentHostKey(
-        bool qualified,
-        HttpStatusCode expected
-    )
+    [Fact]
+    public async Task PatchPrivateRetry_SameValueWithAnIndependentHostKey_IsConfirmed()
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
-        var badge = await PrivateMaterialBadge.CreateAsync(this, qualified, cancellationToken);
+        var badge = await PrivateMaterialBadge.CreateAsync(this, true, cancellationToken);
 
         // Act
         using var first = await badge.PatchAsync("fixture-replacement", cancellationToken);
@@ -21,7 +16,23 @@ public sealed partial class ScimIdentityJourneyTests
 
         // Assert
         Assert.Equal(HttpStatusCode.OK, first.StatusCode);
-        Assert.Equal(expected, confirmation.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, confirmation.StatusCode);
+    }
+
+    [Fact]
+    public async Task PatchPrivateRetry_SameValueWithoutAnIndependentHostKey_Returns412()
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var badge = await PrivateMaterialBadge.CreateAsync(this, false, cancellationToken);
+
+        // Act
+        using var first = await badge.PatchAsync("fixture-replacement", cancellationToken);
+        using var confirmation = await badge.PatchAsync("fixture-replacement", cancellationToken);
+
+        // Assert
+        Assert.Equal(HttpStatusCode.OK, first.StatusCode);
+        Assert.Equal(HttpStatusCode.PreconditionFailed, confirmation.StatusCode);
     }
 
     // WHY: A retry is only meaningful after the original write, so the commit and its retry form one Act.
@@ -127,7 +138,8 @@ public sealed partial class ScimIdentityJourneyTests
         CancellationToken cancellationToken
     )
     {
-        await using var inspect = _connection.CreateCommand();
+        await using var connection = await Database.OpenAsync(cancellationToken);
+        await using var inspect = connection.CreateCommand();
         inspect.CommandText = "SELECT WriteConfirmation FROM MyApp_ScimJournalEntries WHERE Revision = 2";
 
         return await inspect.ExecuteScalarAsync(cancellationToken);

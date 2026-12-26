@@ -28,3 +28,32 @@ public sealed class
         SqlServerServer server
     ) : base(server) { }
 }
+
+public sealed class SqlServerScimAccountVariantRulesTests : ScimAccountVariantRulesSpecification<SqlServerServer>
+{
+    public SqlServerScimAccountVariantRulesTests(
+        SqlServerServer server
+    ) : base(server) { }
+}
+
+public sealed class SqlServerScimResourceChangeTests : ScimResourceChangeSpecification<SqlServerServer>
+{
+    public SqlServerScimResourceChangeTests(
+        SqlServerServer server
+    ) : base(server) { }
+}
+
+public sealed class
+    SqlServerScimAccountRulesConcurrentWriteTests : ScimAccountRulesConcurrentWriteSpecification<SqlServerServer>
+{
+    public SqlServerScimAccountRulesConcurrentWriteTests(
+        SqlServerServer server
+    ) : base(server) { }
+}
+
+public sealed class SqlServerScimAccountRuleTests : ScimAccountRuleSpecification<SqlServerServer>
+{
+    public SqlServerScimAccountRuleTests(
+        SqlServerServer server
+    ) : base(server) { }
+}

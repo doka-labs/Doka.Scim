@@ -7,7 +7,7 @@ public sealed partial class EfScimDeliveryDispatcher<TContext>
         CancellationToken cancellationToken
     )
     {
-        if (!await CurrentPolicyAsync(session, cancellationToken)
+        if (!await EnsureCurrentPolicyAsync(session, cancellationToken)
             .ConfigureAwait(false))
         {
             return new ClaimResult(ScimDeliveryProgress.Idle);
@@ -15,9 +15,6 @@ public sealed partial class EfScimDeliveryDispatcher<TContext>
 
         var now = _clock.GetUtcNow()
             .UtcTicks;
-
-        await CleanAsync(session, now, cancellationToken)
-            .ConfigureAwait(false);
 
         if (await Context
                 .Set<ScimDeliveryMessage>()
@@ -54,7 +51,7 @@ public sealed partial class EfScimDeliveryDispatcher<TContext>
             await DetectBlockAsync(session, item, now, cancellationToken)
                 .ConfigureAwait(false);
 
-            return new ClaimResult(ScimDeliveryProgress.Blocked);
+            return new ClaimResult(ScimDeliveryProgress.Blocked, item);
         }
 
         var expiredClaim = item.State == ScimDeliveryState.Claimed;
@@ -75,7 +72,7 @@ public sealed partial class EfScimDeliveryDispatcher<TContext>
             await DetectBlockAsync(session, item, now, cancellationToken)
                 .ConfigureAwait(false);
 
-            return new ClaimResult(ScimDeliveryProgress.Blocked);
+            return new ClaimResult(ScimDeliveryProgress.Blocked, item);
         }
 
         item.FirstAttempt ??= now;
@@ -91,8 +88,12 @@ public sealed partial class EfScimDeliveryDispatcher<TContext>
         var payload = item.Payload
             ?? throw new InvalidOperationException("A claimable delivery message keeps its payload.");
 
+        payload = await WithoutEndedMaintenanceAsync(payload, cancellationToken)
+            .ConfigureAwait(false);
+
         return new ClaimResult(
             ScimDeliveryProgress.Retrying,
+            item,
             new Claim(item.Operation(), item.Claim, item.Fields, payload, item.CollectionKey, item.TraceParent));
     }
 
@@ -128,7 +129,7 @@ public sealed partial class EfScimDeliveryDispatcher<TContext>
         CancellationToken cancellationToken
     )
     {
-        if (!await CurrentPolicyAsync(session, cancellationToken)
+        if (!await EnsureCurrentPolicyAsync(session, cancellationToken)
             .ConfigureAwait(false))
         {
             return ScimDeliveryProgress.ClaimLost;
@@ -185,6 +186,7 @@ public sealed partial class EfScimDeliveryDispatcher<TContext>
         }
 
         item.OutcomeReason = reason
+            ?? result.Reason
             ?? result.Outcome switch
             {
                 ScimTargetOutcome.Transient => "transient",
@@ -218,6 +220,7 @@ public sealed partial class EfScimDeliveryDispatcher<TContext>
 
     private sealed record ClaimResult(
         ScimDeliveryProgress Progress,
+        ScimDeliveryMessage? Item = null,
         Claim? Claim = null
     );
 

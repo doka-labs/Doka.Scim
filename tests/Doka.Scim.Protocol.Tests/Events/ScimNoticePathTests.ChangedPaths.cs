@@ -1,6 +1,5 @@
 using System.Security.Cryptography;
 using System.Text.Json;
-using System.Threading.Tasks;
 using Doka.Scim.Protocol.Async;
 using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Tokens;
@@ -58,7 +57,7 @@ public sealed partial class ScimNoticePathTests
     [InlineData("PUT", "put", "urn:custom:profile:members.$ref")]
     [InlineData("POST", "create", "customLocal")]
     [InlineData("PATCH", "patch", null)]
-    public async Task VerifyAsync_ValidChangedPathsSignedByTheCodec_ReturnsThePaths(
+    public void VerifyAsync_ValidChangedPathsSignedByTheCodec_ReturnsThePaths(
         string method,
         string action,
         string? path
@@ -72,7 +71,7 @@ public sealed partial class ScimNoticePathTests
         var token = Sign(Events(method, action, paths), signing);
 
         // Act
-        var verified = await ScimSetCodec.VerifyAsync(token, "issuer", "receiver", key);
+        var verified = ScimSetCodec.Verify(token, "issuer", "receiver", key);
 
         // Assert
         Assert.Equal(
@@ -90,7 +89,7 @@ public sealed partial class ScimNoticePathTests
     [InlineData("PUT", "put", "urn:custom:profile:members.$ref")]
     [InlineData("POST", "create", "customLocal")]
     [InlineData("PATCH", "patch", null)]
-    public async Task VerifyAsync_ValidChangedPathsSignedIndependently_ReturnsThePaths(
+    public void VerifyAsync_ValidChangedPathsSignedIndependently_ReturnsThePaths(
         string method,
         string action,
         string? path
@@ -104,7 +103,7 @@ public sealed partial class ScimNoticePathTests
         var token = SignIndependently(Events(method, action, paths), signing);
 
         // Act
-        var verified = await ScimSetCodec.VerifyAsync(token, "issuer", "receiver", key);
+        var verified = ScimSetCodec.Verify(token, "issuer", "receiver", key);
 
         // Assert
         Assert.Equal(
@@ -203,7 +202,7 @@ public sealed partial class ScimNoticePathTests
     [InlineData("POST", "create", "private fixture")]
     [InlineData("PUT", "put", "custom..name")]
     [InlineData("PATCH", "patch", "members[value eq].$ref")]
-    public async Task VerifyAsync_InvalidChangedPathBesideAValidCompanion_ThrowsWithoutEchoingThePath(
+    public void VerifyAsync_InvalidChangedPathBesideAValidCompanion_ThrowsWithoutEchoingThePath(
         string method,
         string action,
         string path
@@ -216,7 +215,7 @@ public sealed partial class ScimNoticePathTests
         var independent = SignIndependently(Events(method, action, Paths(path)), signing);
 
         // Act
-        var error = await Record.ExceptionAsync(() => ScimSetCodec.VerifyAsync(independent, "issuer", "receiver", key));
+        var error = Record.Exception(() => ScimSetCodec.Verify(independent, "issuer", "receiver", key));
 
         // Assert
         var failure = Assert.IsType<ScimProtocolException>(error, exactMatch: false);
@@ -225,7 +224,7 @@ public sealed partial class ScimNoticePathTests
 
     [Theory]
     [InlineData("PATCH", "patch", "")]
-    public async Task VerifyAsync_EmptyChangedPathBesideAValidCompanion_ThrowsScimProtocolException(
+    public void VerifyAsync_EmptyChangedPathBesideAValidCompanion_ThrowsScimProtocolException(
         string method,
         string action,
         string path
@@ -238,7 +237,7 @@ public sealed partial class ScimNoticePathTests
         var independent = SignIndependently(Events(method, action, Paths(path)), signing);
 
         // Act
-        var error = await Record.ExceptionAsync(() => ScimSetCodec.VerifyAsync(independent, "issuer", "receiver", key));
+        var error = Record.Exception(() => ScimSetCodec.Verify(independent, "issuer", "receiver", key));
 
         // Assert
         Assert.IsType<ScimProtocolException>(error, exactMatch: false);

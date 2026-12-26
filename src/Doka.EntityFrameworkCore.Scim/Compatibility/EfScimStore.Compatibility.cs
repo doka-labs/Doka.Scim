@@ -23,10 +23,10 @@ public sealed partial class EfScimStore<TContext>
         {
             await RunMutationAsync(
                     scope,
-                    async session =>
+                    async (session, unitCancellationToken) =>
                     {
                         if (!await rows
-                            .AnyAsync(row => row.StorageKey == key, cancellationToken)
+                            .AnyAsync(row => row.StorageKey == key, unitCancellationToken)
                             .ConfigureAwait(false))
                         {
                             session.Approve(_context.Add(new ScimEntraBindingState(key)));
@@ -273,57 +273,12 @@ public sealed partial class EfScimStore<TContext>
 
     private bool IsInventoryLockConflict(
         Exception error
-    ) => DatabaseCauses(error)
-        .Any(IsSerializationConflict);
-
-    /// <summary>Gets the database errors behind a failure, through wrapping and aggregated exceptions.</summary>
-    /// <remarks>
-    /// Npgsql can wrap the provider error in both an execution-strategy and a SaveChanges exception. A graph read
-    /// that fails reports the failures of its workspace cleanup beside its own error; in a transaction the engine
-    /// aborted, they follow from the first one.
-    /// </remarks>
-    private static IEnumerable<DbException> DatabaseCauses(
-        Exception error
-    )
-    {
-        var pending = new Stack<Exception>();
-        pending.Push(error);
-        while (pending.TryPop(out var current))
-        {
-            if (current is DbException database)
-            {
-                yield return database;
-            }
-
-            if (current is AggregateException aggregate)
-            {
-                foreach (var inner in aggregate.InnerExceptions.Reverse())
-                {
-                    pending.Push(inner);
-                }
-            }
-            else if (current.InnerException is { } inner)
-            {
-                pending.Push(inner);
-            }
-        }
-    }
-
-    // WHY: SqlClient reports no SQLSTATE; it records the engine error number of the first error under
-    // HelpLink.EvtID. SQL Server rolls back the whole transaction of a deadlock victim (1205).
-    // https://github.com/dotnet/SqlClient/blob/main/src/Microsoft.Data.SqlClient/src/Microsoft/Data/SqlClient/SqlException.cs
-    // https://learn.microsoft.com/en-us/sql/relational-databases/errors-events/mssqlserver-1205-database-engine-error
-    internal bool IsSerializationConflict(
-        DbException error
-    ) => error.SqlState is "40001" or "40P01"
-        || (_context.Database.ProviderName == "Doka.EntityFrameworkCore.MySql"
-            && error.Data["Server Error Code"] is 1020 or 1213)
-        || (_context.Database.ProviderName == "Microsoft.EntityFrameworkCore.SqlServer"
-            && error.Data["HelpLink.EvtID"] is "1205");
+    ) => ScimLockConflict.IsLost(_context, error);
 
     private bool IsInventoryLockWaitTimeout(
         Exception error
     ) => _context.Database.ProviderName == "Doka.EntityFrameworkCore.MySql"
-        && DatabaseCauses(error)
+        && ScimLockConflict
+            .Causes(error)
             .Any(database => database.Data["Server Error Code"] is 1205);
 }

@@ -34,21 +34,31 @@ public sealed partial class EfScimStore<TContext>
 
         try
         {
-            await RunReplayableMutationAsync(
+            await RunBesideQueuedAsync(() => RunReplayableMutationAsync(
                     scope,
-                    async _ =>
+                    async (_, unitCancellationToken) =>
                     {
+                        // WHY: A key that is missing although stored values need it is refused by the write that
+                        // assigns an IRK; a Bluetooth change without one still succeeds.
                         if (!await ScimIndexKeyEnvelopes
-                            .ExistsAsync(_context, binding, cancellationToken)
-                            .ConfigureAwait(false))
+                                .ExistsAsync(_context, binding, unitCancellationToken)
+                                .ConfigureAwait(false)
+                            && !await ScimDeviceCredentialStore
+                                .StoredIrks(_context, scope.TenantId)
+                                .AnyAsync(unitCancellationToken)
+                                .ConfigureAwait(false))
                         {
                             CryptographicOperations.ZeroMemory(
-                                ScimIndexKeyEnvelopes.StageNewForUse(_context, protection, binding, 32));
+                                ScimIndexKeyEnvelopes.StageNewForUse(
+                                    _context,
+                                    protection,
+                                    binding,
+                                    ScimDeviceCredentialStore.IrkTagKeyBytes));
                         }
 
                         return true;
                     },
-                    cancellationToken)
+                    cancellationToken))
                 .ConfigureAwait(false);
         }
         catch (Exception error) when (error is DbUpdateException or ScimProtocolException)

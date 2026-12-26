@@ -41,3 +41,10 @@ public sealed class MySqlScimDeviceGrantTests : ScimDeviceGrantSpecification<MyS
         MySqlServer server
     ) : base(server) { }
 }
+
+public sealed class MySqlScimDeviceStorageTests : ScimDeviceStorageSpecification<MySqlServer>
+{
+    public MySqlScimDeviceStorageTests(
+        MySqlServer server
+    ) : base(server) { }
+}

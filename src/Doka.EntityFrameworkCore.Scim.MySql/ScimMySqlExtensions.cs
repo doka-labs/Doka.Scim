@@ -4,8 +4,6 @@ namespace Doka.EntityFrameworkCore.Scim.MySql;
 [PublicAPI]
 public static class ScimMySqlExtensions
 {
-    private static readonly MySqlServerVersion s_defaultServer = MySqlServerVersion.MariaDb(new Version(12, 3));
-
     /// <summary>Extends the application's EF options builder with the MySql adapter.</summary>
     /// <param name="builder">The options builder of the application's context.</param>
     extension(
@@ -23,7 +21,7 @@ public static class ScimMySqlExtensions
             ArgumentException.ThrowIfNullOrWhiteSpace(connectionString);
 
             return builder
-                .UseMySql(connectionString, serverVersion ?? s_defaultServer, ConfigureScim)
+                .UseMySql(connectionString, serverVersion ?? ScimMySqlServers.MariaDb, ConfigureScim)
                 .UseScimStore(tablePrefix);
         }
 
@@ -38,7 +36,7 @@ public static class ScimMySqlExtensions
             ArgumentNullException.ThrowIfNull(connection);
 
             return builder
-                .UseMySql(connection, serverVersion ?? s_defaultServer, ConfigureScim)
+                .UseMySql(connection, serverVersion ?? ScimMySqlServers.MariaDb, ConfigureScim)
                 .UseScimStore(tablePrefix);
         }
     }

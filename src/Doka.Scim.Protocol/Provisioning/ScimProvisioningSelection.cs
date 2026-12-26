@@ -170,10 +170,7 @@ internal static class ScimProvisioningSelection
         }
 
         var tag = ScimResourceVersion.Tag(variant, token);
-        if (versionedMeta is not null)
-        {
-            versionedMeta[ScimAttributeNames.Version] = tag;
-        }
+        versionedMeta?[ScimAttributeNames.Version] = tag;
 
         return (selected, tag, location);
     }

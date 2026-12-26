@@ -173,7 +173,7 @@ public static partial class ScimPatchParser
             }
 
             var uri = value.GetRequiredString();
-            if (!Uri.IsWellFormedUriString(uri, UriKind.Absolute))
+            if (!ScimReferenceUri.IsAbsoluteUri(uri))
             {
                 return false;
             }
@@ -231,7 +231,15 @@ public static partial class ScimPatchParser
                 "A PATCH path must be a string.");
         }
 
-        var target = ScimPatchPathResolver.Resolve(path.GetRequiredString(), resource, limits, true);
+        var text = path.GetRequiredString();
+        var target = ScimPatchPathResolver.Resolve(
+            profile == ScimCompatibilityProfile.Entra
+                ? ScimEntraManagerForm.Qualify(text, resource)
+                : text,
+            resource,
+            limits,
+            true);
+
         var agreed = agreedElements
             && Properties(operation)
                 .GetValueOrDefault(AgreedElementMember)
@@ -270,28 +278,61 @@ public static partial class ScimPatchParser
             agreedElement: agreed);
     }
 
-    internal static ScimPatchAction ReadFields(
+    private static ScimPatchAction ReadFields(
         JsonElement operation,
         out JsonElement path,
         out JsonElement value
     )
     {
-        var fields = Properties(operation);
-        path = fields.GetValueOrDefault(ScimMessageMembers.Path);
-        value = fields.GetValueOrDefault(ScimMessageMembers.Value);
-        var op = fields.GetValueOrDefault(ScimMessageMembers.Op);
-        if (op.ValueKind != JsonValueKind.String)
+        if (TryReadFields(operation, out var fields, out var repeated))
         {
-            throw Syntax();
+            path = fields.Path;
+            value = fields.Value;
+
+            return fields.Action;
         }
 
-        return op.GetString() switch
+        throw repeated
+            ? ScimJsonInput.Duplicate()
+            : Syntax();
+    }
+
+    /// <summary>Reads the action, path and value of one operation without judging the path or the value.</summary>
+    /// <param name="operation">The operation object.</param>
+    /// <param name="fields">The fields; a missing path or value is undefined.</param>
+    /// <param name="repeated">Whether the operation names one member twice.</param>
+    /// <returns>False when the operation is no object, names a member twice or has no known action.</returns>
+    internal static bool TryReadFields(
+        JsonElement operation,
+        out (ScimPatchAction Action, JsonElement Path, JsonElement Value) fields,
+        out bool repeated
+    )
+    {
+        fields = default;
+        if (!TryProperties(operation, null, out var members, out repeated)
+            || !members.TryGetValue(ScimMessageMembers.Op, out var op)
+            || op.ValueKind != JsonValueKind.String)
+        {
+            return false;
+        }
+
+        ScimPatchAction? action = op.GetString() switch
         {
             { } token when Matches(token, ScimPatchOperations.Add) => ScimPatchAction.Add,
             { } token when Matches(token, ScimPatchOperations.Replace) => ScimPatchAction.Replace,
             { } token when Matches(token, ScimPatchOperations.Remove) => ScimPatchAction.Remove,
-            _ => throw Syntax(),
+            _ => null,
         };
+
+        if (action is not { } known)
+        {
+            return false;
+        }
+
+        fields = (known, members.GetValueOrDefault(ScimMessageMembers.Path),
+            members.GetValueOrDefault(ScimMessageMembers.Value));
+
+        return true;
     }
 
     private static ScimProtocolException InvalidValue() => new(

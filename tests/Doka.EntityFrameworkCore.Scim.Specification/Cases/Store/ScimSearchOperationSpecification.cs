@@ -145,7 +145,7 @@ public abstract class ScimSearchOperationSpecification<TServer> : ScimDatabaseSp
             ReadSelection = _ => (null, null),
             ReadBodyAsync = (_, _) => Task.FromResult<ReadOnlyMemory<byte>>(Encoding.UTF8.GetBytes(TwoUsers)),
             ResponseStarted = () => false,
-            TransportQualifiedAsync = () => Task.FromResult(false),
+            TransportQualifiedAsync = _ => Task.FromResult(false),
         };
 
         var outcome = await ScimBulkOperation.ExecuteAsync(context, request, cancellationToken);

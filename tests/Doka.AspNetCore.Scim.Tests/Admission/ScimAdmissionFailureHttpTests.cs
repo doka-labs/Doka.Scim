@@ -2,7 +2,6 @@ using Doka.AspNetCore.Scim.Admission;
 using Doka.AspNetCore.Scim.Tests.Hosting;
 using Doka.Scim.Protocol.Admission;
 using Doka.Scim.Protocol.Bulk;
-using Microsoft.AspNetCore.Http;
 
 namespace Doka.AspNetCore.Scim.Tests.Admission;
 
@@ -217,7 +216,31 @@ public sealed class ScimAdmissionFailureHttpTests
     }
 
     [Fact]
-    public async Task EnterAsync_CoordinatorCancelsTheWait_PropagatesTheCancellation()
+    public async Task EnterAsync_CallerCancelsTheWait_PropagatesTheCancellation()
+    {
+        // Arrange
+        using var caller = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+        await caller.CancelAsync();
+        var coordinator = new ScimFailingAdmission();
+        var log = new ScimTestLog();
+        await using var services = new ServiceCollection()
+            .AddLogging(logging => logging.AddProvider(log))
+            .AddSingleton<IScimAdmissionCoordinator>(coordinator)
+            .BuildServiceProvider();
+
+        var http = new DefaultHttpContext { RequestServices = services };
+        coordinator.Fail(() => new OperationCanceledException());
+
+        // Act
+        var failure = await Record.ExceptionAsync(async () => await ScimAdmission.EnterAsync(http, caller.Token));
+
+        // Assert
+        Assert.IsType<OperationCanceledException>(failure);
+        Assert.DoesNotContain(log.Entries, entry => entry.EventId == EntryFailed);
+    }
+
+    [Fact]
+    public async Task EnterAsync_CoordinatorTimesOutOnItsOwn_Throws503AndLogs()
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
@@ -235,8 +258,12 @@ public sealed class ScimAdmissionFailureHttpTests
         var failure = await Record.ExceptionAsync(async () => await ScimAdmission.EnterAsync(http, cancellationToken));
 
         // Assert
-        Assert.IsType<OperationCanceledException>(failure);
-        Assert.DoesNotContain(log.Entries, entry => entry.EventId == EntryFailed);
+        Assert.Equal(
+            503,
+            Assert.IsType<ScimProtocolException>(failure)
+                .Status);
+
+        Assert.Contains(log.Entries, entry => entry.EventId == EntryFailed);
     }
 
     private static (ScimFailingAdmission Coordinator, ScimTestLog Log, ScimProviderTestPolicy Policy) Arrange(

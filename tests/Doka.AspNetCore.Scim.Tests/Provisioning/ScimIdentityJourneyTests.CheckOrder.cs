@@ -10,7 +10,7 @@ public sealed partial class ScimIdentityJourneyTests
 
     // WHY: The redirect case must observe the 308 itself instead of following it.
     private static readonly HttpClient s_nonRedirectingClient =
-        new(new HttpClientHandler { AllowAutoRedirect = false });
+        new(new HttpClientHandler { AllowAutoRedirect = false }) { Timeout = Timeout.InfiniteTimeSpan };
 
     [Theory]
     [InlineData("media-type", HttpStatusCode.UnsupportedMediaType)]

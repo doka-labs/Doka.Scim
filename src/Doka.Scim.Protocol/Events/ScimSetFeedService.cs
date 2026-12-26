@@ -12,7 +12,13 @@ public sealed partial class ScimSetFeedService
     private readonly IScimSetStore _store;
     private readonly IScimSetTerminationStore _termination;
 
-    /// <summary>Authorized publication, receiver acceptance, original retrieval and outbound replay.</summary>
+    /// <summary>Creates the service on the event store of the host.</summary>
+    /// <param name="authority">Grants each feed operation.</param>
+    /// <param name="store">Holds the issued and accepted tokens.</param>
+    /// <param name="processing">Holds the processing state of accepted tokens.</param>
+    /// <param name="termination">Holds the ended deliveries.</param>
+    /// <param name="protection">Seals the stored tokens.</param>
+    /// <param name="options">The limits of the transport.</param>
     public ScimSetFeedService(
         IScimSetFeedAuthority authority,
         IScimSetStore store,
@@ -92,27 +98,7 @@ public sealed partial class ScimSetFeedService
             signer,
             ScimOutboundSubject.ForFeed(grant, subjectUri));
 
-        var claims = await ScimSetCodec
-            .VerifyAsync(
-                signed,
-                grant.Feed.Issuer,
-                grant.Feed.Audience,
-                grant.VerificationKey,
-                grant.SigningAlgorithm,
-                _options.MaximumBytes,
-                grant.EventPolicy)
-            .ConfigureAwait(false);
-
-        var token = grant.Encryption?.Encrypt(signed) ?? signed;
-
-        return await StoreVerifiedAsync(
-                grant,
-                token,
-                false,
-                claims,
-                null,
-                null,
-                cancellationToken)
+        return await SealAsync(grant, signed, null, cancellationToken)
             .ConfigureAwait(false);
     }
 
@@ -190,27 +176,7 @@ public sealed partial class ScimSetFeedService
             grant.PublisherCredentials ?? throw new InvalidOperationException("Missing authorized event signing key."),
             ScimOutboundSubject.ForFeed(grant, effect.SubjectUri));
 
-        var claims = await ScimSetCodec
-            .VerifyAsync(
-                signed,
-                grant.Feed.Issuer,
-                grant.Feed.Audience,
-                grant.VerificationKey,
-                grant.SigningAlgorithm,
-                _options.MaximumBytes,
-                grant.EventPolicy)
-            .ConfigureAwait(false);
-
-        var token = grant.Encryption?.Encrypt(signed) ?? signed;
-
-        return await StoreVerifiedAsync(
-                grant,
-                token,
-                false,
-                claims,
-                null,
-                effect,
-                cancellationToken)
+        return await SealAsync(grant, signed, effect, cancellationToken)
             .ConfigureAwait(false);
     }
 

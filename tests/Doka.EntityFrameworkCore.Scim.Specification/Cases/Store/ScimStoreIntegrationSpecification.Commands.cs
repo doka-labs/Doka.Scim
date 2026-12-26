@@ -190,9 +190,13 @@ public abstract partial class ScimStoreIntegrationSpecification<TServer>
         await using var database = await Server.CreateAsync(databaseLevel, efLevel, cancellationToken);
         await using var connection = OpenConnection(database);
         var keys = await SeedGenerationsAsync(database, connection, 2, cancellationToken);
+
+        // WHY: EF Core throws once a process caches twenty internal service providers, and only this case needs this
+        // configuration.
         var options = HostBuilder<HostContext>(database, connection)
             .UseScimStore("A")
-            .ReplaceService<ICommandBatchPreparer, UncheckedBatches>();
+            .ReplaceService<ICommandBatchPreparer, UncheckedBatches>()
+            .EnableServiceProviderCaching(false);
 
         await using var db = new HostContext(options.Options);
 

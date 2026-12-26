@@ -58,7 +58,7 @@
 | Workflow file | `release-candidate.yml` | the file that defines the publish job |
 | Environment | `nuget` | the environment of the publish job |
 | Scopes | publishing new packages and new versions of existing packages | every release adds a version; a new package needs the first scope |
-| State | active, and still active when the release run starts | a policy can start [temporarily active for 7 days](https://learn.microsoft.com/nuget/nuget-org/trusted-publishing) and becomes inactive if nothing is published in that time; the first successful publication makes it permanently active |
+| State | active, and still active when the release run starts | a policy can start [temporarily active for 7 days](https://learn.microsoft.com/nuget/nuget-org/trusted-publishing) and becomes inactive if nothing is published in that time. The first successful publication makes it permanently active |
 
 ## Release settings
 
@@ -77,14 +77,14 @@
 | Setting | Value | Reason |
 | --- | --- | --- |
 | Source | GitHub Actions | `api-reference.yml` deploys the API reference site from the release workflow |
-| Environment `github-pages`, deployment branches | selected branches, exactly `main` | the release workflow and `.github/workflows/api-reference.yml` deploy from `main`; a release run on another line hands the deployment over to a run of `api-reference.yml` on `main`, so no other branch can deploy the site |
+| Environment `github-pages`, deployment branches | selected branches, exactly `main` | the release workflow and `.github/workflows/api-reference.yml` deploy from `main`. A release run on another line hands the deployment over to a run of `api-reference.yml` on `main`. No other branch can therefore deploy the site |
 
-The site is built from a released tag, with the quality dashboard of
-`.github/quality-dashboard.json` built from the evidence in the release
-assets; the highest stable release owns the site. To build the site of a
-released tag again, for example after the dashboard settings changed or after
-a failed `api-reference` job, start `api-reference.yml` on `main` with the
-tag; the first command reads the tag of the newest release:
+The site is built from a released tag. Its quality dashboard of
+`.github/quality-dashboard.json` is built from the evidence in the release
+assets. The highest stable release owns the site. The site of a released tag can
+be built again, for example after changed dashboard settings or a failed
+`api-reference` job. Start `api-reference.yml` on `main` with the tag. The first
+command reads the tag of the newest release:
 
 ```sh
 site_tag="$(gh release list --repo doka-labs/Doka.Scim --limit 1 --json tagName --jq '.[0].tagName')"
@@ -142,9 +142,9 @@ gh api repos/doka-labs/Doka.Scim/environments/github-pages/deployment-branch-pol
 Expected: `{"enabled":true,"enforced_by_owner":true}`, `workflow`, and the
 branch policy `main` of type `branch`.
 
-The Trusted Publishing policy is shown on nuget.org under **Trusted
-Publishing** of the account, with its scopes and whether it is active or only
-temporarily active; it has no public API.
+The Trusted Publishing policy is shown on nuget.org under **Trusted Publishing**
+of the account. It appears with its scopes and whether it is active or only
+temporarily active. It has no public API.
 
 ## First-publication checklist
 

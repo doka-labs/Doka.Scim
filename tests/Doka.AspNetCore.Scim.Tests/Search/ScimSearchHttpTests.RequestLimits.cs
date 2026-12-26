@@ -179,7 +179,7 @@ public sealed partial class ScimSearchHttpTests
         )
         {
             const string unicode = " or userName eq \"\u00e4\"";
-            var text = AllowedLiteral + unicode;
+            const string text = AllowedLiteral + unicode;
             var bytes = Encoding.UTF8.GetByteCount(text);
 
             return name switch

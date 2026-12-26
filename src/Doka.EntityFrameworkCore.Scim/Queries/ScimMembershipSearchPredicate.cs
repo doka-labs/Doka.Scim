@@ -20,7 +20,10 @@ internal sealed class ScimMembershipSearchPredicate
         _validator = validator;
     }
 
-    internal Expression Bind(
+    /// <summary>
+    ///     Builds the predicate of a membership filter. The result is null when the request may not read a named field.
+    /// </summary>
+    internal Expression? Bind(
         ScimFilter filter,
         ParameterExpression owner,
         bool multiple = false
@@ -33,22 +36,25 @@ internal sealed class ScimMembershipSearchPredicate
         if (!(_request.CanReadSchema?.Invoke(schema.Id) ?? true)
             || !_request.CanReadField(schema.Id, field))
         {
-            throw Denied();
+            return null;
         }
 
         schema.TryGetAttribute(field, out var property);
         var parent = property ?? throw ScimSearchFields.Unsupported();
         var attribute = filter as ScimAttributeFilter;
         var selector = filter as ScimValuePathFilter;
-        if (selector is not null
-            && selector.Path.SubAttribute is not null)
+        if (selector is { Path.SubAttribute: not null })
         {
             throw ScimSearchFields.Unsupported();
         }
 
         var target = new MembershipField(schema, parent, field, selector, multiple);
         var predicate = selector?.Predicate ?? filter;
-        var atoms = CollectAtoms(predicate, target);
+        if (CollectAtoms(predicate, target) is not { } atoms)
+        {
+            return null;
+        }
+
         _ = _validator.Bind(filter, _request.ResourceType, multiple);
         var edge = Expression.Parameter(typeof(ScimMembershipSearchRow), "membership");
         var unassigned = attribute is { Operation: ScimFilterOperator.Equal, Literal.ValueKind: JsonValueKind.Null };
@@ -70,8 +76,11 @@ internal sealed class ScimMembershipSearchPredicate
             : exists;
     }
 
-    /// <summary>Resolves and authorizes the membership subattribute of every comparison in the filter.</summary>
-    private Dictionary<ScimAttributeFilter, ScimAttributeDefinition?> CollectAtoms(
+    /// <summary>
+    ///     Resolves the membership subattribute of every comparison in the filter. The result is null when the request
+    ///     may not read one of them.
+    /// </summary>
+    private Dictionary<ScimAttributeFilter, ScimAttributeDefinition?>? CollectAtoms(
         ScimFilter predicate,
         MembershipField target
     )
@@ -93,7 +102,8 @@ internal sealed class ScimMembershipSearchPredicate
                     pending.Push(logic.Right);
                     break;
                 case ScimNegatedFilter negated: pending.Push(negated.Operand); break;
-                case ScimAttributeFilter atom: atoms[atom] = Leaf(atom, target); break;
+                case ScimAttributeFilter atom when TryResolve(atom, target, out var leaf): atoms[atom] = leaf; break;
+                case ScimAttributeFilter: return null;
                 default: throw ScimSearchFields.Unsupported();
             }
         }
@@ -101,11 +111,17 @@ internal sealed class ScimMembershipSearchPredicate
         return atoms;
     }
 
-    private ScimAttributeDefinition? Leaf(
+    /// <summary>
+    ///     Resolves the subattribute of one comparison and reports whether the request may read it. The presence of the
+    ///     membership itself has no subattribute.
+    /// </summary>
+    private bool TryResolve(
         ScimAttributeFilter atom,
-        MembershipField target
+        MembershipField target,
+        out ScimAttributeDefinition? leaf
     )
     {
+        leaf = null;
         var path = atom.Path;
         var name = target.Selector is null
             ? path.SubAttribute
@@ -122,20 +138,17 @@ internal sealed class ScimMembershipSearchPredicate
         if (name is null
             && atom.Operation == ScimFilterOperator.Present)
         {
-            return null;
+            return true;
         }
 
-        if (!target.Parent.TryGetSubAttribute(name ?? ScimAttributeNames.Value, out var leaf))
+        if (!target.Parent.TryGetSubAttribute(name ?? ScimAttributeNames.Value, out var field))
         {
             throw ScimSearchFields.Unsupported();
         }
 
-        if (!_request.CanReadField(target.Schema.Id, target.Field + "." + leaf.Name))
-        {
-            throw Denied();
-        }
+        leaf = field;
 
-        return leaf;
+        return _request.CanReadField(target.Schema.Id, target.Field + "." + field.Name);
     }
 
     /// <summary>Translates the filter tree into one membership row predicate without recursion.</summary>
@@ -275,10 +288,7 @@ internal sealed class ScimMembershipSearchPredicate
 
         var canonical = Canonical(atom.Literal.GetRequiredString(), field, fragment);
         var key = ordered
-            ? ScimIdentitySearchKeys.Sort(
-                canonical,
-                field.CaseExact == true,
-                ScimTextOrderOptions.Of(_context))
+            ? ScimIdentitySearchKeys.Sort(canonical, field.CaseExact == true, ScimTextOrderOptions.Of(_context))
             : ScimIdentitySearchKeys.Match(canonical);
 
         return Expression.Invoke(ScimSqlStringComparison.Bind(op, key, _collation), value);
@@ -299,11 +309,6 @@ internal sealed class ScimMembershipSearchPredicate
             ? literal
             : _validator.References.GetKey(literal, field);
     }
-
-    private static ScimProtocolException Denied() => new(
-        ScimHttpStatusCodes.Forbidden,
-        null,
-        "The membership filter is outside the authorized field scope.");
 
     /// <summary>The authorized membership attribute a filter is bound to.</summary>
     private readonly record struct MembershipField(

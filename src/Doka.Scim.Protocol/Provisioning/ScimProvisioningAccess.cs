@@ -349,7 +349,7 @@ public sealed class ScimProvisioningAccess
     internal ScimProvisioningAccess ForCompletionResponse()
     {
         var copy = (ScimProvisioningAccess)MemberwiseClone();
-        copy.Scope = Scope.CompletionReadScope;
+        copy.Scope = Scope.CreateCompletionReadScope();
         copy.CanReadSchema = copy.Scope.CanReadSchema;
         copy.CanReadField = copy.Scope.CanReadField;
 

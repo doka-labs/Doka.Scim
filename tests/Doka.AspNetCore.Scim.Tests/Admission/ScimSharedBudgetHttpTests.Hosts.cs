@@ -1,7 +1,6 @@
 using Doka.AspNetCore.Scim.Admission;
 using Doka.AspNetCore.Scim.Tests.Hosting;
 using Doka.Scim.Protocol.Admission;
-using Microsoft.AspNetCore.Http;
 
 namespace Doka.AspNetCore.Scim.Tests.Admission;
 
@@ -330,7 +329,7 @@ public sealed partial class ScimSharedBudgetHttpTests
         await using var second = await ScimProviderTestHost.StartAsync(secondPolicy, cancellationToken);
         var firstId = await CreateAsync(first, "first", cancellationToken);
         var secondId = await CreateAsync(second, "second", cancellationToken);
-        var patch = "PATCH /Users/{id}";
+        const string patch = "PATCH /Users/{id}";
         var firstHeld = await HoldAsync(first, firstPolicy, Describe(patch, firstId, "one"), cancellationToken);
         var secondHeld = await HoldAsync(second, secondPolicy, Describe(patch, secondId, "two"), cancellationToken);
 

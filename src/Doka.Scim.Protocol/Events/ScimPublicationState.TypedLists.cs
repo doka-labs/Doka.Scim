@@ -48,16 +48,10 @@ public sealed partial class ScimPublicationState
     {
         var container = string.Equals(schemaId, type.BaseSchema.Id, StringComparison.OrdinalIgnoreCase)
             ? document
-            : Member(document, schemaId) as JsonObject;
+            : document.MemberIgnoringCase(schemaId) as JsonObject;
 
-        return Member(container, attribute);
+        return container.MemberIgnoringCase(attribute);
     }
-
-    private static JsonNode? Member(
-        JsonObject? container,
-        string name
-    ) => container?.FirstOrDefault(member => string.Equals(member.Key, name, StringComparison.OrdinalIgnoreCase))
-        .Value;
 
     private sealed partial class Publication
     {
@@ -114,19 +108,7 @@ public sealed partial class ScimPublicationState
                         });
             }
 
-            if (_normalizedRemaining > 0)
-            {
-                try
-                {
-                    _historical = ReplayDraft(_historical, [operation]);
-                }
-                catch (ScimProtocolException)
-                {
-                    return false;
-                }
-            }
-
-            return true;
+            return _normalizedRemaining == 0 || TryAdvanceHistory(operation);
         }
 
         /// <summary>Gets whether an assignment targets a typed list the recipient reads only per type value.</summary>

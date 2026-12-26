@@ -40,23 +40,23 @@ public abstract class ScimManufacturerTargetMapping<TContext> : IScimResourceMap
     public async Task StageAsync(
         TContext context,
         ScimProvisioningScope scope,
-        ScimResourceTypeDefinition type,
-        ScimResourceSnapshot? before,
-        ScimResourceSnapshot? after,
+        ScimResourceChange change,
         CancellationToken cancellationToken
     )
     {
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(scope);
-        ArgumentNullException.ThrowIfNull(type);
+        ArgumentNullException.ThrowIfNull(change);
         if (scope.TenantId != _tenant
             || scope.SourceId != _source
-            || type.BaseSchema.Id != ScimDeviceSchemas.Device.Id)
+            || change.Type.BaseSchema.Id != ScimDeviceSchemas.Device.Id)
         {
             return;
         }
 
-        var state = after ?? before ?? throw new InvalidOperationException("The device change is unavailable.");
+        var state = change.After
+            ?? change.Before ?? throw new InvalidOperationException("The device change is unavailable.");
+
         var id = state
             .Resource
             .GetProperty(ScimAttributeNames.Id)
@@ -66,20 +66,20 @@ public abstract class ScimManufacturerTargetMapping<TContext> : IScimResourceMap
             _tenant,
             _source,
             id,
-            after?.Revision ?? checked(state.Revision + 1),
-            after is null,
+            change.After?.Revision ?? checked(state.Revision + 1),
+            change.After is null,
             _service,
             _target,
             _mapping,
             _generation);
 
-        var previous = before is null
+        var previous = change.Before is null
             ? null
-            : ScimDeviceCredentialStore.ForOrdinaryConsumers(type, before);
+            : ScimDeviceCredentialStore.ForOrdinaryConsumers(change.Type, change.Before);
 
-        var current = after is null
+        var current = change.After is null
             ? null
-            : ScimDeviceCredentialStore.ForOrdinaryConsumers(type, after);
+            : ScimDeviceCredentialStore.ForOrdinaryConsumers(change.Type, change.After);
 
         if (!RequiresEffect(previous, current))
         {
@@ -101,7 +101,13 @@ public abstract class ScimManufacturerTargetMapping<TContext> : IScimResourceMap
                 "The device service mapping has no unique authorized target.");
         }
 
-        await StageEffectAsync(context, proof, previous, current, cancellationToken)
+        var visible = change with
+        {
+            Before = previous,
+            After = current,
+        };
+
+        await StageEffectAsync(context, proof, visible, cancellationToken)
             .ConfigureAwait(false);
     }
 
@@ -125,12 +131,11 @@ public abstract class ScimManufacturerTargetMapping<TContext> : IScimResourceMap
     );
 
     /// <summary>Stages reversible work for the proven target. Use the independent delivery contract for external
-    /// effects.</summary>
+    /// effects. The states of the change exclude protected credentials.</summary>
     protected abstract Task StageEffectAsync(
         TContext context,
         ScimManufacturerTargetProof proof,
-        ScimResourceSnapshot? before,
-        ScimResourceSnapshot? after,
+        ScimResourceChange change,
         CancellationToken cancellationToken
     );
 }

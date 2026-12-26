@@ -6,16 +6,18 @@ namespace Doka.Scim;
 public sealed class ScimUserNamePreparation : IScimUserNamePreparation
 {
     /// <inheritdoc />
-    public string GetComparisonKey(
-        string value
+    public bool TryGetComparisonKey(
+        string value,
+        [NotNullWhen(true)] out string? key
     )
     {
         ArgumentNullException.ThrowIfNull(value);
+        key = null;
         if (value.Length == 0
             || value[0] == ' '
             || value[^1] == ' ')
         {
-            throw InvalidName();
+            return false;
         }
 
         var result = new StringBuilder(value.Length);
@@ -27,7 +29,11 @@ public sealed class ScimUserNamePreparation : IScimUserNamePreparation
                 ? value.Length
                 : end;
 
-            AppendTransformed(value.AsSpan(start, end - start), result, true);
+            if (!TryAppendTransformed(value.AsSpan(start, end - start), result, true))
+            {
+                return false;
+            }
+
             start = end;
             while (start < value.Length
                 && value[start] == ' ')
@@ -38,22 +44,43 @@ public sealed class ScimUserNamePreparation : IScimUserNamePreparation
             result.Append(' ', start - end);
         }
 
-        return result.ToString();
+        key = result.ToString();
+
+        return true;
     }
 
     /// <inheritdoc />
-    public string GetFragmentComparisonKey(
-        string value
+    public bool TryGetFragmentComparisonKey(
+        string value,
+        [NotNullWhen(true)] out string? key
     )
     {
         ArgumentNullException.ThrowIfNull(value);
         var result = new StringBuilder(value.Length);
-        AppendTransformed(value.AsSpan(), result, false);
+        key = TryAppendTransformed(value.AsSpan(), result, false)
+            ? result.ToString()
+            : null;
 
-        return result.ToString();
+        return key is not null;
     }
 
-    private static void AppendTransformed(
+    /// <summary>Validates an entire userName and returns its UsernameCaseMapped comparison key.</summary>
+    /// <exception cref="ArgumentException">The value is no valid userName.</exception>
+    public string GetComparisonKey(
+        string value
+    ) => TryGetComparisonKey(value, out var key)
+        ? key
+        : throw InvalidName();
+
+    /// <summary>Transforms a well-formed Unicode substring operand using its own casing context.</summary>
+    /// <exception cref="ArgumentException">The value is not well-formed.</exception>
+    public string GetFragmentComparisonKey(
+        string value
+    ) => TryGetFragmentComparisonKey(value, out var key)
+        ? key
+        : throw InvalidName();
+
+    private static bool TryAppendTransformed(
         ReadOnlySpan<char> input,
         StringBuilder output,
         bool fullUserpart
@@ -65,13 +92,13 @@ public sealed class ScimUserNamePreparation : IScimUserNamePreparation
             {
                 if (fullUserpart && character is < '!' or > '~')
                 {
-                    throw InvalidName();
+                    return false;
                 }
 
                 output.Append(char.ToLowerInvariant(character));
             }
 
-            return;
+            return true;
         }
 
         var data = PrecisUnicodeData.Instance;
@@ -80,16 +107,16 @@ public sealed class ScimUserNamePreparation : IScimUserNamePreparation
         {
             if (Rune.DecodeFromUtf16(input, out var rune, out var consumed) != OperationStatus.Done)
             {
-                throw InvalidName();
+                return false;
             }
 
             mapped.Add(data.MapWidth(rune.Value));
             input = input[consumed..];
         }
 
-        if (fullUserpart)
+        if (fullUserpart && !PrecisIdentifier.IsValid(mapped, data))
         {
-            PrecisIdentifier.Validate(mapped, data);
+            return false;
         }
 
         var lower = new List<int>(mapped.Count);
@@ -116,9 +143,9 @@ public sealed class ScimUserNamePreparation : IScimUserNamePreparation
         }
 
         var normalized = new PrecisNormalizer(data).Normalize(lower);
-        if (fullUserpart)
+        if (fullUserpart && !PrecisIdentifier.SatisfiesBidiRule(normalized, data))
         {
-            PrecisIdentifier.ValidateBidi(normalized, data);
+            return false;
         }
 
         Span<char> buffer = stackalloc char[2];
@@ -132,6 +159,8 @@ public sealed class ScimUserNamePreparation : IScimUserNamePreparation
             var count = new Rune(scalar).EncodeToUtf16(buffer);
             output.Append(buffer[..count]);
         }
+
+        return true;
     }
 
     private static bool FollowedByCased(
@@ -152,8 +181,7 @@ public sealed class ScimUserNamePreparation : IScimUserNamePreparation
         return false;
     }
 
-    // WHY: The exception names the value argument of the public preparation entry points; the shared helpers
-    // that detect the failure do not carry that parameter.
+    // WHY: The exception names the value argument of the public preparation entry points that throw it.
     // ReSharper disable once NotResolvedInText
-    internal static ArgumentException InvalidName() => new("Invalid Unicode userName.", "value");
+    private static ArgumentException InvalidName() => new("Invalid Unicode userName.", "value");
 }

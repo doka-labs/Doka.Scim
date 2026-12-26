@@ -35,6 +35,29 @@ public abstract class ScimJournalRetentionSpecification<TServer> : ScimDatabaseS
 
     [Theory]
     [DatabaseLines]
+    public async Task SetRetentionAsync_ContextWithoutTracking_StoresTheNewRetention(
+        int databaseLevel,
+        int efLevel
+    )
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await Server.CreateAsync(databaseLevel, efLevel, cancellationToken);
+        await using var retention = await RetentionHost.StartAsync(
+            database,
+            QueryTrackingBehavior.NoTracking,
+            cancellationToken);
+
+        // Act
+        await retention.SetRetentionAsync(TimeSpan.FromDays(100));
+
+        // Assert
+        var status = await retention.RetentionOfAsync(ScimJournalRetentionValues.RetentionHost.Longer);
+        Assert.Equal(TimeSpan.FromDays(100), status.Retention);
+    }
+
+    [Theory]
+    [DatabaseLines]
     public async Task PurgeDueAsync_OneTickBeforeTheBoundary_RemovesNothing(
         int databaseLevel,
         int efLevel
@@ -296,8 +319,14 @@ public abstract class ScimJournalRetentionSpecification<TServer> : ScimDatabaseS
             _host.Dispose();
         }
 
+        internal static Task<RetentionHost> StartAsync(
+            ScimTestDatabase database,
+            CancellationToken cancellationToken
+        ) => StartAsync(database, QueryTrackingBehavior.TrackAll, cancellationToken);
+
         internal static async Task<RetentionHost> StartAsync(
             ScimTestDatabase database,
+            QueryTrackingBehavior tracking,
             CancellationToken cancellationToken
         )
         {
@@ -312,10 +341,16 @@ public abstract class ScimJournalRetentionSpecification<TServer> : ScimDatabaseS
                 [new ScimFilterPath(null, "displayName", null)]);
 
             var builder = Host.CreateApplicationBuilder();
+            builder.Services.AddScimTestBudget();
             builder.Services.AddSingleton<TimeProvider>(clock);
             builder.Services.AddSingleton<ScimJournalPolicy, Audit>();
             builder.Services.AddSingleton(profile);
-            builder.Services.AddDbContext<JournalContext>(options => database.UseHost(options));
+            builder.Services.AddDbContext<JournalContext>(options =>
+            {
+                database.UseHost(options);
+                options.UseQueryTrackingBehavior(tracking);
+            });
+
             builder.Services.AddScimResourceStore<JournalContext>("Proof_");
             builder.Services.AddScoped<IScimResourceMapping<JournalContext>, ScimDeliveryMapping<JournalContext>>();
             var receipts = new BatchReceipts();
@@ -352,16 +387,20 @@ public abstract class ScimJournalRetentionSpecification<TServer> : ScimDatabaseS
         /// </summary>
         internal async Task ArrangeBeforeTheBoundaryAsync()
         {
+            await SetRetentionAsync(TimeSpan.FromDays(100));
+            Clock.Advance(TimeSpan.FromDays(90) - TimeSpan.FromTicks(1));
+        }
+
+        /// <summary>Sets the retention of the longer source.</summary>
+        internal async Task SetRetentionAsync(
+            TimeSpan retention
+        )
+        {
             await using var setup = _host.Services.CreateAsyncScope();
             await setup
                 .ServiceProvider
                 .GetRequiredService<IScimJournal>()
-                .SetRetentionAsync(
-                    ScimJournalRetentionValues.RetentionHost.Longer,
-                    TimeSpan.FromDays(100),
-                    _cancellationToken);
-
-            Clock.Advance(TimeSpan.FromDays(90) - TimeSpan.FromTicks(1));
+                .SetRetentionAsync(ScimJournalRetentionValues.RetentionHost.Longer, retention, _cancellationToken);
         }
 
         internal async Task<int> PurgeOnceAsync()

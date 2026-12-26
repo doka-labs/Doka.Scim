@@ -65,7 +65,7 @@ public sealed class ScimChannelCompilerTests
     public void Compile_CustomSchemaAttributeGranted_ReadsAndWritesItUnderTheCustomSchema()
     {
         // Arrange
-        var path = ScimChannelTesting.BadgeSchema + ":number";
+        const string path = ScimChannelTesting.BadgeSchema + ":number";
         var channel = ScimChannelTesting.Channel(
             "badges",
             ScimChannelOperations.Read | ScimChannelOperations.Patch,

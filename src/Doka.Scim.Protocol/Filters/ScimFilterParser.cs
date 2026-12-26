@@ -21,8 +21,8 @@ public static partial class ScimFilterParser
 
     /// <summary>
     ///     Parses a complete decoded filter. With <paramref name="elementComparison" /> it also accepts
-    ///     <c>emails[type eq "work"].value eq "x"</c> and returns the filter of
-    ///     <c>emails[type eq "work" and value eq "x"]</c>.
+    /// <c>emails[type eq "work"].value eq "x"</c> and returns the filter of
+    /// <c>emails[type eq "work" and value eq "x"]</c>.
     /// </summary>
     internal static bool TryParse(
         string text,
@@ -82,7 +82,7 @@ public static partial class ScimFilterParser
             : null;
 
         if (schema is not null
-            && (!Ascii.IsValid(schema) || !Uri.IsWellFormedUriString(schema, UriKind.Absolute)))
+            && !ScimReferenceUri.IsAbsoluteUri(schema))
         {
             return false;
         }

@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Doka.Scim.Testing" Version="@SCIM_VERSION@" />
+    <PackageReference Include="Doka.EntityFrameworkCore.Scim.Sqlite" Version="@SCIM_VERSION@" />
+    <PackageReference Include="Doka.EntityFrameworkCore.Scim.MySql" Version="@SCIM_VERSION@" />
+    <PackageReference Include="Doka.EntityFrameworkCore.Scim.PostgreSql" Version="@SCIM_VERSION@" />
+    <PackageReference Include="Doka.EntityFrameworkCore.Scim.SqlServer" Version="@SCIM_VERSION@" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="@EF_VERSION@" PrivateAssets="all" />
+  </ItemGroup>
+  <Target Name="InstallQualifiedSqliteRuntime" AfterTargets="Build" Condition="'$(SCIM_TEST_SQLITE_NATIVE)' != ''">
+    <PropertyGroup>
+      <QualifiedSqlitePlatform>osx-arm64</QualifiedSqlitePlatform>
+      <QualifiedSqlitePlatform Condition="$([MSBuild]::IsOSPlatform('Linux'))">linux-x64</QualifiedSqlitePlatform>
+    </PropertyGroup>
+    <Copy SourceFiles="$(SCIM_TEST_SQLITE_NATIVE)"
+          DestinationFolder="$(TargetDir)runtimes/$(QualifiedSqlitePlatform)/native" />
+  </Target>
+</Project>

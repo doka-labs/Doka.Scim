@@ -112,9 +112,10 @@ internal static partial class ScimDiscoveryOperation
         if (endpoint == ScimDiscoveryEndpoint.Schemas
             && id is not null)
         {
-            var schema = access.Registry.TryResolveSchemaPrefix(id, out var registered) && registered.Id == id
-                ? Schema(access, registered)
-                : null;
+            var schema = access.Registry.TryResolveSchemaPrefix(id, out var registered)
+                && ScimUrnEquivalence.AreEquivalent(registered.Id, id)
+                    ? Schema(access, registered)
+                    : null;
 
             return Found(schema);
         }

@@ -1,12 +1,16 @@
 # Feature matrix
 
 This reference shows which capabilities of the provider are on by default, what
-switches them on or off, and what they need. Capabilities that run background
-work report their state through `ScimProviderDiagnostics.Inspect(app.Services)`.
-It returns one `ScimFeatureDiagnostic` per capability with the feature ID, the
-state, the reason and the remedy. The state is `Active`, `ExplicitlyDisabled` or
+switches them on or off, and what they need. Capabilities, discovery endpoints
+and channels report their state through
+`ScimProviderDiagnostics.Inspect(app.Services)`. It returns one
+`ScimFeatureDiagnostic` per entry with the feature ID, the state, the reason and
+the remedy. The state is `Active`, `ExplicitlyDisabled` or
 `MissingPrerequisite`. `Inspect` resolves no host contract. An idle worker logs
 event 4020 once with the same reason and remedy.
+
+The state `ApprovalRequired` comes from `ScimSearchHosting.InspectAsync`. It
+marks an Entra connection whose activation is still outstanding.
 [Configuration](configuration.md) lists the options and [Extension
 points](extension-points.md) the contracts named below.
 
@@ -42,6 +46,25 @@ once the host registers the contracts it needs; its option switches it off.
 `ScimSetRetention` removes stored tokens while `IScimPublicationSubscriptions`
 or `IScimSetFeedAuthority` is registered, also with security events switched
 off. See [Asynchronous requests and security events](async-and-events.md).
+
+`Inspect` also reports the functions, the access to discovery and the channels.
+Call it after the `Map...` entry points, because they decide the access to
+`/Schemas` and `/ResourceTypes`.
+
+| Feature ID | Reports | Missing prerequisite when |
+| --- | --- | --- |
+| `patch`, `bulk`, `filter`, `sort`, `changePassword` | A [function per caller](#functions-per-caller) as `ScimChannelsBuilder.Capabilities` sets it; with an `IScimDiscoveryAccessResolver` the resolver decides per caller | - |
+| `etag` | Entity tags, which served resource routes always issue | - |
+| `me` | The `/Me` alias | `IScimMeResolver` is not registered |
+| `discovery.serviceProviderConfig` | Whether an authenticated caller gets `/ServiceProviderConfig` | without an `IScimDiscoveryAccessResolver`: the channels, `ServiceBase` or `Capabilities` are missing, so the endpoint answers HTTP 404 |
+| `discovery.serviceProviderConfig.anonymous` | Whether an anonymous caller gets `/ServiceProviderConfig` | `IScimDiscoveryAccessResolver` is not registered, so the endpoint answers HTTP 404 |
+| `discovery.schemas`, `discovery.resourceTypes` | Whether the endpoint requires authentication | the endpoint is not mapped, or it is open to anonymous callers without an `IScimDiscoveryAccessResolver` |
+| `channels` | Reported only without any channel | `AddScimChannels` was not called |
+| `channel.<id>` | Kind, tenant and effective compatibility profile of the channel, and the resource types it writes but cannot create | an `Entra` channel has no `IScimEntraProfileVerifier` |
+
+`ScimProviderDiagnostics.InspectPublication(app.Services, target, type)` checks
+one publication target; see [Check a Full-only
+agreement](../guides/set-push.md#check-a-full-only-agreement).
 
 ## Functions per caller
 
@@ -80,7 +103,7 @@ These capabilities are off until the host registers them.
 | Okta profile and HTTP Basic | `CompatibilityProfile = Okta`; `AcceptBasicAuthentication` for Basic | - | [Connect Microsoft Entra ID and Okta](../guides/clients-and-tenants.md#connect-microsoft-entra-id-and-okta) |
 | `/Me` alias | Register `IScimMeResolver` | `IScimSubjectCreationStore` for registrations | [Register an authenticated subject through /Me](../guides/subject-registration.md) |
 | Shared admission across hosts | `AddScimSharedAdmission<TContext>()` | the EF store | [Bulk operations and admission](bulk-and-admission.md) |
-| Password equality search | Not available: `ScimSearchRateOptions.CanComparePassword` and search rate limits admit and charge the comparison, but no store ships the confidential comparison index it needs, so a comparison in a search body ends with HTTP 400 `invalidFilter` | candidate admission, comparison grant, confidential comparison index | [D-032](../decisions/D-032-gate-password-equality-searches-by-grant-and-candidate-budgets.md), [Limit the rate of SCIM searches](../guides/search-rate.md) |
+| Password equality search | Not available: `ScimSearchRateOptions.CanComparePassword` and search rate limits admit and charge the comparison. However, no store ships the confidential comparison index it needs. A comparison in a search body therefore ends with HTTP 400 `invalidFilter` | candidate admission, comparison grant, confidential comparison index | [D-032](../decisions/D-032-gate-password-equality-searches-by-grant-and-candidate-budgets.md), [Limit the rate of SCIM searches](../guides/search-rate.md) |
 | Account projection | `AddScimAccountProjection` or `AddScimDurableAccountProjection` | `IScimAccountHost` or `IScimAccountBinding` | [Link users of separate tenants to an application account](../guides/account-links.md) |
 | Target delivery | `AddScimTargetDelivery` | `IScimTargetReceiver` | [Events and deliveries](../architecture/events-and-deliveries.md) |
 | Access audit | Register `IScimAccessAudit` | - | [Audit access to SCIM endpoints](../guides/access-audit.md) |
@@ -105,6 +128,7 @@ prerequisite is missing:
 | `asyncResults` | the `Map...` entry points | `ScimAsyncOptions`, `IScimAsyncStore`, `TimeProvider` or data protection once an `IScimAsyncAuthority` is registered |
 | `search.authorization` | `ScimSearchHosting.InspectAsync` and `ValidateAsync` | the channels of `AddScimChannels` |
 | `search.collection.<type>` | `ScimSearchHosting.InspectAsync` and `ValidateAsync` | a dependency of the granted search, such as the cursor store or the Entra profile verifier |
+| `search.rate` | `ScimSearchHosting.InspectAsync` | the search rate storage, or a gateway quota policy |
 | `search.root` | `ScimSearchHosting.InspectAsync` and `ValidateAsync` | a dependency of the root search |
 | `search.collection.<type>.password.eq` | `ScimSearchHosting.InspectAsync`, `InspectPasswordEquality` | candidate admission, comparison authorization or a confidential comparison index |
 

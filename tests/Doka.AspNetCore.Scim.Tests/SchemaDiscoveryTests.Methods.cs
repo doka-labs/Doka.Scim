@@ -1,5 +1,4 @@
-using System.IO;
-using System.Net.Sockets;
+using Doka.AspNetCore.Scim.Tests.Hosting;
 
 namespace Doka.AspNetCore.Scim.Tests;
 
@@ -253,22 +252,13 @@ public sealed partial class SchemaDiscoveryTests
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         var address = Assert.IsType<Uri>(Client.BaseAddress, exactMatch: false);
-        using var tcp = new TcpClient();
-        await tcp.ConnectAsync(address.Host, address.Port, cancellationToken);
-        await using var stream = tcp.GetStream();
-        using var reader = new StreamReader(stream, Encoding.UTF8);
-        var message = $"{method} {path} HTTP/1.0\r\nHost: localhost\r\nAuthorization: Bearer accounts\r\n\r\n";
 
         // Act
-        await stream.WriteAsync(Encoding.ASCII.GetBytes(message), cancellationToken);
-        var statusLine = await reader.ReadLineAsync(cancellationToken);
-        while (await reader.ReadLineAsync(cancellationToken) is { Length: > 0 }) { }
-
-        using var body = JsonDocument.Parse(await reader.ReadToEndAsync(cancellationToken));
+        var (status, body) = await ScimRawExchange.SendAsync(address, method, path, "accounts", cancellationToken);
 
         // Assert
-        Assert.Contains(" 501 ", statusLine, StringComparison.Ordinal);
-        Assert.Equal("501", Text(body.RootElement, "status"));
+        Assert.Equal(HttpStatusCode.NotImplemented, status);
+        Assert.Equal("501", Text(body, "status"));
     }
 
     private static Uri? MetaLocation(

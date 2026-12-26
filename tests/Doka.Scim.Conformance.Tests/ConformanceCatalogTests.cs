@@ -7,7 +7,7 @@ public sealed partial class ConformanceCatalogTests
     private static readonly IReadOnlyList<ConformanceDocument> s_documents = ConformanceCatalog.Load();
 
     [Fact]
-    public void Catalog_CoversTheBindingStandards()
+    public void Load_CommittedCatalog_CoversTheBindingStandards()
     {
         // Act
         var rfcs = s_documents
@@ -24,7 +24,7 @@ public sealed partial class ConformanceCatalogTests
     }
 
     [Fact]
-    public void Documents_NameEitherAnRfcOrAVersionedDraft()
+    public void Load_Documents_NameEitherAnRfcOrAVersionedDraft()
     {
         // Act
         var problems = s_documents
@@ -40,7 +40,7 @@ public sealed partial class ConformanceCatalogTests
     }
 
     [Fact]
-    public void Statements_HaveUniqueWellFormedIdsWithinTheirSection()
+    public void Load_Statements_HaveUniqueWellFormedIdsWithinTheirSection()
     {
         // Act
         var problems = s_documents
@@ -63,7 +63,7 @@ public sealed partial class ConformanceCatalogTests
     }
 
     [Fact]
-    public void Statements_UseOnlyTheKnownStrengthsKindsAndLineRanges()
+    public void Load_Statements_UseOnlyTheKnownStrengthsKindsAndLineRanges()
     {
         // Act
         var problems = s_documents
@@ -75,7 +75,7 @@ public sealed partial class ConformanceCatalogTests
     }
 
     [Fact]
-    public void NotApplicableStatements_GiveAReasonAndNameNoTest()
+    public void Load_NotApplicableStatements_GiveAReasonAndNameNoTest()
     {
         // Act
         var problems = s_documents
@@ -91,7 +91,7 @@ public sealed partial class ConformanceCatalogTests
     }
 
     [Fact]
-    public void Notes_DescribeApplicableStatementsWithTheirTests()
+    public void Load_Notes_DescribeApplicableStatementsWithTheirTests()
     {
         // Act
         var problems = s_documents
@@ -106,7 +106,7 @@ public sealed partial class ConformanceCatalogTests
     }
 
     [Fact]
-    public void NamedTests_ExistInTheBuiltTestAssemblies()
+    public void Load_NamedTests_ExistInTheBuiltTestAssemblies()
     {
         // Arrange
         var tests = TestMethodInventory.Load();
@@ -125,7 +125,7 @@ public sealed partial class ConformanceCatalogTests
     }
 
     [Fact]
-    public void CommittedView_MatchesTheCatalog()
+    public void Render_CommittedView_MatchesTheCatalog()
     {
         // Arrange
         var expected = ConformanceView.Render(s_documents, TestMethodInventory.Load());

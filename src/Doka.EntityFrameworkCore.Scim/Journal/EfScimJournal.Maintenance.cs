@@ -13,12 +13,12 @@ internal sealed partial class EfScimJournal<TContext>
 
         return _store.RunMutationAsync(
             scope,
-            async session =>
+            async (session, unitCancellationToken) =>
             {
                 Demand(scope, ScimJournalAction.ManageRetention, null, null);
                 session.BeforeCommit += () => Demand(scope, ScimJournalAction.ManageRetention, null, null);
                 var inventory = await ScimJournalInventory
-                    .RequireAsync(_db, scope, session, cancellationToken)
+                    .RequireAsync(_db, scope, session, unitCancellationToken)
                     .ConfigureAwait(false);
 
                 if (inventory.RetentionTicks != retention.Ticks)
@@ -99,7 +99,7 @@ internal sealed partial class EfScimJournal<TContext>
 
         return _store.RunMutationAsync(
             scope,
-            async session =>
+            async (session, unitCancellationToken) =>
             {
                 Demand(scope, ScimJournalAction.EraseResourceHistory, resourceType, resourceId);
                 session.BeforeCommit += () => Demand(
@@ -109,7 +109,7 @@ internal sealed partial class EfScimJournal<TContext>
                     resourceId);
 
                 var inventory = await ScimJournalInventory
-                    .RequireAsync(_db, scope, session, cancellationToken)
+                    .RequireAsync(_db, scope, session, unitCancellationToken)
                     .ConfigureAwait(false);
 
                 return await RemoveAsync(
@@ -118,7 +118,7 @@ internal sealed partial class EfScimJournal<TContext>
                         session,
                         maximumEntries,
                         resourceType,
-                        cancellationToken)
+                        unitCancellationToken)
                     .ConfigureAwait(false);
             },
             null,
@@ -157,13 +157,15 @@ internal sealed partial class EfScimJournal<TContext>
 
         var scope = new ScimProvisioningScope(due.TenantId, due.SourceId, "scim-journal-retention");
 
+        // WHY: Several instances clean the same store. The stage only reads and removes rows, so the instance that
+        // loses the inventory row repeats its batch at once instead of failing the whole pass.
         return await _store
-            .RunMutationAsync(
+            .RunReplayableMutationAsync(
                 scope,
-                async session =>
+                async (session, unitCancellationToken) =>
                 {
                     var inventory = await ScimJournalInventory
-                        .RequireAsync(_db, scope, session, cancellationToken)
+                        .RequireAsync(_db, scope, session, unitCancellationToken)
                         .ConfigureAwait(false);
 
                     var cutoff = _clock.GetUtcNow()
@@ -174,10 +176,9 @@ internal sealed partial class EfScimJournal<TContext>
                         .Set<ScimJournalEntry>()
                         .Where(row => row.InventoryDigest == inventory.Id && row.ChangedUtcTicks <= cutoff);
 
-                    return await RemoveAsync(inventory, rows, session, maximumEntries, null, cancellationToken)
+                    return await RemoveAsync(inventory, rows, session, maximumEntries, null, unitCancellationToken)
                         .ConfigureAwait(false);
                 },
-                null,
                 cancellationToken)
             .ConfigureAwait(false);
     }

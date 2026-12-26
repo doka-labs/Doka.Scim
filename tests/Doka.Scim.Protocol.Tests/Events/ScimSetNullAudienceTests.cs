@@ -1,6 +1,5 @@
 using System.Security.Cryptography;
 using System.Text;
-using System.Threading.Tasks;
 using Doka.Scim.Protocol.Async;
 using Microsoft.IdentityModel.Tokens;
 
@@ -11,7 +10,7 @@ public sealed class ScimSetNullAudienceTests
     private static readonly DateTimeOffset s_now = DateTimeOffset.UnixEpoch.AddSeconds(10);
 
     [Fact]
-    public async Task VerifyAsync_NullAudienceBesideTheReceiver_AcceptsTheToken()
+    public void VerifyAsync_NullAudienceBesideTheReceiver_AcceptsTheToken()
     {
         // Arrange
         using var signer = ECDsa.Create(ECCurve.NamedCurves.nistP256);
@@ -19,7 +18,7 @@ public sealed class ScimSetNullAudienceTests
         var token = Sign(signer, """[null,"audience"]""");
 
         // Act
-        var claims = await ScimSetCodec.VerifyAsync(token, "issuer", "audience", key, eventPolicy: Policy());
+        var claims = ScimSetCodec.Verify(token, "issuer", "audience", key, eventPolicy: Policy());
 
         // Assert
         Assert.Equal(
@@ -32,7 +31,7 @@ public sealed class ScimSetNullAudienceTests
     [Theory]
     [InlineData("null")]
     [InlineData("[null]")]
-    public async Task VerifyAsync_OnlyNullAudiences_RejectsWithInvalidAudience(
+    public void VerifyAsync_OnlyNullAudiences_RejectsWithInvalidAudience(
         string audience
     )
     {
@@ -42,7 +41,7 @@ public sealed class ScimSetNullAudienceTests
         var token = Sign(signer, audience);
 
         // Act
-        var error = await Record.ExceptionAsync(() => ScimSetCodec.VerifyAsync(
+        var error = Record.Exception(() => ScimSetCodec.Verify(
             token,
             "issuer",
             "audience",
@@ -54,21 +53,66 @@ public sealed class ScimSetNullAudienceTests
         Assert.Equal("invalid_audience", rejected.ErrorCode);
     }
 
-    private static ScimSetEventPolicy Policy() => new()
+    [Fact]
+    public void VerifyAsync_NoAudienceFromAnIssuerOfOneReceiver_AcceptsTheToken()
+    {
+        // Arrange
+        using var signer = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        var key = new ECDsaSecurityKey(signer);
+        var token = Sign(signer, null);
+
+        // Act
+        var claims = ScimSetCodec.Verify(
+            token,
+            "issuer",
+            "audience",
+            key,
+            eventPolicy: Policy(singleAudienceIssuer: true));
+
+        // Assert
+        Assert.False(claims.TryGetProperty("aud", out _));
+    }
+
+    [Fact]
+    public void VerifyAsync_NoAudienceByDefault_RejectsTheToken()
+    {
+        // Arrange
+        using var signer = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        var key = new ECDsaSecurityKey(signer);
+        var token = Sign(signer, null);
+
+        // Act
+        var error = Record.Exception(() => ScimSetCodec.Verify(
+            token,
+            "issuer",
+            "audience",
+            key,
+            eventPolicy: Policy()));
+
+        // Assert
+        Assert.IsType<ScimProtocolException>(error, exactMatch: false);
+    }
+
+    private static ScimSetEventPolicy Policy(
+        bool singleAudienceIssuer = false
+    ) => new()
     {
         Clock = new ReceiverClock(),
         ClockSkew = TimeSpan.FromSeconds(1),
+        SingleAudienceIssuer = singleAudienceIssuer,
     };
 
     private static string Sign(
         ECDsa signer,
-        string audience
+        string? audience
     )
     {
         var header = Base64UrlEncoder.Encode("""{"alg":"ES256","typ":"secevent+jwt"}""");
-        var claims = """{"iss":"issuer","aud":"""
-            + audience
-            + ""","jti":"one","sub_id":{"format":"scim","uri":"/Users/1"},"events":"""
+        var claims = """{"iss":"issuer","""
+            + (audience is null
+                ? string.Empty
+                : $"\"aud\":{audience},")
+            + """ "jti":"one","sub_id":{"format":"scim","uri":"/Users/1"},"events":"""
             + """{"urn:ietf:params:scim:event:feed:add":{}},"iat":10,"toe":9,"nbf":9,"exp":11}""";
 
         var signingInput = header + "." + Base64UrlEncoder.Encode(claims);

@@ -2,7 +2,6 @@ using Doka.AspNetCore.Scim.Tests.Hosting;
 using Doka.Scim.Protocol.Accounts;
 using Doka.Scim.Protocol.Admission;
 using Doka.Scim.Protocol.Mapping;
-using Microsoft.Data.Sqlite;
 
 namespace Doka.AspNetCore.Scim.Tests.Scenarios;
 
@@ -60,20 +59,25 @@ public sealed partial class ScimTwoSourceAccountTests
         private readonly WebApplication _app;
         private readonly Binding _binding;
         private readonly HttpClient _client;
-        private readonly SqliteConnection _connection;
+        private readonly ScimSqliteFile _database;
         private readonly AsyncServiceScope _scope;
 
         private Journey(
-            SqliteConnection connection,
+            ScimSqliteFile database,
             WebApplication app,
             Binding binding
         )
         {
-            _connection = connection;
+            _database = database;
             _app = app;
             _binding = binding;
             _scope = app.Services.CreateAsyncScope();
-            _client = new HttpClient { BaseAddress = new Uri(app.Urls.Single() + "/scim/") };
+            _client = new HttpClient
+            {
+                Timeout = Timeout.InfiniteTimeSpan,
+                BaseAddress = new Uri(app.Urls.Single() + "/scim/"),
+            };
+
             Db = _scope.ServiceProvider.GetRequiredService<Host>();
             Admin = _scope.ServiceProvider.GetRequiredService<ScimAccountAdministration<Host>>();
         }
@@ -90,7 +94,7 @@ public sealed partial class ScimTwoSourceAccountTests
             _client.Dispose();
             await _scope.DisposeAsync();
             await _app.StopAndDisposeAsync();
-            await _connection.DisposeAsync();
+            await _database.DisposeAsync();
         }
 
         internal static string DepartmentPatch(
@@ -245,6 +249,9 @@ public sealed partial class ScimTwoSourceAccountTests
                 ? BaseId
                 : CsvId);
 
+        /// <summary>Lets the host resolve every new User to the one local account.</summary>
+        internal void ResolveEveryUser() => _binding.ResolvesEveryUser = true;
+
         internal Task<long> LinkAsync(
             string source,
             CancellationToken cancellationToken
@@ -289,9 +296,9 @@ public sealed partial class ScimTwoSourceAccountTests
             CancellationToken cancellationToken
         )
         {
-            var connection = new SqliteConnection("Data Source=:memory:");
-            await connection.OpenAsync(cancellationToken);
+            var database = await ScimSqliteFile.CreateAsync(cancellationToken);
             var builder = WebApplication.CreateBuilder();
+            builder.Services.AddScimTestBudget();
             builder.Services.AddScimTestChallenge();
             builder
                 .WebHost
@@ -300,7 +307,7 @@ public sealed partial class ScimTwoSourceAccountTests
 
             builder.Logging.ClearProviders();
             builder.Services.AddDbContext<Host>(options => options
-                .UseSqlite(connection, provider => provider.UseScim())
+                .UseSqlite(database.ConnectionString, provider => provider.UseScim())
                 .UseScimStore("Two_"));
 
             builder
@@ -365,7 +372,7 @@ public sealed partial class ScimTwoSourceAccountTests
             await SeedLockedAccountAsync(app, cancellationToken);
             await app.StartAsync(cancellationToken);
 
-            return new Journey(connection, app, binding);
+            return new Journey(database, app, binding);
         }
 
         /// <summary>Projects the account with its group rights and lets each source own its profile fields.</summary>

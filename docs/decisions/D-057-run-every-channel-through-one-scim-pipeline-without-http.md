@@ -1,7 +1,7 @@
 ---
 id: D-057
 status: implemented
-date: 2026-12-21
+date: 2026-12-24
 decision-makers: ["Dominic Kalkbrenner"]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
@@ -19,9 +19,10 @@ doka-profile-version: "1.0"
 ## Context and Problem Statement
 
 `Doka.AspNetCore.Scim` and `Doka.EntityFrameworkCore.Scim` both build on
-`Doka.Scim.Protocol` and do not reference each other. Many checks of a SCIM
-request run in the HTTP dispatcher. The file imports live in the store
-package and cannot call the dispatcher, so they skip some of its checks.
+`Doka.Scim.Protocol` and do not reference each other. Before this decision many
+checks of a SCIM request ran in the HTTP dispatcher. The file imports lived in
+the store package and could not call the dispatcher, so they skipped some of
+its checks.
 File runs often execute in background jobs without an HTTP request. Under
 [D-054](D-054-route-every-input-channel-through-scim-as-a-configured-client.md)
 every channel must apply the same rules. Where do the rules of a SCIM
@@ -47,7 +48,10 @@ only then do all channels share every rule.
 The provisions of this decision are:
 
 - The pipeline in `Doka.Scim.Protocol` runs the channel configuration, field
-  rights, ranks, versions per channel, validation, preconditions and events.
+  rights, required extensions, ranks, versions per channel, validation,
+  preconditions and events.
+- The pipeline also applies the operation budget and admission, and refuses a
+  write inside a unit of work of the host.
 - SCIM over HTTP, REST, CSV and JSON are adapters. An adapter turns its input
   into SCIM operations and the results into its own answer format.
 - The HTTP part keeps only HTTP concerns: authentication, transport security,
@@ -99,7 +103,7 @@ Checks performed by the test suites:
     the 409 of D-055, and
     `.File_RecordChangingAFieldOfAHigherRank_ReportsDeniedAndKeepsTheUser`;
   - validation: `ScimPipelineRuleTests.Scim_PutOfAGivenNameThatIsNoText_Returns400AndKeepsTheUser`,
-    `.Rest_PutOfAGivenNameThatIsNoText_Returns400AndKeepsTheUser` and
+    `.Rest_PutOfAGivenNameThatIsNoText_Returns422AndKeepsTheUser` and
     `.File_RecordOfAGivenNameThatIsNoText_ReportsInvalidRowAndKeepsTheUser`;
   - preconditions, which compare the version of the channel that D-056
     defines:
@@ -171,10 +175,12 @@ as SCIM and REST.
   names one test per rule and channel kind and the removal of each rule.
 - 2026-12-21: Status changed from accepted to implemented.
 - 2026-12-21: Implementation confirmed by the checks under Confirmation in the test suites run on 2026-12-21.
-- 2026-12-21: Required extensions, the operation budget, the admission and
-  the refusal of a write inside a unit of work of the host are listed as
-  rules of the pipeline, with one test per channel kind and the removal of
-  each rule. The checks that belong to one kind of input are named.
+- 2026-12-21: The rules of the pipeline list required extensions, the operation
+  budget and the admission. They also list the refusal of a write inside a unit
+  of work of the host. The record names one test per channel kind and the
+  removal of each rule. The checks that belong to one kind of input are named.
+- 2026-12-24: The provisions name all rules of the pipeline that the
+  confirmation proves. The context uses the past tense.
 
 ### Implementation References
 

@@ -56,4 +56,57 @@ public abstract partial class ScimEnterpriseEndpointSpecification<TServer>
         Assert.Equal(409, status);
         Assert.Equal([app], ScimReferenceDeletionLab.Applications(await lab.ReadDeviceAsync(lab.Type, created)));
     }
+
+    [Theory]
+    [DatabaseLines]
+    public async Task DeleteAsync_AuthorizedCleanupRacingADeviceThatReferencesTheApp_LeavesNoReference(
+        int databaseLevel,
+        int efLevel
+    )
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await Server.CreateAsync(databaseLevel, efLevel, cancellationToken);
+        await using var host = await ReferenceHost.OpenAsync(database, false, connected: false, cancellationToken);
+        var gate = new ScimDecisionGate();
+        var hold = new ScimCommandHold(
+            command => ScimDecisionGate.IsStatement(command, "INSERT", "ScimResources"),
+            gate,
+            ScimDecisionGate.HasLockingReads(database));
+
+        await using var lab = await ScimReferenceDeletionLab.StartAsync(
+            builder =>
+            {
+                host.Configure(builder);
+                builder.AddInterceptors(gate, hold);
+            },
+            false,
+            cancellationToken);
+
+        lab.Clean();
+        lab.AuthorizeCleanup();
+        var app = await lab.CreateAppAsync();
+        hold.Start();
+        var device = lab.CreateDeviceInOwnScopeAsync(app, lab.B);
+        await Task
+            .WhenAny(hold.Holding, device)
+            .WaitAsync(cancellationToken);
+
+        if (!hold.Holding.IsCompleted)
+        {
+            await device;
+            throw new InvalidOperationException("The device write ended before its first insert.");
+        }
+
+        // Act
+        var deletion = lab.AttemptDeleteAsync(app);
+        await ScimLockWait.BlockedOrDoneAsync(lab.Observer, deletion, cancellationToken);
+        gate.Reach();
+        var created = await device;
+        var status = await deletion;
+
+        // Assert
+        Assert.Equal(204, status);
+        Assert.Equal([lab.B], ScimReferenceDeletionLab.Applications(await lab.ReadDeviceAsync(lab.Type, created)));
+    }
 }

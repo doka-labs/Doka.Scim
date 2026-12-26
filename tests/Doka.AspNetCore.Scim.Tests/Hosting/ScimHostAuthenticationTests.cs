@@ -131,6 +131,26 @@ public sealed class ScimHostAuthenticationTests
     }
 
     [Fact]
+    public async Task GetUsers_HostServiceWithOnlyAsynchronousDisposal_StartsAndReturns200()
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var policy = new ScimProviderTestPolicy
+        {
+            ConfigureServices = services
+                => services.AddScoped<IAuthenticationHandlerProvider, AsynchronouslyDisposedHandlers>(),
+        };
+
+        await using var host = await ScimProviderTestHost.StartAsync(policy, cancellationToken);
+
+        // Act
+        using var response = await host.SendAsync(HttpMethod.Get, "/Users", cancellationToken);
+
+        // Assert
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
+    [Fact]
     public async Task PostUser_UserWithAPassword_Returns201WithoutASessionForTheCreatedUser()
     {
         // Arrange
@@ -216,7 +236,7 @@ public sealed class ScimHostAuthenticationTests
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var host = await ScimProviderTestHost.StartAsync(new ScimProviderTestPolicy(), cancellationToken);
-        var body = $$"""{"schemas":["{{ScimTestExchange.BulkSchema}}"],"Operations":["""
+        const string body = $$"""{"schemas":["{{ScimTestExchange.BulkSchema}}"],"Operations":["""
             + """{"method":"POST","path":"/Users","bulkId":"one","data":{"schemas":"""
             + """["urn:ietf:params:scim:schemas:core:2.0:User"],"userName":"anonymous"}}]}""";
 
@@ -234,7 +254,7 @@ public sealed class ScimHostAuthenticationTests
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var host = await ScimProviderTestHost.StartAsync(new ScimProviderTestPolicy(), cancellationToken);
-        var body = $$"""{"schemas":["{{ScimTestExchange.BulkSchema}}"],"Operations":[]}""";
+        const string body = $$"""{"schemas":["{{ScimTestExchange.BulkSchema}}"],"Operations":[]}""";
 
         // Act
         using var response = await host.SendAsync(HttpMethod.Post, "/Bulk", cancellationToken, body, false);
@@ -332,5 +352,25 @@ public sealed class ScimHostAuthenticationTests
             throw new InvalidOperationException(
                 "The arranged step ended with " + actual + " instead of " + expected + ".");
         }
+    }
+
+    /// <summary>Resolves the handlers of the host and can be disposed only asynchronously.</summary>
+    private sealed class AsynchronouslyDisposedHandlers : IAuthenticationHandlerProvider, IAsyncDisposable
+    {
+        private readonly AuthenticationHandlerProvider _handlers;
+
+        public AsynchronouslyDisposedHandlers(
+            IAuthenticationSchemeProvider schemes
+        )
+        {
+            _handlers = new AuthenticationHandlerProvider(schemes);
+        }
+
+        public ValueTask DisposeAsync() => ValueTask.CompletedTask;
+
+        public Task<IAuthenticationHandler?> GetHandlerAsync(
+            HttpContext context,
+            string authenticationScheme
+        ) => _handlers.GetHandlerAsync(context, authenticationScheme);
     }
 }

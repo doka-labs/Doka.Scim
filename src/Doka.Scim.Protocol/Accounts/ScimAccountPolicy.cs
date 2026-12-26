@@ -2,7 +2,7 @@ namespace Doka.Scim.Protocol.Accounts;
 
 /// <summary>Decisions for one mapping generation on a single tenant and application target.</summary>
 [PublicAPI]
-public sealed class ScimAccountPolicy
+public sealed partial class ScimAccountPolicy
 {
     /// <summary>Binds trusted source identities and immutable group mappings to their target generation.</summary>
     public ScimAccountPolicy(
@@ -81,6 +81,12 @@ public sealed class ScimAccountPolicy
     /// <summary>Source that owns status. Null leaves status under local management by default.</summary>
     public string? LeadingSource { get; }
 
+    /// <summary>
+    ///     Tenant of the leading source. Set it when several linked tenants use the same source name; null accepts the
+    ///     source name in every tenant and refuses a second leader.
+    /// </summary>
+    public string? LeadingTenant { get; init; }
+
     /// <summary>Approved group-to-right rules.</summary>
     public ImmutableArray<ScimGroupRight> Rights { get; }
 
@@ -113,6 +119,21 @@ public sealed class ScimAccountPolicy
     /// </summary>
     public bool DeleteOwnedAccountOnLastSource { get; init; }
 
+    /// <summary>What this generation does with rights whose group mapping it removes or narrows.</summary>
+    public ScimWithdrawnRightsRule WithdrawnRights
+    {
+        get;
+        init => field = Enum.IsDefined(value)
+            ? value
+            : throw new ArgumentOutOfRangeException(nameof(WithdrawnRights));
+    }
+
+    /// <summary>
+    ///     Optional retention of account data that no longer has an effect. Null keeps it until an explicit erasure.
+    ///     A changed retention needs no new generation.
+    /// </summary>
+    public ScimAccountRetention? Retention { get; init; }
+
     /// <summary>Pass withdrawn provider grants to an explicit host ownership-transfer operation on detach.</summary>
     public bool TransferWithdrawnRightsOnDetach { get; init; }
 
@@ -143,6 +164,12 @@ public sealed class ScimAccountPolicy
     internal bool Covers(
         string tenant
     ) => tenant == Tenant || LinkedTenants.Contains(tenant, StringComparer.Ordinal);
+
+    /// <summary>Gets whether the users of a source decide the account status.</summary>
+    internal bool Leads(
+        string tenant,
+        string source
+    ) => source == LeadingSource && (LeadingTenant is null || tenant == LeadingTenant);
 
     /// <summary>Gets the tenant of a group mapping, which defaults to the home tenant.</summary>
     internal string TenantOf(

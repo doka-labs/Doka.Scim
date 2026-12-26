@@ -49,18 +49,13 @@ public sealed partial class ScimAsyncJourneyTests
                 .Length);
     }
 
-    [Theory]
-    [InlineData(false, "403")]
-    [InlineData(true, "201")]
-    public async Task PostBulk_EndpointApp_FollowsTheRetrievalAgreementWithoutReturningTheClientToken(
-        bool agreed,
-        string status
-    )
+    [Fact]
+    public async Task PostBulk_EndpointAppWithAgreedRetrieval_Returns201WithoutTheClientToken()
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         _authority.CanRun = true;
-        _authority.AgreedRetrieval = agreed;
+        _authority.AgreedRetrieval = true;
 
         // Act
         using var batch = await SendAsync(HttpMethod.Post, "Bulk", EndpointAppBulk(), cancellationToken);
@@ -68,7 +63,7 @@ public sealed partial class ScimAsyncJourneyTests
         // Assert
         Assert.Equal(HttpStatusCode.OK, batch.StatusCode);
         var part = Assert.Single(BulkParts(await ReadAsync(batch, cancellationToken)));
-        Assert.Equal(status, PartStatus(part));
+        Assert.Equal("201", PartStatus(part));
 
         Assert.False(
             part
@@ -76,18 +71,35 @@ public sealed partial class ScimAsyncJourneyTests
                 .TryGetProperty("clientToken", out _));
     }
 
-    [Theory]
-    [InlineData(false, "403")]
-    [InlineData(true, "201")]
-    public async Task GetAsyncResult_EndpointApp_FollowsTheRetrievalAgreementWithoutTheClientToken(
-        bool agreed,
-        string status
-    )
+    [Fact]
+    public async Task PostBulk_EndpointAppWithoutAgreedRetrieval_Returns403WithoutTheClientToken()
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         _authority.CanRun = true;
-        _authority.AgreedRetrieval = agreed;
+        _authority.AgreedRetrieval = false;
+
+        // Act
+        using var batch = await SendAsync(HttpMethod.Post, "Bulk", EndpointAppBulk(), cancellationToken);
+
+        // Assert
+        Assert.Equal(HttpStatusCode.OK, batch.StatusCode);
+        var part = Assert.Single(BulkParts(await ReadAsync(batch, cancellationToken)));
+        Assert.Equal("403", PartStatus(part));
+
+        Assert.False(
+            part
+                .GetProperty("response")
+                .TryGetProperty("clientToken", out _));
+    }
+
+    [Fact]
+    public async Task GetAsyncResult_EndpointAppWithAgreedRetrieval_CompletesWithoutTheClientToken()
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        _authority.CanRun = true;
+        _authority.AgreedRetrieval = true;
         using var pending = await SendAsync(
             HttpMethod.Post,
             "EndpointApps",
@@ -104,9 +116,44 @@ public sealed partial class ScimAsyncJourneyTests
         var token = await ResultAsync("AsyncResults/" + txn, cancellationToken);
 
         // Assert
-        var claims = await ScimSetCodec.VerifyAsync(token, Authority.Issuer, Authority.Audience, _authority.Key);
+        var claims = ScimSetCodec.Verify(token, Authority.Issuer, Authority.Audience, _authority.Key);
         Assert.Equal(
-            status,
+            "201",
+            claims
+                .GetProperty("events")
+                .GetProperty(ScimEventUris.AsyncResponse)
+                .GetProperty("status")
+                .GetString());
+
+        Assert.DoesNotContain("clientToken", claims.GetRawText(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task GetAsyncResult_EndpointAppWithoutAgreedRetrieval_CompletesWith403()
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        _authority.CanRun = true;
+        _authority.AgreedRetrieval = false;
+        using var pending = await SendAsync(
+            HttpMethod.Post,
+            "EndpointApps",
+            new AsyncSend(ControlsEndpointApp()) { Async = true },
+            cancellationToken);
+
+        RequireOutcome(HttpStatusCode.Accepted, pending.StatusCode);
+        var txn = pending
+            .Headers
+            .GetValues("Set-Txn")
+            .Single();
+
+        // Act
+        var token = await ResultAsync("AsyncResults/" + txn, cancellationToken);
+
+        // Assert
+        var claims = ScimSetCodec.Verify(token, Authority.Issuer, Authority.Audience, _authority.Key);
+        Assert.Equal(
+            "403",
             claims
                 .GetProperty("events")
                 .GetProperty(ScimEventUris.AsyncResponse)
@@ -242,7 +289,9 @@ public sealed partial class ScimAsyncJourneyTests
             certificateInfo = new { subjectName = "host.example" },
         });
 
-    private static string EndpointAppBulk() => JsonSerializer.Serialize(
+    private static string EndpointAppBulk(
+        string? app = null
+    ) => JsonSerializer.Serialize(
         new
         {
             schemas = s_bulkSchema,
@@ -253,7 +302,7 @@ public sealed partial class ScimAsyncJourneyTests
                     method = "POST",
                     path = "/EndpointApps",
                     bulkId = "registration",
-                    data = JsonSerializer.Deserialize<JsonElement>(ControlsEndpointApp()),
+                    data = JsonSerializer.Deserialize<JsonElement>(app ?? ControlsEndpointApp()),
                 },
             },
         });
@@ -297,7 +346,7 @@ public sealed partial class ScimAsyncJourneyTests
             .GetValues("Set-Txn")
             .Single();
 
-        var claims = await ScimSetCodec.VerifyAsync(
+        var claims = ScimSetCodec.Verify(
             await ResultAsync("AsyncResults/" + txn, cancellationToken),
             Authority.Issuer,
             Authority.Audience,

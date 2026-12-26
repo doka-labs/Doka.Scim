@@ -41,3 +41,10 @@ public sealed class SqlServerScimDeviceGrantTests : ScimDeviceGrantSpecification
         SqlServerServer server
     ) : base(server) { }
 }
+
+public sealed class SqlServerScimDeviceStorageTests : ScimDeviceStorageSpecification<SqlServerServer>
+{
+    public SqlServerScimDeviceStorageTests(
+        SqlServerServer server
+    ) : base(server) { }
+}

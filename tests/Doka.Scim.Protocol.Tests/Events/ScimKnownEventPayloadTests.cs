@@ -1,5 +1,4 @@
 using System.Security.Cryptography;
-using System.Threading.Tasks;
 using Doka.Scim.Protocol.Async;
 using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Tokens;
@@ -62,7 +61,7 @@ public sealed partial class ScimKnownEventPayloadTests
     [InlineData("prov:put:notice", """{"attributes":["name"],"version":2}""")]
     [InlineData("feed:add", """{"version":null}""")]
     [InlineData("prov:create:full", """{"data":{"schemas":["urn:custom:record"],"id":"id"},"version":{}}""")]
-    public async Task VerifyAsync_InvalidKnownPayloadSignedIndependently_ThrowsScimProtocolException(
+    public void VerifyAsync_InvalidKnownPayloadSignedIndependently_ThrowsScimProtocolException(
         string name,
         string json
     )
@@ -74,7 +73,7 @@ public sealed partial class ScimKnownEventPayloadTests
         var independent = SignIndependently(Events(name, json), signing);
 
         // Act
-        var error = await Record.ExceptionAsync(() => ScimSetCodec.VerifyAsync(
+        var error = Record.Exception(() => ScimSetCodec.Verify(
             independent,
             "issuer",
             "receiver",
@@ -89,7 +88,7 @@ public sealed partial class ScimKnownEventPayloadTests
     [InlineData("prov:patch:notice", """{"attributes":[],"version":"a330bc54f0671c9"}""")]
     [InlineData("feed:add", """{"version":"W/\"v2\""}""")]
     [InlineData("prov:put:full", """{"data":{"schemas":["urn:custom:record"]},"version":"\"v3\""}""")]
-    public async Task VerifyAsync_ValidKnownPayloadSignedByTheCodec_ReturnsThePayload(
+    public void VerifyAsync_ValidKnownPayloadSignedByTheCodec_ReturnsThePayload(
         string name,
         string json
     )
@@ -102,7 +101,7 @@ public sealed partial class ScimKnownEventPayloadTests
         var token = Sign(events, signing);
 
         // Act
-        var claims = await ScimSetCodec.VerifyAsync(token, "issuer", "receiver", key, eventPolicy: s_allowed);
+        var claims = ScimSetCodec.Verify(token, "issuer", "receiver", key, eventPolicy: s_allowed);
 
         // Assert
         Assert.True(
@@ -119,7 +118,7 @@ public sealed partial class ScimKnownEventPayloadTests
     [InlineData("prov:patch:notice", """{"attributes":[],"version":"a330bc54f0671c9"}""")]
     [InlineData("feed:add", """{"version":"W/\"v2\""}""")]
     [InlineData("prov:put:full", """{"data":{"schemas":["urn:custom:record"]},"version":"\"v3\""}""")]
-    public async Task VerifyAsync_ValidKnownPayloadSignedIndependently_ReturnsThePayload(
+    public void VerifyAsync_ValidKnownPayloadSignedIndependently_ReturnsThePayload(
         string name,
         string json
     )
@@ -132,7 +131,7 @@ public sealed partial class ScimKnownEventPayloadTests
         var token = SignIndependently(events, signing);
 
         // Act
-        var claims = await ScimSetCodec.VerifyAsync(token, "issuer", "receiver", key, eventPolicy: s_allowed);
+        var claims = ScimSetCodec.Verify(token, "issuer", "receiver", key, eventPolicy: s_allowed);
 
         // Assert
         Assert.True(
@@ -149,7 +148,7 @@ public sealed partial class ScimKnownEventPayloadTests
     [InlineData("prov:patch:notice", """{"attributes":[],"version":"a330bc54f0671c9"}""")]
     [InlineData("feed:add", """{"version":"W/\"v2\""}""")]
     [InlineData("prov:put:full", """{"data":{"schemas":["urn:custom:record"]},"version":"\"v3\""}""")]
-    public async Task VerifyAsync_ReceiverDeniesAValidEventSignedByTheCodec_ThrowsScimProtocolException(
+    public void VerifyAsync_ReceiverDeniesAValidEventSignedByTheCodec_ThrowsScimProtocolException(
         string name,
         string json
     )
@@ -161,7 +160,7 @@ public sealed partial class ScimKnownEventPayloadTests
         var token = Sign(Events(name, json), signing);
 
         // Act
-        var error = await Record.ExceptionAsync(() => ScimSetCodec.VerifyAsync(
+        var error = Record.Exception(() => ScimSetCodec.Verify(
             token,
             "issuer",
             "receiver",
@@ -176,7 +175,7 @@ public sealed partial class ScimKnownEventPayloadTests
     [InlineData("prov:patch:notice", """{"attributes":[],"version":"a330bc54f0671c9"}""")]
     [InlineData("feed:add", """{"version":"W/\"v2\""}""")]
     [InlineData("prov:put:full", """{"data":{"schemas":["urn:custom:record"]},"version":"\"v3\""}""")]
-    public async Task VerifyAsync_ReceiverDeniesAValidEventSignedIndependently_ThrowsScimProtocolException(
+    public void VerifyAsync_ReceiverDeniesAValidEventSignedIndependently_ThrowsScimProtocolException(
         string name,
         string json
     )
@@ -188,7 +187,7 @@ public sealed partial class ScimKnownEventPayloadTests
         var token = SignIndependently(Events(name, json), signing);
 
         // Act
-        var error = await Record.ExceptionAsync(() => ScimSetCodec.VerifyAsync(
+        var error = Record.Exception(() => ScimSetCodec.Verify(
             token,
             "issuer",
             "receiver",

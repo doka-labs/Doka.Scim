@@ -86,6 +86,9 @@ internal static class ScimSearchPrerequisites
         return prerequisites
             .Where(type => !registrations.IsService(type))
             .Select(type => type.Name)
+
+            // WHY: The fluent chain stays an explicit materialization instead of a spread.
+            // ReSharper disable once UseCollectionExpression
             .ToArray();
     }
 }

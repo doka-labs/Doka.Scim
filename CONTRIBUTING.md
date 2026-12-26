@@ -60,11 +60,12 @@ from the repository root.
 | Architecture document | after the restore under [Build](#build): `docker run --rm --network none --volume "${PWD}:${PWD}:ro" --volume "${HOME}/.nuget/packages:${HOME}/.nuget/packages:ro" --workdir "${PWD}" ghcr.io/kdominic89/as-built-dotnet@sha256:88bbc7c38b970c9100a648435a6a383044885f0ea81ebef22d3cf98736e99ffd check docs/architecture.md`; with `write` instead of `check` and a writable mount of the checkout, it updates the blocks it owns |
 | Release policy | from a checkout of `doka-labs/workflows` next to this one: `python3 -E -s -m tools.release_lines check --root ../Doka.Scim --line refs/heads/main` |
 | Workflow lint | `actionlint` and `zizmor --offline --persona=regular .github/workflows` |
-| Pack | `dotnet pack src/<package>/<package>.csproj --configuration Release --output artifacts/packages` for each of the nine projects under `src/`, then `dotnet tool restore` and `python3 tests/PackageConsumer/qualify.py --feed artifacts/packages --package-version <version>` |
+| Pack | `dotnet pack src/<package>/<package>.csproj --configuration Release --output artifacts/packages` for each of the nine projects under `src/`, then `dotnet tool restore` and `python3 eng/package-consumer/qualify.py --feed artifacts/packages --package-version <version>` |
 | Package check | runs only in CI |
 
-The external SCIM testers run in CI as a diagnostic job and are not part of
-the required check.
+The external SCIM testers run in CI and are not part of the required check. Their
+job fails when a check does not pass and is not a
+[known deviation](docs/reference/external-testers.md).
 [Test the application against an isolated host](docs/guides/testing.md#run-the-external-conformance-testers)
 describes how to run them locally.
 
@@ -77,6 +78,11 @@ describes how to run them locally.
   `conformance/`. Change the JSON file, run
   `tests/Doka.Scim.Conformance.Tests` with `DOKA_SCIM_WRITE_CONFORMANCE=1` to
   generate the pages, and commit both.
+- Each review in these files holds a digest of its statement and tests. When a
+  change alters one of them, the conformance tests name the statement and the new
+  digest. Read the RFC lines, the statement and its tests again before you record
+  the date and the digest
+  ([D-059](docs/decisions/D-059-count-a-statement-as-covered-only-when-a-test-proves-it.md)).
 - `Doka.Scim` and `Doka.Scim.Protocol` stay free of ASP.NET Core hosting and of
   EF Core.
 - A change of the public API updates `PublicAPI.Unshipped.txt` of its project

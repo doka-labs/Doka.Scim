@@ -1,11 +1,11 @@
 ---
 id: D-015
 status: implemented
-date: 2026-12-17
+date: 2026-12-24
 decision-makers: ["Dominic Kalkbrenner"]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
-scope: "Which third-party packages the repository uses for tests, benchmarks and build-time annotations"
+scope: "Which third-party packages and tools the repository uses for tests, benchmarks, build-time annotations and code checks"
 supersedes: []
 superseded-by: []
 amends: []
@@ -18,15 +18,19 @@ doka-profile-version: "1.0"
 
 ## Context and Problem Statement
 
-The engineering standards require a recorded decision for every third-party
-package outside the base class library, ASP.NET Core, official Microsoft
-packages and official vendor SDKs. Beyond the runtime dependency of
+The standards of [D-051](D-051-apply-the-current-doka-engineering-standards.md)
+require a recorded decision for third-party packages. The base class library,
+ASP.NET Core, official Microsoft packages and vendor SDKs are exempt.
+Beyond the runtime dependency of
 [D-014](D-014-derive-argon2id-password-verifiers-with-bouncycastle.md), the
-repository uses third-party packages only in tests, benchmarks and as
-build-time annotations; none of them ships with the provider packages.
+repository uses third-party packages only in tests, benchmarks, code checks and
+as build-time annotations. None of them ships with the provider packages. The
+external SCIM testers run isolated in containers. The
+[testing guide](../guides/testing.md#review-the-third-party-tools) lists their
+versions and licenses.
 
-Which third-party packages does the repository use outside the runtime, and on
-which terms?
+Which third-party packages and tools does the repository use outside the
+runtime, and on which terms?
 
 ## Decision Drivers
 
@@ -38,34 +42,45 @@ which terms?
 
 ## Considered Options
 
-- xunit v3, Testcontainers, coverlet, BenchmarkDotNet and JetBrains.Annotations
+- Tests on real engines with pinned third-party tools
 - Only Microsoft test tooling, with databases started outside the tests
 
 ## Decision Outcome
 
-Chosen option: "xunit v3, Testcontainers, coverlet, BenchmarkDotNet and
-JetBrains.Annotations", because they cover tests against real engines, coverage,
-measurements and analyzer annotations without reaching the shipped packages.
+Chosen option: "Tests on real engines with pinned third-party tools", because
+these tools reach no shipped package.
+
+The provisions of this decision are:
+
+- xunit v3 and Testcontainers run the tests, and coverlet collects their
+  coverage. ReportGenerator turns it into a local HTML report.
+- BenchmarkDotNet runs the benchmarks.
+- JetBrains.Annotations marks usage for the analyzer.
+- ruff and pyright check the Python scripts.
 
 ### Consequences
 
 - Good, because each test assembly starts its own server from a pinned engine
-  image and gives every test case its own database, which a later case of the
-  same test class may reuse after it was cleaned. Apart from a running
+  image. It gives every test case its own database. A later case of the same
+  test class may reuse that database after it was cleaned. Apart from a running
   container engine no setup is needed; SQLite tests need no container.
-- Good, because none of the packages becomes a dependency of a provider
-  package: test and benchmark projects are not packed, and the annotations are
-  referenced with `PrivateAssets="all"`.
+- Good, because none of the packages becomes a dependency of a provider package.
+  Test and benchmark projects are not packed, and the annotations are referenced
+  with `PrivateAssets="all"`.
 - Bad, because database tests need a running container engine.
-- Bad, because five more packages follow their own release cadence and need the
-  same audit as runtime packages.
+- Bad, because each tool follows its own release cadence and needs the same
+  audit as runtime packages.
 
 ### Confirmation
 
-- Performed 2026-12-15: package metadata on nuget.org declares the license
-  expressions xunit.v3 4.0.3 and xunit.runner.visualstudio 4.0.1 Apache-2.0,
-  Testcontainers 4.17.0 MIT, coverlet.MTP 10.1.1 MIT, BenchmarkDotNet 0.15.8
-  MIT and JetBrains.Annotations 2026.2.0 MIT.
+- Performed 2026-12-15: package metadata on nuget.org declares these license
+  expressions. Apache-2.0: xunit.v3 4.0.3 and xunit.runner.visualstudio 4.0.1.
+  MIT: Testcontainers 4.17.0, coverlet.MTP 10.1.1, BenchmarkDotNet 0.15.8 and
+  JetBrains.Annotations 2026.2.0.
+- Performed 2026-12-24: the package metadata declares ReportGenerator 5.6.3
+  Apache-2.0, ruff 0.17.8 MIT and pyright 1.1.414 MIT.
+- Performed 2026-12-24: the OSV database lists no vulnerability for these three
+  versions. Their official pages mention no telemetry; that is not proof.
 - Performed 2026-12-15: `dotnet package list --vulnerable --include-transitive`
   reports no vulnerable package in any project.
 - Performed 2026-12-15: the official documentation and repository pages of
@@ -76,7 +91,7 @@ measurements and analyzer annotations without reaching the shipped packages.
 
 ## Pros and Cons of the Options
 
-### xunit v3, Testcontainers, coverlet, BenchmarkDotNet and JetBrains.Annotations
+### Tests on real engines with pinned third-party tools
 
 - Good, because the database suites run identically on a workstation and in CI.
 - Good, because the licenses are MIT or Apache-2.0.
@@ -98,11 +113,16 @@ measurements and analyzer annotations without reaching the shipped packages.
 - coverlet.MTP collects coverage only when the coverlet switch is given.
 - BenchmarkDotNet runs the benchmark project.
 - JetBrains.Annotations marks usage for the analyzer at build time.
+- `dotnet-tools.json` pins ReportGenerator. The
+  [testing guide](../guides/testing.md#create-a-local-coverage-report) shows its
+  use. CI does not need it.
+- ruff and pyright check the Python scripts of the repository.
+  `eng/python-checks` pins both.
 
-All versions are pinned through central package management, the lock files and
-locked restore, and NuGetAudit checks them on every restore. FsCheck.Xunit.v3
-was listed in the central package versions without any project reference and
-was removed from the list on 2026-12-15.
+All NuGet package versions are pinned through central package management, the
+lock files and locked restore, and NuGetAudit checks them on every restore.
+FsCheck.Xunit.v3 was listed in the central package versions without any project
+reference and was removed from the list on 2026-12-15.
 
 ### Re-evaluation Triggers
 
@@ -117,6 +137,10 @@ was removed from the list on 2026-12-15.
 - 2026-12-17: Accepted by Dominic Kalkbrenner in the review of the decision records.
 - 2026-12-17: Status changed from accepted to implemented.
 - 2026-12-17: Implementation confirmed by the checks under Confirmation in the test suites run on 2026-12-17.
+- 2026-12-24: The provisions name every tool, among them ReportGenerator, ruff
+  and pyright, and the options are renamed to match.
+- 2026-12-24: ReportGenerator is updated to 5.6.3, and the testing guide
+  describes the local coverage report.
 
 ### Implementation References
 
@@ -126,6 +150,13 @@ was removed from the list on 2026-12-15.
 
 ### Sources
 
+- [ReportGenerator 5.6.3 package metadata](https://api.nuget.org/v3-flatcontainer/dotnet-reportgenerator-globaltool/5.6.3/dotnet-reportgenerator-globaltool.nuspec) (primary source; retrieved 2026-12-24)
+- [ruff 0.17.8 package metadata](https://pypi.org/pypi/ruff/0.17.8/json) (primary source; retrieved 2026-12-24)
+- [pyright 1.1.414 package metadata](https://registry.npmjs.org/pyright/1.1.414) (primary source; retrieved 2026-12-24)
+- [OSV vulnerability database](https://osv.dev/) (primary source; retrieved 2026-12-24)
+- [ReportGenerator repository](https://github.com/danielpalme/ReportGenerator) (primary source; retrieved 2026-12-24)
+- [ruff documentation](https://docs.astral.sh/ruff/faq/) (primary source; retrieved 2026-12-24)
+- [pyright repository](https://github.com/microsoft/pyright) (primary source; retrieved 2026-12-24)
 - [Testcontainers for .NET custom configuration](https://dotnet.testcontainers.org/custom_configuration/) (primary source; retrieved 2026-12-15)
 - [BenchmarkDotNet repository](https://github.com/dotnet/BenchmarkDotNet) (primary source; retrieved 2026-12-15)
 - [xUnit.net](https://xunit.net/) (primary source; retrieved 2026-12-15)

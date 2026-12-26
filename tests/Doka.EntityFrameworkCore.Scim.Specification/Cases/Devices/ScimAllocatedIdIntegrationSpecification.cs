@@ -1,3 +1,4 @@
+using Doka.EntityFrameworkCore.Scim.Specification.Infrastructure;
 using Microsoft.AspNetCore.DataProtection;
 
 namespace Doka.EntityFrameworkCore.Scim.Specification;
@@ -241,7 +242,7 @@ public abstract class ScimAllocatedIdIntegrationSpecification<TServer> : ScimDat
 
             var services = new ServiceCollection();
             services.AddDbContext<ScimAdapterContext>(host.ConfigureFixture);
-            services.AddSingleton<IDataProtectionProvider>(new EphemeralDataProtectionProvider());
+            services.AddSingleton<IDataProtectionProvider>(new ScimRetainedKeyRing());
             services.AddScimResourceStore<ScimAdapterContext>();
             services.AddSingleton<IScimEndpointAuthenticationPolicy, ScimHostAllocation>();
             services.AddScoped(_ => new ScimResourceIdAllocator((_, _, _) => Id, (_, _) => opaque));

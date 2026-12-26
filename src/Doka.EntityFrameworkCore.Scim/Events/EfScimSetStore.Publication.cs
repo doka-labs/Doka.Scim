@@ -81,6 +81,12 @@ internal sealed partial class EfScimSetStore<TContext>
         }
 
         var row = PublicationRow(change, publication, feed, pending);
+        if (publication.BlockReason is { } reason)
+        {
+            session.CommitNotices.Add(()
+                => ScimPublicationBlockLog.Blocked(db, publication.Feed.FeedId, change.Transaction, reason));
+        }
+
         var required = RequiredResources(change, publication, memberships);
         if (pending && change.Method == ScimHttpMethods.Delete)
         {
@@ -161,6 +167,7 @@ internal sealed partial class EfScimSetStore<TContext>
         string subjectUri
     ) => ScimIdentityReservation.KeyFor(feed, "deleted-subject", subjectUri);
 
+    /// <summary>Stages the item inside a unit that decides on further rows, unless it is staged already.</summary>
     private async Task StageItemAsync(
         ScimSetFeed feed,
         bool incoming,
@@ -170,53 +177,44 @@ internal sealed partial class EfScimSetStore<TContext>
         CancellationToken cancellationToken
     )
     {
+        if (!await IsStagedAsync(feed, incoming, item, contentDigest, cancellationToken)
+            .ConfigureAwait(false))
+        {
+            await AddItemAsync(feed, incoming, item, contentDigest, session, cancellationToken)
+                .ConfigureAwait(false);
+        }
+    }
+
+    /// <summary>Reports whether the store holds the item, and refuses its identifier for another event.</summary>
+    private async Task<bool> IsStagedAsync(
+        ScimSetFeed feed,
+        bool incoming,
+        ScimSetItem item,
+        string contentDigest,
+        CancellationToken cancellationToken
+    )
+    {
         var scope = FeedKey(feed, incoming);
         var key = ScimIdentityReservation.KeyFor(scope, feed.Issuer, item.Id);
         var prior = await _db
             .Set<ScimSetDelivery>()
-            .SingleOrDefaultAsync(row => row.Key == key, cancellationToken)
+            .AsNoTracking()
+            .Where(row => row.Key == key)
+            .Select(row => new
+            {
+                row.Feed,
+                row.Id,
+                row.Digest,
+            })
+            .SingleOrDefaultAsync(cancellationToken)
             .ConfigureAwait(false);
 
         if (prior is null)
         {
-            var row = new ScimSetDelivery
-            {
-                Key = key,
-                Feed = scope,
-                Id = item.Id,
-                Digest = contentDigest,
-                Created = _clock.GetUtcNow()
-                    .UtcTicks,
-                Content = item.ProtectedToken,
-                Transaction = item.Transaction,
-                SubjectUri = item.SubjectUri,
-                TransportSize = Cost(item.Id, item.CompactLength ?? item.ProtectedToken.Length),
-            };
-
-            if (incoming)
-            {
-                row.DisclosureKey = DisclosureKey(feed);
-                session.Approve(_db.Add(row));
-            }
-            else
-            {
-                if (item.RemovesFromFeed
-                    || item.AnnouncesDeletion)
-                {
-                    await LockSubjectAsync(
-                            _db,
-                            session,
-                            scope,
-                            item.SubjectUri,
-                            item.AnnouncesDeletion,
-                            cancellationToken)
-                        .ConfigureAwait(false);
-                }
-
-                StageOutgoing(_db, session, row, feed, item.Prerequisites, item.CreatedResource);
-            }
+            return false;
         }
-        else if (prior.Feed != scope
+
+        if (prior.Feed != scope
             || prior.Id != item.Id
             || prior.Digest != contentDigest)
         {
@@ -225,6 +223,50 @@ internal sealed partial class EfScimSetStore<TContext>
                 null,
                 "The token identifier is bound to another event.");
         }
+
+        return true;
+    }
+
+    private async Task AddItemAsync(
+        ScimSetFeed feed,
+        bool incoming,
+        ScimSetItem item,
+        string contentDigest,
+        ScimCreateSession session,
+        CancellationToken cancellationToken
+    )
+    {
+        var scope = FeedKey(feed, incoming);
+        var row = new ScimSetDelivery
+        {
+            Key = ScimIdentityReservation.KeyFor(scope, feed.Issuer, item.Id),
+            Feed = scope,
+            Id = item.Id,
+            Digest = contentDigest,
+            Created = _clock.GetUtcNow()
+                .UtcTicks,
+            Content = item.ProtectedToken,
+            Transaction = item.Transaction,
+            SubjectUri = item.SubjectUri,
+            TransportSize = Cost(item.Id, item.CompactLength ?? item.ProtectedToken.Length),
+        };
+
+        if (incoming)
+        {
+            row.DisclosureKey = DisclosureKey(feed);
+            session.Approve(_db.Add(row));
+
+            return;
+        }
+
+        if (item.RemovesFromFeed
+            || item.AnnouncesDeletion)
+        {
+            await LockSubjectAsync(_db, session, scope, item.SubjectUri, item.AnnouncesDeletion, cancellationToken)
+                .ConfigureAwait(false);
+        }
+
+        StageOutgoing(_db, session, row, feed, item.Prerequisites, item.CreatedResource);
     }
 
     private static string EffectFingerprint(

@@ -1,7 +1,7 @@
 using System.Text.Json.Nodes;
 using Doka.AspNetCore.Scim.Credentials;
+using Doka.EntityFrameworkCore.Scim.Specification.Infrastructure;
 using Doka.Scim.Protocol.Credentials;
-using Microsoft.AspNetCore.DataProtection;
 
 namespace Doka.EntityFrameworkCore.Scim.Specification;
 
@@ -296,7 +296,7 @@ public abstract class
             if (sealedValues)
             {
                 services.AddSingleton<IScimCustomAttributeProtection>(
-                    new ScimCustomAttributeProtection(new EphemeralDataProtectionProvider()));
+                    new ScimCustomAttributeProtection(new ScimRetainedKeyRing()));
 
                 services.AddSingleton<IScimPrivateUniquenessAuthority>(new Authority());
             }
@@ -352,7 +352,7 @@ public abstract class
             int attempts
         )
         {
-            var results = new List<(int[] Statuses, int RecoveryRows)>();
+            List<(int[] Statuses, int RecoveryRows)> results = [];
             for (var attempt = 0; attempt < attempts; attempt++)
             {
                 _overlap.Reset();

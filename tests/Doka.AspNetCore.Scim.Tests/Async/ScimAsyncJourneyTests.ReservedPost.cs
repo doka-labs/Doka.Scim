@@ -33,23 +33,40 @@ public sealed partial class ScimAsyncJourneyTests
             StringComparison.Ordinal);
     }
 
-    [Theory]
-    [InlineData("original", HttpStatusCode.Accepted)]
-    [InlineData("other", HttpStatusCode.NotFound)]
-    public async Task GetAsyncResult_BeforeTheCompletion_AnswersOnlyTheCaller(
-        string actor,
-        HttpStatusCode status
-    )
+    [Fact]
+    public async Task GetAsyncResult_BeforeTheCompletion_AnswersOnlyTheCaller()
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         var (_, target) = await AcceptAliceAsync(cancellationToken);
 
         // Act
-        using var pending = await SendAsync(HttpMethod.Get, target, new AsyncSend { Actor = actor }, cancellationToken);
+        using var pending = await SendAsync(
+            HttpMethod.Get,
+            target,
+            new AsyncSend { Actor = "original" },
+            cancellationToken);
 
         // Assert
-        Assert.Equal(status, pending.StatusCode);
+        Assert.Equal(HttpStatusCode.Accepted, pending.StatusCode);
+    }
+
+    [Fact]
+    public async Task GetAsyncResult_BeforeTheCompletionByAnotherActor_Returns404()
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var (_, target) = await AcceptAliceAsync(cancellationToken);
+
+        // Act
+        using var pending = await SendAsync(
+            HttpMethod.Get,
+            target,
+            new AsyncSend { Actor = "other" },
+            cancellationToken);
+
+        // Assert
+        Assert.Equal(HttpStatusCode.NotFound, pending.StatusCode);
     }
 
     [Theory]
@@ -69,7 +86,7 @@ public sealed partial class ScimAsyncJourneyTests
         var token = await ResultAsync(target, cancellationToken);
 
         // Assert
-        var claims = await ScimSetCodec.VerifyAsync(token, Authority.Issuer, Authority.Audience, _authority.Key);
+        var claims = ScimSetCodec.Verify(token, Authority.Issuer, Authority.Audience, _authority.Key);
         Assert.Equal(
             txn,
             claims
@@ -246,7 +263,7 @@ public sealed partial class ScimAsyncJourneyTests
             cancellationToken);
 
         // Assert
-        var failure = await ScimSetCodec.VerifyAsync(token, Authority.Issuer, Authority.Audience, _authority.Key);
+        var failure = ScimSetCodec.Verify(token, Authority.Issuer, Authority.Audience, _authority.Key);
         Assert.Equal(
             duplicateTxn,
             failure
@@ -378,7 +395,7 @@ public sealed partial class ScimAsyncJourneyTests
         var (_, target) = await AcceptAliceAsync(cancellationToken);
         await RestartWithSubjectIdentifiersAsync(tracking, cancellationToken);
         var token = await ResultAsync(target, cancellationToken);
-        var claims = await ScimSetCodec.VerifyAsync(token, Authority.Issuer, Authority.Audience, _authority.Key);
+        var claims = ScimSetCodec.Verify(token, Authority.Issuer, Authority.Audience, _authority.Key);
         var completion = claims
             .GetProperty("events")
             .GetProperty(ScimEventUris.AsyncResponse);

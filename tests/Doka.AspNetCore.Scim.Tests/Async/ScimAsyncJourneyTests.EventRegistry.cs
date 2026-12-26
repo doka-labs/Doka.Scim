@@ -72,7 +72,7 @@ public sealed partial class ScimAsyncJourneyTests
 
     [Theory]
     [MemberData(nameof(RegisteredEventNames))]
-    public async Task VerifyAsync_SignedRegisteredEvent_CarriesOnlyItsEventUriAndTheTransaction(
+    public void VerifyAsync_SignedRegisteredEvent_CarriesOnlyItsEventUriAndTheTransaction(
         string name
     )
     {
@@ -80,7 +80,7 @@ public sealed partial class ScimAsyncJourneyTests
         var signed = SignRegisteredEvent(name);
 
         // Act
-        var claims = await ScimSetCodec.VerifyAsync(signed, Authority.Issuer, Authority.Audience, _authority.Key);
+        var claims = ScimSetCodec.Verify(signed, Authority.Issuer, Authority.Audience, _authority.Key);
 
         // Assert
         Assert.Equal(
@@ -99,7 +99,7 @@ public sealed partial class ScimAsyncJourneyTests
     }
 
     [Fact]
-    public async Task VerifyAsync_EveryRegisteredEventSignedForTheSameOperation_HasADistinctJti()
+    public void VerifyAsync_EveryRegisteredEventSignedForTheSameOperation_HasADistinctJti()
     {
         // Arrange
         var tokens = s_registeredEventNames
@@ -111,9 +111,10 @@ public sealed partial class ScimAsyncJourneyTests
         foreach (var token in tokens)
         {
             ids.Add(
-                (await ScimSetCodec.VerifyAsync(token, Authority.Issuer, Authority.Audience, _authority.Key))
-                .GetProperty("jti")
-                .GetString());
+                ScimSetCodec
+                    .Verify(token, Authority.Issuer, Authority.Audience, _authority.Key)
+                    .GetProperty("jti")
+                    .GetString());
         }
 
         // Assert
@@ -126,7 +127,7 @@ public sealed partial class ScimAsyncJourneyTests
 
     [Theory]
     [MemberData(nameof(ProvisioningNoticeEvents))]
-    public async Task VerifyAsync_ProvisioningNoticeEvent_CarriesTheVersionAndChangedAttributesWithoutData(
+    public void VerifyAsync_ProvisioningNoticeEvent_CarriesTheVersionAndChangedAttributesWithoutData(
         string name
     )
     {
@@ -134,7 +135,7 @@ public sealed partial class ScimAsyncJourneyTests
         var signed = SignRegisteredEvent(name);
 
         // Act
-        var item = await VerifySingleEventAsync(signed);
+        var item = VerifySingleEvent(signed);
 
         // Assert
         Assert.Equal(
@@ -160,7 +161,7 @@ public sealed partial class ScimAsyncJourneyTests
     [Theory]
     [InlineData("prov:create:full", true)]
     [InlineData("prov:put:full", false)]
-    public async Task VerifyAsync_FullCreateOrPutEvent_CarriesTheVersionAndTheResourceData(
+    public void VerifyAsync_FullCreateOrPutEvent_CarriesTheVersionAndTheResourceData(
         string name,
         bool withId
     )
@@ -169,7 +170,7 @@ public sealed partial class ScimAsyncJourneyTests
         var signed = SignRegisteredEvent(name);
 
         // Act
-        var item = await VerifySingleEventAsync(signed);
+        var item = VerifySingleEvent(signed);
 
         // Assert
         Assert.Equal(
@@ -190,13 +191,13 @@ public sealed partial class ScimAsyncJourneyTests
     }
 
     [Fact]
-    public async Task VerifyAsync_FullPatchEvent_CarriesTheVersionAndThePatchOperation()
+    public void VerifyAsync_FullPatchEvent_CarriesTheVersionAndThePatchOperation()
     {
         // Arrange
         var signed = SignRegisteredEvent("prov:patch:full");
 
         // Act
-        var item = await VerifySingleEventAsync(signed);
+        var item = VerifySingleEvent(signed);
 
         // Assert
         Assert.Equal(
@@ -226,13 +227,13 @@ public sealed partial class ScimAsyncJourneyTests
     }
 
     [Fact]
-    public async Task VerifyAsync_AsyncResponseEvent_CarriesTheMethodAndStatus()
+    public void VerifyAsync_AsyncResponseEvent_CarriesTheMethodAndStatus()
     {
         // Arrange
         var signed = SignRegisteredEvent("misc:asyncresp");
 
         // Act
-        var item = await VerifySingleEventAsync(signed);
+        var item = VerifySingleEvent(signed);
 
         // Assert
         Assert.Equal(
@@ -250,7 +251,7 @@ public sealed partial class ScimAsyncJourneyTests
 
     [Theory]
     [MemberData(nameof(TransitionEvents))]
-    public async Task VerifyAsync_TransitionEvent_CarriesAnEmptyPayload(
+    public void VerifyAsync_TransitionEvent_CarriesAnEmptyPayload(
         string name
     )
     {
@@ -258,7 +259,7 @@ public sealed partial class ScimAsyncJourneyTests
         var signed = SignRegisteredEvent(name);
 
         // Act
-        var item = await VerifySingleEventAsync(signed);
+        var item = VerifySingleEvent(signed);
 
         // Assert
         Assert.Empty(item.EnumerateObject());
@@ -319,9 +320,10 @@ public sealed partial class ScimAsyncJourneyTests
             new SigningCredentials(_authority.Key, SecurityAlgorithms.EcdsaSha256));
     }
 
-    private async Task<JsonElement> VerifySingleEventAsync(
+    private JsonElement VerifySingleEvent(
         string signed
-    ) => (await ScimSetCodec.VerifyAsync(signed, Authority.Issuer, Authority.Audience, _authority.Key))
+    ) => ScimSetCodec
+        .Verify(signed, Authority.Issuer, Authority.Audience, _authority.Key)
         .GetProperty("events")
         .EnumerateObject()
         .Single()

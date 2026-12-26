@@ -1,7 +1,7 @@
 ---
 id: D-049
 status: implemented
-date: 2026-12-21
+date: 2026-12-24
 decision-makers: ["Dominic Kalkbrenner"]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
@@ -58,9 +58,7 @@ The provisions of this decision are:
 - A held or reported erratum changes behavior only where it resolves a
   contradiction inside the published text. The record that adopts it names
   both contradicting passages, the erratum and the tests that prove the
-  chosen side, as
-  [D-058](D-058-never-let-a-record-replace-a-specification-duty.md)
-  requires. Without such a contradiction the published text applies, even
+  chosen side. Without such a contradiction the published text applies, even
   where an erratum would simplify the code.
 - Rejected errata are not applied.
 - Editorial observations on examples, definitions or registry text that
@@ -81,12 +79,12 @@ The provisions of this decision are:
 
 ### Confirmation
 
-- Performed 2026-12-16: the errata pages of the RFC Editor for RFC 7642, 7643,
-  7644, 9865, 9944, 9967, 8935 and 8936 were compared with the earlier
-  snapshot of 2026-10-25. The 63 known errata kept their status. New and
-  reported since then: RFC 7643 errata 9292 and 9293 (`caseExact: true` for
-  `Group.members.value` and `User.groups.value`) and RFC 7644 errata 9309 and
-  9310 (quoting of filter values in two examples).
+- Performed 2026-12-16: the errata pages of the RFC Editor were compared with
+  the earlier snapshot of 2026-10-25. The comparison covered RFC 7642, 7643,
+  7644, 9865, 9944, 9967, 8935 and 8936. The 63 known errata kept their status.
+  New and reported since then: RFC 7643 errata 9292 and 9293 (`caseExact: true`
+  for `Group.members.value` and `User.groups.value`) and RFC 7644 errata 9309
+  and 9310 (quoting of filter values in two examples).
 - Errata 9309 and 9310 change no behavior: the filter parser already follows
   the ABNF, which requires JSON values. `ScimFilterParserTests` rejects the
   unquoted value of erratum 9309 and the single-quoted value of erratum 9310;
@@ -112,10 +110,7 @@ The provisions of this decision are:
 ## More Information
 
 [D-058](D-058-never-let-a-record-replace-a-specification-duty.md) amends this
-record. Records that adopted an unverified erratum without a contradiction
-lose that basis and are re-evaluated; D-058 names
-[D-029](D-029-check-new-passwords-against-length-and-an-offline-blocklist.md)
-and [D-031](D-031-compare-strings-by-unicode-rules-and-user-names-by-precis.md).
+record: a decision alone no longer adopts a held or reported erratum.
 [D-022](D-022-resolve-conflicting-characteristics-of-the-core-schemas.md),
 [D-044](D-044-read-ambiguous-rfc-7644-rules-for-filters-patch-preconditions-and-bulk.md)
 and [D-050](D-050-compare-member-and-group-identifiers-case-exactly.md) adopt
@@ -135,8 +130,8 @@ The conformance catalog is recorded in
 
 - 2026-12-16: Decision recorded with status accepted.
 - 2026-12-16: It records the handling of errata that the project specification
-  applied with the owner's acceptance, and the comparison with the RFC Editor
-  performed on this date.
+  applied with the owner's acceptance. It also records the comparison with the
+  RFC Editor performed on this date.
 - 2026-12-17: Status changed from accepted to implemented.
 - 2026-12-17: Implementation confirmed by the checks under Confirmation in the test suites run on 2026-12-17.
 - 2026-12-20: Amended by D-058. A held or reported erratum now changes behavior
@@ -145,6 +140,8 @@ The conformance catalog is recorded in
 - 2026-12-20: Pending: D-029 and D-031 are re-evaluated against this rule.
 - 2026-12-21: D-029 and D-031 are re-evaluated against the amended rule; neither
   rests on a held or reported erratum any longer.
+- 2026-12-24: The rule for errata stands only here; D-058 refers to it. The
+  provision is unchanged.
 
 ### Implementation References
 

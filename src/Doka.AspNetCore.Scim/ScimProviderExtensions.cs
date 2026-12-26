@@ -38,10 +38,11 @@ public static class ScimProviderExtensions
         services.TryAddSingleton<IScimIndexKeyProtection, ScimIndexKeyProtection>();
         services.AddScimDeliveryWorker();
         services.AddScimJournalMaintenance();
-        services.AddHostedService<ScimAccountOverrideWorker>();
+        services.AddHostedService<ScimAccountMaintenanceWorker>();
         services.TryAddSingleton<ScimProviderServices>();
         services.TryAddSingleton(TimeProvider.System);
         services.TryAddSingleton(static provider => new ScimFeatureActivation(provider));
+        services.TryAddSingleton<ScimMountedDiscovery>();
         AddAsync(services);
         AddEvents(services);
 
@@ -170,6 +171,9 @@ public static class ScimProviderExtensions
         return catalog
             .ResourceTypes
             .Where(type => !paths.Contains(ScimUnknownPath.CurrentVersion + "/" + type.Endpoint.Trim('/')))
+
+            // WHY: The fluent chain stays an explicit materialization instead of a spread.
+            // ReSharper disable once UseCollectionExpression
             .ToArray();
     }
 

@@ -10,7 +10,7 @@ public static class ScimAttributeTypeExtensions
         ScimAttributeType type
     )
     {
-        /// <summary>Returns the canonical RFC 7643 type keyword used by schema discovery.</summary>
+        /// <summary>Returns the RFC 7643 type keyword.</summary>
         public string GetWireName() => type switch
         {
             ScimAttributeType.Text => ScimAttributeTypes.String,

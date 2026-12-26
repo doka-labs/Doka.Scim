@@ -1,6 +1,5 @@
 using Doka.AspNetCore.Scim.Delivery;
 using Doka.AspNetCore.Scim.Tests.Hosting;
-using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Hosting;
 
 namespace Doka.AspNetCore.Scim.Tests.Delivery;
@@ -8,20 +7,81 @@ namespace Doka.AspNetCore.Scim.Tests.Delivery;
 public sealed class ScimHostedDeliveryTests
 {
     [Fact]
-    public async Task CreateUserAsync_DeliveryWorkerNotStarted_LeavesTheEffectUndelivered()
+    public async Task CreateUserAsync_DeliveryWorkerNotStarted_LeavesTheOutboxEntryPending()
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
-        await using var connection = new SqliteConnection("Data Source=:memory:");
-        await connection.OpenAsync(cancellationToken);
+        await using var database = await ScimSqliteFile.CreateAsync(cancellationToken);
         var recipient = new Received();
-        using var host = await CreateHostAsync(connection, recipient, cancellationToken);
+        using var host = await CreateHostAsync(database, recipient, cancellationToken);
 
         // Act
         await CreateUserAsync(host, cancellationToken);
 
         // Assert
+        var stored = await ReadMessageAsync(host, cancellationToken);
         Assert.False(recipient.Effect.Task.IsCompleted);
+        Assert.Equal(("Pending", 0, true), (stored.State, stored.Attempts, stored.PayloadAvailable));
+    }
+
+    [Fact]
+    public async Task StartAsync_TargetRefusesTheMessage_LogsTheIdentifiersOfTheBlockedMessage()
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await ScimSqliteFile.CreateAsync(cancellationToken);
+        var log = new ScimTestLog();
+        var recipient = new Received { Outcome = ScimTargetOutcome.Permanent };
+        using var host = await CreateHostAsync(database, recipient, cancellationToken, null, log);
+        await CreateUserAsync(host, cancellationToken);
+        var message = (await ReadMessageAsync(host, cancellationToken)).Operation;
+
+        // Act
+        await host.StartAsync(cancellationToken);
+        await log.WaitForAsync(entry => entry.EventId == 1101, cancellationToken);
+        await host.StopAsync(cancellationToken);
+
+        // Assert
+        var text = log.Entries.First(entry => entry.EventId == 1101)
+            .Message;
+
+        Assert.Equal(
+            "A durable SCIM target delivery requires reconciliation. Message "
+            + message.MessageId
+            + " of operation "
+            + message.OperationId
+            + " for target application mapping names.",
+            text);
+    }
+
+    [Fact]
+    public async Task StartAsync_DispatchCycleFails_LogsTheMessageWithoutTheErrorText()
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await ScimSqliteFile.CreateAsync(cancellationToken);
+        var log = new ScimTestLog();
+        using var host = await CreateHostAsync(
+            database,
+            new Received(),
+            cancellationToken,
+            null,
+            log,
+            new FailingDispatcher());
+
+        // Act
+        await host.StartAsync(cancellationToken);
+        await log.WaitForAsync(entry => entry.EventId == 1102, cancellationToken);
+        await host.StopAsync(cancellationToken);
+
+        // Assert
+        var text = log.Entries.First(entry => entry.EventId == 1102)
+            .Message;
+
+        Assert.Equal(
+            "A durable SCIM target dispatch cycle failed. Message message-1 of operation operation-1 for target "
+            + "application mapping failing.",
+            text);
     }
 
     [Fact]
@@ -29,10 +89,9 @@ public sealed class ScimHostedDeliveryTests
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
-        await using var connection = new SqliteConnection("Data Source=:memory:");
-        await connection.OpenAsync(cancellationToken);
+        await using var database = await ScimSqliteFile.CreateAsync(cancellationToken);
         var recipient = new Received();
-        using var host = await CreateHostAsync(connection, recipient, cancellationToken);
+        using var host = await CreateHostAsync(database, recipient, cancellationToken);
         await CreateUserAsync(host, cancellationToken);
 
         // Act
@@ -56,11 +115,10 @@ public sealed class ScimHostedDeliveryTests
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
-        await using var connection = new SqliteConnection("Data Source=:memory:");
-        await connection.OpenAsync(cancellationToken);
+        await using var database = await ScimSqliteFile.CreateAsync(cancellationToken);
         var log = new ScimTestLog();
         using var host = await CreateHostAsync(
-            connection,
+            database,
             new Received(),
             cancellationToken,
             new ScimDeliveryWorkerOptions { Enabled = false },
@@ -88,10 +146,9 @@ public sealed class ScimHostedDeliveryTests
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
-        await using var connection = new SqliteConnection("Data Source=:memory:");
-        await connection.OpenAsync(cancellationToken);
+        await using var database = await ScimSqliteFile.CreateAsync(cancellationToken);
         var log = new ScimTestLog();
-        using var host = await CreateHostAsync(connection, new Received(), cancellationToken, null, log);
+        using var host = await CreateHostAsync(database, new Received(), cancellationToken, null, log);
 
         // Act
         await host.StartAsync(cancellationToken);
@@ -102,15 +159,20 @@ public sealed class ScimHostedDeliveryTests
     }
 
     private static async Task<IHost> CreateHostAsync(
-        SqliteConnection connection,
+        ScimSqliteFile database,
         Received recipient,
         CancellationToken cancellationToken,
         ScimDeliveryWorkerOptions? worker = null,
-        ScimTestLog? log = null
+        ScimTestLog? log = null,
+        IScimDeliveryRegistration? additional = null
     )
     {
         var builder = Host.CreateApplicationBuilder(new HostApplicationBuilderSettings { DisableDefaults = true });
-        builder.Services.AddDbContext<HostDb>(options => options.UseSqlite(connection, sqlite => sqlite.UseScim()));
+        builder.Services.AddScimTestBudget();
+        builder.Services.AddDbContext<HostDb>(options => options.UseSqlite(
+            database.ConnectionString,
+            sqlite => sqlite.UseScim()));
+
         builder.Services.AddScimResourceStore<HostDb>();
         builder.Services.AddSingleton(recipient);
         builder.Services.AddScimTargetDelivery<HostDb, Target>(
@@ -121,12 +183,24 @@ public sealed class ScimHostedDeliveryTests
                 "names",
                 1,
                 ScimIdentityResourceTypes.User,
-                [new ScimFilterPath(null, "userName", null)]));
+                [new ScimFilterPath(null, "userName", null)]),
+
+            // WHY: A busy machine must not let a running delivery lose its lease or use up its budget.
+            new ScimDeliveryOptions
+            {
+                Budget = TimeSpan.FromDays(2),
+                Lease = TimeSpan.FromDays(1),
+            });
 
         builder.Services.AddScimDeliveryWorker(TimeSpan.FromMilliseconds(20));
         if (worker is not null)
         {
             builder.Services.AddSingleton(worker);
+        }
+
+        if (additional is not null)
+        {
+            builder.Services.AddSingleton(additional);
         }
 
         if (log is not null)
@@ -158,6 +232,69 @@ public sealed class ScimHostedDeliveryTests
             cancellationToken);
     }
 
+    private static async Task<ScimTargetDeliveryStatus> ReadMessageAsync(
+        IHost host,
+        CancellationToken cancellationToken
+    )
+    {
+        using var scope = host.Services.CreateScope();
+        var id = await scope
+            .ServiceProvider
+            .GetRequiredService<HostDb>()
+            .Set<ScimDeliveryMessage>()
+            .Select(row => EF.Property<string>(row, "Id"))
+            .SingleAsync(cancellationToken);
+
+        var dispatcher = (EfScimDeliveryDispatcher<HostDb>)scope
+            .ServiceProvider
+            .GetRequiredService<IScimDeliveryRegistration>()
+            .Resolve(scope.ServiceProvider);
+
+        return await dispatcher.InspectAsync(
+                new ScimProvisioningScope("tenant", "idp", "actor"),
+                id,
+                new Administration(),
+                cancellationToken)
+            ?? throw new InvalidOperationException("The stored message cannot be inspected.");
+    }
+
+    private sealed class Administration : IScimTargetAdministration
+    {
+        public bool CanInspect(
+            ScimProvisioningScope administrator,
+            ScimTargetOperation operation
+        ) => true;
+
+        public bool CanInspect(
+            ScimProvisioningScope administrator,
+            ScimTargetStreamKey stream
+        ) => true;
+
+        public bool CanReconcile(
+            ScimProvisioningScope administrator,
+            ScimTargetOperation operation
+        ) => false;
+
+        public Task<ScimVerifiedTargetEffect?> VerifyAppliedAsync(
+            ScimTargetOperation operation,
+            CancellationToken cancellationToken
+        ) => Task.FromResult<ScimVerifiedTargetEffect?>(null);
+    }
+
+    /// <summary>A delivery whose store fails after a message was claimed.</summary>
+    private sealed class FailingDispatcher : IScimDeliveryRegistration, IScimDeliveryDispatcher
+    {
+        public ScimDeliverySubject Subject { get; } = new("application", "failing", "message-1", "operation-1");
+
+        public Task<ScimDeliveryProgress> DispatchAsync(
+            CancellationToken cancellationToken
+        ) => throw new InvalidOperationException("The store failed with protected values.");
+
+        public IScimDeliveryDispatcher Resolve(
+            IServiceProvider services
+        ) => this;
+    }
+
     private sealed class HostDb : DbContext
     {
         public HostDb(
@@ -167,6 +304,7 @@ public sealed class ScimHostedDeliveryTests
 
     private sealed class Received
     {
+        internal ScimTargetOutcome Outcome { get; init; } = ScimTargetOutcome.Confirmed;
         internal TaskCompletionSource<string> Effect { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
     }
 
@@ -208,7 +346,7 @@ public sealed class ScimHostedDeliveryTests
 
             _received.Effect.TrySetResult(Assert.IsType<string>(field.Value.GetString(), exactMatch: false));
 
-            return Task.FromResult(new ScimTargetResult(ScimTargetOutcome.Confirmed));
+            return Task.FromResult(new ScimTargetResult(_received.Outcome));
         }
     }
 }

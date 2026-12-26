@@ -20,3 +20,10 @@ public sealed class MySqlScimCustomAttributeTests : ScimCustomAttributeConcurren
         MySqlServer server
     ) : base(server) { }
 }
+
+public sealed class MySqlScimMemberCarrierTests : ScimMemberCarrierSpecification<MySqlServer>
+{
+    public MySqlScimMemberCarrierTests(
+        MySqlServer server
+    ) : base(server) { }
+}

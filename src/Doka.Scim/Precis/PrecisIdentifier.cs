@@ -2,7 +2,7 @@ namespace Doka.Scim;
 
 internal static class PrecisIdentifier
 {
-    internal static void Validate(
+    internal static bool IsValid(
         List<int> part,
         PrecisUnicodeData data,
         bool freeform = false
@@ -24,7 +24,7 @@ internal static class PrecisIdentifier
                     : properties.Disposition)
                 == 0)
             {
-                throw InvalidValue(freeform);
+                return false;
             }
 
             japanese |= properties.Script is "Hiragana" or "Katakana" or "Han";
@@ -62,16 +62,12 @@ internal static class PrecisIdentifier
 
             if (!valid)
             {
-                throw InvalidValue(freeform);
+                return false;
             }
         }
-    }
 
-    private static ArgumentException InvalidValue(
-        bool freeform
-    ) => freeform
-        ? new ArgumentException("Invalid password profile value.")
-        : ScimUserNamePreparation.InvalidName();
+        return true;
+    }
 
     private static bool JoinsLetters(
         List<int> part,
@@ -105,7 +101,7 @@ internal static class PrecisIdentifier
                 .Joining is 'R' or 'D';
     }
 
-    internal static void ValidateBidi(
+    internal static bool SatisfiesBidiRule(
         List<int> part,
         PrecisUnicodeData data
     )
@@ -135,14 +131,11 @@ internal static class PrecisIdentifier
             }
         }
 
-        if (rtl
-            && (!validClasses
-                || (arabicNumber && europeanNumber)
-                || data.Properties(part[0])
-                    .Bidi is not ("R" or "AL")
-                || last is not ("R" or "AL" or "EN" or "AN")))
-        {
-            throw ScimUserNamePreparation.InvalidName();
-        }
+        return !rtl
+            || (validClasses
+                && !(arabicNumber && europeanNumber)
+                && data.Properties(part[0])
+                    .Bidi is "R" or "AL"
+                && last is "R" or "AL" or "EN" or "AN");
     }
 }

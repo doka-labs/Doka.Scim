@@ -16,7 +16,7 @@ matrix](features.md#capabilities-reported-by-the-diagnostics) lists the
 contracts, feature IDs and switches.
 
 With asynchronous requests switched off, new requests run synchronously and
-discovery publishes `asyncRequest` as `none`; the worker still completes the
+discovery publishes `asyncRequest` as `none`. The worker still completes the
 operations accepted earlier, and their results stay retrievable.
 
 With security events switched off, no change is published, `MapScimProvider`
@@ -95,13 +95,16 @@ An accepted write belongs to the original tenant, source, resource type,
 endpoint and base schema. Moving a type from `/Users` to `/People` while keeping
 its name leaves the original command pending. The new mount cannot execute it or
 read its completion. Restoring the original mount allows the worker to resume
-after it rechecks the caller's current authorization.
+after it rechecks the caller's current authorization. Without it the operation
+stays pending and its client receives no completion event. Therefore let the
+pending operations of a type finish before you move it.
 
 The worker also binds the effective reference catalog. For example, a queued
 `POST /Sites` with a member at `nested/Teams/<id>` stays pending if the Group
 collection moves. The Site endpoint itself continues to serve requests. A change
-before commit rolls back the write. Restoring the original catalog lets the
-worker complete the operation once.
+before commit rolls back the write. Restoring the original catalog within
+`RetryLifetime` lets the worker complete the operation once. After that time the
+operation ends with HTTP 500 and commits nothing.
 
 The binding covers all registered target collections. Changing another type's
 name, endpoint or base schema can therefore also hold an outstanding request.
@@ -114,6 +117,12 @@ path. It returns the normal write result without allocating a pending job.
 The catalog is stored inside the protected request envelope and uses the EF
 source-key format. Every accepted command also records its collection, which the
 worker compares with the current grant before it runs the write.
+
+Accepted work also keeps the channel that accepted it. Changing the
+compatibility profile of that channel ends its outstanding work with HTTP 403.
+Let the pending operations of a channel finish before you change its profile.
+[D-004](../decisions/D-004-select-client-conventions-per-connection.md) records
+this rule.
 
 ## Worker scans
 
@@ -132,20 +141,63 @@ Each scan first looks for the end of the pending work, which reads no request
 data, and takes a permit only when there is some. A scan that finds nothing
 occupies no capacity and never shows as a `Worker` permit.
 
+A client error (4xx) and HTTP 501 are final and become the result. HTTP 500 and
+503 describe the provider and not the request, for example an occupied password
+capacity. The operation then stays pending and a later scan executes it again;
+until `RetryLifetime` ends, later parts of the same Bulk request wait for it.
+
+RFC 9967 requires a completion event for each operation, so the attempts end.
+Once `RetryLifetime` has passed since the acceptance, the failure of the next
+attempt becomes the result. Sensitive input expires after
+`SensitiveInputLifetime`; the operation then ends with HTTP 409.
+
+An operation without a grant for its original collection is not attempted and
+has no end of its own. The grant carries the signing key of the completion
+event. `IScimAsyncAuthority` therefore has to answer for every accepted
+operation:
+
+| Situation | Answer of the host | Outcome |
+|---|---|---|
+| The identity records are unavailable for a moment | Throw, or return null from `RestoreAsync` or `ResolveAsync` | The operation stays pending and is looked at again in a later scan |
+| The caller or its permission is gone for good | Return a grant from `ConfirmExecutionDenialAsync` | The operation ends with HTTP 403 and commits nothing |
+
+The default implementation of `ConfirmExecutionDenialAsync` returns null, which
+confirms nothing. A host that revokes access has to implement it; otherwise the
+operations of a removed caller stay pending without end.
+
+Later parts of the same Bulk request wait for a part without a grant only until
+`RetryLifetime` ends. The same limit holds for a part whose grant the host fails
+to answer. After that the worker counts the part as failed, because [RFC 7644
+section 3.7](https://www.rfc-editor.org/rfc/rfc7644#section-3.7) requires as
+many changes as possible despite partial failures:
+
+| Other part of the Bulk request | Outcome |
+|---|---|
+| Does not refer to the part without a grant | Is executed |
+| Refers to it through `bulkId` | HTTP 400 with `invalidValue` |
+| Belongs to the same circular reference | HTTP 409 |
+| Comes after the `failOnErrors` threshold, which counts the part | HTTP 424 |
+
+The part itself stays pending. If its grant returns after a later part has
+written or ended with HTTP 400 or 424, it ends with HTTP 409 and commits
+nothing. It could overwrite the later changes or contradict a result that the
+client has already read. If the later parts only ended with another error, for
+example HTTP 403, it is executed.
+
 ### Claims
 
 The worker restores the caller and its access first. Immediately before the
-execution starts, it records the time as a claim on the stored operation; the
+execution starts, it records the time as a claim on the stored operation. The
 members of a Bulk dependency component are claimed together. An operation that
 cannot be executed in a scan, for example because its caller cannot be restored,
 is not claimed and costs no write.
 
 `ScimAsyncRecord.Started` is null while an operation only waits and carries the
-claim while a worker executes it; for a completed operation it is the start of
-the execution that produced the result, written with the terminal state. An
-attempt that ends without a terminal state withdraws its claim, so the operation
-reads as waiting again. A worker that stops inside an attempt leaves its claim
-behind.
+claim while a worker executes it. For a completed operation it is the start of
+the execution that produced the result. It is written with the terminal state.
+An attempt that ends without a terminal state withdraws its claim, so the
+operation reads as waiting again. A worker that stops inside an attempt leaves
+its claim behind.
 
 The claim is a diagnostic mark and reserves nothing. A claimed operation stays
 in the pending scan of every worker and is recovered as before. Two hosts can
@@ -165,6 +217,16 @@ the store as `Waiting`, `Active` (claimed at or after `activeSince`) and `Stale`
 (claimed before it). With the current time minus
 `ScimOperationBudgetOptions.Write` as the argument, stale claims belong to
 stopped workers: no attempt outlasts its write budget.
+
+### Expired data
+
+`IScimAsyncStore.GetRetentionAsync` counts the stored inputs, results and
+evidence whose lifetime ended, with the time when the oldest of each became
+due. The worker removes them in its passes. A count that does not fall to zero
+after several passes shows that the cleanup fails or falls behind.
+
+The evidence stays for `HistoryLifetime`, 90 days by default. This time starts
+with the completion. Reading a result or restarting the host does not renew it.
 
 ## Completions
 
@@ -192,3 +254,58 @@ Protected results record the completion feed binding or its explicit absence. If
 the feed, incarnation, receiver, issuer, audience or disclosure revision
 changes, retrieval of the signed original is withheld and the endpoint returns
 404.
+
+### Completion directory
+
+`GET /AsyncResults/{txn}` of an accepted Bulk request returns an [RFC 9264
+linkset](https://www.rfc-editor.org/rfc/rfc9264.html) as
+`application/linkset+json` with the profile
+`urn:uuid:c99bd400-4e88-4fb9-846f-5e322815655f`. The profile defines these
+members:
+
+| Member | Content |
+| --- | --- |
+| `anchor` | The absolute address of the directory itself |
+| `item` | One link per operation whose result the caller may read; the order has no meaning |
+| `href` | The absolute address of the completion |
+| `type` | `application/secevent+jwt`, the media type of the completed result |
+| `scim-original-index` | One string: the zero-based position of the operation in the Bulk request |
+| `scim-transaction` | One string: the `txn` of this operation, which is the transaction of the request, a colon and the index |
+
+```json
+{
+  "linkset": [
+    {
+      "anchor": "https://scim.example/scim/v2/AsyncResults/4f1c",
+      "item": [
+        {
+          "href": "https://scim.example/scim/v2/AsyncResults/4f1c/0",
+          "type": "application/secevent+jwt",
+          "scim-original-index": ["0"],
+          "scim-transaction": ["4f1c:0"]
+        }
+      ]
+    }
+  ]
+}
+```
+
+An operation the caller may not read is missing, and the `linkset` array is
+empty when none is visible. A listed completion can still be pending; its own
+address then answers HTTP 202. `ScimCompletionDirectory.Read` checks the
+document and returns the address of each original index.
+
+### Diagnostic evidence
+
+`IScimAsyncStore.EvidenceAsync` returns a `ScimAsyncEvidence` for one completed
+operation, or null. It names the resource type and ID, the method, the times of
+acceptance, start and completion, the status, the resource revision and a reason
+code. For a Bulk operation it also names the Bulk position. It never contains
+request bodies, tokens, secrets or response documents.
+
+The store returns evidence only for the tenant, source and actor of the given
+`ScimProvisioningScope`, and only for a completion after `completedAfter`. It
+does not check whether the reader may see diagnostics, so the host authorizes
+the caller before it passes a scope. The evidence outlives the result: the
+worker removes the result after `ScimAsyncOptions.ResultLifetime` and the
+evidence after `HistoryLifetime`.

@@ -32,12 +32,7 @@ public sealed partial class ScimCredentialProcessor
             throw Unavailable();
         }
 
-        ScimPreparedPassword prepared;
-        try
-        {
-            prepared = _preparation.PrepareForComparison(candidate.Span);
-        }
-        catch (ArgumentException)
+        if (!_preparation.TryPrepareForComparison(candidate.Span, out var prepared))
         {
             return false;
         }
@@ -75,13 +70,13 @@ public sealed partial class ScimCredentialProcessor
             if (verifier is { PepperReference: { } reference, PepperContext: { } context })
             {
                 var key = _pepper?.ResolveVersion(scope, context, reference) ?? throw Unavailable();
-                if (key.ContextId != context
+                if (key.ContextFor(scope) != context
                     || key.VersionedKeyReference != reference)
                 {
                     throw Unavailable();
                 }
 
-                ScimPepperMessage.Compute(key, prepared.GetUtf8Bytes(), mac);
+                ScimPepperMessage.Compute(key, context, prepared.GetUtf8Bytes(), mac);
                 Cryptography.Derive(mac, verifier.Salt, verifier.MemoryKiB, verifier.Iterations, verifier.Lanes, tag);
             }
             else

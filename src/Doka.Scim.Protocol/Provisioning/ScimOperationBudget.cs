@@ -193,18 +193,31 @@ public sealed class ScimOperationBudget : IDisposable
     }
 
     /// <summary>
-    ///     Maps a budget-induced cancellation, preserving the original exception for independent cancellation.
+    ///     Maps a cancellation that the exhausted budget caused, and returns every other failure unchanged.
     /// </summary>
+    /// <remarks>
+    ///     A database error after the exhaustion counts as such a cancellation, also behind a wrapping exception:
+    ///     SqlClient reports a command that its token cancelled as a database error. A failed commit takes no token
+    ///     and may be stored, so it keeps its error.
+    /// </remarks>
     public Exception GetTimeout(
-        OperationCanceledException error
+        Exception error
     )
     {
         ArgumentNullException.ThrowIfNull(error);
 
-        return !_caller.IsCancellationRequested && Expired
+        return IsTimeout(error)
             ? Timeout()
             : error;
     }
+
+    /// <summary>Gets whether the exhausted budget, and not the caller, ended the work with this failure.</summary>
+    internal bool IsTimeout(
+        Exception error
+    ) => !_caller.IsCancellationRequested
+        && Expired
+        && (error is OperationCanceledException
+            || (ScimDatabaseFailure.IsCause(error) && !ScimDatabaseFailure.IsUnconfirmedCommit(error)));
 
     /// <summary>Runs and verifies one complete authorized read or search.</summary>
     public static async Task<T> ReadAsync<T>(
@@ -255,7 +268,7 @@ public sealed class ScimOperationBudget : IDisposable
 
             return value;
         }
-        catch (OperationCanceledException) when (!_caller.IsCancellationRequested && Expired)
+        catch (Exception error) when (IsTimeout(error))
         {
             throw Timeout();
         }
@@ -271,7 +284,7 @@ public sealed class ScimOperationBudget : IDisposable
             return await action(Token)
                 .ConfigureAwait(false);
         }
-        catch (OperationCanceledException) when (!_caller.IsCancellationRequested && Expired)
+        catch (Exception error) when (IsTimeout(error))
         {
             throw Timeout();
         }
@@ -287,7 +300,7 @@ public sealed class ScimOperationBudget : IDisposable
         }
     }
 
-    private static ScimProtocolException Timeout() => new(
+    internal static ScimProtocolException Timeout() => new(
         ScimHttpStatusCodes.ServiceUnavailable,
         null,
         "The configured SCIM operation time was exhausted.");

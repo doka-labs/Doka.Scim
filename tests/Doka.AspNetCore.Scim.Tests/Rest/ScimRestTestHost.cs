@@ -140,6 +140,18 @@ internal sealed class ScimRestTestHost : IAsyncDisposable
         return response.StatusCode;
     }
 
+    /// <summary>Sends a request without a body whose method token reaches the channel exactly as given.</summary>
+    internal Task<(HttpStatusCode Status, JsonElement Body)> SendRawAsync(
+        string method,
+        string path,
+        CancellationToken cancellationToken
+    ) => ScimRawExchange.SendAsync(
+        _host.Address,
+        method,
+        ScimProviderTestHost.BasePath + "/" + Prefix + path,
+        RestClient,
+        cancellationToken);
+
     /// <summary>Sends a request to the REST channel and returns its status, headers and body.</summary>
     internal async Task<ScimRestAnswer> SendAsync(
         HttpMethod method,

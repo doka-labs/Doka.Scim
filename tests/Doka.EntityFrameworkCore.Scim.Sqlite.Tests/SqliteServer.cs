@@ -34,6 +34,10 @@ internal sealed class SqliteDatabase : ScimTestDatabase
 
             // WHY: A pooled connection would keep the file open, and the directory could not be deleted.
             Pooling = false,
+
+            // WHY: SQLite repeats a command against a locked file until this timeout, and the speed of the machine
+            // must not decide a case; zero repeats without a limit.
+            DefaultTimeout = 0,
         }.ConnectionString;
     }
 
@@ -236,6 +240,7 @@ public sealed class SqliteScimAdapterTests : ScimAdapterSpecification<SqliteServ
                 Cache = SqliteCacheMode.Shared,
                 ForeignKeys = true,
                 Pooling = false,
+                DefaultTimeout = 0,
             }.ConnectionString;
 
             var anchor = new SqliteConnection(connection);

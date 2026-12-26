@@ -1,7 +1,6 @@
 using Doka.AspNetCore.Scim.Admission;
 using Doka.AspNetCore.Scim.Tests.Hosting;
 using Doka.Scim.Protocol.Admission;
-using Microsoft.AspNetCore.Http;
 
 namespace Doka.AspNetCore.Scim.Tests.Admission;
 

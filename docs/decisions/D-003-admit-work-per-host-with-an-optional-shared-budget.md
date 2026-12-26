@@ -1,7 +1,7 @@
 ---
 id: D-003
 status: implemented
-date: 2026-12-17
+date: 2026-12-24
 decision-makers: ["Dominic Kalkbrenner"]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
@@ -41,23 +41,26 @@ budget have, and how do several hosts that serve the same database coordinate?
 ## Decision Outcome
 
 Chosen option: "Local budget per running host with opt-in shared admission",
-because a single host is protected by default, a multi-host deployment can
-register `AddScimSharedAdmission<TContext>()` for one budget in its database,
-and the scope is fixed when the host is built.
+because a single host is protected by default. A multi-host deployment can
+register `AddScimSharedAdmission<TContext>()` for one budget in its database.
+The scope is fixed when the host is built.
 
 ### Consequences
 
 - Good, because the built-in budget of 32 simultaneous logical operations
-  applies to every SCIM request of the host without configuration; mapping the
+  applies to every SCIM request of the host without configuration. Mapping the
   provider more than once adds no permits.
 - Good, because shared admission keeps occupied permits across process loss
   and offers `GetOutstandingAsync` and `RecoverAsync` for privileged recovery.
 - Good, because a coordinator failure rejects the request with HTTP 503 and
   never falls back to a local budget.
+- Good, because lost updates of the shared row are repeated with a growing wait
+  and a fixed limit. Beyond the limit the request is rejected with HTTP 503.
 - Bad, because while hosts are moved to the shared budget, work admitted by a
   host without the registration is not counted in the shared ledger.
-- Bad, because new limits take effect only after a restart; the host reads
-  `ScimAdmissionOptions` once.
+- Bad, because new limits of the local budget take effect only after a restart.
+  The host reads `ScimAdmissionOptions` once. The limits of the shared budget
+  change at run time through `EfScimAdmissionCoordinator.ConfigureAsync`.
 
 ### Confirmation
 
@@ -66,8 +69,8 @@ and the scope is fixed when the host is built.
   `ScimLocalAdmissionBoundaryTests` and `ScimAdmissionHttpTests`.
 - The shared budget is covered by `ScimSharedBudgetHttpTests` and by the
   admission specification in
-  `tests/Doka.EntityFrameworkCore.Scim.Specification/Cases/Admission`, which the
-  adapter test projects run against their engines, including the outage case
+  `tests/Doka.EntityFrameworkCore.Scim.Specification/Cases/Admission`. The
+  adapter test projects run it against their engines, including the outage case
   in which the coordinator cannot answer.
 
 ## Pros and Cons of the Options
@@ -116,6 +119,10 @@ the asynchronous store counts that work.
 - 2026-12-11: Acceptance given by Dominic Kalkbrenner in the review of the repository standards.
 - 2026-12-17: Status changed from accepted to implemented.
 - 2026-12-17: Implementation confirmed by the checks under Confirmation in the test suites run on 2026-12-17.
+- 2026-12-24: Lost updates of the shared coordination row are no longer repeated
+  at once and without a limit. The admission specification covers entry, return
+  and the limit. The consequence on new limits separates the local from the
+  shared budget.
 
 ### Implementation References
 

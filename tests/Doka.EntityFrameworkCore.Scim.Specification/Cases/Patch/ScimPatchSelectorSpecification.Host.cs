@@ -1,6 +1,6 @@
 using Doka.AspNetCore.Scim.Credentials;
+using Doka.EntityFrameworkCore.Scim.Specification.Infrastructure;
 using Doka.Scim.Protocol.Credentials;
-using Microsoft.AspNetCore.DataProtection;
 
 namespace Doka.EntityFrameworkCore.Scim.Specification;
 
@@ -152,12 +152,10 @@ public abstract partial class ScimPatchSelectorSpecification<TServer>
         public Task StageAsync(
             Host context,
             ScimProvisioningScope scope,
-            ScimResourceTypeDefinition type,
-            ScimResourceSnapshot? before,
-            ScimResourceSnapshot? after,
+            ScimResourceChange change,
             CancellationToken cancellationToken
-        ) => after is not null
-            && after.Resource.TryGetProperty("displayName", out var name)
+        ) => change.After is not null
+            && change.After.Resource.TryGetProperty("displayName", out var name)
             && name.ValueEquals("Vetoed")
                 ? throw new ScimProtocolException(409, null, VetoDetail)
                 : Task.CompletedTask;
@@ -181,7 +179,11 @@ public abstract partial class ScimPatchSelectorSpecification<TServer>
             // WHY: The client serves one case only and ends with its one in-process server, so no pooled handler
             // is reused.
             // ReSharper disable once ShortLivedHttpClient
-            _client = new HttpClient { BaseAddress = new Uri(app.Urls.Single() + "/scim/") };
+            _client = new HttpClient
+            {
+                Timeout = Timeout.InfiniteTimeSpan,
+                BaseAddress = new Uri(app.Urls.Single() + "/scim/"),
+            };
         }
 
         internal Access Access { get; }
@@ -204,6 +206,7 @@ public abstract partial class ScimPatchSelectorSpecification<TServer>
         {
             var user = UserType();
             var builder = WebApplication.CreateBuilder();
+            builder.Services.AddScimTestBudget();
             ScimChallengeAuthentication.Register(builder.Services);
             builder
                 .WebHost
@@ -217,7 +220,7 @@ public abstract partial class ScimPatchSelectorSpecification<TServer>
             builder.Services.AddScimTestChannels(new ScimResourceCatalog([user]), "tenant");
             builder.Services.AddSingleton<IScimProtectedPatchSelectorAuthority>(access);
             builder.Services.AddSingleton<IScimCustomAttributeProtection>(
-                new ScimCustomAttributeProtection(new EphemeralDataProtectionProvider()));
+                new ScimCustomAttributeProtection(new ScimRetainedKeyRing()));
 
             var saves = new SaveGate();
             builder.Services.AddDbContext<Host>(options => database

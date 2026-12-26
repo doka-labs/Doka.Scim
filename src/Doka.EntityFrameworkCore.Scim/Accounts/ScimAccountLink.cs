@@ -36,10 +36,14 @@ public sealed class ScimAccountLink : IScimAccountState, IScimStorageMetadata
     internal string? AccountId { get; set; }
     internal bool Detached { get; set; }
     internal bool Deleted { get; set; }
-    internal bool Paused { get; set; }
+    internal ScimAccountPauseReason PauseReason { get; set; }
     internal bool? Active { get; set; }
+    internal long SourceRevision { get; set; }
     internal long Revision { get; set; }
     internal long Generation { get; set; }
+    internal string PolicyFingerprint { get; set; } = string.Empty;
+    internal long? EndedUtcTicks { get; set; }
     internal string LastActor { get; set; }
     internal string LastOperation { get; set; }
+    internal bool Paused => PauseReason != ScimAccountPauseReason.None;
 }

@@ -178,4 +178,155 @@ public sealed class ScimChannelStartRuleTests
         var error = Assert.Single(errors);
         Assert.Equal("Channel 'hr' allows no operation.", error);
     }
+
+    [Fact]
+    public void Compile_UndefinedCompatibilityProfile_ReportsTheValue()
+    {
+        // Arrange
+        var channel = new ScimChannel("hr", ScimChannelKind.Scim, ScimChannelOperations.Read, [], [])
+        {
+            CompatibilityProfile = (ScimCompatibilityProfile)7,
+        };
+
+        // Act
+        var errors = ScimChannelTesting.Errors(channel);
+
+        // Assert
+        Assert.Equal(["Channel 'hr' names an unknown profile: 7."], errors);
+    }
+
+    [Fact]
+    public void Compile_UndefinedKind_ReportsTheValue()
+    {
+        // Arrange
+        var channel = new ScimChannel("hr", (ScimChannelKind)7, ScimChannelOperations.Read, [], []);
+
+        // Act
+        var errors = ScimChannelTesting.Errors(channel);
+
+        // Assert
+        Assert.Equal(["Channel 'hr' names an unknown kind: 7."], errors);
+    }
+
+    [Fact]
+    public void Compile_UndefinedOperation_ReportsTheValue()
+    {
+        // Arrange
+        var channel = ScimChannelTesting.Channel("hr", ScimChannelOperations.Read | (ScimChannelOperations)64);
+
+        // Act
+        var errors = ScimChannelTesting.Errors(channel);
+
+        // Assert
+        Assert.Equal(["Channel 'hr' names an unknown operation: 65."], errors);
+    }
+
+    [Fact]
+    public void Compile_CreatingChannelWithoutARequiredAttribute_ReportsTheAttribute()
+    {
+        // Arrange
+        var channel = ScimChannelTesting.Channel(
+            "hr",
+            ScimChannelOperations.Create,
+            new ScimChannelResourceGrant("User", write: ["displayName", "emails"]));
+
+        // Act
+        var errors = ScimChannelTesting.Errors(channel);
+
+        // Assert
+        Assert.Equal(
+            [
+                "Channel 'hr' may create resources but no write grant covers: resource type 'User' requires "
+                + "userName.",
+            ],
+            errors);
+    }
+
+    [Fact]
+    public void Compile_CreatingChannelWithEveryRequiredAttributeOfOneType_ReportsNothing()
+    {
+        // Arrange
+        var channel = ScimChannelTesting.Channel(
+            "hr",
+            ScimChannelOperations.Create | ScimChannelOperations.Patch,
+            new ScimChannelResourceGrant("User", write: ["USERNAME"]),
+            new ScimChannelResourceGrant("Group", write: ["members"]));
+
+        // Act
+        var errors = ScimChannelTesting.Errors(channel);
+
+        // Assert
+        Assert.Empty(errors);
+    }
+
+    [Fact]
+    public void Compile_PatchingChannelWithoutARequiredAttribute_ReportsNothing()
+    {
+        // Arrange
+        var channel = ScimChannelTesting.Channel(
+            "hr",
+            ScimChannelOperations.Patch,
+            new ScimChannelResourceGrant("User", write: ["displayName"]));
+
+        // Act
+        var errors = ScimChannelTesting.Errors(channel);
+
+        // Assert
+        Assert.Empty(errors);
+    }
+
+    [Theory]
+    [InlineData("urn:example:Vehicle:plate.number", "urn:example:Vehicle:plate.state")]
+    [InlineData("urn:example:Vehicle:plate.state", "urn:example:Vehicle:plate.number")]
+    [InlineData("displayName", "urn:example:Vehicle:plate")]
+    public void Compile_CreatingChannelWithoutARequiredExtensionValue_ReportsItsFullPath(
+        string granted,
+        string missing
+    )
+    {
+        // Arrange
+        ScimAttributeDefinition[] children =
+        [
+            new("number", ScimAttributeType.Text, required: true),
+            new("state", ScimAttributeType.Text, required: true),
+            new("note", ScimAttributeType.Text),
+        ];
+
+        var catalog = new ScimResourceCatalog(
+        [
+            new ScimResourceTypeDefinition(
+                "User",
+                "/Users",
+                ScimIdentitySchemas.User,
+                [
+                    new ScimSchemaExtension(
+                        new ScimSchemaDefinition(
+                            "urn:example:Vehicle",
+                            "Vehicle",
+                            [
+                                new ScimAttributeDefinition(
+                                    "plate",
+                                    ScimAttributeType.Complex,
+                                    required: true,
+                                    subAttributes: children),
+                            ]),
+                        true),
+                ]),
+        ]);
+
+        var channel = ScimChannelTesting.Channel(
+            "hr",
+            ScimChannelOperations.Create,
+            new ScimChannelResourceGrant("User", write: ["userName", granted]));
+
+        List<string> errors = [];
+
+        // Act
+        _ = ScimChannelCompiler.Compile([(catalog, channel)], errors);
+
+        // Assert
+        Assert.Equal(
+            [$"Channel 'hr' may create resources but no write grant covers: resource type 'User' requires {missing}."],
+            errors);
+    }
 }

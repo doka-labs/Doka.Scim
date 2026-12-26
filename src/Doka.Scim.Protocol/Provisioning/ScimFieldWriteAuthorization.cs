@@ -61,8 +61,8 @@ public static class ScimFieldWriteAuthorization
             CheckObject(
                 scope,
                 extension.Schema,
-                Member(before, extension.Schema.Id),
-                Member(after, extension.Schema.Id),
+                before.MemberOrDefault(extension.Schema.Id),
+                after.MemberOrDefault(extension.Schema.Id),
                 null,
                 patch,
                 evaluator);
@@ -80,7 +80,7 @@ public static class ScimFieldWriteAuthorization
     )
     {
         var prefix = baseType is null
-            ? "/" + Escape(schema.Id)
+            ? "/" + ScimJsonPointer.Escape(schema.Id)
             : string.Empty;
 
         foreach (var field in schema.Attributes)
@@ -89,8 +89,8 @@ public static class ScimFieldWriteAuthorization
                 scope,
                 schema.Id,
                 field,
-                Member(before, field.Name),
-                Member(after, field.Name),
+                before.MemberOrDefault(field.Name),
+                after.MemberOrDefault(field.Name),
                 prefix,
                 patch,
                 evaluator);
@@ -106,9 +106,13 @@ public static class ScimFieldWriteAuthorization
                         scope,
                         method.Id,
                         attribute,
-                        Member(Member(before, method.Id), attribute.Name),
-                        Member(Member(after, method.Id), attribute.Name),
-                        prefix + "/" + Escape(method.Id),
+                        before
+                            .MemberOrDefault(method.Id)
+                            .MemberOrDefault(attribute.Name),
+                        after
+                            .MemberOrDefault(method.Id)
+                            .MemberOrDefault(attribute.Name),
+                        prefix + "/" + ScimJsonPointer.Escape(method.Id),
                         patch,
                         evaluator);
                 }
@@ -122,19 +126,13 @@ public static class ScimFieldWriteAuthorization
                 scope,
                 schema.Id,
                 external,
-                Member(before, external.Name),
-                Member(after, external.Name),
+                before.MemberOrDefault(external.Name),
+                after.MemberOrDefault(external.Name),
                 prefix,
                 patch,
                 evaluator);
         }
     }
-
-    private static string Escape(
-        string segment
-    ) => segment
-        .Replace("~", "~0", StringComparison.Ordinal)
-        .Replace("/", "~1", StringComparison.Ordinal);
 
     /// <summary>
     ///     Keeps the stored value of every field the caller cannot write whose new value equals it by the attribute
@@ -272,8 +270,8 @@ public static class ScimFieldWriteAuthorization
 
             if (owners.Any(pair => !ScimReplacement.Equal(
                 child,
-                Member(pair.Before, child.Name),
-                Member(pair.After, child.Name),
+                pair.Before.MemberOrDefault(child.Name),
+                pair.After.MemberOrDefault(child.Name),
                 evaluator)))
             {
                 throw Forbidden();
@@ -331,10 +329,7 @@ public static class ScimFieldWriteAuthorization
             .EnumerateArray()
             .ToArray();
 
-        if (patch is not null)
-        {
-            patch.BindRetainedOwners(pointer, field, old, current, matches, evaluator);
-        }
+        patch?.BindRetainedOwners(pointer, field, old, current, matches, evaluator);
 
         var retained = new bool[old.Length];
         for (var index = 0; index < current.Length; index++)
@@ -375,11 +370,4 @@ public static class ScimFieldWriteAuthorization
             throw Forbidden();
         }
     }
-
-    private static JsonElement Member(
-        JsonElement element,
-        string name
-    ) => element.ValueKind == JsonValueKind.Object && element.TryGetProperty(name, out var child)
-        ? child
-        : default;
 }

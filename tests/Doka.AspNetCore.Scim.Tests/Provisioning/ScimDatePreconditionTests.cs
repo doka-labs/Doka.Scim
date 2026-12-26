@@ -12,6 +12,9 @@ public sealed class ScimDatePreconditionTests
         "Operations":[{"op":"replace","path":"displayName","value":"Renamed"}]}
         """;
 
+    private const string Before = "Mon, 01 Jun 2026 11:00:00 GMT";
+    private const string After = "Mon, 01 Jun 2026 13:00:00 GMT";
+
     private static readonly DateTimeOffset s_modified = new(
         2026,
         6,
@@ -20,9 +23,6 @@ public sealed class ScimDatePreconditionTests
         0,
         0,
         TimeSpan.Zero);
-
-    private static readonly string s_before = "Mon, 01 Jun 2026 11:00:00 GMT";
-    private static readonly string s_after = "Mon, 01 Jun 2026 13:00:00 GMT";
 
     [Fact]
     public async Task Put_IfUnmodifiedSinceBeforeTheLastChange_Returns412WithoutEffect()
@@ -38,7 +38,7 @@ public sealed class ScimDatePreconditionTests
             HttpMethod.Put,
             id,
             cancellationToken,
-            ("If-Unmodified-Since", s_before));
+            ("If-Unmodified-Since", Before));
 
         var (afterStatus, after) = await host.AnswerAsync(HttpMethod.Get, "/Users/" + id, cancellationToken);
 
@@ -62,7 +62,27 @@ public sealed class ScimDatePreconditionTests
             HttpMethod.Put,
             id,
             cancellationToken,
-            ("If-Unmodified-Since", s_after));
+            ("If-Unmodified-Since", After));
+
+        // Assert
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Put_IfUnmodifiedSinceEqualToTheLastChange_AppliesTheChange()
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var host = await StartAsync(cancellationToken);
+        var (id, _) = await CreateAsync(host, cancellationToken);
+
+        // Act
+        using var response = await SendAsync(
+            host,
+            HttpMethod.Put,
+            id,
+            cancellationToken,
+            ("If-Unmodified-Since", s_modified.ToString("R", CultureInfo.InvariantCulture)));
 
         // Assert
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
@@ -83,7 +103,7 @@ public sealed class ScimDatePreconditionTests
             id,
             cancellationToken,
             ("If-Match", version),
-            ("If-Unmodified-Since", s_before));
+            ("If-Unmodified-Since", Before));
 
         // Assert
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
@@ -119,12 +139,7 @@ public sealed class ScimDatePreconditionTests
         using var full = await SendAsync(host, HttpMethod.Get, id, cancellationToken);
 
         // Act
-        using var response = await SendAsync(
-            host,
-            HttpMethod.Get,
-            id,
-            cancellationToken,
-            ("If-Modified-Since", s_after));
+        using var response = await SendAsync(host, HttpMethod.Get, id, cancellationToken, ("If-Modified-Since", After));
 
         // Assert
         Assert.Equal(HttpStatusCode.NotModified, response.StatusCode);
@@ -151,7 +166,7 @@ public sealed class ScimDatePreconditionTests
             HttpMethod.Get,
             id,
             cancellationToken,
-            ("If-Modified-Since", s_before));
+            ("If-Modified-Since", Before));
 
         // Assert
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
@@ -172,7 +187,7 @@ public sealed class ScimDatePreconditionTests
             id,
             cancellationToken,
             ("If-None-Match", "\"other\""),
-            ("If-Modified-Since", s_after));
+            ("If-Modified-Since", After));
 
         // Assert
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);

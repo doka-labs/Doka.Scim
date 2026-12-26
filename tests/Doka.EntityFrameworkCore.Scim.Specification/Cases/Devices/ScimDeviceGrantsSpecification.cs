@@ -1,3 +1,4 @@
+using Doka.EntityFrameworkCore.Scim.Specification.Infrastructure;
 using Microsoft.AspNetCore.DataProtection;
 
 namespace Doka.EntityFrameworkCore.Scim.Specification;
@@ -324,7 +325,7 @@ public abstract partial class ScimDeviceGrantsSpecification<TServer> : ScimDatab
             await connection.OpenAsync(cancellationToken);
             var services = new ServiceCollection()
                 .AddDbContext<Host>(options => useHost(options, connection))
-                .AddSingleton<IDataProtectionProvider>(new EphemeralDataProtectionProvider())
+                .AddSingleton<IDataProtectionProvider>(new ScimRetainedKeyRing())
                 .AddScimResourceStore<Host>();
 
             services.AddSingleton<IScimDeviceGrantAuthority, CreatorAuthority>();

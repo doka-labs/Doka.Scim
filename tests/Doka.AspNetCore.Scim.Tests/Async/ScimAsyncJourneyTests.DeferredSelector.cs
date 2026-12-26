@@ -219,7 +219,7 @@ public sealed partial class ScimAsyncJourneyTests
             .GetValues("Set-Txn")
             .Single();
 
-        var claims = await ScimSetCodec.VerifyAsync(
+        var claims = ScimSetCodec.Verify(
             await ResultAsync(
                 "AsyncResults/"
                 + transaction

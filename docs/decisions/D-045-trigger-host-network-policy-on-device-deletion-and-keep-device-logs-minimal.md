@@ -1,7 +1,7 @@
 ---
 id: D-045
 status: implemented
-date: 2026-12-21
+date: 2026-12-24
 decision-makers: ["Dominic Kalkbrenner"]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
@@ -19,15 +19,15 @@ doka-profile-version: "1.0"
 ## Context and Problem Statement
 
 RFC 9944 section 8.2 says that deleting a device object signals that the
-application no longer expects the device on the network, that it is strictly
-up to the server and its back end policy whether to revoke access, and that
-it is RECOMMENDED that SCIM delete operations trigger a workflow in accordance
-with local network policy. Section 8.6 says SCIM logs SHOULD be encrypted on
-disk and in transit, because they reveal which devices are on a network. The
-provider is a library: it does not own the network, the log files or the log
-transport. It does own its EF journal, which records every committed Device
-and EndpointApp change in the host database and so also reveals which devices
-exist.
+application no longer expects the device on the network. Whether to revoke
+access is strictly up to the server and its back end policy. The section says
+that it is RECOMMENDED that SCIM delete operations trigger a workflow in
+accordance with local network policy. Section 8.6 says SCIM logs SHOULD be
+encrypted on disk and in transit, because they reveal which devices are on a
+network. The provider is a library: it does not own the network, the log files
+or the log transport. It does own its EF journal, which records every committed
+Device and EndpointApp change in the host database and so also reveals which
+devices exist.
 
 What does a device deletion trigger, and how does the provider address log
 encryption?
@@ -43,26 +43,28 @@ encryption?
 
 ## Considered Options
 
-- Trigger the host's policy with evidence of the withdrawal, and minimize log
-  content while the host encrypts logs
+- Trigger the host's policy with evidence of the withdrawal, encrypt the
+  provider's journal, and minimize log content while the host encrypts logs
 - Delete the record only and leave network effects and logs to the host
 
 ## Decision Outcome
 
-Chosen option: "Trigger the host's policy with evidence of the withdrawal, and
-minimize log content while the host encrypts logs", because only the host
-knows its network and its logging pipeline, and the provider can still make
-sure every deletion reaches that policy and leaves an auditable trace.
+Chosen option: "Trigger the host's policy with evidence of the withdrawal,
+encrypt the provider's journal, and minimize log content while the host
+encrypts logs", because only the host knows its network and its logging
+pipeline. The provider still makes sure that every deletion reaches that policy
+and leaves an auditable trace.
 
 The provisions of this decision are:
 
 - Each device deletion passes an intent with device ID, revision and operation
   to a registered `IScimDeviceDeletePolicy` for its tenant, source, service,
   destination and collection. The policy withdraws the provider's own
-  contribution with durable evidence, declares a qualified "no further
-  effect", or hands the withdrawal to an independent backend through durable
-  delivery. A missing policy or decision is recorded as `device-unassessed`;
-  missing evidence is never treated as a successful revocation.
+  contribution with durable evidence or declares a qualified "no further
+  effect". It can also hand the withdrawal to an independent backend through
+  durable delivery. A missing policy or decision is recorded as
+  `device-unassessed`; missing evidence is never treated as a successful
+  revocation.
 - The deletion never disconnects the device universally and never touches
   local or foreign rights that the provider did not contribute.
 - The provider encrypts the journal entries of Device and EndpointApp
@@ -71,9 +73,9 @@ The provisions of this decision are:
   provider owns. Readers of the journal decrypt the entries through the same
   protector.
 - The provider's own logs and audit observations carry no device attribute
-  values. Encryption of logs on disk and in transit is the host's duty under
-  its logging infrastructure, and the guides ask hosts to apply it, including
-  to collectors that receive SCIM activity.
+  values. Encryption of logs on disk and in transit is the host's duty under its
+  logging infrastructure. The guides ask hosts to apply it, including to
+  collectors that receive SCIM activity.
 
 ### Consequences
 
@@ -93,20 +95,20 @@ The provisions of this decision are:
 Checks already performed by the test suites:
 
 - `ScimDeviceDeletePolicySpecification` withdraws only the owned contribution
-  with its policy proof for local and shared mappings, does not claim another
-  collection that uses the Device schema, stages withdrawals under an explicit
-  collection route, and covers the independent backend path.
+  with its policy proof for local and shared mappings. It does not claim another
+  collection that uses the Device schema. It stages withdrawals under an
+  explicit collection route and covers the independent backend path.
 
 Outside the provider: encrypted log storage and transport are proven in
 the qualification of each deployment.
 
-- `ScimDeviceJournalProtectionTests` finds no device path or value in clear
-  text in the stored journal row of a Device. An authorized journal read
-  returns the decrypted entry, and user entries stay readable.
+- `ScimDeviceJournalProtectionTests` finds no device path or value in clear text
+  in the stored journal row of a Device or an EndpointApp. An authorized journal
+  read returns the decrypted entry, and user entries stay readable.
 
 ## Pros and Cons of the Options
 
-### Trigger the host's policy with evidence of the withdrawal, and minimize log content while the host encrypts logs
+### Trigger the host's policy with evidence of the withdrawal, encrypt the provider's journal, and minimize log content while the host encrypts logs
 
 - Good, because responsibilities follow ownership of network and logs.
 - Good, because the host receives a durable intent per deletion and the
@@ -116,14 +118,14 @@ the qualification of each deployment.
 ### Delete the record only and leave network effects and logs to the host
 
 RFC 9944 section 8.2 leaves revocation strictly to the server and its back end
-policy, so a provider can treat a device deletion as a pure data operation and
-log it like any other resource.
+policy. A provider can therefore treat a device deletion as a pure data
+operation and log it like any other resource.
 
 - Good, because the provider needs no policy contract and no extra state, and
   hosts observe deletions through the journal or events they already consume.
-- Bad, because the RECOMMENDED workflow trigger of section 8.2 would not
-  exist, and nothing records whether a deleted device was ever assessed, so a
-  forgotten device keeps its network access silently.
+- Bad, because the RECOMMENDED workflow trigger of section 8.2 would not exist.
+  Nothing records whether a deleted device was ever assessed. A forgotten device
+  then keeps its network access silently.
 - Bad, because device attribute values in ordinary log lines would reveal
   which devices are on the network, which section 8.6 warns about.
 
@@ -156,6 +158,8 @@ and [Admit EndpointApps at control and telemetry services](../guides/endpoint-se
   implemented with its tests.
 - 2026-12-21: The note on log encryption names it as a duty of each deployment,
   not a pending provider check.
+- 2026-12-24: The chosen option names the encrypted journal. A test proves it
+  for EndpointApp entries too.
 
 ### Implementation References
 

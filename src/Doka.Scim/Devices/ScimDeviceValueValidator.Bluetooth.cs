@@ -56,7 +56,7 @@ public static partial class ScimDeviceValueValidator
         foreach (var element in methods.EnumerateArray())
         {
             if (Text(element) is not { } id
-                || !Uri.IsWellFormedUriString(id, UriKind.Absolute))
+                || !ScimReferenceUri.IsAbsoluteUri(id))
             {
                 return ScimAttributeNames.PairingMethods;
             }

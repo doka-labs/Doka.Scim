@@ -225,7 +225,8 @@ public sealed partial class ReferenceHostTests
         using var response = await SendCredentialSearchAsync(host, "query");
 
         // Assert
-        using var error = await AssertRefusedWithoutAPageAsync(response, HttpStatusCode.Forbidden);
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+        using var error = await AssertNoPageAsync(response);
         Assert.Equal(
             "sensitive",
             error
@@ -249,7 +250,8 @@ public sealed partial class ReferenceHostTests
         using var response = await SendCredentialSearchAsync(host, "body");
 
         // Assert
-        using var error = await AssertRefusedWithoutAPageAsync(response, HttpStatusCode.BadRequest);
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        using var error = await AssertNoPageAsync(response);
         Assert.Equal(
             "invalidFilter",
             error
@@ -414,12 +416,10 @@ public sealed partial class ReferenceHostTests
                 TestCancellationToken);
     }
 
-    private static async Task<JsonDocument> AssertRefusedWithoutAPageAsync(
-        HttpResponseMessage response,
-        HttpStatusCode expected
+    private static async Task<JsonDocument> AssertNoPageAsync(
+        HttpResponseMessage response
     )
     {
-        Assert.Equal(expected, response.StatusCode);
         Assert.True(response.Headers.CacheControl?.NoStore);
         var diagnostic = await response.Content.ReadAsStringAsync(TestCancellationToken);
         Assert.DoesNotContain(ReferenceLogProbe.Marker, diagnostic, StringComparison.Ordinal);

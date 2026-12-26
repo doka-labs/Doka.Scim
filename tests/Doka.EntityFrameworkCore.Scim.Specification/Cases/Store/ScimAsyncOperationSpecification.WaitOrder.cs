@@ -97,7 +97,7 @@ public abstract partial class ScimAsyncOperationSpecification<TServer>
             ReadSelection = _ => (null, null),
             ReadBodyAsync = (_, _) => Task.FromResult<ReadOnlyMemory<byte>>(Encoding.UTF8.GetBytes(BulkUser)),
             ResponseStarted = () => false,
-            TransportQualifiedAsync = () => Task.FromResult(false),
+            TransportQualifiedAsync = _ => Task.FromResult(false),
             Async = channel.Async(prefer, "channel/Bulk"),
         };
 

@@ -89,14 +89,9 @@ public sealed class ScimPasswordBlocklist
 
             foreach (var value in authorizedContext)
             {
-                ScimPreparedPassword context;
-                try
+                // WHY: A context that cannot be an OpaqueString cannot equal an accepted candidate.
+                if (!s_preparation.TryPrepareForComparison(value, out var context))
                 {
-                    context = s_preparation.PrepareForComparison(value);
-                }
-                catch (ArgumentException)
-                {
-                    // WHY: A context that cannot be an OpaqueString cannot equal an accepted candidate.
                     continue;
                 }
 

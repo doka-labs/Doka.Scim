@@ -187,7 +187,11 @@ public sealed partial class ScimIdentityJourneyTests
             .GetString();
 
         binding.Redirect = true;
-        var client = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false });
+        var client = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false })
+        {
+            Timeout = Timeout.InfiniteTimeSpan,
+        };
+
         client.BaseAddress = Client.BaseAddress;
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", "source-a");
 
@@ -219,7 +223,11 @@ public sealed partial class ScimIdentityJourneyTests
                 _permissions);
 
             Binding = journey.App.Services.GetRequiredService<SubjectBinding>();
-            Client = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false });
+            Client = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false })
+            {
+                Timeout = Timeout.InfiniteTimeSpan,
+            };
+
             Client.BaseAddress = new Uri(journey.App.Urls.Single() + "/cache-proof/");
             Client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", "source-a");
         }

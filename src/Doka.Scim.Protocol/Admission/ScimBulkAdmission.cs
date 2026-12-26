@@ -2,6 +2,9 @@ namespace Doka.Scim.Protocol.Admission;
 
 internal sealed partial class ScimBulkAdmission : IScimBulkExecution, IScimBulkCycleExecution
 {
+    private const string OutcomeAdvice =
+        "Its outcome may be unknown: read the resource before repeating the operation.";
+
     private readonly ScimBulkBinding _binding;
     private readonly CancellationToken _callerCancellationToken;
     private readonly IScimAdmissionCoordinator _capacity;
@@ -110,26 +113,28 @@ internal sealed partial class ScimBulkAdmission : IScimBulkExecution, IScimBulkC
 
         try
         {
-            if (!await ScimOperationBudget
-                .ReadAsync(
-                    _context.Services,
-                    budgetCancellationToken => originalWriter.CanExecuteScopedPairAsync(
-                        _binding.TenantId,
-                        _binding.SourceId,
-                        first,
-                        writerA,
-                        second,
-                        writerB,
-                        budgetCancellationToken),
-                    cancellationToken)
+            var proving = ScimOperationBudget.ReadAsync(
+                _context.Services,
+                budgetCancellationToken => originalWriter.CanExecuteScopedPairAsync(
+                    _binding.TenantId,
+                    _binding.SourceId,
+                    first,
+                    writerA,
+                    second,
+                    writerB,
+                    budgetCancellationToken),
+                cancellationToken);
+
+            if (!await ReportFailureAsync(proving)
                 .ConfigureAwait(false))
             {
                 return null;
             }
         }
-        catch (ScimProtocolException)
+        catch (ScimProtocolException error) when (!error.IsProviderFailure)
         {
-            // WHY: Run ordinary dispatch to attribute malformed input to its own authorized operation.
+            // WHY: Run ordinary dispatch to attribute malformed input to its own authorized operation. A failure of
+            // the store or an expired budget says nothing about the pair, so it stays the result of the operation.
             return null;
         }
 
@@ -176,7 +181,7 @@ internal sealed partial class ScimBulkAdmission : IScimBulkExecution, IScimBulkC
             throw new ScimProtocolException(
                 ScimHttpStatusCodes.InternalServerError,
                 null,
-                "The bulk resource operation could not be confirmed.");
+                "The bulk resource operation could not be confirmed. " + OutcomeAdvice);
         }
         catch (Exception error) when (IsUnexpected(error))
         {
@@ -184,9 +189,13 @@ internal sealed partial class ScimBulkAdmission : IScimBulkExecution, IScimBulkC
         }
     }
 
+    // WHY: Host code reports its own timeout as a cancellation. Only the cancellation of the request itself ends the
+    // whole bulk request.
     private bool IsUnexpected(
         Exception error
-    ) => error is not (ScimProtocolException or OperationCanceledException) && !_responseStarted();
+    ) => error is not ScimProtocolException
+        && (error is not OperationCanceledException || !_callerCancellationToken.IsCancellationRequested)
+        && !_responseStarted();
 
     // WHY: RFC 7644 section 3.7.3 requires the response to include the result of every processed operation, so a
     // failure of host code in one operation becomes that operation's own result and the earlier results stay. The
@@ -208,7 +217,7 @@ internal sealed partial class ScimBulkAdmission : IScimBulkExecution, IScimBulkC
         return new ScimProtocolException(
             ScimHttpStatusCodes.InternalServerError,
             null,
-            "The bulk resource operation could not be completed.");
+            "The bulk resource operation could not be completed. " + OutcomeAdvice);
     }
 
     [LoggerMessage(

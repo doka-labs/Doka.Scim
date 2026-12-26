@@ -77,7 +77,7 @@ internal sealed partial class ScimPushPass
             CancellationToken cancellationToken
         )
     {
-        var lanes = new List<(ScimPublicationRecoveryFeed Feed, int Lanes)>();
+        List<(ScimPublicationRecoveryFeed Feed, int Lanes)> lanes = [];
         var parallelism = 1;
         foreach (var feed in feeds
             .Skip(first)
@@ -99,7 +99,7 @@ internal sealed partial class ScimPushPass
             {
                 // WHY: A failed pass must not stop the hosted service; the next pass retries. The exception stays out
                 // of the log because host and store exceptions can carry protected request data.
-                AttemptFailed(_logger);
+                AttemptFailed(_logger, feed.FeedId);
             }
         }
 
@@ -139,27 +139,33 @@ internal sealed partial class ScimPushPass
         }
         catch (ScimSetRejectionException error) when (!cancellationToken.IsCancellationRequested)
         {
-            PeerRejected(_logger, error.ErrorCode);
+            PeerRejected(_logger, feed.FeedId, error.ErrorCode);
         }
         catch when (!cancellationToken.IsCancellationRequested)
         {
             // WHY: A failed pass must not stop the hosted service; the next pass retries. The exception stays out of
             // the log because host and store exceptions can carry protected request data.
-            AttemptFailed(_logger);
+            AttemptFailed(_logger, feed.FeedId);
         }
     }
 
     [LoggerMessage(
         1104,
         LogLevel.Warning,
-        "A security event transmission did not complete successfully. Its persisted attempt status controls recovery.")]
+        "A security event transmission on feed {FeedId} did not complete successfully. Its persisted attempt status "
+        + "controls recovery.")]
     private static partial void AttemptFailed(
-        ILogger logger
+        ILogger logger,
+        string feedId
     );
 
-    [LoggerMessage(1106, LogLevel.Warning, "The SET recipient rejected the delivery with category {ErrorCode}.")]
+    [LoggerMessage(
+        1106,
+        LogLevel.Warning,
+        "The SET recipient of feed {FeedId} rejected the delivery with category {ErrorCode}.")]
     private static partial void PeerRejected(
         ILogger logger,
+        string feedId,
         string errorCode
     );
 }

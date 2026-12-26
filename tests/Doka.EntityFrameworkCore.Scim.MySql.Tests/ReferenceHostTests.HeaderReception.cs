@@ -10,7 +10,7 @@ public sealed partial class ReferenceHostTests
     private static readonly TimeSpan s_configuredReception = TimeSpan.FromSeconds(1);
 
     [Fact]
-    public async Task ReferenceHostWithoutReceptionOverride_ExposesTheKestrelDefaultBudget()
+    public async Task Start_ReferenceHostWithoutReceptionOverride_ExposesTheKestrelDefaultBudget()
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;

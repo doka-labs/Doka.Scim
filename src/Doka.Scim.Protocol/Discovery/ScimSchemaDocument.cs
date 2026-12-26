@@ -42,41 +42,92 @@ public static class ScimSchemaDocument
     }
 
     /// <summary>
-    ///     Names the served resource types a group accepts as members in the member type and reference descriptors.
+    ///     Removes the resource types the caller has no access to from the reference and member type descriptors.
     /// </summary>
-    /// <remarks>Without a served member type the document keeps the types its definition declares.</remarks>
-    internal static void NameMemberTypes(
+    /// <remarks>
+    ///     A descriptor without a remaining target leaves out the characteristic, which RFC 7643 section 8.7.2 makes
+    ///     optional. Without resource types the document keeps the targets its definition declares.
+    /// </remarks>
+    internal static void NameServedTypes(
         JsonObject document,
+        ScimSchemaDefinition schema,
         ImmutableArray<ScimResourceTypeDefinition> served
     )
     {
-        var names = served
-            .Where(type => ScimMembershipTarget.FieldForSchema(type.BaseSchema.Id) is not null)
-            .Select(type => type.Name)
-            .ToArray();
-
-        if (names.Length == 0
-            || Descriptor(document[ScimAttributeNames.Attributes], ScimAttributeNames.Members) is not { } members)
+        if (served.IsEmpty)
         {
             return;
         }
 
-        var children = members[ScimAttributeNames.SubAttributes];
-        Rename(children, ScimAttributeNames.Ref, ScimAttributeNames.ReferenceTypes, names);
-        Rename(children, ScimAttributeNames.Type, ScimAttributeNames.CanonicalValues, names);
+        var names = served
+            .Select(resourceType => resourceType.Name)
+            .ToHashSet(StringComparer.Ordinal);
+
+        KeepServedReferences(document[ScimAttributeNames.Attributes], names);
+        if (schema.Id != ScimIdentitySchemas.Group.Id)
+        {
+            return;
+        }
+
+        // WHY: A write accepts only a members.type that names a declared target of members.$ref.
+        var members = Descriptor(document[ScimAttributeNames.Attributes], ScimAttributeNames.Members);
+        if (Descriptor(members?[ScimAttributeNames.SubAttributes], ScimAttributeNames.Type) is { } type
+            && type.ContainsKey(ScimAttributeNames.CanonicalValues))
+        {
+            var targets = schema
+                .Attributes
+                .Where(attribute => attribute.Name == ScimAttributeNames.Members)
+                .SelectMany(attribute => attribute.SubAttributes)
+                .Where(child => child.Name == ScimAttributeNames.Ref)
+                .SelectMany(child => child.ReferenceTypes)
+                .Where(names.Contains)
+                .ToArray();
+
+            Assign(type, ScimAttributeNames.CanonicalValues, targets);
+        }
     }
 
-    private static void Rename(
+    private static void KeepServedReferences(
         JsonNode? descriptors,
-        string attribute,
-        string characteristic,
-        string[] names
+        HashSet<string> served
     )
     {
-        if (Descriptor(descriptors, attribute) is { } descriptor
-            && descriptor.ContainsKey(characteristic))
+        if (descriptors is not JsonArray items)
         {
-            descriptor[characteristic] = Strings(names);
+            return;
+        }
+
+        foreach (var descriptor in items.OfType<JsonObject>())
+        {
+            if (descriptor[ScimAttributeNames.ReferenceTypes] is JsonArray declared)
+            {
+                var targets = declared
+                    .Select(target => target?.GetValue<string>())
+                    .OfType<string>()
+                    .Where(target => target is ScimReferenceTypes.External or ScimReferenceTypes.Uri
+                        || served.Contains(target))
+                    .ToArray();
+
+                Assign(descriptor, ScimAttributeNames.ReferenceTypes, targets);
+            }
+
+            KeepServedReferences(descriptor[ScimAttributeNames.SubAttributes], served);
+        }
+    }
+
+    private static void Assign(
+        JsonObject descriptor,
+        string characteristic,
+        string[] values
+    )
+    {
+        if (values.Length == 0)
+        {
+            descriptor.Remove(characteristic);
+        }
+        else
+        {
+            descriptor[characteristic] = Strings(values);
         }
     }
 

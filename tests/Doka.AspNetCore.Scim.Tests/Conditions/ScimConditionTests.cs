@@ -1,5 +1,4 @@
 using Doka.AspNetCore.Scim.Conditions;
-using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Primitives;
 
 namespace Doka.AspNetCore.Scim.Tests.Conditions;
@@ -123,6 +122,26 @@ public sealed class ScimConditionTests
 
         // Assert
         Assert.Equal(match, matched);
+    }
+
+    [Theory]
+    [InlineData("\"\"")]
+    [InlineData("\"*\"")]
+    public void ParseBulk_QuotedEmptyOrStarTag_MatchesOnlyThatTag(
+        string tag
+    )
+    {
+        // Arrange
+        var json = JsonSerializer.SerializeToElement(tag);
+
+        // Act
+        var condition = Assert.IsType<ScimEntityTagCondition>(
+            ScimEntityTagCondition.ParseBulk("PUT", json),
+            exactMatch: false);
+
+        // Assert
+        Assert.True(condition.MatchesStrong(true, tag));
+        Assert.False(condition.MatchesStrong(true, "\"other\""));
     }
 
     [Theory]

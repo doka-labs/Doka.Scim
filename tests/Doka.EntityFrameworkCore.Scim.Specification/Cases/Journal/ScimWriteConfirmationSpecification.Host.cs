@@ -25,6 +25,7 @@ public abstract partial class ScimWriteConfirmationSpecification<TServer>
             _database = database;
             _withSelector = withSelector;
             var builder = WebApplication.CreateBuilder();
+            builder.Services.AddScimTestBudget();
             ScimChallengeAuthentication.Register(builder.Services);
             builder
                 .WebHost
@@ -66,7 +67,7 @@ public abstract partial class ScimWriteConfirmationSpecification<TServer>
         // WHY: The client serves this host only and ends with its one in-process server, so no pooled handler is
         // reused.
         // ReSharper disable once ShortLivedHttpClient
-        internal HttpClient Client { get; } = new();
+        internal HttpClient Client { get; } = new() { Timeout = Timeout.InfiniteTimeSpan };
 
         internal string Target { get; private set; } = string.Empty;
 

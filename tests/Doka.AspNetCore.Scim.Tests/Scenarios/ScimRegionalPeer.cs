@@ -44,8 +44,9 @@ internal sealed class ScimRegionalPeer : IAsyncDisposable, IScimPublicationSubsc
 
         // WHY: The platform validates the certificate against the system clock, and it may refuse a certificate with a
         // validity far longer than the run, so the window is placed around now.
-        _certificate = cert.CreateSelfSigned(DateTimeOffset.UtcNow.AddMinutes(-1), DateTimeOffset.UtcNow.AddHours(1));
+        _certificate = cert.CreateSelfSigned(DateTimeOffset.UtcNow.AddMinutes(-1), DateTimeOffset.UtcNow.AddDays(1));
         var host = WebApplication.CreateBuilder();
+        host.Services.AddScimTestBudget();
         host.Services.AddScimTestChallenge();
         host.Logging.ClearProviders();
         host.WebHost.UseKestrel(options => options.Listen(
@@ -54,7 +55,7 @@ internal sealed class ScimRegionalPeer : IAsyncDisposable, IScimPublicationSubsc
             listen => listen.UseHttps(_certificate)));
 
         host.Services.AddDbContext<Host>(options => options
-            .UseSqlite("Data Source=" + _db + ";Pooling=False", provider => provider.UseScim())
+            .UseSqlite("Data Source=" + _db + ";Pooling=False;Default Timeout=0", provider => provider.UseScim())
             .UseScimStore());
 
         host
@@ -105,7 +106,7 @@ internal sealed class ScimRegionalPeer : IAsyncDisposable, IScimPublicationSubsc
                             .RawData
                             .AsSpan()
                             .SequenceEqual(_certificate.RawData),
-                });
+                }) { Timeout = Timeout.InfiniteTimeSpan };
 
             client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", actor.Value);
             _clients.Add(actor.Key, client);

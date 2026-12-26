@@ -173,9 +173,9 @@ public sealed class ScimRestConfigurationTests
         var error = Record.Exception(() => ScimRestIdempotency.Parse(["\"" + new string('k', 256) + "\""]));
 
         // Assert
-        var problem = Assert.IsType<ScimRestIdempotencyProblem>(error);
+        var problem = Assert.IsType<ScimRestProblemException>(error);
         Assert.Equal(ScimHttpStatusCodes.BadRequest, problem.Status);
-        Assert.Equal("Idempotency-Key is unacceptable", problem.Title);
+        Assert.Equal(ScimRestProblemCodes.IdempotencyKeyUnacceptable, problem.Code);
     }
 
     [Fact]
@@ -185,9 +185,9 @@ public sealed class ScimRestConfigurationTests
         var error = Record.Exception(() => ScimRestIdempotency.Parse(["\"\""]));
 
         // Assert
-        var problem = Assert.IsType<ScimRestIdempotencyProblem>(error);
+        var problem = Assert.IsType<ScimRestProblemException>(error);
         Assert.Equal(ScimHttpStatusCodes.BadRequest, problem.Status);
-        Assert.EndsWith("rest-channel.md#idempotency-key-unacceptable", problem.Type, StringComparison.Ordinal);
+        Assert.Equal(ScimRestProblemCodes.IdempotencyKeyUnacceptable, problem.Code);
         Assert.Equal("The Idempotency-Key is empty; a key must identify the request it belongs to.", problem.Message);
     }
 
@@ -224,9 +224,9 @@ public sealed class ScimRestConfigurationTests
         var error = Record.Exception(() => ScimRestIdempotency.Parse([field]));
 
         // Assert
-        var problem = Assert.IsType<ScimRestIdempotencyProblem>(error);
+        var problem = Assert.IsType<ScimRestProblemException>(error);
         Assert.Equal(ScimHttpStatusCodes.BadRequest, problem.Status);
-        Assert.Equal("Idempotency-Key is malformed", problem.Title);
+        Assert.Equal(ScimRestProblemCodes.IdempotencyKeyMalformed, problem.Code);
         Assert.Contains("not another item type", problem.Message, StringComparison.Ordinal);
     }
 
@@ -252,9 +252,9 @@ public sealed class ScimRestConfigurationTests
         var error = Record.Exception(() => ScimRestIdempotency.Parse([field]));
 
         // Assert
-        var problem = Assert.IsType<ScimRestIdempotencyProblem>(error);
+        var problem = Assert.IsType<ScimRestProblemException>(error);
         Assert.Equal(ScimHttpStatusCodes.BadRequest, problem.Status);
-        Assert.Equal("Idempotency-Key is malformed", problem.Title);
+        Assert.Equal(ScimRestProblemCodes.IdempotencyKeyMalformed, problem.Code);
         Assert.Contains("no valid structured field item", problem.Message, StringComparison.Ordinal);
     }
 
@@ -267,7 +267,7 @@ public sealed class ScimRestConfigurationTests
         // Assert
         Assert.Equal(
             ScimHttpStatusCodes.BadRequest,
-            Assert.IsType<ScimRestIdempotencyProblem>(error)
+            Assert.IsType<ScimRestProblemException>(error)
                 .Status);
     }
 }

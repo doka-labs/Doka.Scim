@@ -459,7 +459,7 @@ public sealed partial class ScimSearchHttpTests
         CancellationToken cancellationToken
     )
     {
-        var sort = BadgeSchema + ":badges.label";
+        const string sort = BadgeSchema + ":badges.label";
         if (!post)
         {
             return SendAsync(collection + "?sortBy=" + Uri.EscapeDataString(sort), "all", cancellationToken);

@@ -20,3 +20,17 @@ public sealed class MySqlScimIndexKeyEnvelopeTests : ScimIndexKeyEnvelopeSpecifi
         MySqlServer server
     ) : base(server) { }
 }
+
+public sealed class MySqlScimPasswordStoreTests : ScimPasswordStoreSpecification<MySqlServer>
+{
+    public MySqlScimPasswordStoreTests(
+        MySqlServer server
+    ) : base(server) { }
+}
+
+public sealed class MySqlScimFdoTransferTests : ScimFdoTransferSpecification<MySqlServer>
+{
+    public MySqlScimFdoTransferTests(
+        MySqlServer server
+    ) : base(server) { }
+}

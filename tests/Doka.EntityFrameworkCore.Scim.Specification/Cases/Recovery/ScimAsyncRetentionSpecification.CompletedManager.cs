@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using Doka.EntityFrameworkCore.Scim.Specification.Infrastructure;
 using Doka.Scim.Protocol.Async;
 using Doka.Scim.Protocol.Patch;
 using Microsoft.AspNetCore.DataProtection;
@@ -163,7 +164,7 @@ public abstract partial class ScimAsyncRetentionSpecification<TServer>
         private readonly ScimAdapterHost _host;
 
         private readonly IDataProtector _protector =
-            new EphemeralDataProtectionProvider().CreateProtector("async-manager-qualification");
+            new ScimRetainedKeyRing().CreateProtector("async-manager-qualification");
 
         private readonly AsyncServiceScope _services;
         private ScimResourceSnapshot? _employee;

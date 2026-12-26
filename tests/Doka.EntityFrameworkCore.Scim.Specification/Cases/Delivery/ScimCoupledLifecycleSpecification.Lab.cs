@@ -1,6 +1,7 @@
 using System.Collections.Immutable;
 using Doka.AspNetCore.Scim;
 using Doka.AspNetCore.Scim.Events;
+using Doka.EntityFrameworkCore.Scim.Specification.Infrastructure;
 using Doka.Scim.Protocol.Async;
 using Doka.Scim.Protocol.Events;
 using Doka.Scim.Protocol.Patch;
@@ -49,6 +50,7 @@ public abstract partial class ScimCoupledLifecycleSpecification<TServer>
                     PublisherCredentials: new SigningCredentials(Key, SecurityAlgorithms.EcdsaSha256)));
 
             var services = new ServiceCollection();
+            services.AddScimTestBudget();
             services.AddDbContext<ScimAdapterContext>(builder =>
             {
                 host.ConfigureFixture(builder);
@@ -56,7 +58,7 @@ public abstract partial class ScimCoupledLifecycleSpecification<TServer>
             });
 
             services.AddScimResourceStore<ScimAdapterContext>();
-            services.AddSingleton<IDataProtectionProvider>(new EphemeralDataProtectionProvider());
+            services.AddSingleton<IDataProtectionProvider>(new ScimRetainedKeyRing());
             services.AddSingleton<IScimPublicationSubscriptions>(authority);
             services.AddSingleton<IScimSetFeedAuthority>(authority);
             services.AddScimProvider();
@@ -173,7 +175,7 @@ public abstract partial class ScimCoupledLifecycleSpecification<TServer>
             await using var reader = CreateScope();
             var delivery = reader.ServiceProvider.GetRequiredService<ScimSetFeedService>();
             var caller = new ClaimsPrincipal(new ClaimsIdentity("fixture"));
-            var recovered = new List<(string, JsonElement)>();
+            List<(string, JsonElement)> recovered = [];
             foreach (var item in await ScimSetFeedDrain.DeliverAllAsync(
                 reader.ServiceProvider.GetRequiredService<IScimSetStore>(),
                 ScimCoupledLifecycleValues.LifecycleLab.Feed,
@@ -190,7 +192,7 @@ public abstract partial class ScimCoupledLifecycleSpecification<TServer>
 
                 recovered.Add(
                     (item.Id,
-                        await ScimSetCodec.VerifyAsync(
+                        ScimSetCodec.Verify(
                             original,
                             ScimCoupledLifecycleValues.LifecycleLab.Feed.Issuer,
                             ScimCoupledLifecycleValues.LifecycleLab.Feed.Audience,

@@ -64,6 +64,39 @@ public abstract partial class ScimCompletionCredentialSpecification<TServer> : S
 
     [Theory]
     [DatabaseLines]
+    public async Task FindResultAsync_QueuedDeviceWithTheFirstIdentityKeyOfTheTenant_CompletesTheCreation(
+        int databaseLevel,
+        int efLevel
+    )
+    {
+        // Arrange
+        await using var host = await QueuedEndpointApp.StartAsync(
+            Server,
+            databaseLevel,
+            efLevel,
+            TestCancellationToken);
+
+        var body = JsonSerializer.Serialize(
+            ScimManufacturerPolicyLab.Bluetooth("42:00:00:9F:7F:AA", true, ScimManufacturerPolicyLab.Irk));
+
+        using var queued = await host.QueueAsync("Devices", body, TestCancellationToken);
+
+        // Act
+        await host.AwaitCompletionAsync(TestCancellationToken);
+
+        // Assert
+        var operation = await host
+            .Db
+            .Set<ScimAsyncOperation>()
+            .AsNoTracking()
+            .SingleAsync(TestCancellationToken);
+
+        Assert.Equal(201, operation.Status);
+        Assert.Equal(1L, operation.ResourceRevision);
+    }
+
+    [Theory]
+    [DatabaseLines]
     public async Task GetAsyncResults_CompletedCreation_ReturnsTheNewTokenOnlyInsideTheEncryptedResult(
         int databaseLevel,
         int efLevel

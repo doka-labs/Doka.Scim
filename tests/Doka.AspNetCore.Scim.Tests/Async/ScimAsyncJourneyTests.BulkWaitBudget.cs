@@ -2,7 +2,6 @@ using System.Runtime.CompilerServices;
 using Doka.Scim.Protocol.Admission;
 using Doka.Scim.Protocol.Async;
 using Doka.Scim.Protocol.Bulk;
-using Microsoft.AspNetCore.Http;
 
 namespace Doka.AspNetCore.Scim.Tests.Async;
 
@@ -61,7 +60,7 @@ public sealed partial class ScimAsyncJourneyTests
         var signed = await ResultAsync("AsyncResults/" + poll.Txn.Replace(':', '/'), cancellationToken);
 
         // Assert
-        var claims = await ScimSetCodec.VerifyAsync(signed, Authority.Issuer, Authority.Audience, _authority.Key);
+        var claims = ScimSetCodec.Verify(signed, Authority.Issuer, Authority.Audience, _authority.Key);
         Assert.Equal(
             poll.Txn,
             claims
@@ -315,7 +314,7 @@ public sealed partial class ScimAsyncJourneyTests
         {
             if (Interlocked.Increment(ref reads.Value) == 2 && expire)
             {
-                clock.Advance(TimeSpan.FromMinutes(1));
+                clock.Advance(ScimTestBudget.Exceeded);
             }
 
             return true;

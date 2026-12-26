@@ -44,11 +44,17 @@ public sealed class ScimJournalEntry
     /// <summary>Host-authorized actor.</summary>
     public required string ActorId { get; init; }
 
-    /// <summary>Name of the operation.</summary>
+    /// <summary>What changed the resource, such as <c>membership</c> for a change of its group members.</summary>
     public required string Operation { get; init; }
 
     /// <summary>Server-issued operation correlation identifier.</summary>
     public required string OperationId { get; init; }
+
+    /// <summary>Id of the file run that caused the change, or null.</summary>
+    public string? RunId { get; init; }
+
+    /// <summary>Position of the record in the file of the run, or null.</summary>
+    public long? RunPosition { get; init; }
 
     /// <summary>Revision preceding the change.</summary>
     public long? PreviousRevision { get; init; }

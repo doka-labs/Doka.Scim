@@ -7,6 +7,6 @@ public static class ScimJoseHeaderParameters
     /// <summary>The extensions a recipient must understand.</summary>
     public const string Critical = "crit";
 
-    /// <summary>Whether the payload is base64url-encoded.</summary>
+    /// <summary>Whether the payload is base64url-encoded; absent means true (RFC 7797 section 3).</summary>
     public const string Base64UrlEncodePayload = "b64";
 }

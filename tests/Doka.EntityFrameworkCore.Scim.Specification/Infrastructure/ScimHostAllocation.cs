@@ -66,7 +66,7 @@ internal sealed class ScimHostAllocation : IScimEndpointAuthenticationPolicy, IS
             return source switch
             {
                 "opaque" => "standalone % device",
-                "collision" => "7df55332-b5e2-4c98-b01b-1e76d85e1cfc",
+                "collision" => ScimIdAllocationValues.CollidingId,
                 _ => Guid
                     .CreateVersion7()
                     .ToString("D"),

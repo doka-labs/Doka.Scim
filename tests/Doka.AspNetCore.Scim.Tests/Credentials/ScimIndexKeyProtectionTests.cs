@@ -211,6 +211,7 @@ public sealed partial class ScimIndexKeyProtectionTests
     {
         // Arrange
         var services = new ServiceCollection();
+        services.AddScimTestBudget();
         var custom = new HostProtection();
         services.AddSingleton<IScimIndexKeyProtection>(custom);
 
@@ -266,6 +267,7 @@ public sealed partial class ScimIndexKeyProtectionTests
     private static ServiceProvider EphemeralHost()
     {
         var services = new ServiceCollection();
+        services.AddScimTestBudget();
         services.AddSingleton<IDataProtectionProvider>(new EphemeralDataProtectionProvider());
         services.AddScimProvider();
 

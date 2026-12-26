@@ -230,7 +230,7 @@ public sealed partial class ScimSearchRateTests
         var cancellationToken = TestContext.Current.CancellationToken;
         var host = await StartAsync(OneClientUnitPerHour(), cancellationToken);
         await GetAsync(host, Users, "a", cancellationToken);
-        await using var db = new SqliteConnection("Data Source=" + _db + ";Pooling=False");
+        await using var db = new SqliteConnection("Data Source=" + _db + ";Pooling=False;Default Timeout=0");
         await db.OpenAsync(cancellationToken);
         await using var command = db.CreateCommand();
         command.CommandText = """DELETE FROM Rate_ScimSearchRateState WHERE Payload LIKE '%"Budget"%'""";

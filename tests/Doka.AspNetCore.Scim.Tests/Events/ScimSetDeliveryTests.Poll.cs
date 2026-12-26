@@ -9,7 +9,7 @@ public sealed partial class ScimSetDeliveryTests
     [Theory]
     [InlineData(0)]
     [InlineData(1)]
-    public async Task PostPoll_DisclosureChangesBeforeTheReply_Returns403WithoutContent(
+    public async Task PostPoll_DisclosureChangesBeforeTheReply_Returns403WithAScimError(
         int maximum
     )
     {
@@ -25,11 +25,13 @@ public sealed partial class ScimSetDeliveryTests
             $$"""{"returnImmediately":true,"maxEvents":{{maximum}}}""",
             cancellationToken);
 
-        var content = await denied.Content.ReadAsByteArrayAsync(cancellationToken);
-
         // Assert
         Assert.Equal(HttpStatusCode.Forbidden, denied.StatusCode);
-        Assert.Empty(content);
+        await AssertScimErrorAsync(
+            denied,
+            "403",
+            cancellationToken,
+            "The poll result is unavailable under the current disclosure policy.");
     }
 
     [Theory]

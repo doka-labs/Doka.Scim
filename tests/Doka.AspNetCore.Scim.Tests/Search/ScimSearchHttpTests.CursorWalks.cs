@@ -161,6 +161,72 @@ public sealed partial class ScimSearchHttpTests
         Assert.Equal("alice", FirstUserName(remaining));
     }
 
+    [Theory]
+    [InlineData(false, "alice")]
+    [InlineData(true, "alice")]
+    [InlineData(false, "unknown")]
+    [InlineData(true, "unknown")]
+    public async Task Search_PreviousCursorAfterEveryEarlierUserWasDeleted_ReturnsAnEmptyPageWithANextLink(
+        bool post,
+        string actor
+    )
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var token = await ArrangeDeletedStartAsync(post, actor, cancellationToken);
+
+        // Act
+        var current = await LivePageAsync(post, actor, token, cancellationToken);
+
+        // Assert
+        Assert.Empty(UserNames(current));
+        Assert.True(current.ContainsKey("nextCursor"));
+        Assert.False(current.ContainsKey("previousCursor"));
+    }
+
+    [Theory]
+    [InlineData(false, "alice")]
+    [InlineData(true, "alice")]
+    [InlineData(false, "unknown")]
+    [InlineData(true, "unknown")]
+    public async Task Search_NextCursorOfAnEmptyBackwardPage_ReturnsTheFirstRemainingUserAtIndexOne(
+        bool post,
+        string actor
+    )
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var token = await ArrangeDeletedStartAsync(post, actor, cancellationToken);
+        var empty = await LivePageAsync(post, actor, token, cancellationToken);
+
+        // Act
+        var current = await LivePageAsync(post, actor, CursorOf(empty, "nextCursor"), cancellationToken);
+
+        // Assert
+        Assert.Equal("bob", FirstUserName(current));
+        Assert.Equal(1, (int?)current["startIndex"]);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Search_PreviousCursorAfterEveryUserWasDeleted_ReturnsAnEmptyPageWithoutLinks(
+        bool post
+    )
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var token = await ArrangeDeletedStartAsync(post, "alice", cancellationToken);
+        await DeleteEveryUserAsync(cancellationToken);
+
+        // Act
+        var current = await LivePageAsync(post, "alice", token, cancellationToken);
+
+        // Assert
+        Assert.Equal(0, (int?)current["totalResults"]);
+        Assert.False(current.ContainsKey("nextCursor"));
+    }
+
     [Fact]
     public async Task List_ByteTargetOfThreeLargeRows_TrimsTheFarthestRowFromEveryForwardPage()
     {
@@ -346,13 +412,50 @@ public sealed partial class ScimSearchHttpTests
                 ? "previousCursor"
                 : "nextCursor");
 
-        var id = (string?)anchor["Resources"]?[0]?["id"]
-            ?? throw new InvalidOperationException("The anchor page holds no resource.");
-
-        using var deleted = await SendAsync("Users/" + id, "alice", null, HttpMethod.Delete, cancellationToken);
-        deleted.EnsureSuccessStatusCode();
+        await DeleteUserAsync(anchor["Resources"]?[0], cancellationToken);
 
         return token;
+    }
+
+    /// <summary>
+    /// Creates three users, walks to the second page, deletes the user of the first page and returns the cursor that
+    /// pointed to it.
+    /// </summary>
+    private async Task<string> ArrangeDeletedStartAsync(
+        bool post,
+        string actor,
+        CancellationToken cancellationToken
+    )
+    {
+        await CreateUsersAsync(cancellationToken, "alice", "bob", "charlie");
+        var first = await LivePageAsync(post, actor, null, cancellationToken);
+        var second = await LivePageAsync(post, actor, CursorOf(first, "nextCursor"), cancellationToken);
+        await DeleteUserAsync(first["Resources"]?[0], cancellationToken);
+
+        return CursorOf(second, "previousCursor");
+    }
+
+    private async Task DeleteEveryUserAsync(
+        CancellationToken cancellationToken
+    )
+    {
+        var page = await PageAsync("Users?startIndex=1", "alice", cancellationToken);
+        foreach (var user in page["Resources"]
+                ?.AsArray()
+            ?? [])
+        {
+            await DeleteUserAsync(user, cancellationToken);
+        }
+    }
+
+    private async Task DeleteUserAsync(
+        JsonNode? user,
+        CancellationToken cancellationToken
+    )
+    {
+        var id = (string?)user?["id"] ?? throw new InvalidOperationException("The page holds no resource.");
+        using var deleted = await SendAsync("Users/" + id, "alice", null, HttpMethod.Delete, cancellationToken);
+        deleted.EnsureSuccessStatusCode();
     }
 
     private async Task<JsonObject> LivePageAsync(

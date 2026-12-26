@@ -31,6 +31,11 @@ internal sealed class ScimChannelKey
     /// <summary>Gets the SCIM attribute path of the key, qualified by its schema when that is an extension.</summary>
     internal string Path { get; }
 
+    /// <summary>Gets the schema URI and the attribute path of the key within that schema.</summary>
+    internal (string SchemaId, string Path) Field => (Schema.Id, Child is null
+        ? Attribute.Name
+        : Attribute.Name + "." + Child.Name);
+
     /// <summary>Gets whether the key is the <c>externalId</c> of the resource.</summary>
     internal bool IsExternalId(
         ScimResourceTypeDefinition type
@@ -135,22 +140,16 @@ internal sealed class ScimChannelKey
     {
         var container = Schema == type.BaseSchema
             ? resource
-            : Member(resource, Schema.Id) as JsonObject;
+            : resource.MemberIgnoringCase(Schema.Id) as JsonObject;
 
-        var value = Member(container, Attribute.Name);
+        var value = container.MemberIgnoringCase(Attribute.Name);
         if (Child is { } child)
         {
-            value = Member(value as JsonObject, child.Name);
+            value = (value as JsonObject).MemberIgnoringCase(child.Name);
         }
 
         return value?.GetValueKind() == JsonValueKind.String
             ? value.GetValue<string>()
             : null;
     }
-
-    private static JsonNode? Member(
-        JsonObject? container,
-        string name
-    ) => container?.FirstOrDefault(member => string.Equals(member.Key, name, StringComparison.OrdinalIgnoreCase))
-        .Value;
 }

@@ -39,11 +39,9 @@ public sealed partial class ScimImportMap
                 container = Object(container, binding.Parent.Name);
             }
 
-            if (refuseUnheld
-                && value.ValueKind == JsonValueKind.Object
-                && binding.Target is { Type: ScimAttributeType.Complex, MultiValued: false })
+            if (refuseUnheld)
             {
-                RequireSubAttributes(binding.Target, value);
+                RequireSubAttributes(binding, value, null);
             }
 
             container[binding.Target.Name] = Node(value);
@@ -71,7 +69,7 @@ public sealed partial class ScimImportMap
         {
             var container = binding.Schema == Type.BaseSchema
                 ? result
-                : Member(result, binding.Schema.Id) as JsonObject;
+                : result.MemberIgnoringCase(binding.Schema.Id) as JsonObject;
 
             if (binding.Parent == binding.Target)
             {
@@ -79,14 +77,41 @@ public sealed partial class ScimImportMap
             }
             else
             {
-                Remove(Member(container, binding.Parent.Name) as JsonObject, binding.Target.Name);
+                Remove(container.MemberIgnoringCase(binding.Parent.Name) as JsonObject, binding.Target.Name);
             }
         }
 
         Merge(result, created);
+        RemoveStaleReferences(stored, result);
 
         return result;
     }
+
+    /// <summary>
+    ///     Removes the carried-over <c>$ref</c> of a reference whose mapped identifier the record changes.
+    /// </summary>
+    private void RemoveStaleReferences(
+        JsonObject stored,
+        JsonObject result
+    )
+    {
+        foreach (var (schemaId, attribute) in ReferencesByValue)
+        {
+            if (Container(stored, schemaId)?[attribute] is JsonObject before
+                && Container(result, schemaId)?[attribute] is JsonObject after
+                && ScimKeptValues.ChangesValue(before, after))
+            {
+                after.Remove(ScimAttributeNames.Ref);
+            }
+        }
+    }
+
+    private JsonObject? Container(
+        JsonObject resource,
+        string schemaId
+    ) => schemaId == Type.BaseSchema.Id
+        ? resource
+        : resource[schemaId] as JsonObject;
 
     /// <summary>
     ///     Adds the SCIM PATCH operations that bring every mapped field to the value the customer document gives
@@ -96,24 +121,27 @@ public sealed partial class ScimImportMap
     /// <param name="document">The customer record or merge patch.</param>
     /// <param name="replacement">Whether the document replaces the record.</param>
     /// <param name="operations">Receives the SCIM PATCH operations.</param>
-    /// <param name="refuseUnheld">
-    ///     Whether a value the mapped fields cannot hold is refused, as for a REST body; a file record ignores it.
+    /// <param name="access">
+    ///     The fields that exist for the channel of a REST body, which refuses every other value; or null for a file
+    ///     record, which ignores a value the mapped fields cannot hold.
     /// </param>
-    /// <param name="canReadField">
-    ///     The fields the channel can see, by schema and attribute path, or null when every mapped field is visible. A
-    ///     field the channel cannot see is ignored, and a replacement keeps its value.
-    /// </param>
+    /// <exception cref="ScimProtocolException">The channel record cannot hold a value of the document.</exception>
     internal void AddOperations(
         JsonElement document,
         bool replacement,
         JsonArray operations,
-        bool refuseUnheld,
-        Func<string, string, bool>? canReadField
+        ScimRestFieldAccess? access
     )
     {
-        foreach (var binding in _fields.Where(binding => canReadField is null || Visible(binding, canReadField)))
+        if (access is not null)
         {
-            var effect = ScimMergePatch.Read(document, binding.Field.SourcePath, out var input, refuseUnheld);
+            RequireExisting(document, access);
+        }
+
+        foreach (var binding in _fields.Where(binding => access is null || Visible(binding, access.Exists)))
+        {
+            var effect = ScimMergePatch.Read(document, binding.Field.SourcePath, out var input, access is not null);
+
             if (effect == ScimMergePatch.Effect.Kept)
             {
                 if (!replacement)
@@ -133,6 +161,11 @@ public sealed partial class ScimImportMap
             }
 
             var value = ConvertValue(binding, input);
+            if (access is not null)
+            {
+                RequireSubAttributes(binding, value, access);
+            }
+
             if (value.ValueKind == JsonValueKind.Null)
             {
                 operations.Add(Operation(ScimPatchOperations.Remove, path, null));
@@ -140,12 +173,7 @@ public sealed partial class ScimImportMap
             else if (value.ValueKind == JsonValueKind.Object
                 && binding.Target is { Type: ScimAttributeType.Complex, MultiValued: false })
             {
-                if (refuseUnheld)
-                {
-                    RequireSubAttributes(binding.Target, value);
-                }
-
-                AddComplexOperations(operations, path, value, replacement);
+                AddComplexOperations(operations, path, value, replacement, name => Holds(binding, name, access));
             }
             else
             {
@@ -201,7 +229,8 @@ public sealed partial class ScimImportMap
         JsonArray operations,
         string path,
         JsonElement value,
-        bool replacement
+        bool replacement,
+        Func<string, bool> holds
     )
     {
         // WHY: A SCIM replace of a complex attribute merges the supplied sub-attributes, so a replacement first
@@ -216,7 +245,10 @@ public sealed partial class ScimImportMap
         {
             if (member.Value.ValueKind == JsonValueKind.Null)
             {
-                if (!replacement)
+                // WHY: The record lacks a member it cannot hold, so null for it has nothing to remove.
+                // https://www.rfc-editor.org/rfc/rfc7396#section-2
+                if (!replacement
+                    && holds(member.Name))
                 {
                     operations.Add(Operation(ScimPatchOperations.Remove, path + "." + member.Name, null));
                 }
@@ -275,29 +307,6 @@ public sealed partial class ScimImportMap
     ) => canReadField(binding.Schema.Id, binding.Parent.Name)
         && (binding.Parent == binding.Target
             || canReadField(binding.Schema.Id, binding.Parent.Name + "." + binding.Target.Name));
-
-    /// <summary>
-    ///     Refuses a member of a complex value that is not null and names no sub-attribute of the target.
-    /// </summary>
-    /// <remarks>
-    ///     WHY: The SCIM layer ignores an unknown sub-attribute, so the record would drop the member silently.
-    /// </remarks>
-    private static void RequireSubAttributes(
-        ScimAttributeDefinition target,
-        JsonElement value
-    )
-    {
-        if (value
-            .EnumerateObject()
-            .Any(member => member.Value.ValueKind != JsonValueKind.Null
-                && target.SubAttributes.All(sub => !string.Equals(
-                    sub.Name,
-                    member.Name,
-                    StringComparison.OrdinalIgnoreCase))))
-        {
-            throw ScimRestRecordShape.Unheld();
-        }
-    }
 
     /// <summary>Copies a converted value into a node, refusing a value nested deeper than a SCIM body may be.</summary>
     private static JsonNode? Node(
@@ -379,10 +388,4 @@ public sealed partial class ScimImportMap
             schemas.Add(schema);
         }
     }
-
-    private static JsonNode? Member(
-        JsonObject? container,
-        string name
-    ) => container?.FirstOrDefault(member => string.Equals(member.Key, name, StringComparison.OrdinalIgnoreCase))
-        .Value;
 }

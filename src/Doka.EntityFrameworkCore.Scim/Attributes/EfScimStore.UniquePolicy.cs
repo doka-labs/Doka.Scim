@@ -94,7 +94,7 @@ public sealed partial class EfScimStore<TContext>
         return RunInventoryMutationAsync(
             scope,
             field.Uniqueness == ScimUniqueness.Global,
-            session => ActivateUniquenessAsync(session, activation, cancellationToken),
+            (session, unitCancellationToken) => ActivateUniquenessAsync(session, activation, unitCancellationToken),
             cancellationToken);
 
         void Demand()

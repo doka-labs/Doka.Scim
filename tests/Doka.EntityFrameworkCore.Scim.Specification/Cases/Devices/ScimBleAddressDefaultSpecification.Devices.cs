@@ -1,3 +1,4 @@
+using Doka.EntityFrameworkCore.Scim.Specification.Infrastructure;
 using Doka.Scim.Protocol.Patch;
 using Microsoft.AspNetCore.DataProtection;
 
@@ -56,7 +57,7 @@ public abstract partial class ScimBleAddressDefaultSpecification<TServer>
             await connection.OpenAsync(cancellationToken);
             var provider = new ServiceCollection()
                 .AddDbContext<Host>(o => useHost(o, connection))
-                .AddSingleton<IDataProtectionProvider>(new EphemeralDataProtectionProvider())
+                .AddSingleton<IDataProtectionProvider>(new ScimRetainedKeyRing())
                 .AddScimResourceStore<Host>()
                 .BuildServiceProvider();
 
