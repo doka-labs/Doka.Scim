@@ -148,8 +148,8 @@ internal sealed partial class ScimAsyncRetryLab : IAsyncDisposable
     internal Task<string> AcceptUserAsync(
         string userName,
         CancellationToken cancellationToken,
-        string? password = null
-    ) => AcceptAsync("Users", UserBody(userName, password), cancellationToken);
+        string? typedText = null
+    ) => AcceptAsync("Users", UserBody(userName, typedText), cancellationToken);
 
     /// <summary>Accepts a Bulk request of the given operations and returns the transaction of its directory.</summary>
     internal Task<string> AcceptBulkAsync(
@@ -294,17 +294,17 @@ internal sealed partial class ScimAsyncRetryLab : IAsyncDisposable
 
     private static string UserBody(
         string userName,
-        string? password = null
+        string? typedText = null
     )
     {
-        var secret = password is null
+        var typedField = typedText is null
             ? string.Empty
             : $"""
-            ,"password":"{password}"
+            ,"password":"{typedText}"
             """;
 
         return $$"""
-            {"schemas":["urn:ietf:params:scim:schemas:core:2.0:User"],"userName":"{{userName}}"{{secret}}}
+            {"schemas":["urn:ietf:params:scim:schemas:core:2.0:User"],"userName":"{{userName}}"{{typedField}}}
             """;
     }
 
