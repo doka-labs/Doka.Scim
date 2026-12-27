@@ -79,19 +79,28 @@ budget.
   conditions ignores them.
   [RFC 9110 section 13.2.1](https://www.rfc-editor.org/rfc/rfc9110#section-13.2.1)
 
-Two creations of the same key that run at the same time never store two
-records. A creation claims its key in the store, and the store refuses a
-second claim of the same key. The creation that loses answers as if it
-had found the record of the winner:
+The write resolves the key once more inside its transaction. It takes effect
+only when the key still selects the same resource there. The same applies to
+the keys of the members that a Group record sets.
 
-- PUT replaces that record, after its conditions are evaluated against
-  it. `If-None-Match: *` therefore receives 412.
-- POST receives 409 with `scimType` `uniqueness`.
+| State of the key inside the transaction | Answer |
+| --- | --- |
+| It selects another resource or none | 409 with the code [`concurrent-change`](#concurrent-change), or 412 when the request has `If-Match` |
+| It selects several resources | 409 with the code [`ambiguous-key`](#ambiguous-key) |
+| A creation finds a resource with the key | PUT replaces that record, after its conditions are evaluated against it. `If-None-Match: *` therefore receives 412. POST receives 409 with `scimType` `uniqueness`. |
 
-The claim covers the resource type, the SCIM key attribute and the key,
-within the tenant and source. The first later change of the record
-releases it. From then on the key search finds the record before any
-creation.
+None of these answers names the other resource, and nothing is written. Send the
+request again to resolve the key anew.
+
+Two creations of the same key that run at the same time through REST or file
+channels never store two records. This also holds when a SCIM client stores the
+key before the creation. A SCIM client itself may store an `externalId` that
+another resource already has. The key then selects several resources, and the
+channel writes none of them.
+
+The check is part of the EF Core store that `AddScimResourceStore<TContext>()`
+registers. An own implementation of `IScimResourceService` does not receive the
+key of a write, so do not run a REST or file channel on one.
 
 A write that would change a field whose value a channel of a higher rank wrote
 receives 409, and the record keeps the value. Over SCIM the same refusal
@@ -196,7 +205,8 @@ PATCH applies a JSON merge patch to the record.
 - Any other value, including an array, replaces the field as a whole.
 - A field, list element type or member list that the channel may neither read
   nor write receives 422, the same as an unmapped member. Nothing is changed,
-  because a patch applies as a whole or not at all. [RFC 5789 section
+  because a patch applies as a whole or not at all. `null` for it changes
+  nothing. [RFC 5789 section
   2](https://www.rfc-editor.org/rfc/rfc5789#section-2)
 - The key field may repeat the addressed key even when the channel cannot see
   its attribute.
@@ -214,6 +224,34 @@ PATCH applies a JSON merge patch to the record.
   with a value that is no record. It receives 422.
   [RFC 7396 section 2](https://www.rfc-editor.org/rfc/rfc7396#section-2),
   [RFC 5789 section 2.2](https://www.rfc-editor.org/rfc/rfc5789#section-2.2)
+
+For example, a channel can neither read nor write `department`. This patch
+assigns a value to it:
+
+```json
+{ "display": "Changed", "department": "Ops" }
+```
+
+The answer is 422, and `display` keeps its stored value too:
+
+```json
+{
+  "type": "https://github.com/doka-labs/Doka.Scim/blob/main/docs/guides/rest-channel.md#invalid-row",
+  "title": "The record is invalid",
+  "status": 422,
+  "detail": "The body carries a value the record has no field for.",
+  "code": "invalid-row",
+  "scimType": "invalidValue"
+}
+```
+
+This patch carries `null` for it:
+
+```json
+{ "display": "Changed", "department": null }
+```
+
+The answer is 200. `display` changes, and the stored `department` stays.
 
 A record format may map the `value` of a reference without its `$ref`, such as
 only the id of a manager. When PUT or PATCH changes or removes that `value`, the
@@ -306,6 +344,10 @@ The class `ScimRestProblemCodes` lists the codes:
 
 The five codes of idempotency keys are listed under [Send idempotency
 keys](#send-idempotency-keys).
+
+When SCIM refuses the content of a record with 400, the channel answers 422 with
+`invalid-row`. The SCIM error keyword, such as `mutability` or `invalidPath`, is
+then in `scimType`.
 
 ### Invalid row
 
@@ -506,8 +548,8 @@ Rules:
 - The fingerprint covers the method, the resource type, the key of the route and the body.
   A key reused with another fingerprint receives 422. (draft sections 2.4 and
   2.7)
-- A retry while the first request still runs receives 409. (draft sections
-  2.6 and 2.7)
+- A retry while the first request has no recorded answer receives 409. (draft
+  sections 2.6 and 2.7)
 - The channel authorizes the caller again before it replays. A caller that
   lost the grant receives 403 or 404.
 
@@ -540,9 +582,25 @@ Expiry (draft section 2.3):
 - An expired key counts as unseen. A client must not retry after this time.
 - A request whose host process ended before it answered keeps its key until
   the key expires. Until then a retry receives 409.
-- When the store cannot take the receipt of a finished request, the client still
-  receives the true answer. The host logs event 4032, and the key stays held
-  until it expires.
+- When the store does not confirm the receipt of a finished request, the client
+  still receives the true answer. The host logs event 4032. When the store
+  cannot release a key, the host logs event 4033. In both cases the key can stay
+  held until it expires.
+- A request that runs longer than its key is valid loses the reservation, and
+  another request can reserve the same key. Each reservation has its own
+  identifier. The late request keeps its own answer and changes neither the
+  reservation nor the receipt of the other one. The host logs event 4034 when
+  such a request ends. The event does not report the expiry of a key: a key can
+  expire without it.
+- The events 4032 and 4033 name the type of the failure and the correlation ID of
+  the request. They contain no message of the store.
+
+An idempotency key does not promise that a write runs exactly once. After a 409
+with `idempotency-key-outstanding`, a client must not repeat the write with a
+new key on its own, because the first write may be stored and the record may have
+changed since. [REST request has no
+receipt](../runbooks/deployment-and-recovery.md#rest-request-has-no-receipt)
+describes the steps.
 
 Stored data:
 
@@ -595,7 +653,13 @@ request must repeat its method, record key and body exactly.
 
 ### Idempotency-Key outstanding
 
-The first request with this key is still running. Wait and retry with the
-same key and body; the retry then receives the status of the first
-request. If the first request never answers, the key stays held until it
-expires.
+The first request with this key has no recorded answer. It still runs, or it
+ended and its answer could not be recorded. The answer does not tell which, nor
+whether the first write is stored.
+
+Wait and retry with the same key and body. When the first request finishes, the
+retry receives its status. When the 409 persists, stop retrying. Do not send the
+write again after the key expired or with a new key, because it could undo a
+later change of the record. The same applies to a DELETE: the key may address
+another record by then. The operator follows [REST request has no
+receipt](../runbooks/deployment-and-recovery.md#rest-request-has-no-receipt).

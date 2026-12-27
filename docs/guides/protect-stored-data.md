@@ -42,9 +42,16 @@ Data Protection key that wraps it.
 
 ## Record the evidence for device entries
 
-The encryption of device entries holds only while the key ring stays
-confidential and available, so each deployment records its own evidence during
-qualification:
+The change journal encrypts two columns of an entry of a Device or an
+EndpointApp: the changed paths (`ChangedAttributes`) and the released values
+(`ReleasedValues`). The other columns stay readable for anyone who can read the
+table. They include `TenantId`, `SourceId`, `ResourceId`, `ResourceType`,
+`ActorId`, `Operation`, `OperationId`, the revisions and the time. They show
+that a Device exists, when it changed and who changed it. Only the host can
+protect them.
+
+The encryption holds only while the key ring stays confidential and available.
+Each deployment therefore records its own evidence during qualification:
 
 - The key ring is persisted on durable storage that every instance sharing the
   journal reads, for example with `PersistKeysToFileSystem` or an external key
@@ -52,6 +59,10 @@ qualification:
   key store or an equivalent key encryption key.
 - Access to the key ring is limited to the operators who run the provider,
   separately from access to the database.
+- Read access to the database is limited to the provider and named operators. An
+  operator with that access can read the metadata without the key ring.
+- The connection to the database is encrypted and verifies the server. The
+  database storage and every backup are encrypted by the host.
 - Every database backup has a key ring backup that can decrypt it, and a restore
   test decrypts a device entry from that backup. A backup without its keys
   leaves the device entries unreadable; a key ring backup stored beside the
@@ -85,8 +96,9 @@ including a third-party managed database.
 
 SCIM endpoint field grants apply to requests processed by the provider. The
 provider stores passwords only as Argon2id verifiers. It keeps values that
-require protected storage and retained device journal values encrypted, and
-protects temporary sensitive input. The database at rest and its backups are
+require protected storage encrypted, as well as the changed paths and released
+values of device entries in the journal. It also protects temporary sensitive
+input. The database at rest and its backups are
 protected by the database operation of the organization. [RFC 7643 section
 9.3](https://www.rfc-editor.org/rfc/rfc7643.html#section-9.3) and [RFC 7644
 section 7.5](https://www.rfc-editor.org/rfc/rfc7644.html#section-7.5)

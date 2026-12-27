@@ -14,7 +14,7 @@ public sealed partial class EfScimDeliveryDispatcher<TContext> : IScimDeliveryDi
     private readonly string _pipeline;
     private readonly ScimDeliveryRoute _profile;
     private readonly IScimTargetReceiver _receiver;
-    private readonly Func<CancellationToken, Task>? _receiverCleanup;
+    private readonly ScimReceiverCleanup? _receiverCleanup;
     private readonly IScimTargetRecovery? _recovery;
     private readonly string _targetLock;
     private readonly IQueryable<string>? _withdrawnOperations;
@@ -47,7 +47,7 @@ public sealed partial class EfScimDeliveryDispatcher<TContext> : IScimDeliveryDi
         ScimDeliveryOptions options,
         IScimTargetRecovery? recovery = null,
         IScimIncidentSink? notices = null,
-        Func<CancellationToken, Task>? receiverCleanup = null,
+        ScimReceiverCleanup? receiverCleanup = null,
         IQueryable<string>? withdrawnOperations = null
     )
     {
@@ -70,7 +70,7 @@ public sealed partial class EfScimDeliveryDispatcher<TContext> : IScimDeliveryDi
         _targetLock = profile.TargetLockKey();
         Subject = new ScimDeliverySubject(profile.Target, profile.Mapping);
         _fingerprint = Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(options)));
-        _pipeline = ScimIdentityReservation.KeyFor(_destination, profile.Mapping, profile.Kind);
+        _pipeline = profile.PipelineKey();
     }
 
     /// <summary>Gets the recovery host of a repair, which runs only when a recovery host is configured.</summary>

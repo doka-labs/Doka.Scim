@@ -52,7 +52,7 @@ public sealed partial class ScimAsyncJourneyTests
         Assert.Equal([1L, 2L], journal.Select(entry => entry.Revision));
         Assert.All(
             journal,
-            entry => Assert.DoesNotContain("654321", JsonSerializer.Serialize(entry), StringComparison.Ordinal));
+            entry => ScimWholeNumber.AssertAbsent("654321", JsonSerializer.Serialize(entry)));
     }
 
     [Theory]

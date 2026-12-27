@@ -41,12 +41,18 @@ internal static class ScimChannelTesting
     internal static IScimChannelFields Fields(
         string tenant,
         params ScimChannel[] channels
+    ) => Registry(channels)
+        .FieldsOf(tenant);
+
+    /// <summary>Starts the channels, or fails with every start error they have.</summary>
+    internal static ScimChannelRegistry Registry(
+        params ScimChannel[] channels
     )
     {
         var configuration = new ScimChannelConfiguration();
         configuration.Entries.AddRange(channels.Select(channel => (Catalog, channel)));
 
-        return new ScimChannelRegistry(Options.Create(configuration)).FieldsOf(tenant);
+        return new ScimChannelRegistry(Options.Create(configuration));
     }
 
     internal static ScimChannelResourcePolicy Compile(

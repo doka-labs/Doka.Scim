@@ -30,11 +30,15 @@ public static partial class ScimPatchApplicator
                 return false;
             }
 
+            var known = action == ScimPatchAction.Add
+                ? new ScimPatchEntryIndex(field, _evaluator, entries)
+                : null;
+
             var position = 0;
             foreach (var item in value.EnumerateArray())
             {
                 var index = position++;
-                if (action == ScimPatchAction.Add)
+                if (known is not null)
                 {
                     index = -1;
                     var suppliesPrivateChild = item.ValueKind == JsonValueKind.Object
@@ -42,7 +46,7 @@ public static partial class ScimPatchApplicator
                             .EnumerateObject()
                             .Any(member => field.TryGetSubAttribute(member.Name, out var child) && IsSeparate(child));
 
-                    for (var candidate = 0; candidate < entries.Count; candidate++)
+                    foreach (var candidate in known.Candidates(item))
                     {
                         if (entries[candidate] is not { } entry
                             || !EquivalentElement(field, entry, item, immutableElement: true))

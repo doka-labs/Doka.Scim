@@ -4,5 +4,7 @@ title: Doka.Scim
 authors:
   - given-names: Dominic
     family-names: Kalkbrenner
+version: 10.0.0-rc.1
+date-released: 2026-12-27
 license: AGPL-3.0-only
 repository-code: https://github.com/doka-labs/Doka.Scim

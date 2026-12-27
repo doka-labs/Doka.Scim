@@ -15,13 +15,48 @@
 The commands of this and the following sections read the version from `VERSION`
 and run in the cloned directory.
 
+Two chains of trust exist. The publish job reads the allowed signers and the
+release policy from the current head of the protected branch `main`, not from
+the tagged commit. This protects the project from publishing with a key it
+withdrew. A consumer cannot rely on that check alone, because it runs in the
+same GitHub account that the consumer wants to verify. The following steps are
+the consumer's own chain.
+
+The tag proves who made the release only when the signer list comes from a
+source you already trust. The file `.github/allowed_signers` in the release
+under test does not prove it, because whoever could replace the release could
+replace the file as well. Two pages of the same GitHub account do not confirm
+each other either.
+
+Keep your own signer list outside the clone, for example in
+`~/.config/doka-scim/allowed_signers`:
+
+1. **First release.** Print the key of the repository and its fingerprint:
+
+   ```sh
+   VERSION=10.0.0-rc.1
+   git clone https://github.com/doka-labs/Doka.Scim.git
+   cd Doka.Scim
+   git fetch --tags origin
+   git show "v$VERSION^{commit}:.github/allowed_signers" | grep -v '^#' > candidate_signers
+   cut -d' ' -f2- candidate_signers | ssh-keygen -lf -
+   ```
+
+   Ask the maintainer to confirm the fingerprint over a path that does not
+   depend on the GitHub account, such as a contact you already know. Only then
+   copy the confirmed line into your list. If you have no such path, the tag
+   shows only that the holder of the listed key signed it, not who that is.
+2. **Every later release.** Use your list and never replace it with the file of
+   the release.
+3. **New or withdrawn key.** When the file of a release differs from your list,
+   stop. Confirm the change over the same separate path before you edit your
+   list. A signature with the old key does not confirm it when that key may be
+   compromised. Remove a withdrawn key, so that it no longer counts.
+
+Verify the tag against your list:
+
 ```sh
-VERSION=10.0.0
-git clone https://github.com/doka-labs/Doka.Scim.git
-cd Doka.Scim
-git fetch --tags origin
-git show "v$VERSION^{commit}:.github/allowed_signers" > allowed_signers
-git -c gpg.ssh.allowedSignersFile=allowed_signers verify-tag "v$VERSION"
+git -c gpg.ssh.allowedSignersFile="$HOME/.config/doka-scim/allowed_signers" verify-tag "v$VERSION"
 ```
 
 Expected:
@@ -67,11 +102,60 @@ done
 for package in release/*.nupkg; do
   gh attestation verify "$package" -R doka-labs/Doka.Scim \
     --signer-workflow doka-labs/workflows/.github/workflows/release-candidate.yml \
+    --source-digest "$(git rev-parse "v$VERSION^{commit}")" \
     --predicate-type https://spdx.dev/Document/v2.2
 done
 ```
 
 Expected: `Verification succeeded!` for each asset.
+
+## Verify the qualification and the admission
+
+| Attestation | Artifact | Signing workflow | Made |
+| --- | --- | --- | --- |
+| Release qualification | `git-tree-<tree>.txt`, which holds the ID of the Git tree of the commit | `doka-labs/workflows/.github/workflows/release-qualification.yml` | before the candidate |
+| Release line snapshot | the same file | the same workflow | before the candidate |
+| Release admission | `candidate.json` | `doka-labs/Doka.Scim/.github/workflows/release-candidate.yml` | after the tag and the approval, before the first package is pushed |
+
+The file of the first two is not a release asset. The commands create it from
+the tag, so a match proves that the qualification covers this source:
+
+```sh
+commit="$(git rev-parse "v$VERSION^{commit}")"
+tree="$(git rev-parse "v$VERSION^{tree}")"
+predicates=https://github.com/doka-labs/workflows/blob/main/docs/predicates
+printf '%s\n' "$tree" > "git-tree-$tree.txt"
+
+gh attestation verify "git-tree-$tree.txt" -R doka-labs/Doka.Scim \
+  --signer-workflow doka-labs/workflows/.github/workflows/release-qualification.yml \
+  --source-digest "$commit" --predicate-type "$predicates/release-qualification-v1.md" \
+  --format json --jq '.[].verificationResult.statement.predicate
+    | {repository, version, commit, tree, qualificationOnly: .snapshot.qualificationOnly}'
+gh attestation verify "git-tree-$tree.txt" -R doka-labs/Doka.Scim \
+  --signer-workflow doka-labs/workflows/.github/workflows/release-qualification.yml \
+  --source-digest "$commit" --predicate-type "$predicates/release-line-snapshot-v1.md" \
+  --format json --jq '.[].verificationResult.statement.predicate
+    | {repository, sourceRef, channel, stateAtQualification, qualificationOnly}'
+gh attestation verify release/candidate.json -R doka-labs/Doka.Scim \
+  --signer-workflow doka-labs/Doka.Scim/.github/workflows/release-candidate.yml \
+  --source-digest "$commit" --predicate-type "$predicates/release-admission-v1.md" \
+  --format json --jq '.[].verificationResult.statement.predicate
+    | {repository, version, tag, tagObject, commit, tree}'
+git rev-parse "v$VERSION"
+```
+
+Expected: every command ends without an error, and
+
+- the qualification has one entry with your version, the commit and tree of the
+  tag, and `"qualificationOnly":false`. An entry with `true` comes from a run
+  that may not publish and does not count;
+- the snapshot has an entry with `"sourceRef":"refs/heads/main"`,
+  `"stateAtQualification":"active"` and `"qualificationOnly":false`;
+- the admission names the version, the tag, the commit and the tree, and its
+  `tagObject` equals the last line, the ID of the signed tag itself.
+
+An attestation proves which workflow made a statement about which artifact and
+commit. It does not replace the signature of the tag.
 
 ## Verify the NuGet packages
 
@@ -106,13 +190,19 @@ asset.
 
 ## Accept the release only when
 
-- the tag carries a good signature of a key in `.github/allowed_signers` of its
-  commit ([source identity](#verify-the-source-identity));
+- the tag carries a good signature of a key in your own signer list, whose
+  fingerprint was confirmed over a separate path ([source
+  identity](#verify-the-source-identity));
 - every listed asset was downloaded from the release
   ([download](#download-the-release-assets));
 - every package, symbol package and the manifest has provenance from the release
   workflow at the commit of the tag. Every package has an SBOM ([build
   provenance](#verify-build-provenance));
+- the qualification names this version, commit and tree, the release line
+  snapshot names `refs/heads/main` as an active line, and the admission names
+  this version, tag, commit and tree. Neither the qualification nor the snapshot
+  names the tag ([qualification and
+  admission](#verify-the-qualification-and-the-admission));
 - the packages on nuget.org carry a valid repository signature and name the
   repository and commit of the tag ([NuGet
   packages](#verify-the-nuget-packages));

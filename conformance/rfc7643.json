@@ -1687,9 +1687,9 @@
             "Doka.Scim.Protocol.Tests.Patch.ScimPatchApplicatorTests.Apply_PasswordReplacement_KeepsTheValueOutOfTheResourceAndTheSerializedResult"
           ],
           "review": {
-            "date": "2026-12-21",
+            "date": "2026-12-27",
             "verdict": "proven",
-            "digest": "ac7a4d9172c00868"
+            "digest": "f84a968bf0b921ed"
           }
         },
         {
@@ -2516,9 +2516,9 @@
             "Doka.AspNetCore.Scim.Tests.Hosting.ScimDefaultCapabilitiesTests.PostUser_PasswordAndCapabilitiesNameOnlyAuthenticationSchemes_CreatesTheUser"
           ],
           "review": {
-            "date": "2026-12-21",
+            "date": "2026-12-27",
             "verdict": "proven",
-            "digest": "a73f1aec6e67d975"
+            "digest": "d05213e3c0859de1"
           }
         },
         {
@@ -3243,9 +3243,9 @@
             "Doka.AspNetCore.Scim.Tests.Bulk.ScimBulkPartResultTests.PostBulk_CreateUserWithAPassword_ReturnsTheResourceWithoutPasswordOrVerifier"
           ],
           "review": {
-            "date": "2026-12-21",
+            "date": "2026-12-27",
             "verdict": "proven",
-            "digest": "e421f1178284e662"
+            "digest": "b164507c2d832031"
           }
         },
         {
@@ -4031,9 +4031,9 @@
             "Doka.EntityFrameworkCore.Scim.Specification.ScimCredentialSpecification.CreateAsync_SamePasswordInAnotherSource_StoresAnotherSalt"
           ],
           "review": {
-            "date": "2026-12-21",
+            "date": "2026-12-27",
             "verdict": "proven",
-            "digest": "fe65bf5f71b39e91"
+            "digest": "70ec299ab0fe0ec5"
           }
         },
         {
@@ -6399,9 +6399,9 @@
             "Doka.EntityFrameworkCore.Scim.Specification.ScimAsyncRetentionSpecification.FindResultAsync_CompletedOperation_KeepsNoPassword"
           ],
           "review": {
-            "date": "2026-12-21",
+            "date": "2026-12-27",
             "verdict": "proven",
-            "digest": "1773a2337294c406"
+            "digest": "0fb2b7c9f699c25e"
           }
         },
         {

@@ -23,13 +23,17 @@ internal sealed class ScimTestChannelFields
 
     private readonly HashSet<string> _rejecting = new(StringComparer.Ordinal);
     private readonly string _tenant;
+
+    private readonly ScimResourceTypeDefinition[] _types;
     private IScimChannelFields? _fields;
 
     internal ScimTestChannelFields(
-        string tenant = "channels"
+        string tenant = "channels",
+        ScimResourceTypeDefinition[]? types = null
     )
     {
         _tenant = tenant;
+        _types = types ?? s_types;
     }
 
     /// <summary>Gets the started channels of the tenant.</summary>
@@ -90,7 +94,7 @@ internal sealed class ScimTestChannelFields
         var services = new ServiceCollection()
             .AddLogging()
             .AddScimChannels(
-                new ScimResourceCatalog(s_types),
+                new ScimResourceCatalog(_types),
                 builder =>
                 {
                     foreach (var (id, reads, writes, ranks) in _channels)
@@ -121,7 +125,7 @@ internal sealed class ScimTestChannelFields
             ? ScimTestChannels.All
             : ScimTestChannels.All & ~ScimChannelOperations.Create,
         [],
-        s_types
+        _types
             .Select(type => Grant(type, reads, writes, ranks))
             .ToList())
     {

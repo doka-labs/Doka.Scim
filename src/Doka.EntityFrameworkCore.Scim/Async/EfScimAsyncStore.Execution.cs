@@ -33,12 +33,14 @@ internal sealed partial class EfScimAsyncStore<TContext>
     }
 
     public async Task<bool> FailAsync(
-        ScimAsyncIntent intent,
+        ScimAsyncAttempt attempt,
         ScimAsyncTerminal protectedCompletion,
         IReadOnlyList<string> passed,
         CancellationToken cancellationToken
     )
     {
+        ArgumentNullException.ThrowIfNull(attempt);
+        var intent = attempt.Intent;
         try
         {
             return await _writer
@@ -46,6 +48,20 @@ internal sealed partial class EfScimAsyncStore<TContext>
                     intent.Scope,
                     async (session, unitCancellationToken) =>
                     {
+                        // WHY: Only the attempt that owns the current state may end the operation with a failure. The
+                        // lock keeps another worker from claiming it between this check and the commit.
+                        var current = await ScimRowLocking
+                            .Exclusive(_context, Unchanged(attempt))
+                            .AsNoTracking()
+                            .Select(row => row.Revision)
+                            .ToListAsync(unitCancellationToken)
+                            .ConfigureAwait(false);
+
+                        if (current.Count == 0)
+                        {
+                            return false;
+                        }
+
                         var row = await RequirePendingAsync(intent, unitCancellationToken)
                             .ConfigureAwait(false);
 
@@ -69,10 +85,10 @@ internal sealed partial class EfScimAsyncStore<TContext>
                     cancellationToken)
                 .ConfigureAwait(false);
         }
-        catch (EfScimStore<TContext>.RolledBackInventoryConflict) when (passed.Count > 0)
+        catch (EfScimStore<TContext>.RolledBackInventoryConflict)
         {
-            // WHY: The engine ends one of two transactions that decide on each other's part. The failure rests on a
-            // state that may be gone, so the operation stays pending and the next scan decides again.
+            // WHY: The engine ends one of two transactions that change this operation or decide on each other's part.
+            // The failure rests on a state that may be gone, so the operation stays pending for a later attempt.
             return false;
         }
     }

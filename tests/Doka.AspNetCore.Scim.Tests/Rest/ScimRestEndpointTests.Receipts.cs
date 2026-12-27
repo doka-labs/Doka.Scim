@@ -366,16 +366,31 @@ public sealed partial class ScimRestEndpointTests
 
     private static Task<ScimRestTestHost> StartWithRetentionAsync(
         MovableClock clock,
-        CancellationToken cancellationToken
+        CancellationToken cancellationToken,
+        SettlementGate? gate = null,
+        ScimTestLog? log = null
     )
     {
         var channel = ScimRestTestHost.Channel();
         var policy = new ScimProviderTestPolicy
         {
+            Log = log,
             ConfigureServices = services =>
             {
                 services.RemoveAll<TimeProvider>();
                 services.AddSingleton<TimeProvider>(clock);
+                if (gate is null)
+                {
+                    return;
+                }
+
+                var store = services.Last(service => service.ServiceType == typeof(IScimIdempotencyStore))
+                        .ImplementationType
+                    ?? throw new InvalidOperationException("The host registers no idempotency store.");
+
+                services.AddScoped<IScimIdempotencyStore>(provider => new GatedStore(
+                    (IScimIdempotencyStore)ActivatorUtilities.CreateInstance(provider, store),
+                    gate));
             },
         };
 

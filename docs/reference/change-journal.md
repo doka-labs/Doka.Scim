@@ -59,8 +59,11 @@ history of a deleted resource under the same authorization checks.
 The changed paths and retained values of Device and EndpointApp revisions are
 encrypted at rest with ASP.NET Core Data Protection under the purpose
 `Doka.Scim.Journal.Device.v1`. The encryption is bound to the tenant, source,
-resource, revision and column. An authorized journal read decrypts them; the
-identifiers the journal is looked up and ordered by stay readable.
+resource, revision and column. An authorized journal read decrypts them.
+
+All other metadata stays readable in the database, including tenant, source,
+resource ID and type, actor, operation, revisions and time. The host protects it
+with access rights, an encrypted connection and encrypted storage and backups.
 
 `AddScimProvider` registers Data Protection; a store without it answers every
 Device or EndpointApp write with HTTP 503 and stores nothing. Instances sharing

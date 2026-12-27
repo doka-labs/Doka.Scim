@@ -3049,19 +3049,31 @@
           "id": "rfc9944-8.6-01",
           "lines": [1335, 1339],
           "strength": "SHOULD",
-          "role": "provider/host",
-          "statement": "SCIM logs SHOULD be encrypted both at rest on disk and in transit.",
+          "role": "provider",
+          "statement": "SCIM logs SHOULD be encrypted on the disk, because they reveal which devices are on a network.",
           "applies": true,
           "tests": [
             "Doka.AspNetCore.Scim.Tests.Credentials.ScimDeviceJournalProtectionTests.CreateAsync_DeviceWithRetainedJournalValues_StoresThemEncrypted",
-            "Doka.AspNetCore.Scim.Tests.Credentials.ScimDeviceJournalProtectionTests.CreateAsync_Device_StoresItsChangedPathsEncrypted"
+            "Doka.AspNetCore.Scim.Tests.Credentials.ScimDeviceJournalProtectionTests.CreateAsync_Device_StoresItsChangedPathsEncrypted",
+            "Doka.AspNetCore.Scim.Tests.Credentials.ScimDeviceJournalProtectionTests.CreateAsync_EndpointApp_StoresItsJournalEncrypted",
+            "Doka.AspNetCore.Scim.Tests.Credentials.ScimDeviceJournalProtectionTests.CreateAsync_Device_KeepsTheJournalMetadataReadable"
           ],
           "review": {
-            "date": "2026-12-24",
+            "date": "2026-12-26",
             "verdict": "proven",
-            "digest": "7952342e21d5b62d"
+            "digest": "e83cd6d2c680a9db"
           },
-          "note": "The provider encrypts the journal entries of Device and EndpointApp resources at rest; encryption of log files and log transport belongs to the host's logging infrastructure (D-045)."
+          "note": "The provider encrypts the changed paths and released values of Device and EndpointApp entries in its change journal. Tenant, source, resource ID and type, actor, operation, revisions and time stay readable in the database (D-045)."
+        },
+        {
+          "id": "rfc9944-8.6-02",
+          "lines": [1335, 1339],
+          "strength": "SHOULD",
+          "role": "host/operations",
+          "statement": "SCIM logs SHOULD be encrypted on the disk and in transit in the infrastructure that stores and transports them.",
+          "applies": false,
+          "reason": "Applies to the host's log files and log transport and to its database, connection and backups, which hold the readable journal metadata. The provider can neither configure nor verify them (D-045).",
+          "tests": []
         }
       ]
     },

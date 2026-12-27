@@ -28,6 +28,7 @@ public sealed class ScimConditionTests
     [InlineData("\"X\"", "\"x\"", true, false, false)]
     [InlineData("\"a,b\", \"z\"", "\"a,b\"", true, true, true)]
     [InlineData("\"\\\"", "\"\\\"", true, true, true)]
+    [InlineData("\"a\",, ,\"b\"", "\"b\"", true, true, true)]
     public void ParseHeader_EntityTagList_ComparesOpaqueTagsWithExpectedStrength(
         string input,
         string? current,
@@ -286,6 +287,29 @@ public sealed class ScimConditionTests
         Assert.Equal(304, status);
     }
 
+    // WHY: A two-digit year more than 50 years ahead means the past century. An unchanged resource answers 304 only to
+    // a date after its last change. https://www.rfc-editor.org/rfc/rfc9110#section-5.6.7
+    [Theory]
+    [InlineData("Wednesday, 01-Jan-76 00:00:00 GMT", 304)]
+    [InlineData("Saturday, 01-Jan-77 00:00:00 GMT", null)]
+    public void Evaluate_TwoDigitYearAroundFiftyYearsAhead_ReadsOnlyALaterOneAsThePast(
+        string date,
+        int? expected
+    )
+    {
+        // Arrange
+        var now = new DateTimeOffset(2026, 6, 1, 0, 0, 0, TimeSpan.Zero);
+        var guard = ScimRequestConditions.Parse(
+            new HeaderDictionary { ["If-Modified-Since"] = date },
+            new FixedTime(now));
+
+        // Act
+        var status = guard.Evaluate("GET", true, null, now);
+
+        // Assert
+        Assert.Equal(expected, status);
+    }
+
     [Theory]
     [InlineData("sun, 06 Nov 1994 08:49:37 GMT")]
     [InlineData("Sun, 06 Nov 1994 08:49:37 gmt")]
@@ -448,4 +472,18 @@ public sealed class ScimConditionTests
         4,
         5,
         TimeSpan.Zero);
+
+    private sealed class FixedTime : TimeProvider
+    {
+        private readonly DateTimeOffset _now;
+
+        internal FixedTime(
+            DateTimeOffset now
+        )
+        {
+            _now = now;
+        }
+
+        public override DateTimeOffset GetUtcNow() => _now;
+    }
 }

@@ -260,9 +260,11 @@ An individual request refused this way did not run and can be repeated as it is.
 For Bulk the safe repetition depends on where the refusal happened. When the
 reservation of `ReserveSerialRequest` was refused, no operation ran and the
 whole request can be repeated. When a single operation was refused, the
-operations before it may have been applied. Inspect each result and keep the
-successful operations and their `bulkId` references. Resubmit only the
-outstanding operations.
+operations before it may have been applied. Inspect each result and send only
+the outstanding operations in a new Bulk request. A new request does not know
+the `bulkId` values of the earlier one. In its operations, replace every
+reference to a POST that succeeded with the `id` of the created resource. The
+`location` of the earlier result ends with that `id`.
 
 Event 4019 alone does not mean that anything was rolled back. The provider never
 falls back to a local budget. When a permit cannot be returned after its

@@ -20,7 +20,12 @@ public abstract partial class ScimFileChannelSpecification<TServer>
         await using var lab = await ScimFileLab.StartAsync(database, cancellationToken);
 
         // Act
-        await RunAsync(lab, Snapshot([User(1, "1001", "anna")]), ScimSourceSyncMode.Changes, cancellationToken);
+        // WHY: The observations hold timestamps and ids, whose digits can match a key of digits by chance.
+        await RunAsync(
+            lab,
+            Snapshot([User(1, "employee-1001", "anna")]),
+            ScimSourceSyncMode.Changes,
+            cancellationToken);
 
         // Assert
         var observations = lab.Audit.Observations;
@@ -39,7 +44,7 @@ public abstract partial class ScimFileChannelSpecification<TServer>
                 .Select(entry => entry.CorrelationId)
                 .Distinct());
 
-        Assert.DoesNotContain("1001", JsonSerializer.Serialize(observations), StringComparison.Ordinal);
+        Assert.DoesNotContain("employee-1001", JsonSerializer.Serialize(observations), StringComparison.Ordinal);
     }
 
     [Theory]

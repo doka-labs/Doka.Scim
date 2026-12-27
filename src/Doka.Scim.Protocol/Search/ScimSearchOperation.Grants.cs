@@ -40,18 +40,20 @@ internal static partial class ScimSearchOperation
         internal GrantedType Primary
             => _primary ?? throw new InvalidOperationException("The search grants are not bound yet.");
 
+        /// <summary>Lets the search filter on the key attribute it resolves, if it resolves one.</summary>
+        private ScimProvisioningAccess WithKey(
+            ScimProvisioningAccess access
+        ) => _context.ResolvableKey is { } key
+            ? access.WithResolvableKey(key)
+            : access;
+
         /// <summary>Records the search grant of a resource type the caller may search.</summary>
         internal void Add(
             ScimResourceTypeDefinition type,
             ScimProvisioningAccess access
         )
         {
-            if (_context.ResolvableKey is { } key)
-            {
-                access = access.WithResolvableKey(key);
-            }
-
-            access = access
+            access = WithKey(access)
                 .WithReferenceCatalog(_catalog)
                 .WithManagerDisplayAccess(type, _context.Services, _context.Caller, Resolver)
                 .WithMemberMirror(type, _context.Services, _context.Caller);
@@ -249,7 +251,13 @@ internal static partial class ScimSearchOperation
                         cancellationToken)
                     .ConfigureAwait(false);
 
-                current = current?.WithReferenceCatalog(_catalog);
+                // WHY: The rights are compared with those of the first authorization, which already include the key
+                // attribute of a channel search.
+                current = current is null
+                    ? null
+                    : WithKey(current)
+                        .WithReferenceCatalog(_catalog);
+
                 if (current is null
                     || !current.HasSameReadContext(original.Access)
                     || !current.CanReadSchema(original.Type.BaseSchema.Id)

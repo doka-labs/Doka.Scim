@@ -34,3 +34,10 @@ public sealed class PostgreSqlScimAsyncOrderTests : ScimAsyncOrderSpecification<
         PostgreSqlServer server
     ) : base(server) { }
 }
+
+public sealed class PostgreSqlScimAsyncRetryTests : ScimAsyncRetrySpecification<PostgreSqlServer>
+{
+    public PostgreSqlScimAsyncRetryTests(
+        PostgreSqlServer server
+    ) : base(server) { }
+}

@@ -194,7 +194,14 @@ public sealed partial class ScimAsyncJourneyTests
     private sealed class ResultClock : TimeProvider
     {
         private long _days;
-        public override DateTimeOffset GetUtcNow() => s_resultClockStart.AddDays(Interlocked.Read(ref _days));
+        private long _readings;
+
+        // WHY: The worker looks again one tick after an attempt without a result. On a clock that stands still, that
+        // attempt would never be due.
+        public override DateTimeOffset GetUtcNow() => s_resultClockStart
+            .AddDays(Interlocked.Read(ref _days))
+            .AddTicks(Interlocked.Increment(ref _readings));
+
         internal void Expire() => Interlocked.Exchange(ref _days, 7);
     }
 }

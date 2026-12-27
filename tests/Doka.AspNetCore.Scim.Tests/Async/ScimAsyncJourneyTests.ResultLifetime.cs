@@ -316,6 +316,8 @@ public sealed partial class ScimAsyncJourneyTests
             new ScimAsyncOptions
             {
                 WorkerInterval = TimeSpan.FromMilliseconds(50),
+                RetryDelay = s_promptRetry,
+                MaximumRetryDelay = s_promptRetry,
                 UseResourceLocation = true,
             },
             TimeProvider.System,
@@ -379,6 +381,8 @@ public sealed partial class ScimAsyncJourneyTests
             new ScimAsyncOptions
             {
                 WorkerInterval = TimeSpan.FromMilliseconds(50),
+                RetryDelay = s_promptRetry,
+                MaximumRetryDelay = s_promptRetry,
                 UseResourceLocation = true,
             },
             TimeProvider.System,
@@ -411,6 +415,8 @@ public sealed partial class ScimAsyncJourneyTests
     ) => new()
     {
         WorkerInterval = TimeSpan.FromMilliseconds(50),
+        RetryDelay = s_promptRetry,
+        MaximumRetryDelay = s_promptRetry,
         ResultLifetime = TimeSpan.FromDays(days),
         RetryLifetime = TimeSpan.FromDays(retryDays),
         ConcealRemoved = concealRemoved,

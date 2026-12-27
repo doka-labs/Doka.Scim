@@ -13,6 +13,8 @@ public sealed partial class ScimAsyncJourneyTests
             new ScimAsyncOptions
             {
                 WorkerInterval = TimeSpan.FromMilliseconds(50),
+                RetryDelay = s_promptRetry,
+                MaximumRetryDelay = s_promptRetry,
                 ResultLifetime = TimeSpan.FromMilliseconds(1),
                 HistoryLifetime = TimeSpan.FromMilliseconds(1),
             },
@@ -43,6 +45,8 @@ public sealed partial class ScimAsyncJourneyTests
             new ScimAsyncOptions
             {
                 WorkerInterval = TimeSpan.FromMilliseconds(50),
+                RetryDelay = s_promptRetry,
+                MaximumRetryDelay = s_promptRetry,
                 ResultLifetime = TimeSpan.FromMilliseconds(1),
             },
             null,

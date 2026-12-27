@@ -73,7 +73,7 @@ public sealed class ScimSqlServerCompatibilityTests
         var configured = options.UseScimSqlServerConnection(connection, "Host_", requested);
 
         // Assert
-        Assert.Equal(expected, ScimSqlServerTarget.Read(configured.Options));
+        Assert.Equal(new ScimSqlServerTarget(true, expected), ScimSqlServerTarget.Read(configured.Options));
     }
 
     [Theory]
@@ -165,6 +165,28 @@ public sealed class ScimSqlServerCompatibilityTests
         Assert.Null(result.ServerVersion);
         Assert.Null(result.IsWithinMatrix);
         Assert.IsType<SqlException>(result.Failure);
+    }
+
+    [Fact]
+    public async Task ReadScimSqlServerCompatibilityAsync_NativeLevelOutsideTheMatrixAfterUseScim_IsNotWithinTheMatrix()
+    {
+        // Arrange
+        // WHY: No level was passed to the adapter, so only the readiness evidence can refuse the native one.
+        var options = new DbContextOptionsBuilder<DbContext>()
+            .UseSqlServer(
+                Connection,
+                sql => sql
+                    .UseScim()
+                    .UseCompatibilityLevel(140))
+            .UseScimStore("App_");
+
+        await using var db = new DbContext(options.Options);
+
+        // Act
+        var result = await db.ReadScimSqlServerCompatibilityAsync(TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.Equal((140, false), (result.EfLevel, result.IsWithinMatrix));
     }
 
     [Fact]

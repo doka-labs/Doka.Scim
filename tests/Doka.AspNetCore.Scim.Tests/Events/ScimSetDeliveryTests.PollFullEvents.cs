@@ -73,6 +73,44 @@ public sealed partial class ScimSetDeliveryTests
             });
     }
 
+    [Fact]
+    public async Task Collect_ValidEventWhosePredecessorIsMissing_AcknowledgesItAndKeepsItForReconciliation()
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var host = await SetHost.StartAsync(cancellationToken);
+        var attributes = new JsonObject { ["attributes"] = new JsonArray("name.familyName") };
+        var peer = new MixedBatchPeer(
+            new JsonObject { ["later"] = SignEvent(host, "later", "prov:patch:notice", attributes) });
+
+        host.Authority.PollHandler = peer.HandleAsync;
+        var feed = (await host.GrantAsync("account", ScimSetFeedOperation.Process, cancellationToken)).Feed;
+
+        // Act
+        await host.Transport.CollectAsync(host.Actor, "account", true, cancellationToken);
+        var failure = await Record.ExceptionAsync(() => ApplyAfterAsync(host, "later", "earlier", cancellationToken));
+
+        // Assert
+        Assert.Equal(
+            "later",
+            Assert
+                .Single(
+                    peer
+                        .Receipt
+                        .GetProperty("ack")
+                        .EnumerateArray())
+                .GetString());
+
+        Assert.False(peer.Receipt.TryGetProperty("setErrs", out _));
+        Assert.IsType<MissingPredecessorException>(failure);
+        host.Db.ChangeTracker.Clear();
+        Assert.Contains(
+            "later",
+            await host
+                .Scoped<IScimSetProcessingStore>()
+                .PendingAsync(feed, 5, cancellationToken));
+    }
+
     [Theory]
     [InlineData("patch-valid")]
     [InlineData("put-valid")]

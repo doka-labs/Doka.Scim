@@ -79,6 +79,10 @@ public sealed partial class ScimDeviceCredentialTests
 
     [Theory]
     [InlineData("gt -1", 3)]
+    [InlineData("ge 0", 3)]
+    [InlineData("le 999999", 3)]
+    [InlineData("gt 999999", 0)]
+    [InlineData("lt 0", 0)]
     [InlineData("lt 1000000", 3)]
     [InlineData("eq 1000000", 0)]
     [InlineData("eq null", 1)]

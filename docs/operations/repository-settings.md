@@ -35,7 +35,7 @@
 | Setting | Value | Reason |
 | --- | --- | --- |
 | Ruleset `main` on the default branch | no deletion, no force push, linear history; pull request with one approval, approval of the last push, dismissal of stale approvals, resolved threads, squash only; CodeQL without errors and without high or critical alerts | every change of `main` is reviewed and checked |
-| Required checks of `main` | `required / Required` and `dependency-review / Review`, against the current `main` | the gate judges every job of the CI; dependency review runs on every pull request |
+| Required checks of `main` | `required / Required` and `dependency-review / Review`, against the current `main` | the gate judges the jobs of the CI that it needs. The external SCIM testers are not among them, so their failure does not block a merge. Dependency review runs on every pull request |
 | Ruleset `release-tags` on `refs/tags/v*` | no creation, update, deletion or force push | release tags come only from a maintainer |
 | Bypass of both rulesets | organization admins, always | the maintainer creates release tags; the push records the bypass |
 
@@ -158,7 +158,7 @@ temporarily active. It has no public API.
       `Doka.Scim`, `release-candidate.yml` and `nuget`, allows publishing
       new packages, and is active when the release run starts.
 - [x] The signing key of the maintainer is listed in `.github/allowed_signers`.
-- [ ] Every command of the read-only confirmation shows its expected output.
-- [ ] After the first release, `README.md` shows the NuGet badge of each
-      package and the line coverage, branch coverage and quality gate badges of
-      the site.
+- [x] Every command of the read-only confirmation shows its expected output.
+- [ ] After the first release, the NuGet badge of each package and the line
+      coverage, branch coverage and quality gate badges in `README.md` show
+      their values.

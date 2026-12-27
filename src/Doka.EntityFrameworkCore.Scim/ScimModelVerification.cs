@@ -25,14 +25,14 @@ internal sealed class ScimModelVerification : IInterceptor
             return;
         }
 
-        var sqlServerTarget = ScimSqlServerTarget.Read(options);
+        var sqlServerLevel = ScimSqlServerTarget.RequireLevel(options);
         var providerName = _services.GetRequiredService<IDatabaseProvider>()
             .Name;
 
         if (!Equals(
             initialized.FindAnnotation(ScimSqlServerTarget.Annotation)
                 ?.Value,
-            sqlServerTarget))
+            sqlServerLevel))
         {
             throw new InvalidOperationException(
                 "The SCIM model was built for a different or unverified SQL Server EF "

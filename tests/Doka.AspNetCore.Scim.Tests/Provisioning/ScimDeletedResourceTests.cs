@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using Doka.AspNetCore.Scim.Tests.Hosting;
 
 namespace Doka.AspNetCore.Scim.Tests.Provisioning;
@@ -65,6 +66,35 @@ public sealed class ScimDeletedResourceTests
         // Assert
         Assert.Equal(HttpStatusCode.NoContent, deletion.StatusCode);
         Assert.Equal([kept], Ids(after));
+    }
+
+    [Fact]
+    public async Task Delete_ConflictOfTheHostWithTheRemoval_Returns409AndKeepsTheUser()
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var refusal = new StrongBox<bool>();
+        var policy = new ScimProviderTestPolicy
+        {
+            Mapped = () =>
+            {
+                if (refusal.Value)
+                {
+                    throw new ScimProtocolException(409, null, "The account is still in use.");
+                }
+            },
+        };
+
+        await using var host = await ScimProviderTestHost.StartAsync(policy, cancellationToken);
+        var user = Id(await host.CreateUserAsync("used", cancellationToken));
+        refusal.Value = true;
+
+        // Act
+        using var deletion = await host.SendAsync(HttpMethod.Delete, "/Users/" + user, cancellationToken);
+        using var read = await host.SendAsync(HttpMethod.Get, "/Users/" + user, cancellationToken);
+
+        // Assert
+        Assert.Equal((HttpStatusCode.Conflict, HttpStatusCode.OK), (deletion.StatusCode, read.StatusCode));
     }
 
     [Theory]

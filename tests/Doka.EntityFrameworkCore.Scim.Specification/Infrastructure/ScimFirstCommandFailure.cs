@@ -1,20 +1,25 @@
 namespace Doka.EntityFrameworkCore.Scim.Specification;
 
-/// <summary>Fails the first command whose text matches with the given failure and counts every match.</summary>
+/// <summary>
+/// Fails the first commands whose text matches, by default one, with the given failure and counts every match.
+/// </summary>
 internal sealed class ScimFirstCommandFailure : DbCommandInterceptor
 {
     private readonly ConcurrentQueue<DbContext?> _contexts = new();
     private readonly Func<DbException> _failure;
+    private readonly int _failures;
     private readonly Func<string, bool> _matches;
     private int _count;
 
     public ScimFirstCommandFailure(
         Func<string, bool> matches,
-        Func<DbException> failure
+        Func<DbException> failure,
+        int failures = 1
     )
     {
         _matches = matches;
         _failure = failure;
+        _failures = failures;
     }
 
     /// <summary>Gets or sets whether matching commands are counted and the first one fails; on by default.</summary>
@@ -65,7 +70,7 @@ internal sealed class ScimFirstCommandFailure : DbCommandInterceptor
         }
 
         _contexts.Enqueue(context);
-        if (Interlocked.Increment(ref _count) == 1)
+        if (Interlocked.Increment(ref _count) <= _failures)
         {
             throw _failure();
         }

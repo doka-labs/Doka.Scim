@@ -15,6 +15,11 @@ public sealed partial class EfScimStore<TContext>
                 .ConfigureAwait(false)
             ?? throw new ScimProtocolException(ScimHttpStatusCodes.NotFound, null, "Resource not found.");
 
+        // WHY: The key is the address of the record, so a write to another address fails before its conditions are
+        // evaluated against a resource it does not address.
+        await RequireKeysAsync(scope, current, cancellationToken)
+            .ConfigureAwait(false);
+
         if (guard is not null)
         {
             guard(

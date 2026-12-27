@@ -152,6 +152,17 @@ public sealed partial class ScimProvisioningScope
         return copy;
     }
 
+    /// <summary>Returns a copy whose write holds only while its customer keys select what they selected.</summary>
+    internal ScimProvisioningScope WithKeyBinding(
+        ScimKeyBinding binding
+    )
+    {
+        var copy = (ScimProvisioningScope)MemberwiseClone();
+        copy.KeyBinding = binding;
+
+        return copy;
+    }
+
     /// <summary>Returns a copy whose write belongs to the given file record.</summary>
     internal ScimProvisioningScope WithFileWrite(
         ScimFileWrite write
@@ -170,6 +181,17 @@ public sealed partial class ScimProvisioningScope
     {
         var copy = (ScimProvisioningScope)MemberwiseClone();
         copy.KeptValues = kept;
+
+        return copy;
+    }
+
+    /// <summary>Returns a copy whose write states the fields of its own channel completely.</summary>
+    internal ScimProvisioningScope WithOwnFields(
+        ScimOwnFields fields
+    )
+    {
+        var copy = (ScimProvisioningScope)MemberwiseClone();
+        copy.OwnFields = fields;
 
         return copy;
     }

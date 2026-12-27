@@ -42,14 +42,21 @@ public static class ScimFdoOwnerRegistration
     internal static async Task WithdrawVoucherAsync(
         DbContext context,
         ScimCreateSession session,
+        ScimResourceRecord resource,
         string assignmentId,
         CancellationToken cancellationToken
     )
     {
+        // WHY: The Device decides, not a registered route: its copy is erased even when the route is gone.
         var transfer = await context
             .Set<ScimFdoTransferRecord>()
             .AsTracking()
-            .SingleOrDefaultAsync(row => row.OperationId == assignmentId, cancellationToken)
+            .SingleOrDefaultAsync(
+                row => row.OperationId == assignmentId
+                    && row.Tenant == resource.TenantId
+                    && row.Source == resource.SourceId
+                    && row.ResourceId == resource.Id,
+                cancellationToken)
             .ConfigureAwait(false);
 
         if (transfer is null
@@ -169,6 +176,7 @@ public static class ScimFdoOwnerRegistration
                 ResourceId = resourceId,
                 Owner = route.Profile.Target,
                 Mapping = route.Profile.Mapping,
+                Pipeline = route.Pipeline,
                 Generation = route.Profile.Generation,
                 AcceptedTicks = accepted.UtcTicks,
                 PolicyRevision = policy,
@@ -235,8 +243,7 @@ public static class ScimFdoOwnerRegistration
                 .Entries<ScimFdoTransferRecord>()
                 .Any(entry => entry.State == EntityState.Added
                     && entry.Entity.OperationId == operation
-                    && entry.Entity.Owner == _route.Profile.Target
-                    && entry.Entity.Mapping == _route.Profile.Mapping
+                    && entry.Entity.Pipeline == _route.Pipeline
                     && entry.Entity.Generation == _route.Profile.Generation);
 
             return transfer
@@ -281,7 +288,7 @@ public static class ScimFdoOwnerRegistration
                 _delivery,
                 owner as IScimTargetRecovery,
                 services.GetService<IScimIncidentSink>(),
-                receiver.CleanAsync,
+                receiver.Cleanup,
                 receiver.WithdrawnOperations);
         }
     }

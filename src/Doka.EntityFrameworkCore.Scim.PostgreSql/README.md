@@ -24,6 +24,8 @@ Use a project targeting `net10.0` with an application DbContext and a PostgreSQL
 dotnet add package Doka.EntityFrameworkCore.Scim.PostgreSql
 ```
 
+Until a stable version exists, the command needs `--prerelease`.
+
 ## Getting started
 
 Configure PostgreSQL and include the same prefixed SCIM model at runtime and at design time.

@@ -133,6 +133,11 @@ public static partial class ScimPatchApplicator
         Func<string, string, bool>? canReadSelectorField = null
     )
     {
+        if (operations.IsDefaultOrEmpty)
+        {
+            throw new ArgumentException("Expected a nonempty operation sequence.", nameof(operations));
+        }
+
         var draft = Begin(
             current,
             resource,
@@ -274,9 +279,9 @@ public static partial class ScimPatchApplicator
         ArgumentNullException.ThrowIfNull(resource);
         ArgumentNullException.ThrowIfNull(evaluator);
         if (current.ValueKind != JsonValueKind.Object
-            || operations.IsDefaultOrEmpty)
+            || operations.IsDefault)
         {
-            throw new ArgumentException("Expected a current SCIM resource and a nonempty operation sequence.");
+            throw new ArgumentException("Expected a current SCIM resource and an operation sequence.");
         }
 
         var draft = new Draft(

@@ -30,6 +30,11 @@ internal sealed record ScimDeliveryRoute(
             : key;
     }
 
+    /// <summary>
+    ///     Computes the key of the deliveries of one collection under one mapping to the target inventory.
+    /// </summary>
+    internal string PipelineKey() => ScimIdentityReservation.KeyFor(DestinationKey(), Mapping, Kind);
+
     internal static string CollectionKeyFor(
         string name,
         string endpoint,
@@ -97,7 +102,7 @@ internal sealed record ScimDeliveryRoute(
                 .NewGuid()
                 .ToString("N"),
             destination: destination,
-            pipeline: ScimIdentityReservation.KeyFor(destination, Mapping, type),
+            pipeline: PipelineKey(),
             stream: streamId,
             tenant: Tenant,
             source: Source,

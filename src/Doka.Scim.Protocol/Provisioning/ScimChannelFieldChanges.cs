@@ -62,7 +62,15 @@ internal static class ScimChannelFieldChanges
                     && name == ScimAttributeNames.ExternalId
                     && type.TryResolveAttribute(null, name, null, out field)))
             {
-                Add(changes, new ScimChannelField(schema.Id, name), null, true, old, next);
+                Add(
+                    changes,
+                    new ScimChannelField(schema.Id, name),
+                    null,
+                    null,
+                    true,
+                    old,
+                    next);
+
                 continue;
             }
 
@@ -74,6 +82,7 @@ internal static class ScimChannelFieldChanges
                         changes,
                         new ScimChannelField(schema.Id, name + "." + child.Name),
                         child,
+                        null,
                         field.Mutability != ScimMutability.ReadOnly,
                         old.MemberOrDefault(child.Name),
                         next.MemberOrDefault(child.Name));
@@ -89,7 +98,14 @@ internal static class ScimChannelFieldChanges
                 continue;
             }
 
-            Add(changes, new ScimChannelField(schema.Id, name), field, true, old, next);
+            Add(
+                changes,
+                new ScimChannelField(schema.Id, name),
+                field,
+                null,
+                true,
+                old,
+                next);
         }
     }
 
@@ -101,8 +117,8 @@ internal static class ScimChannelFieldChanges
         JsonElement after
     )
     {
-        var old = ScimChannelElements.GroupByType(before);
-        var next = ScimChannelElements.GroupByType(after);
+        var old = ScimChannelElements.GroupByType(field, before);
+        var next = ScimChannelElements.GroupByType(field, after);
         var keys = old
             .Keys
             .Concat(next.Keys)
@@ -111,14 +127,11 @@ internal static class ScimChannelFieldChanges
 
         foreach (var key in keys)
         {
-            var path = key.Length == 0
-                ? field.Name
-                : field.Name + "[type eq " + JsonSerializer.Serialize(key[1..]) + "]";
-
             Add(
                 changes,
-                new ScimChannelField(schemaId, path),
+                new ScimChannelField(schemaId, ScimChannelElements.FieldPath(field, key)),
                 field,
+                key,
                 true,
                 Elements(old.GetValueOrDefault(key)),
                 Elements(next.GetValueOrDefault(key)));
@@ -135,13 +148,14 @@ internal static class ScimChannelFieldChanges
         List<ScimChannelFieldChange> changes,
         ScimChannelField field,
         ScimAttributeDefinition? definition,
+        string? typeKey,
         bool parentWritable,
         JsonElement before,
         JsonElement after
     )
     {
         if (Assigned(before) == Assigned(after)
-            && (!Assigned(before) || JsonElement.DeepEquals(before, after)))
+            && (!Assigned(before) || SameSpelling(before, after)))
         {
             return;
         }
@@ -149,11 +163,38 @@ internal static class ScimChannelFieldChanges
         changes.Add(
             new ScimChannelFieldChange(
                 field,
+                definition,
+                typeKey,
                 before,
                 after,
-                !ScimChannelValueComparison.Equal(definition, before, after),
                 definition is not null && parentWritable && definition.Mutability != ScimMutability.ReadOnly));
     }
+
+    /// <summary>Checks whether both values would be stored alike, including the digits of their numbers.</summary>
+    /// <remarks>
+    ///     WHY: <see cref="JsonElement.DeepEquals" /> takes 1.0 and 1.00 for the same number, but the store keeps the
+    ///     digits as sent. Without this difference a kept field would adopt the digits of a lower rank.
+    /// </remarks>
+    internal static bool SameSpelling(
+        JsonElement before,
+        JsonElement after
+    ) => JsonElement.DeepEquals(before, after) && SameDigits(before, after);
+
+    private static bool SameDigits(
+        JsonElement before,
+        JsonElement after
+    ) => before.ValueKind switch
+    {
+        JsonValueKind.Number => before.GetRawText() == after.GetRawText(),
+        JsonValueKind.Array => before
+            .EnumerateArray()
+            .Zip(after.EnumerateArray())
+            .All(pair => SameDigits(pair.First, pair.Second)),
+        JsonValueKind.Object => before
+            .EnumerateObject()
+            .All(member => SameDigits(member.Value, after.MemberOrDefault(member.Name))),
+        _ => true,
+    };
 
     private static IEnumerable<string> Names(
         JsonElement value

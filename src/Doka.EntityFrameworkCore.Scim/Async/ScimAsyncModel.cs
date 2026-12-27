@@ -28,10 +28,12 @@ internal static class ScimAsyncModel
             .RequiredProperty(typeof(ScimAsyncOperation).GetStorageProperty(nameof(ScimAsyncOperation.Revision)))
             .IsConcurrencyToken(true);
 
+        // WHY: The first three columns give the order of a scan. The due time only lets the index sort out waiting
+        // operations; reading their rows, which hold the whole request, makes a scan slow while many of them wait.
         entity.HasIndex(
         [
             nameof(ScimAsyncOperation.Revision), nameof(ScimAsyncOperation.Accepted),
-            nameof(ScimAsyncOperation.TransactionId),
+            nameof(ScimAsyncOperation.TransactionId), nameof(ScimAsyncOperation.NextAttempt),
         ]);
 
         entity.HasIndex([nameof(ScimAsyncOperation.SensitiveDeadline)]);
@@ -40,6 +42,15 @@ internal static class ScimAsyncModel
             .HasMaxLength(32);
 
         entity.HasIndex([nameof(ScimAsyncOperation.Directory), nameof(ScimAsyncOperation.OriginalIndex)]);
+
+        // WHY: Each scan asks for every waiting Bulk part whether an earlier part of its request is still open. Without
+        // this index that question reads all parts of the request, so the scan grows with the square of its size.
+        entity.HasIndex(
+        [
+            nameof(ScimAsyncOperation.Directory), nameof(ScimAsyncOperation.Revision),
+            nameof(ScimAsyncOperation.ExecutionOrder),
+        ]);
+
         entity.HasIndex([nameof(ScimAsyncOperation.Revision), nameof(ScimAsyncOperation.Completed)]);
     }
 

@@ -1,7 +1,7 @@
 ---
 id: D-036
 status: implemented
-date: 2026-12-24
+date: 2026-12-26
 decision-makers: ["Dominic Kalkbrenner"]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
@@ -92,8 +92,10 @@ The provisions of this decision are:
   `startIndex` counts as 1. A requested `count` binds, the provider may
   return fewer resources, and GET and POST search are equivalent.
 - A cursor request with `count=0` or a negative `count` returns a `nextCursor`
-  whenever matches exist. Continuing it repeats `count=0` and again returns
-  the total and a `nextCursor`. RFC 9865
+  whenever matches exist. A continuation repeats the original `count` unchanged,
+  also a negative one, and again returns the total and a `nextCursor`. Another
+  value returns HTTP 400 `invalidCount`, even when both values select no rows.
+  RFC 9865
   section 2 allows omitting `nextCursor` only when no more pages exist, and
   RFC 7644 section 3.4.2.4 does not forbid it.
 - An empty page that a `previousCursor` leads to carries a `nextCursor` while
@@ -131,8 +133,9 @@ The provisions of this decision are:
 - Bad, because a host that selects retention lets a walk continue from a
   position computed under the old rights.
 - Bad, because without a cursor estimator every cursor page counts all
-  matches exactly; an estimator removes that count but yields estimated or
-  qualified unknown totals.
+  matches exactly. An estimator removes that count but yields estimated or
+  qualified unknown totals. A configured limit of matching resources is still
+  checked with a query of its own.
 
 ### Confirmation
 
@@ -248,6 +251,9 @@ protection in
 - 2026-12-24: Cursor pages report the exact total by default; the earlier
   text said the opposite. The host view and the stored state are named
   correctly. Behavior is unchanged.
+- 2026-12-26: A continuation repeats the original count, not `count=0` after a
+  negative one. The record names the limit check that remains with an estimator.
+  Behavior is unchanged.
 
 ### Implementation References
 

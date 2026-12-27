@@ -28,24 +28,25 @@ public interface IScimAsyncStore
     );
 
     /// <summary>
-    ///     Captures the inclusive upper key of the current pending recovery pass without reading request data.
+    ///     Captures the inclusive upper key of the current recovery pass without reading request data. Returns null
+    ///     when no pending operation passes the filter.
     /// </summary>
+    /// <remarks>
+    ///     Parts of a Bulk request that only wait for an earlier part count towards the upper key, because the pass can
+    ///     complete the earlier part and then reach them.
+    /// </remarks>
     Task<ScimAsyncPosition?> FindPendingEndAsync(
+        ScimAsyncDueFilter filter,
         CancellationToken cancellationToken
     );
 
-    /// <summary>Finds prior pending work for a worker after process restart.</summary>
-    Task<IReadOnlyList<ScimAsyncRecord>> FindPendingAsync(
-        int maximum,
-        ScimAsyncPosition? after,
-        CancellationToken cancellationToken
-    ) => ReadPendingWindowAsync(maximum, after, null, cancellationToken);
-
     /// <summary>
-    ///     Finds prior pending work in key order, optionally through the inclusive end of a recovery pass.
+    ///     Finds the pending operations that pass the filter in key order, optionally through the inclusive end of a
+    ///     recovery pass. The filter applies before the maximum.
     /// </summary>
     Task<IReadOnlyList<ScimAsyncRecord>> ReadPendingWindowAsync(
         int maximum,
+        ScimAsyncDueFilter filter,
         ScimAsyncPosition? after,
         ScimAsyncPosition? through,
         CancellationToken cancellationToken
@@ -60,25 +61,42 @@ public interface IScimAsyncStore
     );
 
     /// <summary>
-    ///     Records that a worker picks a still-pending operation now. Returns the recorded instant, or null when the
-    ///     operation is no longer pending.
+    ///     Takes pending operations for one attempt, all of them or none, and sets the time of their next attempt in
+    ///     case this one never reports back. Returns false and changes nothing when an operation is completed or no
+    ///     longer in the given state.
     /// </summary>
     /// <remarks>
-    ///     The claim is a diagnostic mark. It does not reserve the operation: a pending operation stays recoverable
-    ///     by every worker, and only the commit of its terminal state decides which attempt took effect.
+    ///     The first operation must be due. The others are parts of the same dependency component: each must be due or
+    ///     waiting without a claim. A claim raises <see cref="ScimAsyncRecord.Attempts" /> by one. It decides who
+    ///     attempts the operation and when the next attempt starts; the outcome is decided by the commit of the
+    ///     terminal state alone, so a slow attempt can still complete an operation that another one claimed again.
     /// </remarks>
-    Task<DateTimeOffset?> ClaimAsync(
-        ScimAsyncIntent intent,
+    /// <param name="attempts">The states the worker read, the picked operation first.</param>
+    /// <param name="provisional">When the operations are due again if the attempt never ends.</param>
+    /// <param name="cancellationToken">Cancels the write.</param>
+    Task<bool> ClaimAsync(
+        IReadOnlyList<ScimAsyncAttempt> attempts,
+        DateTimeOffset provisional,
         CancellationToken cancellationToken
     );
 
     /// <summary>
-    ///     Withdraws the claim recorded at the given instant from an operation whose attempt ended without a terminal
-    ///     state. A newer claim of another attempt stays.
+    ///     Withdraws the claim of an attempt that ended without a terminal state and sets the time of the next attempt.
+    ///     An operation that is no longer in the given state stays unchanged.
     /// </summary>
     Task ReleaseClaimAsync(
-        ScimAsyncIntent intent,
-        DateTimeOffset claimed,
+        ScimAsyncAttempt attempt,
+        DateTimeOffset due,
+        CancellationToken cancellationToken
+    );
+
+    /// <summary>
+    ///     Counts an attempt that ended before its claim and sets the time of the next one. An operation that is no
+    ///     longer in the given state stays unchanged.
+    /// </summary>
+    Task PostponeAsync(
+        ScimAsyncAttempt attempt,
+        DateTimeOffset due,
         CancellationToken cancellationToken
     );
 
@@ -137,10 +155,11 @@ public interface IScimAsyncStore
     );
 
     /// <summary>
-    ///     Records a definitive, rolled-back failure for a still-pending operation. Returns false and records nothing
-    ///     when one of the passed operations was completed meanwhile, so that the caller decides again.
+    ///     Records a definitive, rolled-back failure for a pending operation. Returns false and records nothing when
+    ///     the operation is completed or no longer in the given state, or when one of the passed operations was
+    ///     completed meanwhile, so that a later attempt decides again.
     /// </summary>
-    /// <param name="intent">The operation that failed.</param>
+    /// <param name="attempt">The state of the operation in which the attempt failed.</param>
     /// <param name="protectedCompletion">Its protected result.</param>
     /// <param name="passed">
     ///     Transaction identifiers of the earlier Bulk parts the failure counted as failed although they are pending.
@@ -148,7 +167,7 @@ public interface IScimAsyncStore
     /// </param>
     /// <param name="cancellationToken">Cancels the write.</param>
     Task<bool> FailAsync(
-        ScimAsyncIntent intent,
+        ScimAsyncAttempt attempt,
         ScimAsyncTerminal protectedCompletion,
         IReadOnlyList<string> passed,
         CancellationToken cancellationToken

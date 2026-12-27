@@ -38,6 +38,9 @@ public interface IScimPushStore
     );
 
     /// <summary>Applies scoped historical or external predecessor evidence from an authorized host verifier.</summary>
+    /// <remarks>
+    ///     The verifier only reads. It is asked again when a concurrent unit ended the store unit before its commit.
+    /// </remarks>
     Task<bool> ApplyOrderProofAsync(
         ScimSetFeed feed,
         string eventId,
@@ -49,6 +52,9 @@ public interface IScimPushStore
     ///     Resumes a stopped delivery following a trusted repair of the precise target and policy without resetting
     ///     backoff or the attempt budget.
     /// </summary>
+    /// <remarks>
+    ///     The verifier only reads. It is asked again when a concurrent unit ended the store unit before its commit.
+    /// </remarks>
     Task<bool> ResumeAsync(
         ScimSetFeed feed,
         string eventId,

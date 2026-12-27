@@ -23,6 +23,8 @@ Use a project targeting `net10.0`.
 dotnet add package Doka.Scim
 ```
 
+Until a stable version exists, the command needs `--prerelease`.
+
 ## Getting started
 
 Read the built-in User endpoint and declare a custom binary attribute with its wire encoding.

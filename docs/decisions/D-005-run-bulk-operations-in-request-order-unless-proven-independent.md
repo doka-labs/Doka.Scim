@@ -1,7 +1,7 @@
 ---
 id: D-005
 status: implemented
-date: 2026-12-24
+date: 2026-12-27
 decision-makers: ["Dominic Kalkbrenner"]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
@@ -68,7 +68,10 @@ host. Without it every Bulk request runs in order.
   implementing `IScimBulkResourceIsolation`, and can switch pairs off with
   `ScimBulkOptions.ForceSerial`.
 - Good, because asynchronously accepted Bulk requests never run pairs; the
-  worker executes them in dependency order.
+  worker executes them in dependency order. Before each commit it reads the
+  state of the other operations under lock. An operation that was given up after
+  its retry lifetime therefore never takes effect after a later one, also when
+  the clocks of the hosts differ. It ends with HTTP 409.
 - Bad, because a host that registers any mapping or durable delivery gains no
   parallelism from Bulk requests.
 - Good, because a lost commit of a pair leaves a result that request order can
@@ -90,6 +93,11 @@ host. Without it every Bulk request runs in order.
   `tests/Doka.EntityFrameworkCore.Scim.Specification/Cases/Admission`, which the
   adapter test projects run. The PostgreSQL and SQL Server projects confirm the
   serial fallback on their engines when they are run.
+- The order of asynchronously accepted operations on hosts with different clocks
+  is covered by `ScimAsyncRetrySpecification.Order.cs` and
+  `ScimAsyncOrderSpecification.cs` in
+  `tests/Doka.EntityFrameworkCore.Scim.Specification/Cases/Recovery`, which the
+  adapter test projects run.
 
 ## Pros and Cons of the Options
 
@@ -142,6 +150,9 @@ tests are listed in the conformance view for [RFC 7644 section
   Behavior is unchanged.
 - 2026-12-24: The consequences explain why a lost commit of a pair equals a
   result of request order. Behavior is unchanged.
+- 2026-12-27: The worker checks the order of an asynchronous Bulk request
+  against the stored state before every commit. Until now it did so only once
+  its own clock had reached the end of the retry lifetime.
 
 ### Implementation References
 

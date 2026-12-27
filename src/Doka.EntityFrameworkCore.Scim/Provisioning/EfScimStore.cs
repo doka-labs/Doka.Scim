@@ -1,7 +1,8 @@
 namespace Doka.EntityFrameworkCore.Scim;
 
 /// <summary>
-///     Persists source-scoped users and groups in the host context and commits their creation mappings atomically.
+///     Persists source-scoped resources of every registered type in the host context and commits each write together
+///     with the effects of the host's mappings.
 /// </summary>
 [PublicAPI]
 [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]

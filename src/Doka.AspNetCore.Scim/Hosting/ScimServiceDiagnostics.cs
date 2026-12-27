@@ -185,10 +185,22 @@ internal sealed class ScimServiceDiagnostics
             yield return new ScimFeatureDiagnostic(
                 "channels",
                 ScimFeatureState.MissingPrerequisite,
-                "No channel is configured, so every operation is refused.",
+                "The host does not register any channels, so every operation is refused.",
                 "Register the channels with AddScimChannels.");
 
             yield break;
+        }
+
+        // WHY: The registry holds the channels of every AddScimChannels call, so a call without a channel is only
+        // reported when no other call adds one.
+        if (_channels.Channels.Count == 0)
+        {
+            yield return new ScimFeatureDiagnostic(
+                "channels",
+                ScimFeatureState.MissingPrerequisite,
+                "AddScimChannels was called without adding a channel, so no caller maps to one.",
+                "Add at least one channel in AddScimChannels. An IScimChannelResolver only selects a configured "
+                + "channel.");
         }
 
         foreach (var entry in _channels.Channels)

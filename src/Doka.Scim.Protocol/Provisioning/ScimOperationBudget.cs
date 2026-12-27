@@ -93,6 +93,11 @@ public sealed class ScimOperationBudget : IDisposable
         return budget;
     }
 
+    /// <summary>Gets the longest time a write of these services can run.</summary>
+    internal static TimeSpan WriteWindow(
+        IServiceProvider services
+    ) => (services.GetService<ScimOperationBudgetOptions>() ?? new ScimOperationBudgetOptions()).Write;
+
     /// <summary>Begins the budget of one write that does not span a whole request, such as a Bulk operation.</summary>
     internal static ScimOperationBudget StartWrite(
         IServiceProvider services,

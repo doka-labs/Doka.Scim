@@ -21,27 +21,32 @@ and the report.
 ## Declare both channels
 
 ```csharp
-services.AddScimChannels(catalog, channels => channels
-    .Add(new ScimChannel(
-        "directory-file",
-        ScimChannelKind.File,
-        ScimChannelOperations.Read | ScimChannelOperations.Create | ScimChannelOperations.Replace
-            | ScimChannelOperations.Patch,
-        [ScimChannelCallerMatch.ByScheme("scheduler", "job", "directory-file")],
-        [new ScimChannelResourceGrant(
-            "User",
-            ["externalId", "userName", "displayName", "active"],
-            ["externalId", "userName", "displayName", "active"])]))
-    .Add(new ScimChannel(
-        "personnel-file",
-        ScimChannelKind.File,
-        ScimChannelOperations.Read | ScimChannelOperations.Patch,
-        [ScimChannelCallerMatch.ByScheme("scheduler", "job", "personnel-file")],
-        [new ScimChannelResourceGrant("User", ["externalId", "locale"], ["locale"])])));
+services.AddScimChannels(catalog, channels =>
+{
+    channels.ServiceBase = new Uri("https://scim.example/scim/v2/");
+    channels
+        .Add(new ScimChannel(
+            "directory-file",
+            ScimChannelKind.File,
+            ScimChannelOperations.Read | ScimChannelOperations.Create | ScimChannelOperations.Replace
+                | ScimChannelOperations.Patch,
+            [],
+            [new ScimChannelResourceGrant(
+                "User",
+                ["externalId", "userName", "displayName", "active"],
+                ["externalId", "userName", "displayName", "active"])]))
+        .Add(new ScimChannel(
+            "personnel-file",
+            ScimChannelKind.File,
+            ScimChannelOperations.Read | ScimChannelOperations.Patch,
+            [],
+            [new ScimChannelResourceGrant("User", ["externalId", "locale"], ["locale"])]));
+});
 ```
 
-The caller match of each channel maps its job to that channel; both channels
-work on the one inventory of the tenant. A field that several channels write
+Each file run names its channel by id, so the channels need no caller match.
+[Run the file](file-channel.md#run-the-file) explains what the caller of a run
+decides. Both channels work on the one inventory of the tenant. A field that several channels write
 needs a rank for each of them
 ([D-055](../decisions/D-055-resolve-concurrent-writers-by-a-configured-rank-per-field.md)).
 
@@ -106,9 +111,14 @@ var report = await personnel.RunAsync(
 
 If the personnel file arrives before the directory created the User, its record
 reports `MissingTarget` and changes nothing. Run the file again after the
-directory file. A complete personnel file clears the locale it wrote on the
-Users it no longer lists. The store tells the run which fields this channel
-wrote.
+directory file.
+
+A complete personnel file clears the locale where this channel wrote the stored
+value: on Users the file no longer lists and on listed Users without a locale. A
+locale that another channel wrote stays. When the run would clear the locale of
+more than 20 percent of at least 100 Users, it writes nothing and reports the
+counts ([Clear a field for many
+resources](file-channel.md#clear-a-field-for-many-resources)).
 
 The locale is a field of the SCIM User like any other. A SCIM reader with a read
 grant sees it, and a change raises the events of the User.

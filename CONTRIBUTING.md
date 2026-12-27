@@ -43,6 +43,52 @@ project, and
 [local verification levels](docs/support-and-qualification.md#local-verification-levels)
 list the commands from a quick check to the full run.
 
+## Clean up and inspect the code
+
+A change of C# code runs through these steps before a pull request, in this
+order. CI does not run steps 2 to 4, so run them locally. Steps 2 and 3 use the
+JetBrains command line tools with `Doka.Scim.sln.DotSettings`, which holds the
+cleanup profile `Doka-Rider-Cleanup`. Install the tools into a directory of your
+own, not globally and not in `dotnet-tools.json`:
+
+```sh
+dotnet tool install JetBrains.ReSharper.GlobalTools --version 2026.3.1 --tool-path ~/.local/share/doka-jb
+```
+
+1. Build the solution as under [Build](#build).
+2. Run the cleanup twice. The second run must change nothing more; read the
+   changes with `git diff`.
+
+   ```sh
+   ~/.local/share/doka-jb/jb cleanupcode Doka.Scim.slnx --profile=Doka-Rider-Cleanup \
+     --settings=Doka.Scim.sln.DotSettings '--exclude=**/*.md;**/Migrations/**' \
+     '--disable-settings-layers=GlobalAll;GlobalPerProduct;SolutionPersonal;ProjectPersonal'
+   ```
+
+   Markdown files and generated migrations are left out. The last option keeps
+   your personal settings out of the result.
+3. Run the inspection. The report must list no finding up to `SUGGESTION`.
+
+   ```sh
+   ~/.local/share/doka-jb/jb inspectcode Doka.Scim.slnx --severity=SUGGESTION --format=Text \
+     --output=artifacts/inspect.txt --settings=Doka.Scim.sln.DotSettings '--exclude=**/Migrations/**' \
+     '--disable-settings-layers=GlobalAll;GlobalPerProduct;SolutionPersonal;ProjectPersonal'
+   ```
+
+4. Check the file layout.
+
+   ```sh
+   dotnet run --project eng/file-layout
+   ```
+
+   It checks the C# files of the projects under `src` only: one type per file,
+   the names and parents of partial files, imports in `Imports.cs` and one
+   `[PublicAPI]` annotation per public type. The rules fit product code; tests,
+   samples and benchmarks are not checked. The run must end with `0 errors.`;
+   each error names its file.
+5. Build again, run the affected [tests](#tests) and then the checks under
+   [Required engineering gates](#required-engineering-gates).
+
 ## Required engineering gates
 
 The required check `required / Required` judges the jobs of
@@ -86,7 +132,8 @@ describes how to run them locally.
 - `Doka.Scim` and `Doka.Scim.Protocol` stay free of ASP.NET Core hosting and of
   EF Core.
 - A change of the public API updates `PublicAPI.Unshipped.txt` of its project
-  in the same pull request.
+  in the same pull request. The pull request of a release moves the entries to
+  `PublicAPI.Shipped.txt`.
 - A change of the code that changes a block `as-built` owns in
   `docs/architecture.md` updates the document with `as-built write` in the same
   pull request.

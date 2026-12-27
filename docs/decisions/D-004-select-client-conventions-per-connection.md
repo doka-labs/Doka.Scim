@@ -1,7 +1,7 @@
 ---
 id: D-004
 status: implemented
-date: 2026-12-24
+date: 2026-12-26
 decision-makers: ["Dominic Kalkbrenner"]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
@@ -63,7 +63,8 @@ The provisions of this decision are:
 
 This record does not list the conventions of a profile.
 [D-027](D-027-limit-client-conventions-to-named-profiles-and-agreements.md)
-defines them.
+defines them. It also defines the inventory rules of the Entra profile, which
+bind the other channels of an inventory after their activation.
 [D-023](D-023-validate-references-lists-and-language-values-by-their-own-rules.md)
 defines the values that an `Entra` channel stores as sent.
 
@@ -154,6 +155,8 @@ The selection for Entra and its activation are described in
   unchanged.
 - 2026-12-24: The binding of accepted work names the channel and the answers,
   with tests for a moved caller and a changed channel. Behavior is unchanged.
+- 2026-12-26: The record names the reach of the activated inventory rules that
+  D-027 defines. Behavior is unchanged.
 
 ### Implementation References
 

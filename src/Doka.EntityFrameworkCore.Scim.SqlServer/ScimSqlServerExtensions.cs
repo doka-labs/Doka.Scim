@@ -11,11 +11,25 @@ public static class ScimSqlServerExtensions
     )
     {
         /// <summary>Uses the existing SQL generation level or EF150 for a new SCIM configuration.</summary>
+        /// <remarks>
+        ///     The adapter records the level. EF fails to build or load the model when it generates SQL for another
+        ///     level, for example after a later <c>UseSqlServer</c> call, or does not report its level.
+        /// </remarks>
+        /// <exception cref="InvalidOperationException">
+        ///     The builder already uses SQL Server, and EF reports no level or one outside the SCIM matrix.
+        /// </exception>
         public DbContextOptionsBuilder UseScimSqlServer(
             string connectionString
         ) => builder.UseScimSqlServer(connectionString, string.Empty);
 
         /// <summary>Preserves the host SQL generation level and registers the fixed SCIM table prefix.</summary>
+        /// <remarks>
+        ///     The adapter records the level. EF fails to build or load the model when it generates SQL for another
+        ///     level, for example after a later <c>UseSqlServer</c> call, or does not report its level.
+        /// </remarks>
+        /// <exception cref="InvalidOperationException">
+        ///     The builder already uses SQL Server, and EF reports no level or one outside the SCIM matrix.
+        /// </exception>
         public DbContextOptionsBuilder UseScimSqlServer(
             string connectionString,
             string tablePrefix
@@ -31,6 +45,10 @@ public static class ScimSqlServerExtensions
         // the defaults here only serve named-argument calls.
         // ReSharper disable MethodOverloadWithOptionalParameter
         /// <summary>Configures the database provider and the shared SCIM model with an optional table prefix.</summary>
+        /// <remarks>
+        ///     The adapter records the level. EF fails to build or load the model when it generates SQL for another
+        ///     level, for example after a later <c>UseSqlServer</c> call, or does not report its level.
+        /// </remarks>
         public DbContextOptionsBuilder UseScimSqlServer(
                 string connectionString,
                 string tablePrefix = "",
@@ -47,17 +65,21 @@ public static class ScimSqlServerExtensions
             }
 
             return builder
-                .UseSqlServer(
-                    connectionString,
-                    options => options
-                        .UseCompatibilityLevel(compatibilityLevel)
-                        .UseScim())
+                .UseSqlServer(connectionString, options => options.UseScimLevel(compatibilityLevel))
                 .UseScimStore(tablePrefix);
         }
 
         /// <summary>
         ///     Registers SCIM and Graph on the host's connection using the explicit or configured compatibility level.
         /// </summary>
+        /// <remarks>
+        ///     The adapter records the level. EF fails to build or load the model when it generates SQL for another
+        ///     level, for example after a later <c>UseSqlServer</c> call, or does not report its level.
+        /// </remarks>
+        /// <exception cref="InvalidOperationException">
+        ///     No level is passed, the builder already uses SQL Server, and EF reports no
+        ///     level or one outside the SCIM matrix.
+        /// </exception>
         public DbContextOptionsBuilder UseScimSqlServerConnection(
             DbConnection connection,
             string tablePrefix = "",
@@ -73,11 +95,7 @@ public static class ScimSqlServerExtensions
             }
 
             return builder
-                .UseSqlServer(
-                    connection,
-                    options => options
-                        .UseCompatibilityLevel(level)
-                        .UseScim())
+                .UseSqlServer(connection, options => options.UseScimLevel(level))
                 .UseScimStore(tablePrefix);
         }
     }
@@ -88,18 +106,36 @@ public static class ScimSqlServerExtensions
     ///     Reads the current database's engine edition, version and level alongside the effective EF SQL generator
     ///     target.
     /// </summary>
+    /// <returns>
+    ///     The evidence that exists. <see cref="ScimSqlServerCompatibility.Failure" /> holds the error when the server
+    ///     does not answer, or when the SCIM model refuses the level EF generates SQL for. A refused level ends the
+    ///     reading before the server is asked.
+    /// </returns>
+    /// <exception cref="ArgumentException">The context does not use SQL Server.</exception>
     public static async Task<ScimSqlServerCompatibility> ReadScimSqlServerCompatibilityAsync(
         this DbContext context,
         CancellationToken cancellationToken
     )
     {
         ArgumentNullException.ThrowIfNull(context);
-        if (!context.Database.IsSqlServer())
+        int? efLevel;
+        try
         {
-            throw new ArgumentException("The context must use SQL Server.", nameof(context));
+            if (!context.Database.IsSqlServer())
+            {
+                throw new ArgumentException("The context must use SQL Server.", nameof(context));
+            }
+
+            efLevel = ScimSqlServerTarget.Read(context.GetService<IDbContextOptions>())
+                .Level;
+        }
+        catch (ScimSqlServerTargetException error)
+        {
+            // WHY: EF builds the model before it hands out the first service of a context. A level the model refuses
+            // therefore ends the reading before the server can answer, and a readiness check needs it as a report.
+            return new ScimSqlServerCompatibility(null, null, null, error.Level) { Failure = error };
         }
 
-        var efLevel = ScimSqlServerTarget.Read(context.GetService<IDbContextOptions>());
         try
         {
             await context
@@ -178,7 +214,9 @@ public static class ScimSqlServerExtensions
             return 150;
         }
 
-        var level = ScimSqlServerTarget.Read(builder.Options);
+        var level = ScimSqlServerTarget.Read(builder.Options)
+            .Level;
+
         if (level is not { } compatibilityLevel
             || !ScimSqlServerCompatibility.IsLevel(compatibilityLevel))
         {

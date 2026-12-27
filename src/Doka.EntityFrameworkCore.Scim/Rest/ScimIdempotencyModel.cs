@@ -17,6 +17,10 @@ internal static class ScimIdempotencyModel
         entity.ToTable(prefix + Suffix, fromDataAnnotation: true);
         var type = typeof(ScimIdempotencyReservation);
         var key = entity.RequiredProperty(type.GetStorageProperty(nameof(ScimIdempotencyReservation.StorageKey)));
+        var claim = entity.RequiredProperty(type.GetStorageProperty(nameof(ScimIdempotencyReservation.Claim)));
+        claim.IsRequired(true);
+        claim.HasMaxLength(32);
+        claim.IsUnicode(false);
         entity.Property(type.GetStorageProperty(nameof(ScimIdempotencyReservation.ExpiresUtcTicks)));
         var fingerprint =
             entity.RequiredProperty(type.GetStorageProperty(nameof(ScimIdempotencyReservation.Fingerprint)));

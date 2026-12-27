@@ -1,7 +1,7 @@
 ---
 id: D-037
 status: implemented
-date: 2026-12-25
+date: 2026-12-26
 decision-makers: ["Dominic Kalkbrenner"]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
@@ -37,8 +37,9 @@ contradict each other here:
   applied to the content". The validator must also reflect the new
   representation.
 
-A SCIM provider that supports ETags cannot meet both after a transformed
-PUT.
+A SCIM provider that supports ETags cannot meet both for `ETag` after a
+transformed PUT. For `Last-Modified` there is no contradiction: no SCIM RFC
+requires that header, so only RFC 9110 applies to it.
 
 How does the provider answer a repeated conditional write, and which
 validators does it send after a transformed PUT?
@@ -84,16 +85,21 @@ The provisions of this decision are:
   with evidence.
 - DELETE is never confirmed this way.
 - Evidence that cannot be authenticated returns HTTP 503 and changes nothing.
-- After a successful PUT the response carries `ETag`, and `Last-Modified`
-  where the outcome has one, also when the stored representation differs
-  from the received bytes. This follows RFC 7644 section 3.14, the
-  SCIM-specific rule, by default.
+- By default the response to a successful PUT carries `ETag`, also when the
+  stored representation differs from the received bytes. This follows RFC 7644
+  section 3.14, the SCIM-specific rule. The PUT example in section 3.5.1 also
+  shows the header. This is the reading of this project for SCIM resources. It
+  is no general exception from RFC 9110.
 - A host that sets `ScimPutValidatorOptions.Rule` to
   `ScimPutValidatorRule.Rfc9110UntransformedOnly` follows RFC 9110 section 9.3.4
-  instead. After a PUT whose stored representation differs from the received
-  bytes, the response carries no `ETag` and no `Last-Modified`. In both cases a
-  qualified `meta.version` stays in the body under the normal returned and
-  projection rules.
+  for `ETag` too. The response then carries `ETag` only with proof that the
+  stored representation equals the received bytes.
+- Under both values the response carries `Last-Modified` only with that proof,
+  even when the host supplies a modification time. The SCIM resource routes have
+  no such proof, because the store parses and canonicalizes every resource, so
+  their PUT responses never carry the header.
+- In every case a qualified `meta.version` stays in the body under the normal
+  returned and projection rules.
 
 ### Consequences
 
@@ -105,9 +111,13 @@ The provisions of this decision are:
   it.
 - Bad, because the host has to supply a logical write identity for the
   confirmation to apply.
-- Bad, because the default sends a validator after a transformed PUT, which RFC
-  9110 section 9.3.4 forbids. A host that follows the HTTP rule leaves its
-  clients to read the resource again for the validator.
+- Bad, because the default sends `ETag` after a transformed PUT, which RFC 9110
+  section 9.3.4 forbids. A generic HTTP client that takes the header as proof of
+  unchanged storage keeps its sent bytes as the current representation, although
+  the stored one differs. A host with such clients selects the HTTP rule and
+  leaves them to read the resource again for the validator.
+- Bad, because a client that needs `Last-Modified` after a PUT has to read the
+  resource again.
 
 ### Confirmation
 
@@ -120,11 +130,16 @@ Checks already performed by the test suites:
 - `ScimWriteConfirmationHttpTests` returns HTTP 412 under
   `StrictWritePreconditions` despite the proven commit and without effect;
   `ScimIdentityJourneyTests.WriteConfirmation.Retry` covers the strict host.
-- `ScimPutValidatorTests` returns `ETag` and `Last-Modified` after a
-  transformed PUT by default and none under
-  `ScimPutValidatorRule.Rfc9110UntransformedOnly`; `ScimRepresentationTests`
-  returns the body without validator headers when the committed bytes differ
-  from the received bytes under that rule.
+- `ScimUserPutValidatorTests` sends PUT requests to the SCIM resource route.
+  Under both rules a transformed PUT answers without `Last-Modified`, with and
+  without a modification time from the host. By default it carries the `ETag` of
+  the following GET, under the HTTP rule it carries none. A confirmed repetition
+  carries the same headers as the original.
+- `ScimPutValidatorTests` checks each header of the writer separately: without
+  proof of unchanged storage no `Last-Modified` under any rule, with proof both
+  validators under both rules. `ScimRepresentationTests` returns the body
+  without validator headers when the committed bytes differ from the received
+  bytes under the HTTP rule.
 
 ## Pros and Cons of the Options
 
@@ -182,6 +197,9 @@ Validators per representation are recorded in
   RFC 9110 without an option.
 - 2026-12-25: The confirmation names the replay of a field that has become
   read-only. It claimed two checks that no test performs.
+- 2026-12-26: `Last-Modified` after a PUT follows RFC 9110 section 9.3.4 under
+  both rules. The earlier text sent it by default without proof of unchanged
+  storage, although no SCIM RFC requires it.
 
 ### Implementation References
 
@@ -190,9 +208,11 @@ Validators per representation are recorded in
 - [tests/Doka.AspNetCore.Scim.Tests/Conditions/ScimRepresentationTests.cs](../../tests/Doka.AspNetCore.Scim.Tests/Conditions/ScimRepresentationTests.cs)
 - [src/Doka.AspNetCore.Scim/Conditions/ScimPutValidatorOptions.cs](../../src/Doka.AspNetCore.Scim/Conditions/ScimPutValidatorOptions.cs)
 - [tests/Doka.AspNetCore.Scim.Tests/Conditions/ScimPutValidatorTests.cs](../../tests/Doka.AspNetCore.Scim.Tests/Conditions/ScimPutValidatorTests.cs)
+- [tests/Doka.AspNetCore.Scim.Tests/Provisioning/ScimUserPutValidatorTests.cs](../../tests/Doka.AspNetCore.Scim.Tests/Provisioning/ScimUserPutValidatorTests.cs)
 
 ### Sources
 
 - [RFC 9110, section 13.1.1, If-Match](https://www.rfc-editor.org/rfc/rfc9110.html#section-13.1.1) (primary source; retrieved 2026-12-15). An origin server may respond with success when the requested change has already been applied.
 - [RFC 9110, section 9.3.4, PUT](https://www.rfc-editor.org/rfc/rfc9110.html#section-9.3.4) (primary source; retrieved 2026-12-15). An origin server MUST NOT send a validator field in a successful PUT response unless the content was saved without transformation.
 - [RFC 7644, section 3.14, Versioning Resources](https://www.rfc-editor.org/rfc/rfc7644.html#section-3.14) (primary source; retrieved 2026-12-22). "SCIM ETags MUST be specified as an HTTP header".
+- [RFC 7644, section 3.5.1, Replacing with PUT](https://www.rfc-editor.org/rfc/rfc7644.html#section-3.5.1) (primary source; retrieved 2026-12-26). The example response to a PUT carries `ETag` and no `Last-Modified` header.

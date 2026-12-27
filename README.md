@@ -1,7 +1,19 @@
 # Doka.Scim
 
 [![CI](https://github.com/doka-labs/Doka.Scim/actions/workflows/ci.yml/badge.svg)](https://github.com/doka-labs/Doka.Scim/actions/workflows/ci.yml)
+[![NuGet Core](https://img.shields.io/nuget/v/Doka.Scim.svg?label=NuGet%20Core)](https://www.nuget.org/packages/Doka.Scim)
+[![NuGet Protocol](https://img.shields.io/nuget/v/Doka.Scim.Protocol.svg?label=NuGet%20Protocol)](https://www.nuget.org/packages/Doka.Scim.Protocol)
+[![NuGet ASP.NET Core](https://img.shields.io/nuget/v/Doka.AspNetCore.Scim.svg?label=NuGet%20ASP.NET%20Core)](https://www.nuget.org/packages/Doka.AspNetCore.Scim)
+[![NuGet EF Core](https://img.shields.io/nuget/v/Doka.EntityFrameworkCore.Scim.svg?label=NuGet%20EF%20Core)](https://www.nuget.org/packages/Doka.EntityFrameworkCore.Scim)
+[![NuGet MySQL / MariaDB](https://img.shields.io/nuget/v/Doka.EntityFrameworkCore.Scim.MySql.svg?label=NuGet%20MySQL%20%2F%20MariaDB)](https://www.nuget.org/packages/Doka.EntityFrameworkCore.Scim.MySql)
+[![NuGet PostgreSQL](https://img.shields.io/nuget/v/Doka.EntityFrameworkCore.Scim.PostgreSql.svg?label=NuGet%20PostgreSQL)](https://www.nuget.org/packages/Doka.EntityFrameworkCore.Scim.PostgreSql)
+[![NuGet SQLite](https://img.shields.io/nuget/v/Doka.EntityFrameworkCore.Scim.Sqlite.svg?label=NuGet%20SQLite)](https://www.nuget.org/packages/Doka.EntityFrameworkCore.Scim.Sqlite)
+[![NuGet SQL Server](https://img.shields.io/nuget/v/Doka.EntityFrameworkCore.Scim.SqlServer.svg?label=NuGet%20SQL%20Server)](https://www.nuget.org/packages/Doka.EntityFrameworkCore.Scim.SqlServer)
+[![NuGet Testing](https://img.shields.io/nuget/v/Doka.Scim.Testing.svg?label=NuGet%20Testing)](https://www.nuget.org/packages/Doka.Scim.Testing)
 [![License: AGPL-3.0-only](https://img.shields.io/badge/license-AGPL--3.0--only-blue.svg)](LICENSE)
+[![Line coverage](https://doka-labs.github.io/Doka.Scim/quality/badges/line-coverage.svg)](https://doka-labs.github.io/Doka.Scim/quality/coverage.html)
+[![Branch coverage](https://doka-labs.github.io/Doka.Scim/quality/badges/branch-coverage.svg)](https://doka-labs.github.io/Doka.Scim/quality/coverage.html)
+[![Quality gate](https://doka-labs.github.io/Doka.Scim/quality/badges/quality-gate.svg)](https://doka-labs.github.io/Doka.Scim/quality/gates.html)
 
 Doka.Scim is a SCIM 2.0 provider library for ASP.NET Core applications that
 keep their users and groups in a relational EF Core 10 store. Identity
@@ -97,8 +109,9 @@ These limits matter most when you choose:
 | --- | --- | --- | --- |
 | 10.x | .NET 10 / EF Core 10 | [`main`](https://github.com/doka-labs/Doka.Scim/tree/main) | Only the latest release receives fixes. |
 
-No version is published yet. Until the first release the packages are built
-from this repository.
+The first version, `10.0.0-rc.1`, is a release candidate. Its public API and
+behavior can change until `10.0.0`, as [Versioning](VERSIONING.md#pre-releases)
+describes.
 [Maintenance](docs/support-and-qualification.md#maintenance) states what is
 maintained.
 
@@ -149,7 +162,8 @@ dotnet add package Doka.AspNetCore.Scim
 dotnet add package Doka.EntityFrameworkCore.Scim.Sqlite
 ```
 
-The adapter brings the EF store and the membership graph.
+The adapter brings the EF store and the membership graph. Until a stable version
+exists, each command needs `--prerelease`.
 
 ## Quick start
 
@@ -442,6 +456,8 @@ with Docker alone, for trying an external SCIM client.
   reference and explanation.
 - [Configuration](docs/reference/configuration.md) lists every option with its
   default and range.
+- The [API reference](https://doka-labs.github.io/Doka.Scim/) lists every public
+  type and member.
 - The [samples](samples/README.md) are runnable projects for the common tasks.
 - The [changelog](CHANGELOG.md) lists the changes of every version.
 

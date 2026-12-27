@@ -39,6 +39,15 @@ public sealed class ScimAsyncOptions
     /// </summary>
     public TimeSpan RetryLifetime { get; init; } = TimeSpan.FromHours(24);
 
+    /// <summary>
+    ///     Window for the wait after the first attempt that ended without a result. Each further attempt doubles it up
+    ///     to <see cref="MaximumRetryDelay" />. The worker waits a random part of the window, at least half of it.
+    /// </summary>
+    public TimeSpan RetryDelay { get; init; } = TimeSpan.FromSeconds(5);
+
+    /// <summary>Longest window for the wait between two attempts of the same operation.</summary>
+    public TimeSpan MaximumRetryDelay { get; init; } = TimeSpan.FromMinutes(5);
+
     /// <summary>Retention of data-minimized terminal operation evidence from its original completion.</summary>
     public TimeSpan HistoryLifetime { get; init; } = TimeSpan.FromDays(90);
 
@@ -74,6 +83,8 @@ public sealed class ScimAsyncOptions
         ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(WorkerInterval, TimeSpan.Zero);
         ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(SensitiveInputLifetime, TimeSpan.Zero);
         ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(RetryLifetime, TimeSpan.Zero);
+        ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(RetryDelay, TimeSpan.Zero);
+        ArgumentOutOfRangeException.ThrowIfLessThan(MaximumRetryDelay, RetryDelay);
 
         ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(MaximumWait, TimeSpan.Zero);
         ArgumentOutOfRangeException.ThrowIfLessThan(LongThreshold, TimeSpan.Zero);
@@ -83,6 +94,45 @@ public sealed class ScimAsyncOptions
         {
             throw new ArgumentOutOfRangeException(nameof(Mode));
         }
+    }
+
+    /// <summary>Gets the window for the wait after the given attempt, counted from one.</summary>
+    internal TimeSpan RetryWindow(
+        int attempt
+    )
+    {
+        var window = RetryDelay;
+        for (var doubled = 1; doubled < attempt && window < MaximumRetryDelay; doubled++)
+        {
+            // WHY: The comparison with the rest up to the maximum keeps the doubling inside the range of the type. A
+            // division of the maximum would round and let an odd one be exceeded.
+            window = window > MaximumRetryDelay - window
+                ? MaximumRetryDelay
+                : window + window;
+        }
+
+        return window;
+    }
+
+    /// <summary>
+    ///     Gets the wait after the given attempt, counted from one: between half of its window and the whole window.
+    /// </summary>
+    /// <param name="attempt">The number of the attempt that ended without a result.</param>
+    /// <param name="jitter">A random value from 0 up to 1.</param>
+    internal TimeSpan RetryWait(
+        int attempt,
+        double jitter
+    )
+    {
+        // WHY: The division of ticks rounds down, so the fixed part holds the odd tick and is never shorter than half
+        // of the window. A window has at least one tick, so the wait has one as well.
+        var window = RetryWindow(attempt)
+            .Ticks;
+
+        var random = window / 2;
+
+        // WHY: The product rounds to the precision of a double, which can exceed the random part of a very long window.
+        return TimeSpan.FromTicks(window - random + Math.Min(random, (long)(random * jitter)));
     }
 
     internal ScimAsyncMode EffectiveMode(

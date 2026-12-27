@@ -2,15 +2,18 @@ namespace Doka.Scim.Protocol.Async;
 
 internal sealed partial class ScimAsyncExecutor
 {
-    // WHY: A 5xx describes the provider and not the request, so a later attempt can succeed; only 501 names a missing
-    // capability that another attempt does not add.
-    // https://www.rfc-editor.org/rfc/rfc9110#section-15.6
     /// <summary>Tells whether the error ends the operation, so that no further attempt follows.</summary>
     private bool Ends(
         ScimProtocolException error,
         DateTimeOffset accepted
-    ) => error.Status is < ScimHttpStatusCodes.InternalServerError or ScimHttpStatusCodes.NotImplemented
-        || IsExpired(accepted);
+    ) => IsFinal(error) || IsExpired(accepted);
+
+    // WHY: A 5xx describes the provider and not the request, so a later attempt can succeed; only 501 names a missing
+    // capability that another attempt does not add.
+    // https://www.rfc-editor.org/rfc/rfc9110#section-15.6
+    private static bool IsFinal(
+        ScimProtocolException error
+    ) => error.Status is < ScimHttpStatusCodes.InternalServerError or ScimHttpStatusCodes.NotImplemented;
 
     private bool IsExpired(
         DateTimeOffset accepted
@@ -59,7 +62,7 @@ internal sealed partial class ScimAsyncExecutor
         }
         catch when (!cancellationToken.IsCancellationRequested)
         {
-            // WHY: The operation is still pending, so the next scan tries again to record its result. The exception
+            // WHY: The operation is still pending, so its next attempt tries again to record a result. The exception
             // stays out of the log because host and store exceptions can carry protected request data.
             OperationFailure(_logger);
         }

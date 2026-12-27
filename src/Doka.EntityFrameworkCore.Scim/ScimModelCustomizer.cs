@@ -47,7 +47,7 @@ internal sealed class ScimModelCustomizer : IModelCustomizer
                 .HasColumnType("bytea");
         }
 
-        if (ScimSqlServerTarget.Read(options) is { } level)
+        if (ScimSqlServerTarget.RequireLevel(options) is { } level)
         {
             modelBuilder.HasAnnotation(ScimSqlServerTarget.Annotation, level);
         }

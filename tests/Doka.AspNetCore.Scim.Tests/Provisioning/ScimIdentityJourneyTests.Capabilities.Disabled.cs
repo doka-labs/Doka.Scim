@@ -8,14 +8,14 @@ public sealed partial class ScimIdentityJourneyTests
     private const string CapabilityUser =
         """{"schemas":["urn:ietf:params:scim:schemas:core:2.0:User"],"userName":"capability"}""";
 
-    private const string CapabilityPassword =
+    private const string CapabilityPasswordBody =
         """{"schemas":["urn:ietf:params:scim:schemas:core:2.0:User"],"userName":"capability","password":"synthetic"}""";
 
     private const string CapabilityPatch =
         """{"schemas":["urn:ietf:params:scim:api:messages:2.0:PatchOp"],"Operations":["""
         + """{"op":"replace","path":"active","value":false}]}""";
 
-    private const string CapabilityPatchPassword =
+    private const string CapabilityPasswordPatch =
         """{"schemas":["urn:ietf:params:scim:api:messages:2.0:PatchOp"],"Operations":[{"op":"add","value":"""
         + """{"password":"synthetic"}}]}""";
 
@@ -27,9 +27,9 @@ public sealed partial class ScimIdentityJourneyTests
             ("GET", "Users?filter=userName%20pr", null, 501, "features"),
             ("GET", "Users?sortBy=userName", null, 501, "features"),
             ("GET", "Users?sortOrder=descending", null, 501, "features"),
-            ("POST", "Users", CapabilityPassword, 501, "features"),
-            ("PUT", ItemPlaceholder, CapabilityPassword, 501, "features"),
-            ("PATCH", ItemPlaceholder, CapabilityPatchPassword, 501, "password-off"),
+            ("POST", "Users", CapabilityPasswordBody, 501, "features"),
+            ("PUT", ItemPlaceholder, CapabilityPasswordBody, 501, "features"),
+            ("PATCH", ItemPlaceholder, CapabilityPasswordPatch, 501, "password-off"),
             ("GET", "Me", null, 501, "features"),
             ("GET", "Users?cursor=", null, 400, "features"),
             ("POST", "Bulk", "{}", 404, "no-discovery"),

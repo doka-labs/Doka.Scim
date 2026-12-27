@@ -52,7 +52,7 @@ internal sealed partial class EfScimSetStore<TContext>
             .ConfigureAwait(false);
 
         return await _owner
-            .RunMutationAsync(
+            .RunReplayableMutationAsync(
                 feed.Scope,
                 async (_, unitCancellationToken) =>
                 {
@@ -84,7 +84,6 @@ internal sealed partial class EfScimSetStore<TContext>
 
                     return (page.Results, page.More);
                 },
-                null,
                 cancellationToken)
             .ConfigureAwait(false);
     }
@@ -120,7 +119,7 @@ internal sealed partial class EfScimSetStore<TContext>
     {
         var scope = FeedKey(feed, false);
 
-        return _owner.RunMutationAsync(
+        return _owner.RunReplayableMutationAsync(
             feed.Scope,
             async (_, unitCancellationToken) =>
             {
@@ -139,7 +138,6 @@ internal sealed partial class EfScimSetStore<TContext>
 
                 return true;
             },
-            null,
             cancellationToken);
     }
 

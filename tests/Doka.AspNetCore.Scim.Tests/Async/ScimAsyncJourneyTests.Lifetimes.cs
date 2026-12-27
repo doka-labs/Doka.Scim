@@ -16,6 +16,8 @@ public sealed partial class ScimAsyncJourneyTests
             {
                 Enabled = true,
                 WorkerInterval = s_retentionScan,
+                RetryDelay = s_promptRetry,
+                MaximumRetryDelay = s_promptRetry,
                 ConcealRemoved = true,
             },
             cancellationToken);
@@ -46,6 +48,8 @@ public sealed partial class ScimAsyncJourneyTests
             {
                 Enabled = true,
                 WorkerInterval = s_retentionScan,
+                RetryDelay = s_promptRetry,
+                MaximumRetryDelay = s_promptRetry,
                 SensitiveInputLifetime = TimeSpan.FromTicks(1),
             },
             cancellationToken);

@@ -17,10 +17,11 @@ public static class ScimChannelExtensions
         ///     The host start fails with an <see cref="OptionsValidationException" /> for an unknown resource type, an
         ///     unknown field path, a write grant on a readOnly attribute, a grant per type value on an attribute
         ///     without a <c>type</c> sub-attribute, a duplicate channel id, an identical caller match of two channels,
-        ///     a channel without operations and a SET feed bound to an unknown channel or to two channels of one
-        ///     tenant. Once a channel is registered, every SCIM operation runs as one channel: the caller selects it by
-        ///     its caller matches or through <see cref="IScimChannelResolver" />, and a registered
-        /// <see cref="IScimProvisioningAccessResolver" /> may only narrow its rights.
+        ///     a channel without operations, a tenant id without text and a SET feed bound to an unknown channel or to
+        ///     two channels of one tenant. A registration without any channel starts, but no caller maps to a channel;
+        ///     an <see cref="IScimChannelResolver" /> only selects a configured one. Once a channel is registered,
+        ///     every SCIM operation runs as one channel: the caller selects it by its caller matches or through the
+        ///     resolver, and a registered <see cref="IScimProvisioningAccessResolver" /> may only narrow its rights.
         /// </remarks>
         public IServiceCollection AddScimChannels(
             ScimResourceCatalog catalog,

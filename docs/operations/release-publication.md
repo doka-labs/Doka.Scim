@@ -55,12 +55,20 @@ Run the steps in this order.
 
 ### Prepare the version
 
-Open a pull request into `main`. Add the dated section of the version with its
-link reference to `CHANGELOG.md`, in the form `## [10.0.0] - YYYY-MM-DD`. Also
-set `version` and `date-released` in `CITATION.cff`. In
-`src/Directory.Build.props`, set `VersionPrefix` to the version and, once a
-stable version is on nuget.org, `PackageValidationBaselineVersion` to the last
-stable one. Merge it on GitHub after `required / Required` passed. Then, in the
+Open a pull request into `main` with these changes:
+
+- `CHANGELOG.md`: the dated section of the version with its link reference, in
+  the form `## [10.0.0] - YYYY-MM-DD`, for a release candidate
+  `## [10.0.0-rc.1] - YYYY-MM-DD`.
+- `CITATION.cff`: `version` and `date-released`, equal to that section.
+- `src/Directory.Build.props`: `VersionPrefix` set to the version without the
+  suffix of a release candidate, so `10.0.0` also for `10.0.0-rc.1`. Once a
+  stable version is on nuget.org, `PackageValidationBaselineVersion` names the
+  last stable one.
+- `PublicAPI.Shipped.txt` of every project under `src/`: the entries of
+  `PublicAPI.Unshipped.txt`, which keeps only its first line.
+
+Merge it on GitHub after `required / Required` passed. Then, in the
 clone of Doka.Scim, set the version, update `main` and record the candidate
 commit:
 
@@ -76,25 +84,9 @@ release_commit="$(git rev-parse HEAD)"
 Expected: `git pull` updates `main` to the merge commit of the pull request,
 and `release_commit` is that commit.
 
-### Start the candidate
+### Check before the candidate
 
-On GitHub, open **Actions** > **Release Candidate**, choose **Run workflow**,
-select the branch `main`, enter `release_version` without `v` as `version`
-and start it. The run builds and tests the candidate and stores it as a
-draft release.
-
-Expected: every job up to `candidate / Tag check` succeeded, and `publish` waits
-for its approval. The summary of `candidate / Tag check` shows
-`All 7 checks passed.`. The job checks the changelog section, that the tag and
-the version are unused, and that no other tag is on the commit. It also checks
-that the draft holds this run's candidate and passes the verification the
-`publish` job runs. If a job failed, see [Candidate failed or draft
-incomplete](#candidate-failed-or-draft-incomplete). Do not approve `publish`
-yet.
-
-### Check before tagging
-
-Run the local check of the release line:
+Run the local check of the release line on the candidate commit:
 
 ```sh
 ./eng/pre-tag-check.sh "${release_version}"
@@ -107,29 +99,81 @@ repository, immutable releases, and a clean checkout on the current head of
 and the commit must have no other version tag. It also checks the pull request
 qualification of the commit and the signing setup of [One-time
 configuration](#one-time-configuration). Expected: `All 13 checks passed.` A
-`FAIL` line names its remedy; fix it before the tag is created.
+`FAIL` line names its remedy; fix it before the candidate starts. When the fix
+changes `main`, record `release_commit` again as in [Prepare the
+version](#prepare-the-version).
+
+### Start the candidate
+
+On GitHub, open **Actions** > **Release Candidate**, choose **Run workflow**,
+select the branch `main`, enter `release_version` without `v` as `version` and
+start it. Its commit must be `release_commit`, the one just checked. The run
+builds and tests the candidate and stores it as a draft release.
+
+Expected: every job up to `candidate / Tag check` succeeded, and `publish` waits
+for its approval. The summary of `candidate / Tag check` shows
+`All 7 checks passed.`. The job checks the changelog section, that the tag and
+the version are unused, and that no other tag is on the commit. It also checks
+that the draft holds this run's candidate and passes the verification the
+`publish` job runs. If a job failed, see [Candidate failed or draft
+incomplete](#candidate-failed-or-draft-incomplete). Do not approve `publish`
+yet.
+
+### Check again before the tag
+
+`main`, GitHub or nuget.org can have changed during the run. Repeat the check
+for the same commit:
+
+```sh
+test "$(git rev-parse HEAD)" = "${release_commit}" &&
+  ./eng/pre-tag-check.sh "${release_version}"
+```
+
+Expected: `All 13 checks passed.` When `Protected line head` fails, `main` has
+moved since the candidate was built, and the checks that need it are not
+performed. Do not pull `main` under the finished candidate. Delete the draft as
+in [Candidate failed or draft incomplete](#candidate-failed-or-draft-incomplete)
+and start again at [Prepare the version](#prepare-the-version) with the new head.
+Therefore merge nothing into `main` between the candidate and the tag.
 
 ### Create and push the signed tag
 
-Create one signed, annotated tag on the candidate commit:
+Create one signed, annotated tag on the candidate commit. Each command runs only
+when the one before it succeeded:
 
 ```sh
-test "$(git rev-parse HEAD)" = "${release_commit}"
-test "$(git branch --show-current)" = main
-git fetch origin main
-git merge-base --is-ancestor "${release_commit}" origin/main
-git tag -s "${release_tag}" "${release_commit}" -m "Doka.Scim ${release_version}"
-git tag -v "${release_tag}"
-test "$(git rev-list -n 1 "${release_tag}")" = "${release_commit}"
-git push origin "refs/tags/${release_tag}"
+test "$(git rev-parse HEAD)" = "${release_commit}" &&
+  test "$(git branch --show-current)" = main &&
+  git fetch origin main &&
+  git merge-base --is-ancestor "${release_commit}" origin/main &&
+  git tag -s "${release_tag}" "${release_commit}" -m "Doka.Scim ${release_version}" &&
+  git tag -v "${release_tag}" &&
+  test "$(git rev-list -n 1 "${release_tag}")" = "${release_commit}" &&
+  echo "Created and verified ${release_tag} on ${release_commit}"
 ```
 
 `git tag -v` prints
-`Good "git" signature for 54367198+kdominic89@users.noreply.github.com with ED25519 key SHA256:...`.
-If it prints `No principal matched` or `no signature found` instead, do not
-push. Delete the local tag with `git tag -d "${release_tag}"`. Fix the signing
-setup from [One-time configuration](#one-time-configuration) and create it
-again.
+`Good "git" signature for 54367198+kdominic89@users.noreply.github.com with ED25519 key SHA256:...`,
+and the last line starts with `Created and verified`. Without that line, do not
+push:
+
+- `tag 'v10.0.0' already exists`: this procedure did not create the tag. Do not
+  delete or move it. Find out who created it, and whether it is on GitHub with
+  `git ls-remote --tags origin "${release_tag}"`.
+- `No principal matched` or `no signature found`: the commands just created this
+  tag with a wrong signing setup. Make sure that
+  `git ls-remote --tags origin "${release_tag}"` prints nothing. Then delete the
+  local tag with `git tag -d "${release_tag}"`, fix the setup from [One-time
+  configuration](#one-time-configuration) and run the commands again.
+
+Read the signature, the tag and the commit in the output. Only when they are the
+expected ones, push the tag in a separate step, which checks it once more:
+
+```sh
+git tag -v "${release_tag}" &&
+  test "$(git rev-list -n 1 "${release_tag}")" = "${release_commit}" &&
+  git push origin "refs/tags/${release_tag}"
+```
 
 Push only that tag; never use `git push --tags`. The push succeeds with the
 notice
@@ -178,11 +222,11 @@ of the run's address on GitHub, for example `RUN_ID=45412041265`.
 incomplete or not publishable.
 
 **Collect evidence.** The first command prints the log of the failed jobs, the
-second the assets of the draft, if one exists:
+second the state and the assets of the draft, if one exists:
 
 ```sh
 gh run view --repo doka-labs/Doka.Scim --log-failed "${RUN_ID}"
-gh release view "${release_tag}" --repo doka-labs/Doka.Scim --json isDraft,assets --jq '[.assets[].name]'
+gh release view "${release_tag}" --repo doka-labs/Doka.Scim --json isDraft,assets --jq '{isDraft, assets: [.assets[].name]}'
 ```
 
 **Act.**
@@ -201,13 +245,23 @@ gh release view "${release_tag}" --repo doka-labs/Doka.Scim --json isDraft,asset
    shared workflows needs a new run.
 
 2. Delete the draft, which is not yet public, in two cases. In the first, the
-   fix changed the commit or the `doka-labs/workflows` pin. In the second,
+   candidate commit or the `doka-labs/workflows` pin changes. In the second,
    `candidate / Stage` reports that an asset of the draft differs from the
    candidate or is neither uploaded nor an empty starter. A new run refuses a
-   draft without `candidate.json`, so an empty draft is deleted as well:
+   draft without `candidate.json`, so an empty draft is deleted as well. Read
+   the ID and the state of the release first:
 
    ```sh
-   gh release delete "${release_tag}" --repo doka-labs/Doka.Scim --yes
+   gh release view "${release_tag}" --repo doka-labs/Doka.Scim --json databaseId,isDraft,tagName,createdAt
+   ```
+
+   Continue only if `isDraft` is true and the release belongs to the failed run.
+   Set `RELEASE_ID` to its `databaseId`. The next command reads the state again
+   and deletes only this draft; a tag stays:
+
+   ```sh
+   test "$(gh api "repos/doka-labs/Doka.Scim/releases/${RELEASE_ID}" --jq '"\(.draft) \(.tag_name)"')" = "true ${release_tag}" &&
+     gh api --method DELETE "repos/doka-labs/Doka.Scim/releases/${RELEASE_ID}"
    ```
 
 3. Start the candidate again.
@@ -302,7 +356,12 @@ done
    request into every release line.
 2. Check each tag the key signed against its immutable release and its
    provenance with [Verify a release](../security/release-verification.md).
-3. Report a tag that does not match through the
+3. Tell consumers the new fingerprint over a path that does not depend on the
+   GitHub account. They confirm it before they change their own signer list, as
+   [Verify the source
+   identity](../security/release-verification.md#verify-the-source-identity)
+   describes.
+4. Report a tag that does not match through the
    [security policy](../../SECURITY.md).
 
 **Verify.** `git verify-tag` accepts a tag signed with the new key, and every

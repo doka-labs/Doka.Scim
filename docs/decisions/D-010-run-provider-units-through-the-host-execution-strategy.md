@@ -1,7 +1,7 @@
 ---
 id: D-010
 status: implemented
-date: 2026-12-25
+date: 2026-12-27
 decision-makers: ["Dominic Kalkbrenner"]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
@@ -131,6 +131,12 @@ a deadlock victim. The provider repeats it under the same rules, because it
 selects its rows by their state. One lost conflict therefore does not end the
 pass of a worker.
 
+The same rules apply to a read that owns its transaction, such as a search. SQL
+Server can end it in favor of a concurrent writer, because it takes shared
+locks. When the conflict persists, the caller receives HTTP 503. The units that
+record the state of a security event delivery are replayable. The host verifiers
+they call only read.
+
 A unit that joins a transaction of the host never repeats work itself.
 
 On PostgreSQL the COMMIT of a resource store unit can report a serialization
@@ -189,6 +195,9 @@ below the provider adds a retry of its own.
   reservations, which covered creations only.
 - 2026-12-25: Cleanup statements that commit on their own are repeated after a
   lost lock conflict. Before, a deadlock ended the pass of the worker.
+- 2026-12-27: Reads that own their transaction and the units of a security event
+  delivery are repeated as well. Before, a search ended with HTTP 500 after a
+  deadlock, and the report of a finished delivery was lost.
 
 ### Implementation References
 

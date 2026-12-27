@@ -67,8 +67,42 @@ decimal value.
 Activation adds the historical claims and enables the policy in one transaction.
 Duplicate values produce a SCIM conflict and roll back all changes. Resolve
 duplicate assignments through the normal provisioning service and repeat.
-Repeating an activation of an active rule returns zero. A database serialization
+Repeating an activation of an active rule adds no claims and returns zero; see
+[Check an active rule](#check-an-active-rule). A database serialization
 failure can be retried from a fresh context. Publish the matching discovery and
 writer descriptors once activation succeeds. A policy-aware host with the old
 descriptor rejects subsequent affected writes with HTTP 503. [RFC 7643 sections
 2.3 and 7](https://www.rfc-editor.org/rfc/rfc7643.html#section-7)
+
+## Check an active rule
+
+Repeat the activation of an ordinary reference field to check its stored state,
+for example after a migration of your own. Both overloads run the same check.
+They apply the authorization callback before the check and again before the
+result. The scope is that of the rule: the tenant and source for a server rule,
+every inventory in the store for a global one.
+
+For every assigned reference, the check derives the equality key, sort key and
+sort bucket from the URI and the stored service base of its inventory. It
+compares them with the stored ones. It also requires that the uniqueness claim
+exists and belongs to the same resource.
+
+| Result | Meaning |
+| --- | --- |
+| Zero | Every assigned reference has the expected keys and claim |
+| `InvalidOperationException` | A key differs, a stored URI is invalid for its declared target, a claim is missing or a claim belongs to another resource; the message names the kind of difference and no stored value |
+| HTTP 503 | The supplied reference types differ from those bound to the inventory, or the unit lost a conflict with a concurrent writer |
+
+The check ends at the first difference. It changes and repairs nothing. A claim
+stores a hash and its owner but not its field. The check therefore cannot
+recognize a surplus claim that no assigned reference expects.
+
+The check reads the inventory in pages, so its duration grows with the number
+of resources. It holds the inventory lock of the activation meanwhile. Writers
+of the same scope can wait for it or end with a retryable HTTP 503. On SQLite
+every writer waits. Run the check as a deliberate administrative step and not
+at every host start.
+
+For every other field type and for protected attributes, the repetition compares
+the type, comparison rules, protection and uniqueness of the descriptor with the
+active rule and returns zero. It does not read the stored values.

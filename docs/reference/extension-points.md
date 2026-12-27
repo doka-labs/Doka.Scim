@@ -36,6 +36,11 @@ contracts. A host replaces them only with a custom resource store that keeps
 the store behavior described in
 [D-002](../decisions/D-002-persist-resources-in-the-host-dbcontext.md).
 
+A custom `IScimResourceService` serves the SCIM endpoints only. The REST and
+file channels need the EF store: it alone checks inside the transaction that a
+[record key](../guides/rest-channel.md#resolve-record-keys) still selects the
+resolved resource, and it alone records which channel wrote a field.
+
 | Interface | Who implements it | Without an implementation | Guide |
 | --- | --- | --- | --- |
 | `IScimResourceService` | `AddScimResourceStore` | Mapping the provider fails at startup. | [Apply SCIM operations without the HTTP provider](../guides/without-http-provider.md) |
@@ -51,7 +56,7 @@ the store behavior described in
 | `IScimBulkCycleStore` | A custom store implements it on the resource service; the EF store does | Mutually dependent Bulk creates fail with HTTP 409. | [Bulk and asynchronous requests](../architecture/bulk-and-async.md) |
 | `IScimWriteConfirmation` | Library (`ScimWriteConfirmation`) | The library supplies it; not a host extension. | [Repeats of a conditional write](conditional-requests.md#repeats-of-a-conditional-write) |
 | `IScimUserNamePreparation` | `AddScimResourceStore` | Always registered by `AddScimResourceStore`; a custom store supplies its own. | [Parallel pairs](bulk-and-admission.md#parallel-pairs) |
-| `IScimIdempotencyStore` | `AddScimResourceStore` | `MapScimRest` fails at startup. | [REST channel](../guides/rest-channel.md) |
+| `IScimIdempotencyStore` | `AddScimResourceStore`; a custom store completes and releases a key only for the claim that reserved it, in one atomic statement | `MapScimRest` fails at startup. | [REST channel](../guides/rest-channel.md) |
 | `IScimDeviceGrantRevision` | `AddScimResourceStore` | Always registered by `AddScimResourceStore`; a custom store supplies its own. | [Device and EndpointApp services](../architecture/device-services.md) |
 | `IScimEntraProfileVerifier` | `AddScimResourceStore` | A search binding of an Entra channel fails the startup check. | [Activate the Entra profile of a connection](../guides/entra-profile.md) |
 | `IScimJournal` | `AddScimResourceStore` | Always registered by `AddScimResourceStore`; a custom store supplies its own. | [Resource change history](change-journal.md) |

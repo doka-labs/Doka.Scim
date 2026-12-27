@@ -78,10 +78,11 @@ internal static class ScimChannelCompiler
         return compiled;
     }
 
-    /// <summary>Reports a channel setting that names no defined value.</summary>
+    /// <summary>Reports a channel setting that names no defined value and a tenant id without text.</summary>
     /// <remarks>
     ///     WHY: Configuration binding converts any number to an enumeration value, and every later comparison would
-    ///     treat an unknown profile like the default one.
+    ///     treat an unknown profile like the default one. It also turns an unset variable into an empty tenant id,
+    ///     which no operation could run with.
     /// </remarks>
     private static void CheckValues(
         ScimChannel channel,
@@ -113,6 +114,12 @@ internal static class ScimChannelCompiler
         if (!Enum.IsDefined(channel.Kind))
         {
             errors.Add($"Channel '{channel.Id}' names an unknown kind: {channel.Kind}.");
+        }
+
+        if (channel.TenantId is { } tenant
+            && string.IsNullOrWhiteSpace(tenant))
+        {
+            errors.Add($"Channel '{channel.Id}' has a blank TenantId; leave it null for the default tenant.");
         }
     }
 

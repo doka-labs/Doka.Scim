@@ -147,8 +147,56 @@ internal static class ScimStoreExecution
     }
 
     /// <summary>
+    ///     Runs a read that owns its transaction, or needs none, and runs it again after a lost lock conflict, at most
+    ///     four times. A conflict that persists is reported as a busy store.
+    /// </summary>
+    /// <remarks>
+    ///     WHY: A read under serializable isolation takes shared locks, so an engine with row locks can end it in favor
+    ///     of a concurrent writer. The read stored nothing and sees the outcome of the writer when it runs again. In a
+    ///     transaction of the host the host repeats its whole unit, and a host strategy that retries has already
+    ///     repeated the read.
+    /// </remarks>
+    /// <param name="context">The context that runs the read.</param>
+    /// <param name="read">Reads only; it must be able to run again from the start.</param>
+    /// <param name="cancellationToken">Ends the read and the waits between its repetitions.</param>
+    internal static async Task<TResult> RepeatReadAsync<TResult>(
+        DbContext context,
+        Func<CancellationToken, Task<TResult>> read,
+        CancellationToken cancellationToken
+    )
+    {
+        for (var attempt = 0;; attempt++)
+        {
+            try
+            {
+                return await read(cancellationToken)
+                    .ConfigureAwait(false);
+            }
+            catch (Exception error) when (context.Database.CurrentTransaction is null
+                && Transaction.Current is null
+                && ScimLockConflict.IsLost(context, error))
+            {
+                ScimTelemetry.Conflict(error, "serialization");
+                if (attempt == 4
+                    || HostRetries(context))
+                {
+                    throw new ScimProtocolException(
+                        ScimHttpStatusCodes.ServiceUnavailable,
+                        null,
+                        "The provisioning inventory is busy.");
+                }
+
+                ScimTelemetry.Repeat("read");
+                await ScimConflictBackoff
+                    .DelayAsync(attempt, cancellationToken)
+                    .ConfigureAwait(false);
+            }
+        }
+    }
+
+    /// <summary>
     ///     Runs a read in a transaction of its own at the given isolation, through the execution strategy of the
-    ///     context, and returns its result.
+    ///     context, and returns its result. A lost lock conflict repeats it as <see cref="RepeatReadAsync" /> says.
     /// </summary>
     /// <param name="context">The context that owns the transaction.</param>
     /// <param name="isolation">The isolation of the read transaction.</param>
@@ -183,27 +231,30 @@ internal static class ScimStoreExecution
         TState state,
         Func<TState, CancellationToken, Task<TResult>> read,
         CancellationToken cancellationToken
-    ) => RunAsync(
+    ) => RepeatReadAsync(
         context,
-        (Context: context, Isolation: isolation, State: state, Read: read),
-        static async (unit, attemptCancellationToken) =>
-        {
-            await using var transaction = await unit
-                .Context
-                .Database
-                .BeginTransactionAsync(unit.Isolation, attemptCancellationToken)
-                .ConfigureAwait(false);
+        repetitionCancellationToken => RunAsync(
+            context,
+            (Context: context, Isolation: isolation, State: state, Read: read),
+            static async (unit, attemptCancellationToken) =>
+            {
+                await using var transaction = await unit
+                    .Context
+                    .Database
+                    .BeginTransactionAsync(unit.Isolation, attemptCancellationToken)
+                    .ConfigureAwait(false);
 
-            var result = await unit
-                .Read(unit.State, attemptCancellationToken)
-                .ConfigureAwait(false);
+                var result = await unit
+                    .Read(unit.State, attemptCancellationToken)
+                    .ConfigureAwait(false);
 
-            await transaction
-                .CommitAsync(attemptCancellationToken)
-                .ConfigureAwait(false);
+                await transaction
+                    .CommitAsync(attemptCancellationToken)
+                    .ConfigureAwait(false);
 
-            return result;
-        },
+                return result;
+            },
+            repetitionCancellationToken),
         cancellationToken);
 
     /// <summary>Carries the result of an attempt that ran to its end.</summary>

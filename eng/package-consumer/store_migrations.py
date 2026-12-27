@@ -96,8 +96,7 @@ def migrate_prefixes(consumer: Consumer) -> None:
         consumer.scaffold(name)
         sql = write_script(consumer, previous, name)
         upgrades = index == 0 and consumer.options.upgrade_from is not None
-        tables = ["ScimUsers", "ScimGroups"]
-        check_tables(sql, prefix, tables if upgrades else [*tables, "ScimIndexKeyEnvelopes"])
+        check_tables(sql, prefix, ["ScimUsers", "ScimGroups", "ScimIndexKeyEnvelopes"])
         if not consumer.design_only:
             consumer.ef("database", "update", "--no-build")
             consumer.dotnet("run", "--no-build", "--", "create" if index == 0 else "verify")

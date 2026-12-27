@@ -1,7 +1,7 @@
 ---
 id: D-045
 status: implemented
-date: 2026-12-24
+date: 2026-12-26
 decision-makers: ["Dominic Kalkbrenner"]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
@@ -38,20 +38,22 @@ encryption?
   claiming a revocation that was not proven.
 - The provider withdraws only network contributions it owns; access granted
   independently stays.
-- The provider keeps device inventory out of its own log content, while the
-  host remains responsible for log storage and transport.
+- The provider keeps device attribute values out of its log files and unreadable
+  in its journal. The host remains responsible for log storage and transport, and
+  for access to the database.
 
 ## Considered Options
 
-- Trigger the host's policy with evidence of the withdrawal, encrypt the
-  provider's journal, and minimize log content while the host encrypts logs
+- Trigger the host's policy with evidence of the withdrawal, encrypt the device
+  paths and values in the provider's journal, and minimize log content while the
+  host encrypts logs
 - Delete the record only and leave network effects and logs to the host
 
 ## Decision Outcome
 
 Chosen option: "Trigger the host's policy with evidence of the withdrawal,
-encrypt the provider's journal, and minimize log content while the host
-encrypts logs", because only the host knows its network and its logging
+encrypt the device paths and values in the provider's journal, and minimize log
+content while the host encrypts logs", because only the host knows its network and its logging
 pipeline. The provider still makes sure that every deletion reaches that policy
 and leaves an auditable trace.
 
@@ -67,11 +69,19 @@ The provisions of this decision are:
   revocation.
 - The deletion never disconnects the device universally and never touches
   local or foreign rights that the provider did not contribute.
-- The provider encrypts the journal entries of Device and EndpointApp
-  resources with ASP.NET Core Data Protection before they are stored. RFC 9944
-  section 8.6 asks this for logs on disk, and the journal is a log the
-  provider owns. Readers of the journal decrypt the entries through the same
-  protector.
+- The provider encrypts two columns of a journal entry of a Device or an
+  EndpointApp with ASP.NET Core Data Protection before the entry is stored: the
+  changed paths (`ChangedAttributes`) and the released values
+  (`ReleasedValues`). RFC 9944 section 8.6 asks this for logs on disk, and the
+  journal is a log the provider owns. Readers of the journal decrypt both
+  through the same protector.
+- The metadata that the provider uses to find, order and attribute an entry
+  stays readable in the database. It includes tenant, source, resource ID and
+  type, actor, operation, revisions and time. Whoever can read the table
+  therefore learns that a Device exists and who changed it.
+- The host protects that metadata. It limits who can read the database, encrypts
+  the connection to it, and encrypts the database storage and its backups. The
+  provider cannot verify any of this.
 - The provider's own logs and audit observations carry no device attribute
   values. Encryption of logs on disk and in transit is the host's duty under its
   logging infrastructure. The guides ask hosts to apply it, including to
@@ -89,6 +99,8 @@ The provisions of this decision are:
   provider cannot verify.
 - Bad, because reading device entries of the journal needs the Data
   Protection key ring.
+- Bad, because the encrypted columns alone do not hide which devices exist from
+  someone who can read the database or a backup.
 
 ### Confirmation
 
@@ -99,16 +111,18 @@ Checks already performed by the test suites:
   collection that uses the Device schema. It stages withdrawals under an
   explicit collection route and covers the independent backend path.
 
-Outside the provider: encrypted log storage and transport are proven in
-the qualification of each deployment.
-
 - `ScimDeviceJournalProtectionTests` finds no device path or value in clear text
-  in the stored journal row of a Device or an EndpointApp. An authorized journal
-  read returns the decrypted entry, and user entries stay readable.
+  in the two encrypted columns of a Device or an EndpointApp. The metadata of a
+  Device entry stays readable. An authorized journal read returns the decrypted
+  paths and values, and the paths and values of user entries stay readable.
+
+Outside the provider: access to the database, its encrypted storage, connection
+and backups, and encrypted log storage and transport are proven in the
+qualification of each deployment.
 
 ## Pros and Cons of the Options
 
-### Trigger the host's policy with evidence of the withdrawal, encrypt the provider's journal, and minimize log content while the host encrypts logs
+### Trigger the host's policy with evidence of the withdrawal, encrypt the device paths and values in the provider's journal, and minimize log content while the host encrypts logs
 
 - Good, because responsibilities follow ownership of network and logs.
 - Good, because the host receives a durable intent per deletion and the
@@ -160,6 +174,8 @@ and [Admit EndpointApps at control and telemetry services](../guides/endpoint-se
   not a pending provider check.
 - 2026-12-24: The chosen option names the encrypted journal. A test proves it
   for EndpointApp entries too.
+- 2026-12-26: The record names the two encrypted columns, the metadata that
+  stays readable and the duty of the host to protect it. The code is unchanged.
 
 ### Implementation References
 

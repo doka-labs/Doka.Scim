@@ -19,11 +19,20 @@ instead. Use the [file channel](file-channel.md) for CSV and JSON records, the
 ## Create application users only through SCIM
 
 An application can make SCIM the only way to create its users. Each new user
-then has a SCIM User, and the local account is created in the same transaction.
-Register an `IScimCreateMapping<TContext>` or an account projection ([Link users
-of separate tenants to an application account](account-links.md)) for the local
-account. When the mapping refuses the creation or fails, neither the User nor
-the account is stored.
+then has a SCIM User. Register an `IScimCreateMapping<TContext>` or an account
+projection ([Link users of separate tenants to an application
+account](account-links.md)) for the local account:
+
+- A create mapping writes the account in the transaction that stores the User.
+- An account projection creates an account only when the `ResolveAsync` of the
+  host's binding returns an identity. For null, the User is stored and its link
+  stays unbound. The account is written in the same transaction when the host
+  applies the effects there. With `IScimDeferredAccountEffects`, that
+  transaction stores only the order for the account, and the recipient applies
+  it later.
+
+When the mapping refuses the creation or fails, neither the User nor the account
+is stored.
 
 The host has these duties:
 

@@ -26,6 +26,12 @@ public sealed class ScimFdoTransferRecord
     /// <summary>Gets the field-to-owner mapping identity.</summary>
     public string Mapping { get; internal set; } = "";
 
+    /// <summary>
+    ///     Gets the key of the route that accepted the voucher: its tenant, source, owner, mapping and Device
+    ///     collection. Only that route delivers, ends and removes the transfer.
+    /// </summary>
+    public string Pipeline { get; internal set; } = "";
+
     /// <summary>Gets the approved recipient mapping generation.</summary>
     public long Generation { get; internal set; }
 
@@ -43,10 +49,15 @@ public sealed class ScimFdoTransferRecord
     public byte[]? Envelope { get; internal set; }
 
     /// <summary>
-    ///     Gets why the envelope was erased: <c>confirmed</c>, <c>reconciled</c>, <c>retired</c>,
-    /// <c>transfer-expired</c> or <c>voucher-withdrawn</c>. It is null while the envelope exists and says nothing
-    ///     about the outcome at the owner.
+    ///     Gets why the envelope was erased. It is null while the envelope exists and says nothing about the outcome at
+    ///     the owner.
     /// </summary>
+    /// <remarks>
+    ///     The values are <c>confirmed</c>, <c>reconciled</c>, <c>retired</c>, <c>transfer-expired</c> and
+    ///     <c>voucher-withdrawn</c>. A delivery that stops for <c>maximum-age</c>, <c>budget</c>,
+    ///     <c>lease-expired</c> or a failure at the owner records that reason in its delivery message only; the
+    ///     envelope then stays until the deadline or the end of the transfer.
+    /// </remarks>
     public string? ErasureReason { get; internal set; }
 
     /// <summary>
@@ -59,6 +70,11 @@ public sealed class ScimFdoTransferRecord
     ///     Gets when the transfer ended, the start of its history retention. It stays null while the delivery message
     ///     is open, also after the envelope has expired.
     /// </summary>
+    /// <remarks>
+    ///     A transfer ends when the owner confirms it, or when its delivery message was confirmed by a verified effect,
+    ///     superseded, cancelled or withdrawn. A message that stopped as blocked or unknown is still open, for example
+    ///     after <c>maximum-age</c>, <c>budget</c> or <c>lease-expired</c>.
+    /// </remarks>
     public long? EndedTicks { get; internal set; }
 
     /// <summary>Gets the durable owner acceptance time when the effect is confirmed.</summary>

@@ -48,7 +48,7 @@ internal sealed partial class EfScimPushStore<TContext>
         var scope = EfScimSetStore<TContext>.FeedKey(feed, false);
         var key = ScimIdentityReservation.KeyFor(scope, feed.Issuer, eventId);
 
-        return _owner.RunMutationAsync(
+        return _owner.RunReplayableMutationAsync(
             feed.Scope,
             async (session, unitCancellationToken) =>
             {
@@ -126,7 +126,6 @@ internal sealed partial class EfScimPushStore<TContext>
 
                 return true;
             },
-            null,
             cancellationToken);
     }
 

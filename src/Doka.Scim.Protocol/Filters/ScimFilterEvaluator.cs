@@ -127,6 +127,19 @@ public sealed class ScimFilterEvaluator
                 ScimMultiValueIdentity.ComponentKey(field, right, this));
         }
 
+        return SameScalar(field, left, right);
+    }
+
+    /// <summary>
+    ///     Compares two scalar values like <see cref="AreEqual(ScimAttributeDefinition,JsonElement,JsonElement)" />,
+    ///     and compares references that need a missing service base by their text.
+    /// </summary>
+    internal bool SameScalar(
+        ScimAttributeDefinition field,
+        JsonElement left,
+        JsonElement right
+    )
+    {
         if (field.Type == ScimAttributeType.Reference
             && left.ValueKind == JsonValueKind.String
             && right.ValueKind == JsonValueKind.String)
@@ -137,6 +150,22 @@ public sealed class ScimFilterEvaluator
 
         return AreEqual(field, left, right);
     }
+
+    /// <summary>
+    ///     Gets a hash that two values share whenever <see cref="SameScalar" /> accepts them; a protected value and
+    ///     an identifier with its own preparation share one hash, so that no key is formed from them.
+    /// </summary>
+    internal int ScalarHash(
+        ScimAttributeDefinition field,
+        JsonElement value
+    ) => field.IsPrivateInput
+        || field.RequiresProtectedStorage
+        || field.Name == ScimAttributeNames.Password
+        || ScimScalarComparison.IsUserName(field)
+            ? 0
+            : ListComponentKey(field, value)
+                ?.GetHashCode()
+            ?? 0;
 
     internal object? ListComponentKey(
         ScimAttributeDefinition field,

@@ -77,9 +77,12 @@ of MariaDB, MySQL, PostgreSQL and SQL Server, and SQLite files. [Test
 ownership](../support-and-qualification.md#test-ownership) lists the projects.
 Changed tokens, foreign keys, other tenants, oversized bodies and invalid
 Unicode are part of them. `.github/workflows/conformance.yml` runs external SCIM
-testers against two reference hosts. It fails when a check does not pass and is
-not a known deviation; it is not a required check of a pull request. No fuzzing
-runs.
+testers against three profiles of the reference host: `standard`, `extended` and
+`entra`. A release publishes two HTML reports for each of the first two profiles
+and one report of the expected deviations of all three. The reports of the
+`entra` profile stay with the raw results of the run. The run fails when a check
+does not pass and is not a known deviation; it is not a required check of a pull
+request. No fuzzing runs.
 
 ## Cryptographic boundary
 

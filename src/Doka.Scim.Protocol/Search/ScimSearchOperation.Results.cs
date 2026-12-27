@@ -33,7 +33,13 @@ internal static partial class ScimSearchOperation
                 request.ExcludedAttributes);
 
             projections.Add(item.Type.Name, projection);
-            var variants = FieldVariants(item, request, mediaType, objectProjections);
+            var variants = FieldVariants(
+                item,
+                request.Attributes,
+                request.ExcludedAttributes,
+                mediaType,
+                objectProjections);
+
             requests.Add(
                 new ScimIdentitySearchRequest(
                     access.Scope,
@@ -70,7 +76,8 @@ internal static partial class ScimSearchOperation
 
     private static List<ScimSearchFieldVariant> FieldVariants(
         GrantedType item,
-        ScimSearchRequest request,
+        IReadOnlyList<string>? attributes,
+        IReadOnlyList<string>? excludedAttributes,
         string mediaType,
         Dictionary<(string Type, string Id), ScimResourceProjection> objectProjections
     )
@@ -88,8 +95,8 @@ internal static partial class ScimSearchOperation
                 item.Type,
                 schema => access.CanReadSchema(schema) && profile.AllowsSchema(schema),
                 (schema, field) => access.CanReadField(schema, field) && profile.AllowsField(schema, field),
-                request.Attributes,
-                request.ExcludedAttributes);
+                attributes,
+                excludedAttributes);
 
             foreach (var id in profile.Ids)
             {

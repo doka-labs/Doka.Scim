@@ -295,7 +295,7 @@ internal sealed partial class EfScimSetStore<TContext> : IScimSetStore, IScimLif
 
         var key = ScimIdentityReservation.KeyFor(scope, "blocked", block.Transaction);
 
-        return _owner.RunMutationAsync(
+        return _owner.RunReplayableMutationAsync(
             feed.Scope,
             async (session, unitCancellationToken) =>
             {
@@ -353,7 +353,6 @@ internal sealed partial class EfScimSetStore<TContext> : IScimSetStore, IScimLif
 
                 return true;
             },
-            null,
             cancellationToken);
     }
 

@@ -43,8 +43,16 @@ internal sealed class ScimResourceOperationRequest
     /// <summary>Gets the record key a creation claims in the store, or null.</summary>
     internal string? CreationClaim { get; init; }
 
+    /// <summary>Gets the customer keys the write was resolved by, or null for a write addressed by its id.</summary>
+    internal ScimKeyBinding? KeyBinding { get; init; }
+
     /// <summary>Gets the stored values a change leaves alone although its body lacks them, or null.</summary>
     internal ScimKeptValues? KeptValues { get; init; }
+
+    /// <summary>
+    ///     Gets the fields of its channel the write states completely, or null. Such a PATCH may have an empty body.
+    /// </summary>
+    internal ScimOwnFields? OwnFields { get; init; }
 
     /// <summary>Gets the file record the write belongs to, or null.</summary>
     internal ScimFileWrite? FileWrite { get; init; }

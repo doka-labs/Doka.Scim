@@ -172,11 +172,11 @@ REST idempotency keys, devices and recovery exist as well.
 ```mermaid
 erDiagram
     accTitle: Core store tables
-    accDescr: The journal inventory holds resources. Each resource is a user or a group with attribute values, uniqueness claims, memberships, affiliations, field origins and channel versions. Accounts carry links, rights and events, and delivery streams and security event deliveries order their messages and prerequisites.
+    accDescr: The journal inventory holds resources. Every resource has exactly one identity reservation. A resource is a user, a group or another type such as Device, EndpointApp or a custom type like Badge. It has attribute values, uniqueness claims, memberships, affiliations, field origins and channel versions. Accounts carry links, rights and events, and delivery streams and security event deliveries order their messages and prerequisites.
     ScimJournalInventories ||--o{ ScimResources : "holds"
     ScimIdentityReservations ||--o| ScimResources : "reserves the key of"
-    ScimResources ||--o| ScimUsers : "is a"
-    ScimResources ||--o| ScimGroups : "is a"
+    ScimResources ||--o| ScimUsers : "has, if a User"
+    ScimResources ||--o| ScimGroups : "has, if a Group"
     ScimResources ||--o{ ScimAttributeValues : "stores values in"
     ScimResources ||--o{ ScimUniqueAttributes : "claims"
     ScimJournalInventories ||--o{ ScimGroupMembers : "scopes"
@@ -196,8 +196,8 @@ erDiagram
 | Table | Content |
 | --- | --- |
 | `ScimJournalInventories` | One row per tenant and source inventory; every resource and membership belongs to one. |
-| `ScimIdentityReservations` | The identity claim of a scoped SCIM identifier. It outlives the resource after a DELETE. A resource therefore has at most one, and a reservation may have none. Journal entries refer to it. |
-| `ScimResources` | One row per SCIM resource with its identity, version and common attributes. |
+| `ScimIdentityReservations` | The identity claim of a scoped SCIM identifier. Every stored resource has exactly one. It outlives the resource after a DELETE, so a reservation may have no resource. Journal entries refer to it. |
+| `ScimResources` | One row per SCIM resource with its type, identity, version and common attributes. Users and Groups have a further row in `ScimUsers` or `ScimGroups`. Every other type, such as Device, EndpointApp or a custom type like Badge, has none; its attributes are in `ScimAttributeValues`. |
 | `ScimAttributeValues` | Typed values of extension and custom attributes, as a tree per resource. |
 | `ScimGroupMembers` | Direct group memberships, the edges of the membership graph. |
 | `ScimGroupAffiliations` | Every group a member reaches directly or through nested groups, maintained from the reachability delta of each change. |
@@ -289,9 +289,9 @@ sequenceDiagram
 
 | Method | Status | Body | Headers |
 | --- | --- | --- | --- |
-| POST | 201 | Resource | `Location`, `Content-Location`, `ETag` |
-| PUT | 200 | Resource | `Content-Location`; `ETag` and `Last-Modified` as [Validators after a PUT](reference/conditional-requests.md#validators-after-a-put) describes |
-| PATCH | 200, or 204 under `PreferNoContentForPatch` without `attributes` | Resource, none for 204 | `Content-Location`, `ETag` |
+| POST | 201 | Resource | `Location`, `Content-Location`, `ETag`; `Last-Modified` when the host supplies the time |
+| PUT | 200 | Resource | `Content-Location`; `ETag` but no `Last-Modified`, as [Validators after a PUT](reference/conditional-requests.md#validators-after-a-put) describes |
+| PATCH | 200, or 204 under `PreferNoContentForPatch` without `attributes` | Resource, none for 204 | `Content-Location`, `ETag`; `Last-Modified` with a body when the host supplies the time |
 | DELETE | 204 | None | No validator |
 
 A request through the `/Me` alias also receives `Location`. A repetition that
@@ -323,10 +323,10 @@ flowchart TB
     save --> commit{"Commit"}
     commit -->|committed| done(["Outcome: committed"])
     commit -->|"failed before commit"| rollback(["Rolled back, error"])
-    commit -->|"serialization failure or deadlock,<br/>rolled back"| repeat{"Replayable stage, fewer than 4 repeats,<br/>host strategy does not retry?"}
+    commit -->|"serialization failure or deadlock,<br/>rolled back"| repeat{"Replayable unit, fewer than 4 repeats,<br/>host strategy does not retry?"}
     repeat -->|"yes, after a backoff"| begin
     repeat -->|no| unavailable(["503, store busy"])
-    commit -->|"outcome unknown"| quarantine(["Session quarantined, 503,<br/>never retried"])
+    commit -->|"outcome unknown"| quarantine(["Session quarantined, never retried:<br/>503 for a lock conflict, otherwise 500"])
 ```
 
 1. The unit begins a transaction and takes its row locks in a fixed order. The
@@ -341,10 +341,14 @@ flowchart TB
    message that was already sent. Background workers pick the staged rows up
    once the commit is visible, which can be before the request has ended.
 4. A conflict can end the unit at any statement, not only at the commit; the
-   unit is rolled back either way. Only stages that are idempotent and whose
-   host callbacks only read are repeated. This happens at most four times after
-   the first attempt, each time as a new unit. A mapping of the host therefore
-   never sees the same transaction twice.
+   unit is rolled back either way. The provider itself repeats only replayable
+   units, at most four times, each time in a new transaction. These are
+   consistent reads, some maintenance and delivery units, and on PostgreSQL the
+   creation of a resource. A repeated creation runs its host mappings again, so
+   an effect outside the database belongs into a delivery. A PUT, PATCH or
+   DELETE, and a creation on another engine, answers 503 instead. [Transactions
+   and retries](reference/transactions.md#repetition-without-a-retrying-strategy)
+   lists the cases.
 5. When the execution strategy of the host retries failures itself, it repeats
    the whole unit and the local loop stays out of the way
    ([D-010](decisions/D-010-run-provider-units-through-the-host-execution-strategy.md)).
@@ -367,8 +371,8 @@ flowchart LR
 
 1. The caller is mapped to its channel; the grants of every searched type
    narrow the request.
-2. The filter, the sort and the page are parsed. Invalid input is rejected
-   before a search budget is charged.
+2. The filter, the sort and the page are parsed. Invalid input is rejected and
+   still charged to the search budget, so an exhausted budget answers 429 first.
 3. The search budgets are charged, then admission is entered.
 4. A continuation is checked against the caller, the search and its
    authorization revision before a row is read.
@@ -394,7 +398,9 @@ flowchart LR
 1. The Bulk grant, the body limit and the operation limit are checked.
 2. The executor resolves the `bulkId` references and finds cycles among them.
 3. The operations run in request order, each with its own authorization,
-   admission permit and commit. A Bulk request is not one transaction.
+   admission permit and commit. A Bulk request is not one transaction. Two cases
+   differ. Creations that refer to each other share one commit, and
+   `ReserveSerialRequest` holds one permit for the whole request.
 4. `failOnErrors` ends the walk; the remaining operations answer HTTP 424.
 5. The results are authorized again and written in request order.
 
@@ -417,8 +423,9 @@ flowchart LR
 ```
 
 1. The endpoint stores the accepted request and waits within its wait budget.
-2. The worker restores the original scope and asks the authority of the host
-   again.
+2. The worker restores the original scope, asks the authority of the host again
+   and claims the request. After a failure inside the provider the request waits
+   for its next attempt.
 3. The write and its signed completion are committed in one transaction.
 4. The client receives the result directly when it is ready within the wait,
    and otherwise HTTP 202 with the address of the result.
@@ -481,18 +488,18 @@ shows the sequence and the repair.
 ```mermaid
 flowchart LR
     accTitle: File channel flow
-    accDescr: A job of the host runs ScimFileChannel with the records of a file. The channel resolves each key through ScimSearchOperation, checks the removal safeguard and writes each record through ScimResourceOperation.
+    accDescr: A job of the host runs ScimFileChannel with the records of a file. The channel resolves each key through ScimSearchOperation, checks the removal safeguards and writes each record through ScimResourceOperation.
     job(["Job of the host"]) --> channel["ScimFileChannel"]
     channel -->|"resolve keys"| search["ScimSearchOperation"]
-    channel --> guard{"Removal safeguard"}
+    channel --> guard{"Removal safeguards"}
     guard -->|passed| resource["ScimResourceOperation"]
     resource --> store["EfScimStore"]
     guard -->|exceeded| report(["Blocked report"])
 ```
 
 1. Each record is read and its key is resolved through a SCIM search.
-2. In complete mode the run plans the removals and checks the safeguard before
-   it writes anything.
+2. In complete mode the run plans the removals and the fields to clear, and
+   checks the safeguards before it writes anything.
 3. Users are written first, then Groups, then the removals.
 4. Each write passes the SCIM pipeline; the run reports one result per record
    and per removal.
@@ -737,6 +744,7 @@ flowchart LR
   area_Channels --> area_Events
   area_Channels --> area_Filters
   area_Channels --> area_Provisioning
+  area_Channels --> area_Resources
   area_Conditions --> area__root_
   area_Conditions --> area_Provisioning
   area_Credentials --> area_Delivery
@@ -832,7 +840,7 @@ flowchart LR
 | `Async` | `(root)`, `Admission`, `Auditing`, `Bulk`, `Channels`, `Conditions`, `Discovery`, `Events`, `Filters`, `Patch`, `Projection`, `Provisioning`, `Resources` |
 | `Auditing` | `(root)`, `Provisioning` |
 | `Bulk` | `(root)`, `Conditions`, `Discovery`, `Filters`, `Patch`, `Provisioning`, `Resources` |
-| `Channels` | `(root)`, `Discovery`, `Events`, `Filters`, `Provisioning` |
+| `Channels` | `(root)`, `Discovery`, `Events`, `Filters`, `Provisioning`, `Resources` |
 | `Conditions` | `(root)`, `Provisioning` |
 | `Credentials` | `Delivery` |
 | `Delivery` | `Provisioning` |
@@ -870,7 +878,7 @@ flowchart LR
 | `Patch` | [D-025](decisions/D-025-read-ambiguous-rfc-9944-device-attribute-rules.md), [D-027](decisions/D-027-limit-client-conventions-to-named-profiles-and-agreements.md), [D-053](decisions/D-053-map-undefined-client-members-through-named-agreements.md) |
 | `Projection` | - |
 | `Properties` | - |
-| `Provisioning` | [D-002](decisions/D-002-persist-resources-in-the-host-dbcontext.md), [D-004](decisions/D-004-select-client-conventions-per-connection.md), [D-023](decisions/D-023-validate-references-lists-and-language-values-by-their-own-rules.md), [D-037](decisions/D-037-confirm-proven-repeats-of-conditional-writes.md), [D-047](decisions/D-047-process-me-requests-directly-with-a-host-bound-subject.md), [D-053](decisions/D-053-map-undefined-client-members-through-named-agreements.md), [D-055](decisions/D-055-resolve-concurrent-writers-by-a-configured-rank-per-field.md), [D-057](decisions/D-057-run-every-channel-through-one-scim-pipeline-without-http.md) |
+| `Provisioning` | [D-002](decisions/D-002-persist-resources-in-the-host-dbcontext.md), [D-004](decisions/D-004-select-client-conventions-per-connection.md), [D-023](decisions/D-023-validate-references-lists-and-language-values-by-their-own-rules.md), [D-037](decisions/D-037-confirm-proven-repeats-of-conditional-writes.md), [D-047](decisions/D-047-process-me-requests-directly-with-a-host-bound-subject.md), [D-053](decisions/D-053-map-undefined-client-members-through-named-agreements.md), [D-054](decisions/D-054-route-every-input-channel-through-scim-as-a-configured-client.md), [D-055](decisions/D-055-resolve-concurrent-writers-by-a-configured-rank-per-field.md), [D-057](decisions/D-057-run-every-channel-through-one-scim-pipeline-without-http.md) |
 | `Resources` | [D-023](decisions/D-023-validate-references-lists-and-language-values-by-their-own-rules.md), [D-053](decisions/D-053-map-undefined-client-members-through-named-agreements.md) |
 | `Rest` | [D-054](decisions/D-054-route-every-input-channel-through-scim-as-a-configured-client.md), [D-055](decisions/D-055-resolve-concurrent-writers-by-a-configured-rank-per-field.md) |
 | `Search` | [D-008](decisions/D-008-keep-rfc-7644-index-pagination-next-to-cursors.md), [D-027](decisions/D-027-limit-client-conventions-to-named-profiles-and-agreements.md), [D-034](decisions/D-034-protect-cursor-state-and-temporary-secrets-with-data-protection.md), [D-036](decisions/D-036-define-cursor-pagination-rules-left-open-by-rfc-9865.md), [D-042](decisions/D-042-search-the-whole-inventory-when-the-host-passes-no-search-grant.md), [D-061](decisions/D-061-refuse-personal-data-in-get-filters.md) |
@@ -1397,6 +1405,7 @@ flowchart LR
   pkg_Doka_EntityFrameworkCore_Scim_Tests["Doka.EntityFrameworkCore.Scim.Tests"]
   pkg_Doka_Scim["Doka.Scim"]
   pkg_Doka_Scim_Accounts["Doka.Scim.Accounts"]
+  pkg_Doka_Scim_Benchmarks["Doka.Scim.Benchmarks"]
   pkg_Doka_Scim_Conformance_Tests["Doka.Scim.Conformance.Tests"]
   pkg_Doka_Scim_Protocol["Doka.Scim.Protocol"]
   pkg_Doka_Scim_Protocol_Tests["Doka.Scim.Protocol.Tests"]
@@ -1440,6 +1449,7 @@ flowchart LR
   pkg_Doka_Scim_Accounts --> pkg_Doka_EntityFrameworkCore_Scim_Sqlite
   pkg_Doka_Scim_Accounts --> pkg_Doka_Scim
   pkg_Doka_Scim_Accounts --> pkg_Doka_Scim_Protocol
+  pkg_Doka_Scim_Benchmarks --> pkg_Doka_Scim_Protocol
   pkg_Doka_Scim_Protocol_Tests --> pkg_Doka_Scim
   pkg_Doka_Scim_Protocol_Tests --> pkg_Doka_Scim_Protocol
   pkg_Doka_Scim_ReferenceHost --> pkg_Doka_AspNetCore_Scim

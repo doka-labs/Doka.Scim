@@ -51,8 +51,8 @@ for example `latin1`. The tables take the collation the server uses for
 `utf8mb4`. Host tables keep the default of the database. A host table with a
 string foreign key to a SCIM table needs the character set and collation of the
 column it references. Declare `HasCharSet("utf8mb4")` on that entity. The two
-tables that `ConfigureScimFencedTarget` adds to a receiver context are SCIM
-tables and get the same character set there.
+tables that `AddScimTargetReceipts` adds to a receiver context are SCIM tables
+and get the same character set there.
 
 ### Supply an existing MySQL connection
 
@@ -206,7 +206,16 @@ matrix](../support-and-qualification.md#platform-matrix). The adapter never
 changes the level of a database.
 
 New configurations default to EF SQL compatibility level 150. An existing host
-level of 150, 160 or 170 is preserved when the level argument is omitted.
+level of 150, 160 or 170 is preserved when the level argument is omitted. The
+adapter refuses to guess when EF does not report a level.
+
+The SCIM model is bound to the level EF generates SQL for. EF fails to build or
+load the model with an `InvalidOperationException` in two cases:
+
+- EF does not report the level, for example after an EF Core update that
+  describes its options differently.
+- A later `UseSqlServer` call sets another level than the one
+  `UseScimSqlServer` recorded. Pass the new level to `UseScimSqlServer`.
 
 ```csharp
 static void ConfigureSqlServer(DbContextOptionsBuilder options, string connectionString)
@@ -228,7 +237,9 @@ connected server's product version and engine edition, the current database's
 compatibility level, and the effective EF generator level. `IsWithinMatrix` is
 true for a supported combination, false for a known mismatch, and null for
 insufficient evidence. If the server does not answer, `Failure` holds the error
-and the server values are null. The probe performs a read on demand. Database level
+and the server values are null. `Failure` also holds the error when the SCIM
+model refuses the EF level; the probe then does not ask the server, and
+`EfLevel` is null if EF does not report a level. The probe performs a read on demand. Database level
 changes remain under host administration. See the [Microsoft SQL Server database
 catalog](https://learn.microsoft.com/en-us/sql/relational-databases/system-catalog-views/sys-databases-transact-sql).
 
@@ -243,7 +254,9 @@ changes, dependent resource revisions and journal entries.
 Hosts supplying EF's internal service provider can call
 `services.AddScimStoreServicesFromOptions(builder.Options)` with the same
 configured options before building that provider. This registers the
-database adapter, graph services and SCIM model with the configured prefix.
+database adapter, graph services and SCIM model with the configured prefix. It
+includes the services the adapter needs on a connection, such as the digest
+function on SQLite. A provider without them fails when the context is used.
 
 ### Keep the membership delta to one save
 
@@ -318,8 +331,10 @@ on a machine without a SQL Server instance.
 
 ## Change the table prefix
 
-The prefix is part of every table, index and key name. A new prefix therefore
-needs a migration that renames them and keeps the rows.
+The prefix is part of every table name and of the index and key names that EF
+Core derives from it, such as `IX_` and `FK_` names. Names that start with
+`DGIX_` or `DGFK_` belong to the membership graph and do not carry it. A new
+prefix therefore needs a migration that renames the tables and keeps the rows.
 
 1. Stop all instances of the host. An instance with the old prefix no longer
    finds its tables after the migration.

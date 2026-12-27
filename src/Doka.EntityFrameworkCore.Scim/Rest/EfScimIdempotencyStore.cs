@@ -18,6 +18,7 @@ internal sealed class EfScimIdempotencyStore<TContext> : IScimIdempotencyStore
 
     public async Task<ScimIdempotencyEntry?> ReserveAsync(
         string key,
+        Guid claim,
         byte[] fingerprint,
         DateTimeOffset expiresAt,
         CancellationToken cancellationToken
@@ -41,6 +42,7 @@ internal sealed class EfScimIdempotencyStore<TContext> : IScimIdempotencyStore
                         _context,
                         [
                             (nameof(ScimIdempotencyReservation.StorageKey), key),
+                            (nameof(ScimIdempotencyReservation.Claim), Text(claim)),
                             (nameof(ScimIdempotencyReservation.ExpiresUtcTicks), expiresAt.UtcTicks),
                             (nameof(ScimIdempotencyReservation.Fingerprint), fingerprint),
                         ],
@@ -52,7 +54,8 @@ internal sealed class EfScimIdempotencyStore<TContext> : IScimIdempotencyStore
             catch (DbException)
             {
                 // WHY: The primary key admits one reservation per key; a failed insert either met the holder,
-                // which the read returns, or failed for another reason, which the read reports as unavailable.
+                // which the read returns, or failed for another reason, which the read reports as unavailable. An
+                // insert whose confirmation was lost is recognized by its claim.
             }
 
             var held = await Rows()
@@ -60,6 +63,7 @@ internal sealed class EfScimIdempotencyStore<TContext> : IScimIdempotencyStore
                 .Where(row => row.StorageKey == key && row.ExpiresUtcTicks > now)
                 .Select(row => new
                 {
+                    row.Claim,
                     row.Fingerprint,
                     row.Status,
                     row.ResourceId,
@@ -67,6 +71,11 @@ internal sealed class EfScimIdempotencyStore<TContext> : IScimIdempotencyStore
                 })
                 .SingleOrDefaultAsync(cancellationToken)
                 .ConfigureAwait(false);
+
+            if (held?.Claim == Text(claim))
+            {
+                return null;
+            }
 
             return held is null
                 ? throw Unavailable()
@@ -82,8 +91,9 @@ internal sealed class EfScimIdempotencyStore<TContext> : IScimIdempotencyStore
         }
     }
 
-    public async Task CompleteAsync(
+    public async Task<bool> CompleteAsync(
         string key,
+        Guid claim,
         ScimIdempotencyReceipt receipt,
         CancellationToken cancellationToken
     )
@@ -93,13 +103,30 @@ internal sealed class EfScimIdempotencyStore<TContext> : IScimIdempotencyStore
         EnsureIndependentCommit();
         try
         {
-            await Rows()
-                .Where(row => row.StorageKey == key && row.Status == null)
+            var completed = await Open(key, claim)
                 .ExecuteUpdateAsync(
                     setters => setters
                         .SetProperty(row => row.Status, receipt.Status)
                         .SetProperty(row => row.ResourceId, receipt.ResourceId)
                         .SetProperty(row => row.ProblemCode, receipt.ProblemCode),
+                    cancellationToken)
+                .ConfigureAwait(false);
+
+            if (completed == 1)
+            {
+                return true;
+            }
+
+            // WHY: A retry of the execution strategy meets the receipt its first attempt already stored.
+            var text = Text(claim);
+
+            return await Rows()
+                .AnyAsync(
+                    row => row.StorageKey == key
+                        && row.Claim == text
+                        && row.Status == receipt.Status
+                        && row.ResourceId == receipt.ResourceId
+                        && row.ProblemCode == receipt.ProblemCode,
                     cancellationToken)
                 .ConfigureAwait(false);
         }
@@ -109,8 +136,9 @@ internal sealed class EfScimIdempotencyStore<TContext> : IScimIdempotencyStore
         }
     }
 
-    public async Task ReleaseAsync(
+    public async Task<bool> ReleaseAsync(
         string key,
+        Guid claim,
         CancellationToken cancellationToken
     )
     {
@@ -118,10 +146,10 @@ internal sealed class EfScimIdempotencyStore<TContext> : IScimIdempotencyStore
         EnsureIndependentCommit();
         try
         {
-            await Rows()
-                .Where(row => row.StorageKey == key && row.Status == null)
-                .ExecuteDeleteAsync(cancellationToken)
-                .ConfigureAwait(false);
+            return await Open(key, claim)
+                    .ExecuteDeleteAsync(cancellationToken)
+                    .ConfigureAwait(false)
+                == 1;
         }
         catch (DbException)
         {
@@ -130,6 +158,22 @@ internal sealed class EfScimIdempotencyStore<TContext> : IScimIdempotencyStore
     }
 
     private DbSet<ScimIdempotencyReservation> Rows() => _context.Set<ScimIdempotencyReservation>();
+
+    /// <summary>The one reservation of the key that carries the claim, while it has no receipt.</summary>
+    private IQueryable<ScimIdempotencyReservation> Open(
+        string key,
+        Guid claim
+    )
+    {
+        var text = Text(claim);
+
+        return Rows()
+            .Where(row => row.StorageKey == key && row.Claim == text && row.Status == null);
+    }
+
+    private static string Text(
+        Guid claim
+    ) => claim.ToString("N", CultureInfo.InvariantCulture);
 
     /// <summary>Removes the expired reservation of the key and the oldest of the other expired ones.</summary>
     private async Task PurgeAsync(

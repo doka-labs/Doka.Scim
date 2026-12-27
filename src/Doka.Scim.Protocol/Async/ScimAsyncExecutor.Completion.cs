@@ -6,9 +6,10 @@ internal sealed partial class ScimAsyncExecutor
     {
         /// <summary>
         ///     Records the error as the terminal result, but only while the original caller is still bound to the
-        ///     operation in the same way as when the execution started.
+        ///     operation in the same way as when the execution started. Returns false when the store refuses the result
+        ///     because this attempt is no longer the current one.
         /// </summary>
-        internal async Task RejectAsync(
+        internal async Task<bool> RejectAsync(
             ScimProtocolException error,
             CancellationToken cancellationToken
         )
@@ -25,7 +26,7 @@ internal sealed partial class ScimAsyncExecutor
 
             if (_denied != active is null)
             {
-                return;
+                return true;
             }
 
             active ??= await _authority
@@ -41,7 +42,7 @@ internal sealed partial class ScimAsyncExecutor
             if (!HasExecutionBinding(active)
                 || !ScimAsyncRequests.MatchesHistoricalGrant(_grant, active))
             {
-                return;
+                return true;
             }
 
             // WHY: A changed catalog leaves the operation to the host until its retry lifetime ends. After that the
@@ -50,15 +51,27 @@ internal sealed partial class ScimAsyncExecutor
                 && !await HoldsCatalogAsync(restored, active, cancellationToken)
                     .ConfigureAwait(false))
             {
-                return;
+                return true;
             }
 
-            if (await _store
-                .FailAsync(_intent, Failure(error), _passed, cancellationToken)
+            error = await FinalErrorAsync(error, cancellationToken)
+                .ConfigureAwait(false);
+
+            if (!await _store
+                .FailAsync(
+                    _worker.AttemptOf(_intent)
+                        .State,
+                    Failure(error),
+                    _passed,
+                    cancellationToken)
                 .ConfigureAwait(false))
             {
-                _worker.Settle(_intent);
+                return false;
             }
+
+            _worker.Settle(_intent);
+
+            return true;
         }
 
         /// <summary>Checks that the operation still runs under the reference catalog it was accepted with.</summary>

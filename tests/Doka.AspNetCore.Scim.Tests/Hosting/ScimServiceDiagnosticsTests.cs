@@ -160,6 +160,60 @@ public sealed class ScimServiceDiagnosticsTests
 
         // Assert
         Assert.Equal(ScimFeatureState.MissingPrerequisite, diagnostic.State);
+        Assert.Equal("The host does not register any channels, so every operation is refused.", diagnostic.Reason);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Inspect_RegistrationWithoutAnyChannel_ReportsTheEmptyRegistrationOnce(
+        bool withResolver
+    )
+    {
+        // Arrange
+        using var services = Build(
+            _ => { },
+            collection =>
+            {
+                if (withResolver)
+                {
+                    collection.AddScoped(Unresolvable<IScimChannelResolver>);
+                }
+            });
+
+        // Act
+        var diagnostic = Feature(services, "channels");
+
+        // Assert
+        Assert.Equal(ScimFeatureState.MissingPrerequisite, diagnostic.State);
+        Assert.Equal(
+            "AddScimChannels was called without adding a channel, so no caller maps to one.",
+            diagnostic.Reason);
+
+        Assert.Equal(
+            "Add at least one channel in AddScimChannels. An IScimChannelResolver only selects a configured channel.",
+            diagnostic.Remedy);
+    }
+
+    [Fact]
+    public void Inspect_ChannelAddedByALaterRegistration_ReportsOnlyTheChannel()
+    {
+        // Arrange
+        using var services = Build(
+            _ => { },
+            collection => collection.AddScimChannels(
+                s_catalog,
+                channels => channels.Add(Channel("client", ScimCompatibilityProfile.Default))));
+
+        // Act
+        var features = ScimProviderDiagnostics
+            .Inspect(services)
+            .Select(row => row.Feature)
+            .Where(feature => feature.StartsWith("channel", StringComparison.Ordinal))
+            .ToArray();
+
+        // Assert
+        Assert.Equal(["channel.client"], features);
     }
 
     [Theory]

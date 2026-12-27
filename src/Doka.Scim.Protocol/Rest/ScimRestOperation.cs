@@ -44,7 +44,7 @@ internal static partial class ScimRestOperation
                     ScimHttpMethods.Options => await OptionsAsync(request, cancellationToken)
                         .ConfigureAwait(false),
                     ScimHttpMethods.Post => await ScimRestIdempotency
-                        .RunAsync(request, CreateAsync, cancellationToken)
+                        .RunAsync(request, CreationScopeAsync, CreateAsync, cancellationToken)
                         .ConfigureAwait(false),
                     _ => await NotAllowedAsync(request, cancellationToken)
                         .ConfigureAwait(false),
@@ -59,14 +59,16 @@ internal static partial class ScimRestOperation
         }
     }
 
-    /// <summary>Runs a write whose method needs no idempotency key, at most once when the request carries one.</summary>
+    /// <summary>
+    ///     Runs a write whose method needs no idempotency key, at most once when the request carries one.
+    /// </summary>
     private static Task<ScimRestOutcome> WriteAsync(
         ScimRestRequest request,
         Func<ScimRestRequest, CancellationToken, Task<ScimRestOutcome>> write,
         CancellationToken cancellationToken
     ) => request.IdempotencyKey is null
         ? write(request, cancellationToken)
-        : ScimRestIdempotency.RunAsync(request, write, cancellationToken);
+        : ScimRestIdempotency.RunAsync(request, AddressedScopeAsync, write, cancellationToken);
 
     private static async Task<ScimRestOutcome> ReadAsync(
         ScimRestRequest request,
@@ -192,7 +194,8 @@ internal static partial class ScimRestOperation
                 id,
                 null,
                 cancellationToken,
-                conditions: bound)
+                conditions: bound,
+                keys: Binding(request, id, []))
             .ConfigureAwait(false);
 
         return new ScimRestOutcome { Status = ScimHttpStatusCodes.NoContent };
@@ -272,7 +275,7 @@ internal static partial class ScimRestOperation
         }
 
         var members = hidesMembers
-            ? new Members(null, change.Bound, false)
+            ? new Members(null, [], change.Bound, false)
             : await JoinMembersAsync(request, root, change, stored, cancellationToken)
                 .ConfigureAwait(false);
 
@@ -301,7 +304,12 @@ internal static partial class ScimRestOperation
             var current = await ReadCurrentAsync(request, id, cancellationToken)
                 .ConfigureAwait(false);
 
-            return current.Answer;
+            // WHY: No write checks the key here, so it is resolved again after the read. The key may have moved while
+            // the body arrived, and the answer must not confirm a record it no longer addresses.
+            return await ResolveAsync(request, resource, request.Key, cancellationToken)
+                .ConfigureAwait(false) == id
+                    ? current.Answer
+                    : throw Moved(request);
         }
 
         var write = replaced
@@ -324,7 +332,8 @@ internal static partial class ScimRestOperation
                     JsonSerializer.SerializeToUtf8Bytes(write),
                     cancellationToken,
                     conditions: members.Bound,
-                    kept: Kept(resource, replacement))
+                    kept: Kept(resource, replacement),
+                    keys: Binding(request, id, members.Keys))
                 .ConfigureAwait(false);
         }
         catch (ScimProtocolException error) when (members.DetectsConflicts
@@ -355,13 +364,13 @@ internal static partial class ScimRestOperation
         CancellationToken cancellationToken
     )
     {
-        var members = await ReadMembersAsync(request, root, change.Replacement, cancellationToken)
+        var (members, keys) = await ReadMembersAsync(request, root, change.Replacement, cancellationToken)
             .ConfigureAwait(false);
 
         if (members is null
             && stored is null)
         {
-            return new Members(null, change.Bound, false);
+            return new Members(null, [], change.Bound, false);
         }
 
         var read = stored
@@ -380,8 +389,8 @@ internal static partial class ScimRestOperation
         // bound to the version read; a change in between is a conflicting modification.
         // https://www.rfc-editor.org/rfc/rfc5789#section-2.2
         return change.Bound == ScimConditionFields.None
-            ? new Members(members, new ScimConditionFields([read.ScimTag], null, null, null), true)
-            : new Members(members, change.Bound, false);
+            ? new Members(members, keys, new ScimConditionFields([read.ScimTag], null, null, null), true)
+            : new Members(members, keys, change.Bound, false);
     }
 
     /// <summary>
@@ -483,12 +492,14 @@ internal static partial class ScimRestOperation
     ///     The members a write sets, or no list when it leaves them, and the SCIM conditions that bind the write.
     /// </summary>
     /// <param name="List">The members, or null when the write leaves them as they are.</param>
+    /// <param name="Keys">The keys that selected the members.</param>
     /// <param name="Bound">The SCIM conditions of the write.</param>
     /// <param name="DetectsConflicts">
     ///     Whether the conditions bind the write to the version of the joined members because the client sent none.
     /// </param>
     private sealed record Members(
         JsonArray? List,
+        IReadOnlyList<ScimKeyExpectation> Keys,
         ScimConditionFields Bound,
         bool DetectsConflicts
     );

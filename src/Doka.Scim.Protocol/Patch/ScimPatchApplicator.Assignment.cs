@@ -13,6 +13,14 @@ public static partial class ScimPatchApplicator
             var nestedMethod = BindTarget(path, out var ble, out var pairing);
             var remove = operation.Action is ScimPatchAction.Remove or ScimPatchAction.RemoveMembersById;
             var clear = remove || assignment.Value.ValueKind == JsonValueKind.Null;
+            Address(
+                operation.Action,
+                assignment,
+                clear,
+                nestedMethod
+                    ? ble
+                    : null);
+
             AssertWritable(path.Parent);
             if (path.Child is { } child)
             {
@@ -193,6 +201,11 @@ public static partial class ScimPatchApplicator
                 {
                     positions.Add(i);
                 }
+            }
+
+            foreach (var position in positions)
+            {
+                AddressElement(_resource.BaseSchema.Id, parent, members[position], true);
             }
 
             RemoveElements(container, parent, members, positions);

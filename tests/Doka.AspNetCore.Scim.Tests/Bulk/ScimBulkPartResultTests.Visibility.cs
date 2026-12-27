@@ -16,7 +16,7 @@ public sealed partial class ScimBulkPartResultTests
             host,
             $$$"""
             {"method":"POST","path":"/Users","bulkId":"new","data":{"schemas":["{{{UserSchema}}}"],"userName":"secret",
-            "displayName":"Shown","password":"{{{Password}}}"}}
+            "displayName":"Shown","password":"{{{PasswordText}}}"}}
             """,
             cancellationToken);
 
@@ -31,7 +31,7 @@ public sealed partial class ScimBulkPartResultTests
         Assert.Equal(s_userMembers, Members(resource));
         Assert.Equal(s_metaMembers, Members(resource.GetProperty("meta")));
         Assert.DoesNotContain("password", envelope.GetRawText(), StringComparison.OrdinalIgnoreCase);
-        Assert.DoesNotContain(Password, envelope.GetRawText(), StringComparison.Ordinal);
+        Assert.DoesNotContain(PasswordText, envelope.GetRawText(), StringComparison.Ordinal);
         Assert.Equal(1, verifiers);
     }
 
@@ -47,11 +47,11 @@ public sealed partial class ScimBulkPartResultTests
         await using var host = await ScimProviderTestHost.StartAsync(new ScimProviderTestPolicy(), cancellationToken);
         var id = await CreateAsync(host, cancellationToken);
         var operation = method == "PUT"
-            ? Replace(id, "subject", $""","displayName":"Shown","password":"{Password}" """)
+            ? Replace(id, "subject", $""","displayName":"Shown","password":"{PasswordText}" """)
             : $$$"""
             {"method":"PATCH","path":"/Users/{{{id}}}",
             "data":{"schemas":["urn:ietf:params:scim:api:messages:2.0:PatchOp"],"Operations":[{"op":"replace",
-            "value":{"displayName":"Shown","password":"{{{Password}}}"}}]}}
+            "value":{"displayName":"Shown","password":"{{{PasswordText}}}"}}]}}
             """;
 
         // Act
@@ -67,7 +67,7 @@ public sealed partial class ScimBulkPartResultTests
         Assert.Equal(s_userMembers, Members(resource));
         Assert.Equal(s_metaMembers, Members(resource.GetProperty("meta")));
         Assert.DoesNotContain("password", envelope.GetRawText(), StringComparison.OrdinalIgnoreCase);
-        Assert.DoesNotContain(Password, envelope.GetRawText(), StringComparison.Ordinal);
+        Assert.DoesNotContain(PasswordText, envelope.GetRawText(), StringComparison.Ordinal);
         Assert.Equal(1, verifiers);
     }
 

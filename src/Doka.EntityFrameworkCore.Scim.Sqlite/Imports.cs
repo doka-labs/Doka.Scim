@@ -5,4 +5,5 @@ global using Doka.EntityFrameworkCore.Graph;
 global using JetBrains.Annotations;
 global using Microsoft.Data.Sqlite;
 global using Microsoft.EntityFrameworkCore;
+global using Microsoft.EntityFrameworkCore.Diagnostics;
 global using Microsoft.EntityFrameworkCore.Infrastructure;

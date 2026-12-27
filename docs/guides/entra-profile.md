@@ -13,6 +13,12 @@ diagnostic identifiers and supplies the client-safe detail text of a write
 conflict. The status and error type of a write conflict are fixed by the
 provider.
 
+Before you activate, list every client and job that writes to the same tenant
+and source. After the activation the two [rules](#check-the-enforced-rules) also
+apply to their writes, whatever profile they use. A write that worked before can
+then receive 409 for a group name in use or 400 for a second work email. Move a
+client that depends on such data to a source of its own first.
+
 Call `EfScimEntraProfiles<TContext>.ChangeAsync(scope, connectionId,
 expectedRevision, true, cancellationToken)` from the application's authorized
 administrative service. Use `GetRevisionAsync` to read the current authorized

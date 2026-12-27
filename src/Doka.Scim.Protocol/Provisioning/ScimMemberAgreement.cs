@@ -275,6 +275,7 @@ public sealed partial class ScimMemberAgreement
         usage = null;
         carriers = null;
         if (method is not (ScimHttpMethods.Post or ScimHttpMethods.Put or ScimHttpMethods.Patch)
+            || body.IsEmpty
             || Find(services, caller, tenant, source, type) is not var (agreement, authority))
         {
             return body;

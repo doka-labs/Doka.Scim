@@ -42,8 +42,10 @@ so the consumer can count searches without collecting query strings or attribute
 values.
 
 Single-resource writes can carry a separate local resource effect. Committed
-identifies a completed resource mutation. NoChange identifies an unchanged
-revision after an authorized write. A completed database rollback can be
+identifies a completed resource mutation. NoChange identifies an authorized
+write that changed nothing in the resource. The revision a channel sees is no
+sign of that, because it stays the same when only fields change that the channel
+cannot read. A completed database rollback can be
 reported even when HTTP returns an error. Cancellation or an exception while
 commit is in progress leaves the transaction result unknown unless the
 transaction owner supplies positive evidence. ResponsePrepared means the

@@ -122,6 +122,9 @@
     <Compile Update="Discovery/ScimHelpPage.*.cs">
       <DependentUpon>ScimHelpPage.cs</DependentUpon>
     </Compile>
+    <Compile Update="Accounts/ScimAccountPolicy.*.cs">
+      <DependentUpon>ScimAccountPolicy.cs</DependentUpon>
+    </Compile>
   </ItemGroup>
 
 </Project>

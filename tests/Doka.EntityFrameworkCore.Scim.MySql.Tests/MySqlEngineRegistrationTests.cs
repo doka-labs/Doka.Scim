@@ -77,4 +77,28 @@ public sealed class MySqlEngineRegistrationTests
             Assert.IsType<InvalidOperationException>(error)
                 .Message);
     }
+
+    [Fact]
+    public void Context_MySqlStore_RunsNoInterceptorOfTheSqliteAdapter()
+    {
+        // Arrange
+        using var context = new DbContext(
+            new DbContextOptionsBuilder()
+                .UseMySql("Server=localhost", s_version, mysql => mysql.UseScim())
+                .UseScimStore("App_")
+                .EnableServiceProviderCaching(false)
+                .Options);
+
+        // Act
+        var interceptors = ((IInfrastructure<IServiceProvider>)context)
+            .Instance
+            .GetServices<IInterceptor>()
+            .Select(interceptor => interceptor.GetType()
+                .Name)
+            .ToArray();
+
+        // Assert
+        Assert.Contains(nameof(ScimServerCheckInterceptor), interceptors);
+        Assert.DoesNotContain(interceptors, name => name.Contains("Sqlite", StringComparison.Ordinal));
+    }
 }

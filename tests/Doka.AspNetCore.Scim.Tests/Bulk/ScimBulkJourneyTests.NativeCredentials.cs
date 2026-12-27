@@ -212,12 +212,11 @@ public sealed partial class ScimBulkJourneyTests
                 .GetProperty("key")
                 .GetInt32());
 
-        Assert.DoesNotContain(
+        ScimWholeNumber.AssertAbsent(
             "123456",
             Assert
                 .Single(capture.Exports)
-                .GetRawText(),
-            StringComparison.Ordinal);
+                .GetRawText());
     }
 
     [Fact]
@@ -244,12 +243,11 @@ public sealed partial class ScimBulkJourneyTests
 
         Assert.Equal("201", Text(result, "status"));
         Assert.False(fields.TryGetProperty(PassKey, out _));
-        Assert.DoesNotContain(
+        ScimWholeNumber.AssertAbsent(
             "123456",
             Assert
                 .Single(capture.Exports)
-                .GetRawText(),
-            StringComparison.Ordinal);
+                .GetRawText());
     }
 
     [Theory]

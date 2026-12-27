@@ -87,6 +87,13 @@ public sealed class PostgreSqlScimRestOperationTests : ScimRestOperationSpecific
     ) : base(server) { }
 }
 
+public sealed class PostgreSqlScimChannelEqualValueTests : ScimChannelEqualValueSpecification<PostgreSqlServer>
+{
+    public PostgreSqlScimChannelEqualValueTests(
+        PostgreSqlServer server
+    ) : base(server) { }
+}
+
 public sealed class PostgreSqlScimChannelRankTests : ScimChannelRankSpecification<PostgreSqlServer>
 {
     public PostgreSqlScimChannelRankTests(

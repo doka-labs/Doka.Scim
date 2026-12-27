@@ -18,7 +18,7 @@ internal sealed partial class EfScimPushStore<TContext>
             .ConfigureAwait(false);
 
         return await _owner
-            .RunMutationAsync(
+            .RunReplayableMutationAsync(
                 feed.Scope,
                 (session, unitCancellationToken) => ApplyOrderProofInSessionAsync(
                     session,
@@ -28,7 +28,6 @@ internal sealed partial class EfScimPushStore<TContext>
                     key,
                     verify,
                     unitCancellationToken),
-                null,
                 cancellationToken)
             .ConfigureAwait(false);
     }
@@ -71,7 +70,7 @@ internal sealed partial class EfScimPushStore<TContext>
         var binding = EfScimSetStore<TContext>.FeedKey(feed, false);
         var key = ScimIdentityReservation.KeyFor(binding, feed.Issuer, eventId);
 
-        return _owner.RunMutationAsync(
+        return _owner.RunReplayableMutationAsync(
             feed.Scope,
             async (session, unitCancellationToken) =>
             {
@@ -113,7 +112,6 @@ internal sealed partial class EfScimPushStore<TContext>
 
                 return true;
             },
-            null,
             cancellationToken);
     }
 

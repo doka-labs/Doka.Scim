@@ -33,12 +33,24 @@ the migration before the first instance with the new packages starts.
 1. Back up the database and the Data Protection keys.
 2. Update all Doka packages to the same version and build the host.
 3. Run `dotnet ef migrations has-pending-model-changes`. If it reports a change,
-   scaffold a migration with `dotnet ef migrations add`.
-4. Read the SQL of `dotnet ef migrations script --idempotent`. It must not drop
-   a SCIM table.
+   scaffold a migration with `dotnet ef migrations add`. The section of the
+   version in the [changelog](../../CHANGELOG.md) names a step that the scaffolded
+   migration does not contain.
+4. Generate the SQL of the migration and read it. It must not drop a SCIM table.
+   - On SQL Server, PostgreSQL, MariaDB and MySQL, use
+     `dotnet ef migrations script --idempotent`.
+   - On SQLite, EF Core generates no idempotent script. Read the last applied
+     migration from the target database with `dotnet ef migrations list`, and
+     generate the script from it with
+     `dotnet ef migrations script <last applied migration>`. Read the applied
+     migration again right before you run the script. If it differs, generate
+     the script again. [EF Core: SQLite
+     limitations](https://learn.microsoft.com/en-us/ef/core/providers/sqlite/limitations#idempotent-script-limitations)
 5. If the host uses a compiled EF model, generate it again.
 6. Try the migration on a restored copy of the database.
-7. Stop the instances, apply the migration and start the new version.
+7. Stop all instances of the old version, apply the migration and start the new
+   version. Do not run both versions against the same database, not even for a
+   rolling update, because each version expects its own tables and columns.
 
 To go back, restore the backup and start the previous version. A change that was
 accepted after the backup is lost with this step.
@@ -71,7 +83,7 @@ Resource data, tokens and passwords do not belong in an incident record.
 | An account no longer follows its source user | [Account link is detached](#account-link-is-detached) |
 | Requests answer that the capacity is occupied after a crash; event 4018 or 4019 | [Shared capacity stays occupied](#shared-capacity-stays-occupied) |
 | Searches answer HTTP 503 after a database problem; event 4010 | [Search budget is unavailable](#search-budget-is-unavailable) |
-| A retry on a REST channel answers HTTP 409 after a crash; event 4032 | [REST request has no receipt](#rest-request-has-no-receipt) |
+| A retry on a REST channel answers HTTP 409; event 4032, 4033 or 4034 | [REST request has no receipt](#rest-request-has-no-receipt) |
 | A file run ended early | [File run was interrupted](#file-run-was-interrupted) |
 | Expired journal entries, overrides, account data or security events remain; event 7301, 7302 or 1107 | [Retention work fails](#retention-work-fails) |
 | Cursors or device entries became unreadable | [Data Protection keys are lost](#data-protection-keys-are-lost) |
@@ -108,14 +120,27 @@ write with its current version succeeds.
 `Waiting` grows. The log category
 `Doka.AspNetCore.Scim.Async.ScimAsyncWorker` contains event 1 or 2.
 
-**Collect evidence.** Save the counts of the backlog and the log entries. Check
-the entry `asyncResults` of `ScimProviderDiagnostics.Inspect`.
+**Collect evidence.** Save the counts of the backlog and the log entries. Events
+1 and 2 carry a fixed text without the exception, because an exception can
+contain protected data. Event 1 says that a scan failed, event 2 that one
+operation reached no stored result. Find the cause with these checks:
+
+- Database: open a connection with the SCIM context, as the check of the store
+  in [Operating states](../reference/telemetry.md#operating-states) does, and
+  read the log of the database for the time of the event.
+- Schema: compare the applied migrations with those of the running version.
+- Registration: read the entry `asyncResults` of
+  `ScimProviderDiagnostics.Inspect`.
+- Backlog: read `GetBacklogAsync` twice, some minutes apart. If `Waiting` falls,
+  the worker runs again.
 
 **Act.**
 
-1. Remove the cause that the log names, usually an unavailable database.
-2. Start at least one host with the worker. Its next scan takes stale operations
-   up like waiting ones; no manual release is needed.
+1. Remove the cause that these checks show.
+2. Start at least one host with the worker. No manual release is needed. A stale
+   operation is due again when the write budget and the wait of its claim have
+   passed. Other operations return at the time of their next attempt. With the
+   defaults, the wait is at most five minutes; `MaximumRetryDelay` limits it.
 3. Do this before `SensitiveInputLifetime` of
    [ScimAsyncOptions](../reference/configuration.md#scimasyncoptions) ends.
    After it, the stored input of an operation is removed even if the operation
@@ -195,14 +220,23 @@ shows the states.
 **Detect.** The log contains event 1102, or a message stays `Claimed` after its
 lease has ended. `ReadBacklogAsync` shows a growing age of the oldest message.
 
-**Collect evidence.** Save the log entry with the message, the target and the
-mapping, and the exception. Call `InspectAsync` for a message that stays
-`Claimed`.
+**Collect evidence.** Save the log entry. It names the message, the operation,
+the target and the mapping, but no exception, because an exception can contain
+protected data. Without a target and a mapping, the worker could not create its
+dispatcher. Without a message, it failed before it claimed one. Find the cause
+with these checks:
+
+- Registration: resolve `EfScimDeliveryDispatcher<TContext>` from a scope of the
+  host. A missing service of the host throws here.
+- Database: open a connection with the SCIM context, and read the log of the
+  database for the time of the event.
+- Backlog: read `ReadBacklogAsync` twice, some minutes apart. If the oldest
+  message gets younger, the worker runs again.
+- Message: call `InspectAsync` for a message that stays `Claimed`.
 
 **Act.**
 
-1. Remove the cause that the exception names, usually the connection to the
-   database or a missing registration.
+1. Remove the cause that these checks show.
 2. Keep one worker of the current `PolicyRevision` running. It ends an expired
    lease in its next pass. If the receiver declares a repetition as safe, the
    worker sends the message again. Otherwise the message becomes `Unknown`.
@@ -336,23 +370,57 @@ whether the migration with its seed row has been applied.
 
 ## REST request has no receipt
 
-**Detect.** A client repeats a write with its `Idempotency-Key` after a crash and
-receives HTTP 409 with the code `idempotency-key-outstanding`. Event 4032 names
-the same state when the database refused the receipt of a finished request.
+**Detect.** A client repeats a write with its `Idempotency-Key` and receives
+HTTP 409 with the code `idempotency-key-outstanding`. One of these states causes
+it:
 
-**Collect evidence.** Search the record by its key on the REST channel.
+- The first request still runs.
+- Its process ended before it answered.
+- Its answer is known, but its receipt could not be stored (event 4032) or its
+  key could not be released (event 4033).
+
+The events carry the correlation ID of the first request and the type of the
+failure.
+
+Event 4034 names a request that ran longer than its key was valid. Another
+request may have used the same key meanwhile. The event does not report the
+expiry of a key, so its absence proves nothing.
+
+None of these states says whether the first write was stored. A refused request
+can leave its key held as well.
+
+**Collect evidence.** Read the record by its key on the REST channel and save
+its `ETag`. With access to the
+[change journal](../reference/change-journal.md), read the entries of the
+resource since the first request. They show the committed changes, the actor and
+the time.
 
 **Act.**
 
-1. If the record already has the state the client sent, the write was stored. Let
-   the client continue with the record.
-2. If it does not and the process of the first request has ended, let the client
-   send the write with a new `Idempotency-Key`. The old key stays held
-   until it expires, as
-   [Send idempotency keys](../guides/rest-channel.md#send-idempotency-keys)
-   describes.
+1. Stop the repetition. Do not let a client send the write again on its own,
+   neither with a new `Idempotency-Key` nor with the old one after it expired.
+   Either makes it a new write, which can overwrite a later change.
+2. Find out from the entries and from the client whether the first write took
+   effect and whether the record changed afterwards. A record with the intended
+   values proves neither, because another write can have set them.
+3. If the owner of the record decides that the write is still needed, read the
+   record again and compare it. Then send the write with a new `Idempotency-Key`
+   and the `ETag` of that answer in `If-Match`. The condition protects only
+   against changes after this read. On HTTP 412, continue at step 2.
+4. Before you repeat a DELETE, compare the SCIM `id` of the record with the
+   entries. The customer may have given the key to another record since, and the
+   DELETE would remove that one. If the first DELETE took effect, nothing is left
+   to do.
+5. If the record does not exist, do not turn a PATCH or a DELETE into a
+   creation. Only if a creation is intended, send a PUT with
+   `If-None-Match: *`, which receives HTTP 412 when the record exists by then,
+   or a POST, which receives HTTP 409.
 
-**Verify.** Exactly one record exists for the key of the customer.
+The old key stays held until it expires, as [Send idempotency
+keys](../guides/rest-channel.md#send-idempotency-keys) describes.
+
+**Verify.** Exactly one record exists for the key of the customer. It has the
+values its owner confirmed, and no later change is lost.
 
 ## File run was interrupted
 

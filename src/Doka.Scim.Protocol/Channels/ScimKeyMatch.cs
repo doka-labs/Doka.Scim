@@ -1,4 +1,4 @@
-namespace Doka.Scim.Protocol.Importing;
+namespace Doka.Scim.Protocol.Channels;
 
 /// <summary>The result of resolving a customer key: the id of its one resource, or whether several match.</summary>
 /// <param name="Id">The id of the one matching resource, or null when none or several match.</param>

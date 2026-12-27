@@ -25,6 +25,10 @@ internal static class ScimDeliveryModel
         recovery.HasIndex(
             [nameof(ScimRecoveryRecord.Pipeline), nameof(ScimRecoveryRecord.Pending), nameof(ScimRecoveryRecord.Due)]);
 
+        // WHY: Most recoveries of a pipeline are finished. This index gives the maintenance the open ones and the
+        // cleanup the expired ones without a read of the whole history.
+        recovery.HasIndex([nameof(ScimRecoveryRecord.Pipeline), nameof(ScimRecoveryRecord.Finished)]);
+
         recovery
             .RequiredProperty(typeof(ScimRecoveryRecord).GetStorageProperty(nameof(ScimRecoveryRecord.Version)))
             .IsConcurrencyToken(true);
@@ -58,6 +62,14 @@ internal static class ScimDeliveryModel
         message.HasIndex([nameof(ScimDeliveryMessage.RecoveryId)]);
         message.HasIndex(
             [nameof(ScimDeliveryMessage.Pipeline), nameof(ScimDeliveryMessage.State), nameof(ScimDeliveryMessage.Due)]);
+
+        // WHY: Stored values and records have different retentions, so the cleanup looks for each of them up to its own
+        // cutoff. Without the payload column it reads every completed message in every pass.
+        message.HasIndex(
+        [
+            nameof(ScimDeliveryMessage.Pipeline), nameof(ScimDeliveryMessage.State),
+            nameof(ScimDeliveryMessage.PayloadState), nameof(ScimDeliveryMessage.Finished),
+        ]);
 
         message.HasIndex(
         [

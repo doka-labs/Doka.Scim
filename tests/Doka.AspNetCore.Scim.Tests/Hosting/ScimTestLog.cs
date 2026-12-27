@@ -64,7 +64,11 @@ internal sealed class ScimTestLog : ILoggerProvider
         LogLevel Level,
         int EventId,
         string Message
-    );
+    )
+    {
+        /// <summary>Gets the values of the structured state and the text of the attached exception.</summary>
+        internal string Details { get; init; } = string.Empty;
+    }
 
     private sealed class CategoryLogger : ILogger
     {
@@ -95,6 +99,10 @@ internal sealed class ScimTestLog : ILoggerProvider
             TState state,
             Exception? exception,
             Func<TState, Exception?, string> formatter
-        ) => _log.Add(new Entry(_name, logLevel, eventId.Id, formatter(state, exception)));
+        ) => _log.Add(
+            new Entry(_name, logLevel, eventId.Id, formatter(state, exception))
+            {
+                Details = string.Join(' ', state as IEnumerable<KeyValuePair<string, object?>> ?? []) + exception,
+            });
     }
 }

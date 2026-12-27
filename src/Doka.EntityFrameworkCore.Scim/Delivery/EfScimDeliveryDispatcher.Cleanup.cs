@@ -13,7 +13,7 @@ public sealed partial class EfScimDeliveryDispatcher<TContext>
                 "messages",
                 token => RunPolicyCleanupAsync(
                     scope,
-                    now => DueMessages(RetentionCutoffs.At(_options, now)),
+                    now => DueMessages(RetentionCutoffs.At(_options, now), 1),
                     CleanMessagesAsync,
                     token),
                 cancellationToken)
@@ -21,13 +21,22 @@ public sealed partial class EfScimDeliveryDispatcher<TContext>
 
         await RunCleanupAsync(
                 "recoveries",
-                token => RunPolicyCleanupAsync(scope, DueRecoveries, CleanRecoveryAsync, token),
+                token => RunPolicyCleanupAsync(
+                    scope,
+                    now => DueRecoveries(now)
+                        .OrderBy(row => row.Finished)
+                        .Take(1),
+                    CleanRecoveryAsync,
+                    token),
                 cancellationToken)
             .ConfigureAwait(false);
 
-        if (_receiverCleanup is not null)
+        if (_receiverCleanup is { } receiver)
         {
-            await RunCleanupAsync("receiver", _receiverCleanup, cancellationToken)
+            await RunCleanupAsync(
+                    "receiver",
+                    token => RunPolicyCleanupAsync(scope, receiver.Due, receiver.CleanAsync, token),
+                    cancellationToken)
                 .ConfigureAwait(false);
         }
     }
@@ -101,24 +110,51 @@ public sealed partial class EfScimDeliveryDispatcher<TContext>
             .ConfigureAwait(false);
     }
 
+    // WHY: Each part reads one range of the (Pipeline, State, PayloadState, Finished) index in its order and stops
+    // after the requested rows. With one condition over all parts, the engines sort every due row or scan the table.
     /// <summary>Completed messages whose released values or remaining record outlived their retention.</summary>
+    /// <param name="due">The latest completion times that are due.</param>
+    /// <param name="count">The number of messages the caller reads, oldest first; null for all of them.</param>
     private IQueryable<ScimDeliveryMessage> DueMessages(
-        RetentionCutoffs due
-    ) => Context
-        .Set<ScimDeliveryMessage>()
-        .Where(row => row.Pipeline == _pipeline
-            && ((row.State == ScimDeliveryState.Confirmed
-                    && ((row.Payload != null && row.Finished <= due.Payload)
-                        || (row.Payload == null && row.Finished <= due.History)))
-                || ((row.State == ScimDeliveryState.Superseded || row.State == ScimDeliveryState.Cancelled)
-                    && ((row.Payload != null && row.Finished <= due.RetiredPayload)
-                        || (row.Payload == null
-                            && row.Finished <= due.RetiredHistory
-                            && !Context
-                                .Set<ScimRecoveryRecord>()
-                                .Any(repair => repair.Id == row.RecoveryId
-                                    && repair.IncidentId != null
-                                    && repair.Cleared == null))))));
+        RetentionCutoffs due,
+        int? count = null
+    )
+    {
+        return Part(ScimDeliveryState.Confirmed, ScimDeliveryPayloadState.Stored, due.Payload)
+            .Concat(Part(ScimDeliveryState.Confirmed, ScimDeliveryPayloadState.Removed, due.History))
+            .Concat(Part(ScimDeliveryState.Superseded, ScimDeliveryPayloadState.Stored, due.RetiredPayload))
+            .Concat(Part(ScimDeliveryState.Superseded, ScimDeliveryPayloadState.Removed, due.RetiredHistory))
+            .Concat(Part(ScimDeliveryState.Cancelled, ScimDeliveryPayloadState.Stored, due.RetiredPayload))
+            .Concat(Part(ScimDeliveryState.Cancelled, ScimDeliveryPayloadState.Removed, due.RetiredHistory));
+
+        IQueryable<ScimDeliveryMessage> Part(
+            ScimDeliveryState state,
+            ScimDeliveryPayloadState payload,
+            long cutoff
+        )
+        {
+            var rows = Context
+                .Set<ScimDeliveryMessage>()
+                .Where(row => row.Pipeline == _pipeline
+                    && row.State == state
+                    && row.PayloadState == payload
+                    && row.Finished <= cutoff);
+
+            if (state != ScimDeliveryState.Confirmed
+                && payload == ScimDeliveryPayloadState.Removed)
+            {
+                rows = rows.Where(row => !Context
+                    .Set<ScimRecoveryRecord>()
+                    .Any(repair => repair.Id == row.RecoveryId && repair.IncidentId != null && repair.Cleared == null));
+            }
+
+            return count is { } limit
+                ? rows
+                    .OrderBy(row => row.Finished)
+                    .Take(limit)
+                : rows;
+        }
+    }
 
     private async Task CleanMessagesAsync(
         ScimCreateSession session,
@@ -127,72 +163,106 @@ public sealed partial class EfScimDeliveryDispatcher<TContext>
     )
     {
         var due = RetentionCutoffs.At(_options, now);
-        var eligible = await DueMessages(due)
+        var eligible = await DueMessages(due, 64)
             .AsTracking()
             .OrderBy(row => row.Finished)
             .Take(64)
-            .ToListAsync(cancellationToken)
+            .ToArrayAsync(cancellationToken)
             .ConfigureAwait(false);
 
         foreach (var item in eligible)
         {
-            var retired = item.State != ScimDeliveryState.Confirmed;
-            if (item.Finished
-                <= (retired
-                    ? due.RetiredPayload
-                    : due.Payload))
+            if (item.Finished <= due.PayloadOf(item))
             {
                 item.Payload = null;
             }
+        }
 
-            var clearancePending = retired
-                && await Context
-                    .Set<ScimRecoveryRecord>()
-                    .AnyAsync(
-                        repair => repair.Id == item.RecoveryId && repair.IncidentId != null && repair.Cleared == null,
-                        cancellationToken)
-                    .ConfigureAwait(false);
+        var outlived = eligible
+            .Where(item => item.Payload is null && item.Finished <= due.HistoryOf(item))
+            .ToArray();
 
-            if (!clearancePending
-                && item.Finished
-                <= (retired
-                    ? due.RetiredHistory
-                    : due.History)
-                && item.Payload is null)
-            {
-                var links = await Context
-                    .Set<ScimDeliveryDependency>()
-                    .AsTracking()
-                    .Where(link => link.Message == item.Id)
-                    .ToListAsync(cancellationToken)
-                    .ConfigureAwait(false);
+        var open = await ReadOpenRepairsAsync(outlived, cancellationToken)
+            .ConfigureAwait(false);
 
-                foreach (var link in links)
-                {
-                    session.Approve(Context.Remove(link));
-                }
+        var removed = outlived
+            .Where(item => item.State == ScimDeliveryState.Confirmed
+                || item.RecoveryId is not { } recovery
+                || !open.Contains(recovery))
+            .ToArray();
 
-                var transitions = await Context
-                    .Set<ScimDeliveryTransitionRecord>()
-                    .AsTracking()
-                    .Where(transition => transition.Message == item.Id)
-                    .ToListAsync(cancellationToken)
-                    .ConfigureAwait(false);
+        foreach (var item in eligible.Except(removed))
+        {
+            Approve(session, item);
+        }
 
-                foreach (var transition in transitions)
-                {
-                    session.Approve(Context.Remove(transition));
-                }
+        await RemoveMessagesAsync(session, removed, cancellationToken)
+            .ConfigureAwait(false);
+    }
 
-                session.Approve(Context.Remove(item));
-            }
-            else
-            {
-                Approve(session, item);
-            }
+    /// <summary>Reads which recoveries of the retired messages still have an open incident.</summary>
+    private async Task<HashSet<string>> ReadOpenRepairsAsync(
+        ScimDeliveryMessage[] messages,
+        CancellationToken cancellationToken
+    )
+    {
+        var recoveries = messages
+            .Where(item => item.State != ScimDeliveryState.Confirmed)
+            .Select(item => item.RecoveryId)
+            .OfType<string>()
+            .Distinct(StringComparer.Ordinal)
+            .ToArray();
+
+        return recoveries.Length == 0
+            ? []
+            : await Context
+                .Set<ScimRecoveryRecord>()
+                .Where(repair => recoveries.Contains(repair.Id) && repair.IncidentId != null && repair.Cleared == null)
+                .Select(repair => repair.Id)
+                .ToHashSetAsync(StringComparer.Ordinal, cancellationToken)
+                .ConfigureAwait(false);
+    }
+
+    /// <summary>Removes the messages of one block with their dependencies and transitions.</summary>
+    private async Task RemoveMessagesAsync(
+        ScimCreateSession session,
+        ScimDeliveryMessage[] messages,
+        CancellationToken cancellationToken
+    )
+    {
+        if (messages.Length == 0)
+        {
+            return;
+        }
+
+        var ids = messages
+            .Select(item => item.Id)
+            .ToArray();
+
+        var links = await Context
+            .Set<ScimDeliveryDependency>()
+            .AsTracking()
+            .Where(link => ids.Contains(link.Message))
+            .ToArrayAsync(cancellationToken)
+            .ConfigureAwait(false);
+
+        var transitions = await Context
+            .Set<ScimDeliveryTransitionRecord>()
+            .AsTracking()
+            .Where(transition => ids.Contains(transition.Message))
+            .ToArrayAsync(cancellationToken)
+            .ConfigureAwait(false);
+
+        foreach (var row in links
+            .Concat<object>(transitions)
+            .Concat(messages))
+        {
+            session.Approve(Context.Remove(row));
         }
     }
 
+    // WHY: The counts look up the rows of one recovery at a time. For NOT EXISTS, MariaDB first collects all messages
+    // with stored values from the whole table, and that while the target lock is held.
     /// <summary>Finished recoveries past their retention whose notices are accepted and whose messages keep no
     /// values.</summary>
     private IQueryable<ScimRecoveryRecord> DueRecoveries(
@@ -206,12 +276,14 @@ public sealed partial class EfScimDeliveryDispatcher<TContext>
             .Where(record => record.Pipeline == _pipeline
                 && record.Finished <= cutoff
                 && (record.IncidentId == null || record.Cleared != null)
-                && !Context
+                && Context
                     .Set<ScimNoticeRecord>()
-                    .Any(note => note.Recovery == record.Id && note.Accepted == null)
-                && !Context
+                    .Count(note => note.Recovery == record.Id && note.Accepted == null)
+                < 1
+                && Context
                     .Set<ScimDeliveryMessage>()
-                    .Any(row => row.RecoveryId == record.Id && row.Payload != null));
+                    .Count(row => row.RecoveryId == record.Id && row.PayloadState == ScimDeliveryPayloadState.Stored)
+                < 1);
     }
 
     private async Task CleanRecoveryAsync(
@@ -222,32 +294,30 @@ public sealed partial class EfScimDeliveryDispatcher<TContext>
     {
         var records = await DueRecoveries(now)
             .AsTracking()
+            .OrderBy(record => record.Finished)
             .Take(32)
-            .ToListAsync(cancellationToken)
+            .ToArrayAsync(cancellationToken)
             .ConfigureAwait(false);
 
-        // WHY: The list is indexable, so it is walked by index as preferred for collections that are not
-        // arrays or spans.
-        // ReSharper disable once ForCanBeConvertedToForeach
-        for (var index = 0; index < records.Count; index++)
+        if (records.Length == 0)
         {
-            var record = records[index];
-            var notices = await Context
-                .Set<ScimNoticeRecord>()
-                .AsTracking()
-                .Where(note => note.Recovery == record.Id)
-                .ToListAsync(cancellationToken)
-                .ConfigureAwait(false);
+            return;
+        }
 
-            // WHY: The list is indexable, so it is walked by index as preferred for collections that are not
-            // arrays or spans.
-            // ReSharper disable once ForCanBeConvertedToForeach
-            for (var position = 0; position < notices.Count; position++)
-            {
-                session.Approve(Context.Remove(notices[position]));
-            }
+        var ids = records
+            .Select(record => record.Id)
+            .ToArray();
 
-            session.Approve(Context.Remove(record));
+        var notices = await Context
+            .Set<ScimNoticeRecord>()
+            .AsTracking()
+            .Where(note => ids.Contains(note.Recovery))
+            .ToArrayAsync(cancellationToken)
+            .ConfigureAwait(false);
+
+        foreach (var row in notices.Concat<object>(records))
+        {
+            session.Approve(Context.Remove(row));
         }
     }
 
@@ -267,5 +337,19 @@ public sealed partial class EfScimDeliveryDispatcher<TContext>
             now - Math.Min(now, options.HistoryRetention.Ticks),
             now - Math.Min(now, options.RetiredPayloadRetention.Ticks),
             now - Math.Min(now, options.RetiredHistoryRetention.Ticks));
+
+        /// <summary>Gets the latest completion whose values are due, for the kind of this completed message.</summary>
+        internal long PayloadOf(
+            ScimDeliveryMessage message
+        ) => message.State == ScimDeliveryState.Confirmed
+            ? Payload
+            : RetiredPayload;
+
+        /// <summary>Gets the latest completion whose record is due, for the kind of this completed message.</summary>
+        internal long HistoryOf(
+            ScimDeliveryMessage message
+        ) => message.State == ScimDeliveryState.Confirmed
+            ? History
+            : RetiredHistory;
     }
 }

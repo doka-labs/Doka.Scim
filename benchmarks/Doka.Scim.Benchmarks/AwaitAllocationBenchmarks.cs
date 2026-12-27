@@ -63,6 +63,12 @@ public class AwaitAllocationBenchmarks
     [Benchmark]
     public async Task ValueTaskTuple() => _ = await TupleAsValueTask();
 
+    [Benchmark]
+    public async Task TaskAssignedAttributes() => _ = await AttributesAsTask();
+
+    [Benchmark]
+    public async Task ValueTaskAssignedAttributes() => _ = await AttributesAsValueTask();
+
     private async Task WithoutResultAsTask()
     {
         if (Suspends)
@@ -165,5 +171,27 @@ public class AwaitAllocationBenchmarks
         }
 
         return (42, true);
+    }
+
+    private async Task<(JsonElement Fields, ImmutableArray<ScimWriteOnlyInput> Private, bool Generated)>
+        AttributesAsTask()
+    {
+        if (Suspends)
+        {
+            await Task.Yield();
+        }
+
+        return (default, [], true);
+    }
+
+    private async ValueTask<(JsonElement Fields, ImmutableArray<ScimWriteOnlyInput> Private, bool Generated)>
+        AttributesAsValueTask()
+    {
+        if (Suspends)
+        {
+            await Task.Yield();
+        }
+
+        return (default, [], true);
     }
 }

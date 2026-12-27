@@ -86,8 +86,16 @@ that process may reach the target systems or holds their credentials. It then
 registers `new ScimDeliveryWorkerOptions { Enabled = false }` in the other
 processes. Writes there still record their deliveries; the dispatching process
 calls `AddScimDeliveryWorker()` with the same delivery registrations and store.
-Several processes with the worker enabled do not deliver twice, because a
-dispatcher claims a delivery before it sends it.
+Several processes with the worker enabled share the work, because a dispatcher
+claims a delivery before it sends it. The claim decides which dispatcher may
+record the outcome. It does not promise a single effect at the target. A
+dispatcher can lose its claim, for example during a long pause, while its
+request still runs. After the claim expires, another dispatcher sends again only
+when the receiver declares `CanRepeatUnknown`; otherwise the delivery ends as
+unknown. A receiver that declares it must deduplicate each operation by its
+message ID, which stays the same on every repetition, and separately for each
+effect it causes. Every receiver does this for itself. See [Events and
+deliveries](../architecture/events-and-deliveries.md).
 
 ## Binding of accepted work
 
@@ -126,39 +134,75 @@ this rule.
 
 ## Worker scans
 
-The worker reads pending writes in acceptance order, with the transaction ID as
-a tie-breaker. Each scan captures the last pending key before it starts. Writes
-with a later key enter a subsequent scan. The worker revisits older, previously
-unavailable operations after reaching the bound.
+The worker reads the due writes in acceptance order, with the transaction ID as
+a tie-breaker. A write is due once the time of its next attempt has come; an
+accepted write is due at once. Each scan captures the last due key before it
+starts. Writes with a later key enter a subsequent scan.
+
+A write that is not due, and a part of a Bulk request that waits for an earlier
+part, are left out before the scan counts its writes. They never keep a due
+write from running, however many of them wait.
+
+Once `RetryLifetime` has passed since its acceptance, a part no longer has to
+wait for an earlier one without a grant. Only an attempt tells whether that is
+the case, so a second scan looks for these parts. Each of the two scans attempts
+at most 32 writes in a pass and continues where it stopped. Many overdue parts
+that still have to wait therefore do not hold independent work up, and a backlog
+of other work does not put the end of the overdue parts off.
 
 The configured write budget covers each execution attempt, including restoration
 of the caller. Host authority implementations must honor the supplied
 cancellation token. For a custom `IScimAsyncStore`, implement
-`FindPendingEndAsync` and `ReadPendingWindowAsync` using the same ordering and
-inclusive upper bound.
+`FindPendingEndAsync` and `ReadPendingWindowAsync` using the same ordering,
+inclusive upper bound and `ScimAsyncDueFilter`. Its `OnlyWaiting` asks for the
+overdue parts of the second scan alone.
 
-Each scan first looks for the end of the pending work, which reads no request
-data, and takes a permit only when there is some. A scan that finds nothing
-occupies no capacity and never shows as a `Worker` permit.
+Each scan first looks for the end of the due work, which reads no request data,
+and takes a permit only when there is some. A scan that finds nothing occupies
+no capacity and never shows as a `Worker` permit.
+
+### Repeated attempts
 
 A client error (4xx) and HTTP 501 are final and become the result. HTTP 500 and
 503 describe the provider and not the request, for example an occupied password
-capacity. The operation then stays pending and a later scan executes it again;
-until `RetryLifetime` ends, later parts of the same Bulk request wait for it.
+capacity. The operation then stays pending and is attempted again later; until
+`RetryLifetime` ends, later parts of the same Bulk request wait for it.
 
-RFC 9967 requires a completion event for each operation, so the attempts end.
-Once `RetryLifetime` has passed since the acceptance, the failure of the next
-attempt becomes the result. Sensitive input expires after
-`SensitiveInputLifetime`; the operation then ends with HTTP 409.
+The wait before the next attempt grows with each attempt. `RetryDelay` is the
+first window, each further attempt doubles it, and `MaximumRetryDelay` limits
+it. With the defaults the windows are 5, 10, 20, 40, 80, 160 and then 300
+seconds. The worker waits a random time between half of the window and the whole
+window, so that hosts and operations that failed together do not all return at
+once. The next `WorkerInterval` after that time starts the attempt. A
+`RetryDelay` below `WorkerInterval` therefore does not lead to more attempts
+than one in each scan.
+
+A part that only waits for an earlier one has failed at nothing. It is looked at
+again within the first window each time. A part without a grant of its own waits
+longer each time, also as a member of a circular reference.
+
+A deadline that comes earlier than the drawn time moves the attempt to the
+deadline, because the deadline changes what the attempt does:
+
+- Once `RetryLifetime` has passed since the acceptance, the failure of the next
+  attempt becomes the result. RFC 9967 requires a completion event for each
+  operation, so the attempts have to end. An attempt after that time can still
+  succeed.
+- Sensitive input expires after `SensitiveInputLifetime`; the operation then
+  ends with HTTP 409.
+
+The number of attempts is not limited and not promised. It depends on the
+deadline, the random waits and how long each attempt takes.
 
 An operation without a grant for its original collection is not attempted and
-has no end of its own. The grant carries the signing key of the completion
-event. `IScimAsyncAuthority` therefore has to answer for every accepted
-operation:
+has no end of its own. The worker asks the host again after the same growing
+waits, also after `RetryLifetime`. The grant carries the signing key of the
+completion event. `IScimAsyncAuthority` therefore has to answer for every
+accepted operation:
 
 | Situation | Answer of the host | Outcome |
 |---|---|---|
-| The identity records are unavailable for a moment | Throw, or return null from `RestoreAsync` or `ResolveAsync` | The operation stays pending and is looked at again in a later scan |
+| The identity records are unavailable for a moment | Throw, or return null from `RestoreAsync` or `ResolveAsync` | The operation stays pending and is looked at again after the next wait |
 | The caller or its permission is gone for good | Return a grant from `ConfirmExecutionDenialAsync` | The operation ends with HTTP 403 and commits nothing |
 
 The default implementation of `ConfirmExecutionDenialAsync` returns null, which
@@ -184,39 +228,71 @@ nothing. It could overwrite the later changes or contradict a result that the
 client has already read. If the later parts only ended with another error, for
 example HTTP 403, it is executed.
 
+The stored state of the Bulk request decides this and not the clock of a host.
+Each part reads the state of the others under lock in the transaction that
+commits its write. A host whose clock has not reached the end of `RetryLifetime`
+therefore also ends the part with HTTP 409 when another host has already given
+it up and completed a later one. The same applies when its last attempt fails
+with HTTP 500 or 503 after that.
+
 ### Claims
 
 The worker restores the caller and its access first. Immediately before the
-execution starts, it records the time as a claim on the stored operation. The
-members of a Bulk dependency component are claimed together. An operation that
-cannot be executed in a scan, for example because its caller cannot be restored,
-is not claimed and costs no write.
+execution starts, it claims the stored operation. The claim records the time,
+counts the attempt and sets the next attempt to the end of the write budget plus
+the next wait. The members of a Bulk dependency component are claimed in one
+transaction, all of them or none.
+
+The claim succeeds only while the operation is pending, due and unchanged since
+the scan read it. When two hosts read the same operation, one of them claims it
+and the other one skips it. An operation that cannot be executed, for example
+because its caller cannot be restored, is not claimed. The worker only writes
+the time of its next attempt.
 
 `ScimAsyncRecord.Started` is null while an operation only waits and carries the
 claim while a worker executes it. For a completed operation it is the start of
 the execution that produced the result. It is written with the terminal state.
-An attempt that ends without a terminal state withdraws its claim, so the
-operation reads as waiting again. A worker that stops inside an attempt leaves
-its claim behind.
+An attempt that ends without a terminal state withdraws its claim and sets the
+time of the next attempt, so the operation reads as waiting again. Only the
+attempt that holds the claim can do this or store a failure as the result.
 
-The claim is a diagnostic mark and reserves nothing. A claimed operation stays
-in the pending scan of every worker and is recovered as before. Two hosts can
-still attempt the same operation at the same time; only the commit of the
-terminal state decides which attempt takes effect.
+A worker that stops inside an attempt leaves its claim behind. The operation is
+due again at the time the claim has set, when no attempt can still be running.
+No manual release is needed.
+
+The claim keeps two hosts from doing the same work, but it does not protect the
+result. That is the task of the terminal state: the write and its completion
+commit in one transaction, and only while the operation is still pending. A slow
+attempt whose time has run out can therefore still succeed. The second one then
+commits nothing. If the outcome of a commit is unknown, the next attempt finds
+the terminal state and does not repeat the write.
+
+The times come from the clock of each host. A host whose clock runs ahead
+attempts an operation earlier, and one that runs behind attempts it later. The
+result stays correct in both cases, and two parts of a Bulk request never take
+effect in reverse order.
 
 The claim does not name the worker or host that recorded it, and the counts
 carry no tenant, source or request data. Pending results keep their HTTP 202, or
 404 under `ConcealPending`, whether claimed or not. A custom `IScimAsyncStore`
-implements `ClaimAsync`, `ReleaseClaimAsync` and `GetBacklogAsync` with these
-meanings.
+implements `ClaimAsync`, `ReleaseClaimAsync`, `PostponeAsync`, `FailAsync` and
+`GetBacklogAsync` with these meanings. It compares the attempt number and the
+due time of `ScimAsyncAttempt` with the stored ones in the same statement or
+transaction that applies the change.
+
+These waits belong to accepted asynchronous requests. The push of Security Event
+Tokens, the delivery to target systems and the repetition of a database conflict
+have schedules of their own.
 
 ### Backlog
 
 `IScimAsyncStore.GetBacklogAsync(activeSince)` counts the pending operations of
 the store as `Waiting`, `Active` (claimed at or after `activeSince`) and `Stale`
 (claimed before it). With the current time minus
-`ScimOperationBudgetOptions.Write` as the argument, stale claims belong to
-stopped workers: no attempt outlasts its write budget.
+`ScimOperationBudgetOptions.Write` as the argument, a stale claim is one whose
+worker is probably stopped. It is no proof. The budget only cancels the attempt,
+and host code that ignores the cancellation can still run and later commit or
+release its claim.
 
 ### Expired data
 
@@ -260,8 +336,11 @@ changes, retrieval of the signed original is withheld and the endpoint returns
 `GET /AsyncResults/{txn}` of an accepted Bulk request returns an [RFC 9264
 linkset](https://www.rfc-editor.org/rfc/rfc9264.html) as
 `application/linkset+json` with the profile
-`urn:uuid:c99bd400-4e88-4fb9-846f-5e322815655f`. The profile defines these
-members:
+`urn:uuid:c99bd400-4e88-4fb9-846f-5e322815655f`. The `Link` header of the
+acceptance names this address, while its `Location` names the completion of
+operation 0; [Asynchronous
+Bulk](../architecture/bulk-and-async.md#asynchronous-bulk) shows both. The
+profile defines these members:
 
 | Member | Content |
 | --- | --- |

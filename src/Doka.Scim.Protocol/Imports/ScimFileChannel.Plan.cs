@@ -49,23 +49,38 @@ public sealed partial class ScimFileChannel
                 .ToDictionary(group => group.Key, group => group.Count(), StringComparer.Ordinal);
 
             var matches = new Dictionary<string, ScimKeyMatch?>(StringComparer.Ordinal);
-            foreach (var (row, key) in keyed)
+            foreach (var key in counts.Keys)
             {
                 plan.Keys.Add(key);
-                if (!matches.TryGetValue(key, out var match))
-                {
-                    match = await ResolveAsync(plan, key, cancellationToken)
-                        .ConfigureAwait(false);
-
-                    matches.Add(key, match);
-                }
-
-                Classify(plan, row, key, counts[key] > 1, match);
+                matches.Add(
+                    key,
+                    await ResolveAsync(plan, key, cancellationToken)
+                        .ConfigureAwait(false));
             }
 
-            // WHY: A complete extra file clears only fields this channel wrote, also on the users it lists, so it reads
-            // the origins even when the removals are withheld.
-            if (Complete && (!plan.Withheld || RunRole == Role.Extra))
+            // WHY: Two spellings of one key, such as a userName in another case, select the same resource, so their
+            // records compete like two records with an equal key.
+            var shared = matches
+                .Values
+                .Select(match => match?.Id)
+                .OfType<string>()
+                .GroupBy(id => id, StringComparer.Ordinal)
+                .Where(group => group.Count() > 1)
+                .Select(group => group.Key)
+                .ToHashSet(StringComparer.Ordinal);
+
+            foreach (var (row, key) in keyed)
+            {
+                var match = matches[key];
+                Classify(
+                    plan,
+                    row,
+                    key,
+                    counts[key] > 1 || (match?.Id is { } id && shared.Contains(id)),
+                    match);
+            }
+
+            if (Complete && !plan.Withheld)
             {
                 try
                 {
@@ -194,6 +209,10 @@ public sealed partial class ScimFileChannel
                     ? ScimAttributeNames.Id + "," + ScimAttributeNames.ExternalId + "," + ScimAttributeNames.Active
                     : ScimAttributeNames.Id + "," + ScimAttributeNames.ExternalId;
 
+                // WHY: The revisions are read first, so a change between the two reads makes the removal a conflict.
+                var revisions = await ListRevisionsAsync(type, cancellationToken)
+                    .ConfigureAwait(false);
+
                 var inventory = await ObserveAsync(
                         ScimAccessOperations.Search,
                         () => ScimChannelSearch.ListAsync(_calls, type, plan.Format.Key, attributes, cancellationToken),
@@ -203,36 +222,44 @@ public sealed partial class ScimFileChannel
                 plan.Inventory = inventory.Count;
                 plan.Removals.AddRange(
                     inventory
-                        .Where(resource => !plan.Keys.Contains(plan.Format.Key.Read(resource, type) ?? string.Empty))
-                        .Where(resource => !user
+                        .Select(resource => (Resource: resource, Key: plan.Format.Key.Read(resource, type)))
+                        .Where(item => item.Key is null || !plan.Keys.Contains(item.Key))
+                        .Where(item => !user
                             || _channel.Removal == ScimSourceRemoval.Delete
-                            || resource[ScimAttributeNames.Active]
+                            || item
+                                .Resource[ScimAttributeNames.Active]
                                 ?.GetValueKind()
                             != JsonValueKind.False)
-                        .Select(resource => new PlannedRemoval(IdOf(resource), []))
+                        .Select(item => (Id: IdOf(item.Resource), item.Key))
+                        .Select(item => new PlannedRemoval(item.Id, item.Key, [])
+                        {
+                            Revision = revisions.TryGetValue(item.Id, out var revision)
+                                ? revision
+                                : null,
+                        })
                         .ToList());
 
                 return;
             }
 
-            var origins = await ListOriginsAsync(type, cancellationToken)
-                .ConfigureAwait(false);
+            // WHY: A missing record states nothing about a field its format cannot name, such as the members of a
+            // Group in a format without member keys.
+            var origins = (await ListOriginsAsync(type, cancellationToken)
+                    .ConfigureAwait(false))
+                .Select(origin => origin with { Fields = origin.Fields.RemoveAll(field => !plan.Format.Names(field)) })
+                .Where(origin => !origin.Fields.IsEmpty)
+                .ToList();
 
             foreach (var origin in origins)
             {
-                plan.Origins[origin.ResourceId] = origin.Paths;
-            }
-
-            if (plan.Withheld)
-            {
-                return;
+                plan.Origins[origin.ResourceId] = origin.Fields;
             }
 
             plan.Inventory = origins.Count;
             plan.Removals.AddRange(
                 origins
-                    .Where(origin => !plan.Listed.Contains(origin.ResourceId) && !origin.Paths.IsEmpty)
-                    .Select(origin => new PlannedRemoval(origin.ResourceId, origin.Paths))
+                    .Where(origin => !plan.Listed.Contains(origin.ResourceId))
+                    .Select(origin => new PlannedRemoval(origin.ResourceId, null, origin.Fields))
                     .ToList());
         }
 
@@ -248,17 +275,51 @@ public sealed partial class ScimFileChannel
                 ?? throw new InvalidOperationException(
                     "The store records no field origins, which the complete run of an extra source clears.");
 
-            // WHY: The inventory is the one the channel searches, so the lookup runs in the scope the channel
-            // resolution gives its search, not in the scope of the host resolver alone.
+            var scope = await InventoryScopeAsync(type, cancellationToken)
+                .ConfigureAwait(false);
+
+            _inventory = (scope.TenantId, scope.SourceId);
+
+            return await lookup
+                .ListAsync(scope, type, _channel.ChannelId, cancellationToken)
+                .ConfigureAwait(false);
+        }
+
+        /// <summary>Lists the store revisions of the resources a complete main source may remove.</summary>
+        private async Task<IReadOnlyDictionary<string, long>> ListRevisionsAsync(
+            ScimResourceTypeDefinition type,
+            CancellationToken cancellationToken
+        )
+        {
+            var lookup = _host.Services.GetService<IScimResourceRevisionLookup>()
+                ?? throw new InvalidOperationException(
+                    "The store lists no revisions, which the complete run of a main source needs for its removals.");
+
+            var scope = await InventoryScopeAsync(type, cancellationToken)
+                .ConfigureAwait(false);
+
+            return await lookup
+                .ListAsync(scope, type, cancellationToken)
+                .ConfigureAwait(false);
+        }
+
+        /// <summary>Gets the inventory the channel searches for a resource type.</summary>
+        /// <remarks>
+        ///     WHY: A lookup of the store must run in the scope the channel resolution gives the search, not in the
+        ///     scope of the host resolver alone.
+        /// </remarks>
+        private async Task<ScimProvisioningScope> InventoryScopeAsync(
+            ScimResourceTypeDefinition type,
+            CancellationToken cancellationToken
+        )
+        {
             var access = await ScimChannelAccessResolver
                     .For(_host.Services, _channel.ChannelId, ScimChannelKind.File)
                     .ResolveAsync(_host.Caller, type, ScimProvisioningOperation.Search, null, cancellationToken)
                     .ConfigureAwait(false)
                 ?? throw new ScimProtocolException(ScimHttpStatusCodes.NotFound, null, "Resource not found.");
 
-            return await lookup
-                .ListAsync(access.Scope, type, _channel.ChannelId, cancellationToken)
-                .ConfigureAwait(false);
+            return access.Scope;
         }
 
         private static string IdOf(
@@ -277,16 +338,30 @@ public sealed partial class ScimFileChannel
         string Key,
         JsonElement Fields,
         string? Id
-    );
+    )
+    {
+        /// <summary>
+        ///     Gets the fields the channel wrote that a complete record lacks. The write clears these and no others.
+        /// </summary>
+        internal ImmutableArray<ScimChannelField> Cleared { get; init; } = [];
+    }
 
     /// <summary>
-    ///     A resource the complete file no longer lists: removed by a main source, or cleared of the given fields by
-    ///     an extra source.
+    ///     A resource the complete file no longer lists: removed by a main source under the key it had in the plan, or
+    ///     cleared of the given fields by an extra source.
     /// </summary>
     private sealed record PlannedRemoval(
         string Id,
-        ImmutableArray<string> Paths
-    );
+        string? Key,
+        ImmutableArray<ScimChannelField> Fields
+    )
+    {
+        /// <summary>
+        ///     Gets the store revision a main source planned the removal on, or null when the resource was created
+        ///     while the run read the inventory.
+        /// </summary>
+        internal long? Revision { get; init; }
+    }
 
     /// <summary>The records of one kind, their resolved resources and the removals of a complete run.</summary>
     private sealed class Plan
@@ -314,9 +389,10 @@ public sealed partial class ScimFileChannel
         internal Dictionary<string, string> Ids { get; } = new(StringComparer.Ordinal);
 
         /// <summary>
-        ///     Gets the PATCH paths of the fields this channel wrote, per resource id, for a complete run.
+        ///     Gets the fields this channel wrote and its format names, per resource id, for a complete run of an
+        ///     extra source.
         /// </summary>
-        internal Dictionary<string, ImmutableArray<string>> Origins { get; } = new(StringComparer.Ordinal);
+        internal Dictionary<string, ImmutableArray<ScimChannelField>> Origins { get; } = new(StringComparer.Ordinal);
 
         /// <summary>Gets the outcome and the error code of every key whose search failed.</summary>
         internal Dictionary<string, (ScimSourceSyncOutcome Outcome, string? Code)> Failed { get; } =

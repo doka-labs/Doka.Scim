@@ -11,11 +11,14 @@ public static class ScimRepresentationWriter
     )
     {
         /// <summary>
-        ///     Writes the authorized representation. A successful PUT response carries its HTTP validators unless the
-        ///     host selected <see cref="ScimPutValidatorRule.Rfc9110UntransformedOnly" />.
+        ///     Writes the authorized representation. A successful PUT response carries <c>ETag</c> unless the host
+        ///     selected <see cref="ScimPutValidatorRule.Rfc9110UntransformedOnly" />, and never carries
+        /// <c>Last-Modified</c>, because this method has no proof that the content was stored unchanged.
         /// </summary>
         /// <param name="http">The request whose response receives the representation.</param>
-        /// <param name="lastModified">The last modification to report, or null.</param>
+        /// <param name="lastModified">
+        ///     The last modification to report, or null. It has no effect on the response to a PUT.
+        /// </param>
         public Task WriteAsync(
             HttpContext http,
             DateTimeOffset? lastModified = null
@@ -26,14 +29,16 @@ public static class ScimRepresentationWriter
         ///     data.
         /// </summary>
         /// <remarks>
-        ///     The store supplies the committed representation bytes. Under
-        /// <see cref="ScimPutValidatorRule.Rfc9110UntransformedOnly" /> only identical data qualifies for PUT
-        ///     validator headers.
+        ///     The store supplies the committed representation bytes. Only identical data qualifies for
+        /// <c>Last-Modified</c> under every rule, and for <c>ETag</c> under
+        /// <see cref="ScimPutValidatorRule.Rfc9110UntransformedOnly" />.
         /// </remarks>
         /// <param name="http">The PUT request whose response receives the representation.</param>
         /// <param name="received">The received representation bytes.</param>
         /// <param name="committed">The committed representation bytes the store supplies.</param>
-        /// <param name="lastModified">The last modification to report, or null.</param>
+        /// <param name="lastModified">
+        ///     The last modification to report for identical data, or null.
+        /// </param>
         public Task WritePutAsync(
             HttpContext http,
             ReadOnlyMemory<byte> received,
@@ -106,32 +111,39 @@ public static class ScimRepresentationWriter
             headers.CacheControl = "no-store, no-transform";
         }
 
-        // WHY: RFC 7644 section 3.14 requires the entity tag as an HTTP header, RFC 9110 section 9.3.4 forbids a
-        // validator after a transformed PUT. The SCIM rule applies unless the host chose the HTTP rule.
+        // WHY: RFC 9110 section 9.3.4 forbids both validators after a PUT unless the content was stored without any
+        // transformation. RFC 7644 section 3.14 requires only the entity tag as an HTTP header, so the SCIM rule keeps
+        // ETag and never justifies Last-Modified.
         // https://www.rfc-editor.org/rfc/rfc7644#section-3.14
         // https://www.rfc-editor.org/rfc/rfc9110#section-9.3.4
-        if (http.Request.Method != ScimHttpMethods.Put
-            || putStoredUntransformed
-            || ScimPutValidatorOptions.SendsValidatorsAfterTransformation(http))
+        var describesStoredContent = http.Request.Method != ScimHttpMethods.Put || putStoredUntransformed;
+        if (describesStoredContent || ScimPutValidatorOptions.SendsEntityTagAfterTransformation(http))
         {
             headers.ETag = representation.EntityTag;
-            if (lastModified is { } date)
-            {
-                // WHY: Last-Modified must not be later than the Date of the message; the transport caches its own
-                // Date per second, so the answer sends a Date from the same reading of the clock.
-                // https://www.rfc-editor.org/rfc/rfc9110#section-8.8.2.1
-                var now = (http.RequestServices.GetService<TimeProvider>() ?? TimeProvider.System).GetUtcNow();
-                var typed = response.GetTypedHeaders();
-                typed.Date = now;
-                typed.LastModified = date > now
-                    ? now
-                    : date;
-            }
         }
         else
         {
             headers.Remove(ScimHttpHeaders.ETag);
+        }
+
+        // WHY: After a PUT, a time that is already in the headers can describe the representation before the write, and
+        // equal bytes do not show otherwise. Only the time the caller passes for this representation is sent.
+        if (http.Request.Method == ScimHttpMethods.Put)
+        {
             headers.Remove(ScimHttpHeaders.LastModified);
+        }
+
+        if (describesStoredContent && lastModified is { } date)
+        {
+            // WHY: Last-Modified must not be later than the Date of the message; the transport caches its own Date per
+            // second, so the answer sends a Date from the same reading of the clock.
+            // https://www.rfc-editor.org/rfc/rfc9110#section-8.8.2.1
+            var now = (http.RequestServices.GetService<TimeProvider>() ?? TimeProvider.System).GetUtcNow();
+            var typed = response.GetTypedHeaders();
+            typed.Date = now;
+            typed.LastModified = date > now
+                ? now
+                : date;
         }
 
         if (response.StatusCode == StatusCodes.Status304NotModified)

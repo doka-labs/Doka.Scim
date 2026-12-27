@@ -1,7 +1,7 @@
 ---
 id: D-049
 status: implemented
-date: 2026-12-24
+date: 2026-12-27
 decision-makers: ["Dominic Kalkbrenner"]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
@@ -85,6 +85,9 @@ The provisions of this decision are:
   New and reported since then: RFC 7643 errata 9292 and 9293 (`caseExact: true`
   for `Group.members.value` and `User.groups.value`) and RFC 7644 errata 9309
   and 9310 (quoting of filter values in two examples).
+- Performed 2026-12-27, before the first release candidate: the errata of the
+  same eight RFCs were compared again. The RFC Editor lists 67, the 63 known ones
+  and the four reported since. None was added or changed after 2026-12-16.
 - Errata 9309 and 9310 change no behavior: the filter parser already follows
   the ABNF, which requires JSON values. `ScimFilterParserTests` rejects the
   unquoted value of erratum 9309 and the single-quoted value of erratum 9310;
@@ -142,6 +145,8 @@ The conformance catalog is recorded in
   rests on a held or reported erratum any longer.
 - 2026-12-24: The rule for errata stands only here; D-058 refers to it. The
   provision is unchanged.
+- 2026-12-27: The errata were compared again before the first release candidate.
+  Nothing changed.
 
 ### Implementation References
 
@@ -151,6 +156,7 @@ The conformance catalog is recorded in
 
 ### Sources
 
+- [RFC Editor, all errata as JSON](https://www.rfc-editor.org/errata.json) (primary source; retrieved 2026-12-27). Status and dates of the errata of all eight RFCs.
 - [RFC Errata for RFC 7643](https://www.rfc-editor.org/errata/rfc7643) (primary source; retrieved 2026-12-16). Status of all errata including 9292 and 9293.
 - [RFC Errata for RFC 7644](https://www.rfc-editor.org/errata/rfc7644) (primary source; retrieved 2026-12-16). Status of all errata including 9309 and 9310.
 - [RFC Errata for RFC 7642](https://www.rfc-editor.org/errata/rfc7642) (primary source; retrieved 2026-12-16)

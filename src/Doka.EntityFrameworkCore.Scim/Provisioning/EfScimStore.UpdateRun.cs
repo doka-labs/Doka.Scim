@@ -19,23 +19,17 @@ public sealed partial class EfScimStore<TContext>
         private readonly ScimResourceTypeDefinition _type;
         private HashSet<string> _assigned = [];
         private ImmutableArray<ScimWriteOnlyInput> _changes = [];
-        private bool _channelElements;
         private ScimPreparedCredentialChange? _credential;
         private ImmutableArray<ScimWriteOnlyInput> _credentials = [];
         private (ScimResourceRecord Row, ScimResourceSnapshot Snapshot) _current;
         private ImmutableArray<ScimWriteOnlyInput> _customInputs = [];
-        private bool _defaultedAddress;
         private JsonObject _desired = [];
-        private bool _enterpriseFields;
         private bool _existingBle;
         private JsonElement _fields;
-        private bool _generated;
         private ImmutableArray<ScimWriteOnlyInput> _generatedPrivate = [];
         private AttributeGeneration? _generation;
-        private bool _kept;
         private Dictionary<string, ScimResourceRecord>? _membershipTargets;
         private ScimPatchResult? _patchResult;
-        private bool _preserved;
         private JsonObject _previous = [];
         private ImmutableArray<ScimPatchOperation> _publicationPatch;
         private Dictionary<string, JsonElement> _storedPrivate = [];
@@ -133,10 +127,13 @@ public sealed partial class EfScimStore<TContext>
         ///     Applies the patch or the replacement and derives the desired body, keeping server fields, enterprise
         ///     endpoints and an existing default Bluetooth address.
         /// </summary>
-        public async Task<ScimResourceInput> ApplyInputAsync(
+        public async Task ApplyInputAsync(
             CancellationToken cancellationToken
         )
         {
+            await ApplyOwnFieldsAsync(cancellationToken)
+                .ConfigureAwait(false);
+
             _membershipTargets = _publicationPatch is { IsDefaultOrEmpty: false, Length: > 1 } && IsGroup(_type)
                 ? new Dictionary<string, ScimResourceRecord>(StringComparer.Ordinal)
                 : null;
@@ -176,16 +173,24 @@ public sealed partial class EfScimStore<TContext>
             _desired = CanonicalBody(input.WritableAttributes, _type);
             _previous = CanonicalBody(_current.Snapshot.Resource, _type);
             RetainServerFields(_type, _previous, _desired);
-            ScimFieldWriteAuthorization.KeepEqualValues(_scope, _type, _previous, _desired, _evaluator);
-            _channelElements = ScimChannelElements.Retain(_scope, _type, _previous, _desired, _replacement is not null)
-                | ScimChannelElements.KeepEqual(_scope, _type, _previous, _desired, _evaluator);
+            ScimFieldWriteAuthorization.KeepEqualValues(_scope, _type, _previous, _desired, _evaluator, _restored);
+            ScimChannelElements.Retain(_scope, _type, _previous, _desired, _replacement is not null);
+            ScimChannelElements.KeepEqual(_scope, _type, _previous, _desired, _evaluator, _restored);
+            ScimFieldWriteAuthorization.KeepEqualElements(
+                _scope,
+                _type,
+                _previous,
+                _desired,
+                _patchResult,
+                _evaluator,
+                _restored);
 
             // WHY: The elements hidden from the channel are back in their lists by now, so a kept list has them once.
             KeepValues();
 
             ScimCustomCredentialStore.RetainServerExtensions(_type, _desired, _storedPrivate.Keys);
-            _preserved = _scope.MemberCarriers?.Preserve(_previous, _desired) == true;
-            _enterpriseFields = await _store
+            _scope.MemberCarriers?.Preserve(_previous, _desired);
+            await _store
                 ._devices
                 .AssignEnterpriseEndpointsAsync(
                     _store._context,
@@ -198,12 +203,21 @@ public sealed partial class EfScimStore<TContext>
                 .ConfigureAwait(false);
 
             _existingBle = _previous[ScimDeviceCredentialStore.BluetoothSchema] is JsonObject;
-            _defaultedAddress = _existingBle && ScimBleAddressDefault.Supply(_type, _desired);
+            if (_existingBle)
+            {
+                ScimBleAddressDefault.Supply(_type, _desired);
+            }
+
             var members = await ScimMemberCompletion
                 .ResolveAsync(_store._context, _scope, _type, _current.Row, [_previous, _desired], cancellationToken)
                 .ConfigureAwait(false);
 
-            members?.Supply(_desired);
+            if (members is not null)
+            {
+                members.Supply(_desired);
+                KeepEqualMembers(members);
+            }
+
             _fields = JsonSerializer.SerializeToElement(_desired);
             var previous = JsonSerializer.SerializeToElement(_previous);
 
@@ -221,7 +235,40 @@ public sealed partial class EfScimStore<TContext>
             await RankAsync(previous, cancellationToken)
                 .ConfigureAwait(false);
 
-            return input;
+            if (_replacement is null)
+            {
+                ExtendPublication(_restored.Operations(_type, _desired));
+            }
+        }
+
+        /// <summary>
+        ///     Keeps the stored members the caller cannot write when the completed members equal them.
+        /// </summary>
+        /// <remarks>
+        ///     WHY: A client may send a member by its value alone, so the members equal the stored ones only after
+        ///     their type and reference are derived.
+        /// </remarks>
+        private void KeepEqualMembers(
+            ScimMemberCompletion members
+        )
+        {
+            ScimChannelElements.KeepEqual(_scope, _type, _previous, _desired, _evaluator, _restored);
+            if (_type.BaseSchema.TryGetAttribute(ScimAttributeNames.Members, out var field)
+                && !_scope.CanWriteField(_type.BaseSchema.Id, field.Name)
+                && _previous[field.Name] is { } stored
+                && ScimValueEquality.Equal(
+                    field,
+                    members
+                        .WithoutDerivedValues(_previous)
+                        .MemberOrDefault(field.Name),
+                    members
+                        .WithoutDerivedValues(_desired)
+                        .MemberOrDefault(field.Name),
+                    _evaluator))
+            {
+                _restored.Add(_type.BaseSchema.Id, field, stored, _desired[field.Name]);
+                _desired[field.Name] = stored.DeepClone();
+            }
         }
 
         /// <summary>
@@ -238,21 +285,10 @@ public sealed partial class EfScimStore<TContext>
             var operations = new JsonArray();
             kept.DropStaleReferences(_type, _previous, _desired, operations);
             var restored = kept.Restore(_type, _previous, _desired, operations);
-            _kept = operations.Count > 0 || restored.Count > 0;
             if (_replacement is null
                 && operations.Count > 0)
             {
-                // WHY: A full event replays the recorded PATCH and is not published when the result differs, so the
-                // PATCH names these changes too.
-                _publicationPatch = _publicationPatch.AddRange(
-                    ScimPatchParser.ParseElement(
-                        JsonSerializer.SerializeToElement(
-                            new JsonObject
-                            {
-                                [ScimAttributeNames.Schemas] = new JsonArray { ScimMessageUris.PatchOp },
-                                [ScimMessageMembers.Operations] = operations,
-                            }),
-                        _type));
+                ExtendPublication(operations);
             }
 
             _session.AppliedPutRules.RemoveAll(rule => restored.Any(path => rule == path
@@ -292,7 +328,7 @@ public sealed partial class EfScimStore<TContext>
             if (newOwnerPaths is { Count: > 0 }
                 || ScimResourceInputValidator.NeedsServerValues(_type, _fields, protection.Contains))
             {
-                (_fields, _generatedPrivate, _generated) = await AssignReadOnlyAttributesAsync(
+                (_fields, _generatedPrivate, var generated) = await AssignReadOnlyAttributesAsync(
                         _type,
                         _fields,
                         protection.Contains,
@@ -303,7 +339,7 @@ public sealed partial class EfScimStore<TContext>
                         cancellationToken)
                     .ConfigureAwait(false);
 
-                if (_generated)
+                if (generated)
                 {
                     _desired = ScimJsonValues.Required<JsonObject>(_fields);
                 }
@@ -316,7 +352,6 @@ public sealed partial class EfScimStore<TContext>
             if (!_existingBle
                 && ScimBleAddressDefault.Supply(_type, _desired))
             {
-                _defaultedAddress = true;
                 _fields = JsonSerializer.SerializeToElement(_desired);
             }
 
@@ -405,7 +440,6 @@ public sealed partial class EfScimStore<TContext>
         ///     attributes and journals the update.
         /// </summary>
         public async Task<ScimResourceSnapshot> FinishAsync(
-            ScimResourceInput input,
             IReadOnlyList<string> protectedChanges,
             CancellationToken cancellationToken
         )
@@ -422,7 +456,7 @@ public sealed partial class EfScimStore<TContext>
             {
                 // WHY: A resent value changes no field but moves its origin to a higher or equal rank.
                 StageResentOrigins();
-                _scope.TransactionEvidence?.ObserveUnchanged();
+                _scope.TransactionEvidence?.ObserveChange(false);
 
                 return await _store
                     .ProjectCallerAsync(
@@ -434,6 +468,7 @@ public sealed partial class EfScimStore<TContext>
                     .ConfigureAwait(false);
             }
 
+            _scope.TransactionEvidence?.ObserveChange(true);
             var identity = _store.StageUpdatedIdentity(
                 _scope,
                 _type,
@@ -448,20 +483,10 @@ public sealed partial class EfScimStore<TContext>
                     _store._context,
                     identity,
                     _type,
-                    input,
                     _session,
                     _scope.ServiceBase,
                     _scope.EffectiveReferenceTypes,
-                    ScimDeviceCredentialStore.OrdinaryBody(
-                        _type,
-                        _fields,
-                        _generated
-                        || _enterpriseFields
-                        || _defaultedAddress
-                        || _storedPrivate.Count > 0
-                        || _kept
-                        || _preserved
-                        || _channelElements),
+                    ScimDeviceCredentialStore.OrdinaryBody(_type, _fields),
                     cancellationToken)
                 .ConfigureAwait(false);
 

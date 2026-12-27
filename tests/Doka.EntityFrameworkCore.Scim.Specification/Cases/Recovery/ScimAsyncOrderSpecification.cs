@@ -160,7 +160,11 @@ public abstract class ScimAsyncOrderSpecification<TServer> : ScimDatabaseSpecifi
         return await work
             .ServiceProvider
             .GetRequiredService<IScimAsyncStore>()
-            .FailAsync(part, Terminal(part, ScimHttpStatusCodes.BadRequest), [passed.TransactionId], cancellationToken);
+            .FailAsync(
+                ScimAsyncStates.Accepted(part),
+                Terminal(part, ScimHttpStatusCodes.BadRequest),
+                [passed.TransactionId],
+                cancellationToken);
     }
 
     private static async Task<(ScimAsyncIntent Earlier, ScimAsyncIntent Later)> AcceptAsync(

@@ -82,7 +82,8 @@ type is readable. [RFC 7643 section
 
 Concurrent membership writes can contend for database locks even across tenant
 or source boundaries. A recognized database conflict during EF commit yields a
-SCIM 503.
+SCIM 503. Any other failure of the commit, such as a lost connection, yields a
+SCIM 500. Both leave the outcome open.
 
 A host observing `ScimTransactionEvidence` sees `Unknown` when the commit call
 did not confirm the outcome. A callback can fail after the database applied the

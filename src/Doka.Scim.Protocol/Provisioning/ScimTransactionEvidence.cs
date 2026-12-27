@@ -9,11 +9,22 @@ public sealed class ScimTransactionEvidence
     /// <summary>Gets the latest observation of the transaction owner.</summary>
     public ScimTransactionOutcome Outcome => (ScimTransactionOutcome)Volatile.Read(ref _outcome);
 
-    /// <summary>Gets whether the confirmed attempt left the resource as it was.</summary>
-    internal bool Unchanged { get; private set; }
+    /// <summary>
+    ///     Gets whether the latest attempt changed the resource, or null when the store does not say so.
+    /// </summary>
+    /// <remarks>
+    ///     WHY: A channel's version does not move for a field it cannot read, so only the store knows whether a write
+    ///     of such a field changed anything.
+    /// </remarks>
+    internal bool? Changed { get; private set; }
 
-    /// <summary>Records that the attempt found nothing to change.</summary>
-    internal void ObserveUnchanged() => Unchanged = true;
+    /// <summary>Forgets the change of an earlier write that shares this evidence.</summary>
+    internal void BeginWrite() => Changed = null;
+
+    /// <summary>Records whether the attempt found anything to change.</summary>
+    internal void ObserveChange(
+        bool changed
+    ) => Changed = changed;
 
     /// <summary>Records only what the store confirmed for this attempt.</summary>
     public void Observe(
@@ -23,7 +34,7 @@ public sealed class ScimTransactionEvidence
         // WHY: A repeated attempt starts without an outcome, and its stage decides again whether anything changes.
         if (outcome == ScimTransactionOutcome.Unknown)
         {
-            Unchanged = false;
+            BeginWrite();
         }
 
         Volatile.Write(ref _outcome, (int)outcome);

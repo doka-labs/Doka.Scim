@@ -210,17 +210,18 @@ public sealed partial class ScimDeviceCredentialStore
             })
         .Present;
 
-    internal static JsonElement? OrdinaryBody(
+    /// <summary>
+    ///     Returns the final fields of a write without the custom values the protected store keeps: the only body the
+    ///     attribute rows are built from.
+    /// </summary>
+    internal static JsonElement OrdinaryBody(
         ScimResourceTypeDefinition type,
-        JsonElement fields,
-        bool assigned
+        JsonElement fields
     )
     {
         if (!HasCustomFields(type))
         {
-            return assigned
-                ? fields
-                : null;
+            return fields;
         }
 
         var body = ScimJsonValues.Required<JsonObject>(fields);

@@ -7,7 +7,7 @@ public sealed partial class ScimBulkPartResultTests
 {
     private const string UserSchema = "urn:ietf:params:scim:schemas:core:2.0:User";
     private const string BulkResponseSchema = "urn:ietf:params:scim:api:messages:2.0:BulkResponse";
-    private const string Password = "Correct-Horse-93!";
+    private const string PasswordText = "Correct-Horse-93!";
 
     private const string Create = $$$"""
         {"method":"POST","path":"/Users","bulkId":"new","data":{"schemas":["{{{UserSchema}}}"],"userName":"created"}}

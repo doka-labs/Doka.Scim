@@ -591,12 +591,13 @@
             "Doka.Scim.Protocol.Tests.Events.ScimSetEnvelopeTests.VerifyAsync_CompletionOrCorrelatedFeedWithoutTransaction_RejectsWithBadRequest",
             "Doka.Scim.Protocol.Tests.Events.ScimSetEnvelopeTests.VerifyAsync_CompletionOrCorrelatedFeedWithTransaction_ReturnsTheTransaction",
             "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.PostPoll_BothRecipientsOfOnePatch_ReceiveTheSameTransaction",
-            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.Patch_AttributeWithheldFromSubscribers_PublishesSafeFullCreateAndWholeNoticeOnTheCombinedFeed"
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.Patch_AttributeWithheldFromSubscribers_PublishesSafeFullCreateAndWholeNoticeOnTheCombinedFeed",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.PostPoll_RepeatedWithoutAcknowledgment_ReturnsTheEligibleOriginalAgain"
           ],
           "review": {
-            "date": "2026-12-24",
+            "date": "2026-12-27",
             "verdict": "proven",
-            "digest": "ee067970f88a0126"
+            "digest": "013cdf7b8e7a9ead"
           }
         },
         {
@@ -624,6 +625,7 @@
           "role": "publisher/receiver",
           "statement": "The \"version\" attribute carries the resource ETag version resulting from the event.",
           "applies": true,
+          "note": "Completions carry the version. The provisioning events the provider publishes omit it; an event that a host signs can carry it.",
           "tests": [
             "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.GetUser_CreatedByTheReservedPost_HasTheVersionTheCompletionReports",
             "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.GetBulkChild_SuccessfulPart_ReturnsTheSubjectAndItsVersion",
@@ -633,9 +635,9 @@
             "Doka.Scim.Protocol.Tests.Events.ScimKnownEventPayloadTests.Sign_InvalidKnownPayload_ThrowsArgumentException"
           ],
           "review": {
-            "date": "2026-12-24",
+            "date": "2026-12-27",
             "verdict": "proven",
-            "digest": "61380ed588c7da3f"
+            "digest": "cad7694419fea974"
           }
         },
         {
@@ -669,12 +671,13 @@
           "tests": [
             "Doka.Scim.Protocol.Tests.Events.ScimNoticePathTests.Provisioning_ValidChangedPaths_ReturnsTheNoticeAndFullEvents",
             "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.RecoverAsync_GroupNotices_NameTheChangedPathsWithoutDataOrMemberIds",
-            "Doka.AspNetCore.Scim.Tests.Scenarios.ScimCrossDomainJourneyTests.Poll_NameChangedWhileOnlyNoticesArePermitted_ReturnsOneNoticeNamingTheAttributeWithoutData"
+            "Doka.AspNetCore.Scim.Tests.Scenarios.ScimCrossDomainJourneyTests.Poll_NameChangedWhileOnlyNoticesArePermitted_ReturnsOneNoticeNamingTheAttributeWithoutData",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.Patch_EntraRemovalOfAMemberTheRecipientDoesNotKnow_PublishesANoticeOnTheCombinedFeed"
           ],
           "review": {
-            "date": "2026-12-24",
+            "date": "2026-12-27",
             "verdict": "proven",
-            "digest": "a530ad94588c45ba"
+            "digest": "c376fcc3b4dd3c59"
           }
         },
         {
@@ -1442,9 +1445,9 @@
             "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.Worker_BulkCatalogStillChangedBeyondTheRetryLifetime_CompletesEveryPartWith500"
           ],
           "review": {
-            "date": "2026-12-25",
+            "date": "2026-12-27",
             "verdict": "proven",
-            "digest": "9fe7a0e528faef68"
+            "digest": "ff6ab369711d21fd"
           }
         },
         {
@@ -1741,12 +1744,13 @@
           "tests": [
             "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.GetAsyncResult_ReservedPostAfterARestart_ReturnsTheSignedCompletionOfTheCreatedUser",
             "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.PostBulk_DeferredAroundOneFailedPart_BindsEachCompletionToItsOriginalIndex",
-            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.Post_ModeChangesAfterAcceptance_AffectsOnlyNewRequestsAndCompletesTheAcceptedTransaction"
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.Post_ModeChangesAfterAcceptance_AffectsOnlyNewRequestsAndCompletesTheAcceptedTransaction",
+            "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.PostUser_DuplicateNameAfterTheCompletion_CompletesWithA409ForItsOwnReservation"
           ],
           "review": {
-            "date": "2026-12-24",
+            "date": "2026-12-27",
             "verdict": "proven",
-            "digest": "c21d19642bba91c6"
+            "digest": "4b58a54a049ebc3e"
           }
         },
         {
@@ -1927,12 +1931,14 @@
             "Doka.Scim.Protocol.Tests.Events.ScimSetNumericDateTests.VerifyAsync_AnotherVerificationKey_RejectsWithInvalidKey",
             "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.PostPush_TokenFailingVerification_Returns400WithAnEnglishSetErrorAndStoresNoReceipt",
             "Doka.AspNetCore.Scim.Tests.Events.ScimSetMethodTests.Send_AnyMethodWithoutCredentials_Returns401BeforeTheMethodIsJudged",
-            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.PostPoll_DisclosureChangesBeforeTheReply_Returns403WithAScimError"
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.PostPoll_DisclosureChangesBeforeTheReply_Returns403WithAScimError",
+            "Doka.Scim.Protocol.Tests.Events.ScimSetNumericDateTests.VerifyAsync_TokenOfAnotherType_IsRejectedAsInvalid",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.Deliver_PeerWithoutTls_ThrowsTrustedPeerRequiredAndLeavesTheEventUnacknowledged"
           ],
           "review": {
-            "date": "2026-12-24",
+            "date": "2026-12-27",
             "verdict": "proven",
-            "digest": "d246ad6db771fb83"
+            "digest": "c80d1b08913f0192"
           }
         },
         {
@@ -2075,14 +2081,15 @@
           "role": "publisher/receiver",
           "statement": "Multiple PATCH changes can be aggregated into a single event to reduce event volume.",
           "applies": true,
+          "note": "The aggregation is optional. The provider publishes one event for each write; it holds all operations of one PATCH request and never combines several requests.",
           "tests": [
             "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.DeliverAsync_GroupReplacedAndThenPatched_DeliversOneNoticePerWrite",
             "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.Patch_ManyVisibleOperationsAfterAReplace_PublishesTheEffectivePutAndTheOrderedOperations"
           ],
           "review": {
-            "date": "2026-12-24",
+            "date": "2026-12-27",
             "verdict": "proven",
-            "digest": "88c704fc11ec4789"
+            "digest": "98a3df225cffd798"
           }
         },
         {
@@ -2120,6 +2127,7 @@
           "role": "publisher/receiver/host",
           "statement": "The privacy considerations of RFC 8417, RFC 8935, and RFC 8936 also apply.",
           "applies": true,
+          "note": "The named tests cover the disclosure of values. The exact times in iat and toe stay visible to the recipient of a feed.",
           "tests": [
             "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.Patch_AttributeWithheldFromSubscribers_PublishesSafeFullCreateAndWholeNoticeOnTheCombinedFeed",
             "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.Publish_SubjectIdentifierTheRecipientMayNotRead_PublishesOnlyTheUri",
@@ -2127,9 +2135,9 @@
             "Doka.AspNetCore.Scim.Tests.Scenarios.ScimCrossDomainJourneyTests.Poll_RegionWithoutFeedGrant_Returns404WithoutNamingTheResource"
           ],
           "review": {
-            "date": "2026-12-25",
+            "date": "2026-12-27",
             "verdict": "proven",
-            "digest": "2451b44628db0b54"
+            "digest": "7634333087dd32c8"
           }
         },
         {

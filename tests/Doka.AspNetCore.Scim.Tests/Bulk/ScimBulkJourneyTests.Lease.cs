@@ -7,6 +7,13 @@ public sealed partial class ScimBulkJourneyTests
         WHEN NEW.DisplayName = 'rejected' BEGIN SELECT RAISE(ABORT, 'private-pair-detail'); END;
         """;
 
+    // WHY: The journal names the changed attribute but not its value, so the database records each written value.
+    private const string RecordDisplayNamesSql = """
+        CREATE TABLE WrittenDisplayNames (Position INTEGER PRIMARY KEY AUTOINCREMENT, DisplayName TEXT NULL);
+        CREATE TRIGGER RecordDisplayName AFTER UPDATE OF DisplayName ON Bulk_ScimResources
+        BEGIN INSERT INTO WrittenDisplayNames (DisplayName) VALUES (NEW.DisplayName); END;
+        """;
+
     [Fact]
     public async Task PostBulk_IndependentPatchesUnderAHostLease_UpdatesBothUsersInSeparateScopes()
     {
@@ -85,12 +92,13 @@ public sealed partial class ScimBulkJourneyTests
     }
 
     [Fact]
-    public async Task PostBulk_TwoPatchesOfOneResource_AppliesBothWithoutAHostLease()
+    public async Task PostBulk_TwoPatchesOfOneResource_AppliesBothInOrderWithoutAHostLease()
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var host = await BulkHost.StartAsync(cancellationToken);
         var id = await ArrangeSingleUserAsync(host, cancellationToken);
+        await host.ExecuteSqlAsync(RecordDisplayNamesSql, cancellationToken);
 
         // Act
         using var updates = await host.PostAsync(
@@ -98,10 +106,33 @@ public sealed partial class ScimBulkJourneyTests
             cancellationToken);
 
         var attempts = host.Isolation.Attempts;
+        var stored = await StoredRecordsAsync(host, cancellationToken);
+        var written = await host.ReadAsync(
+            (db, callbackCancellationToken) => db
+                .Database
+                .SqlQueryRaw<string>("SELECT DisplayName AS Value FROM WrittenDisplayNames ORDER BY Position")
+                .ToArrayAsync(callbackCancellationToken),
+            cancellationToken);
+
+        var journal = await host.ReadAsync(
+            (db, callbackCancellationToken) => db
+                .Set<ScimJournalEntry>()
+                .AsNoTracking()
+                .OrderBy(entry => entry.Revision)
+                .ToArrayAsync(callbackCancellationToken),
+            cancellationToken);
 
         // Assert
         Assert.Equal(HttpStatusCode.OK, updates.Status);
-        Assert.All(updates.Operations.EnumerateArray(), op => Assert.Equal("200", Text(op, "status")));
+        Assert.Equal(s_updatedTwice, Statuses(updates.Operations));
+        Assert.Equal(["First", "Second"], written);
+        var user = Assert.Single(stored.Values);
+        Assert.Equal(id, user.Id);
+        Assert.Equal("Second", user.DisplayName);
+        Assert.Equal(3, user.Revision);
+        Assert.All(journal, entry => Assert.Equal(id, entry.ResourceId));
+        Assert.Equal([(null, 1), (1, 2), (2, 3)], journal.Select(entry => (entry.PreviousRevision, entry.Revision)));
+        Assert.All(journal.Skip(1), entry => Assert.Equal("displayName", entry.ChangedAttributes));
         Assert.Equal(0, attempts);
     }
 

@@ -6,6 +6,14 @@ public sealed partial class ScimMemberAgreementTests
 {
     private const string SearchSchema = "urn:ietf:params:scim:api:messages:2.0:SearchRequest";
 
+    private const string PartnerWithTheTarget = $$$"""
+        {"schemas":["{{{UserSchema}}}","{{{Contact}}}"],"userName":"ada",
+        "{{{Contact}}}":{"externalEmail":"ada@partner.example"}}
+        """;
+
+    private const string PartnerWithTheMember =
+        $$"""{"schemas":["{{UserSchema}}"],"userName":"ada","ExternalMail":"ada@partner.example"}""";
+
     [Theory]
     [InlineData("emails.ExternalMail eq \\\"ada@partner.example\\\"")]
     [InlineData("emails[ExternalMail eq \\\"ada@partner.example\\\"]")]
@@ -142,8 +150,12 @@ public sealed partial class ScimMemberAgreementTests
         Assert.False(read.TryGetProperty("userName", out _));
     }
 
-    [Fact]
-    public async Task Post_RootMemberWithoutTheTargetGrant_IsRefusedLikeTheTarget()
+    [Theory]
+    [InlineData(PartnerWithTheTarget)]
+    [InlineData(PartnerWithTheMember)]
+    public async Task Post_PartnerWithoutTheTargetGrant_Returns403AndStoresNothing(
+        string partner
+    )
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
@@ -155,25 +167,40 @@ public sealed partial class ScimMemberAgreementTests
         await using var host = await StartPartnerHostAsync(policy, cancellationToken);
 
         // Act
-        var (direct, directBody) = await host.AnswerAsync(
-            HttpMethod.Post,
-            "/Partners",
-            cancellationToken,
-            $$$"""
-            {"schemas":["{{{UserSchema}}}","{{{Contact}}}"],"userName":"ada",
-            "{{{Contact}}}":{"externalEmail":"ada@partner.example"}}
-            """);
-
-        var (aliased, aliasedBody) = await host.AnswerAsync(
-            HttpMethod.Post,
-            "/Partners",
-            cancellationToken,
-            $$"""{"schemas":["{{UserSchema}}"],"userName":"bob","ExternalMail":"bob@partner.example"}""");
+        var (status, body) = await host.AnswerAsync(HttpMethod.Post, "/Partners", cancellationToken, partner);
 
         // Assert
-        Assert.NotEqual(HttpStatusCode.Created, direct);
-        Assert.Equal(direct, aliased);
-        Assert.Equal(ScimType(directBody), ScimType(aliasedBody));
+        Assert.Equal(HttpStatusCode.Forbidden, status);
+        ScimTestExchange.AssertError(body, "403", null, "Attribute write denied.");
+        Assert.Equal(0, await host.CountAsync<ScimUser>(cancellationToken));
+        Assert.Equal(0, await host.CountAsync<ScimResourceRecord>(cancellationToken));
+        Assert.Equal(0, await host.CountAsync<ScimJournalEntry>(cancellationToken));
+    }
+
+    [Theory]
+    [InlineData(PartnerWithTheTarget)]
+    [InlineData(PartnerWithTheMember)]
+    public async Task Post_PartnerWithTheTargetGrant_StoresTheExternalEmail(
+        string partner
+    )
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var host = await StartPartnerHostAsync(new ScimProviderTestPolicy(), cancellationToken);
+
+        // Act
+        var (status, body) = await host.AnswerAsync(HttpMethod.Post, "/Partners", cancellationToken, partner);
+
+        // Assert
+        Assert.Equal(HttpStatusCode.Created, status);
+        Assert.Equal(
+            "ada@partner.example",
+            body
+                .GetProperty(Contact)
+                .GetProperty("externalEmail")
+                .GetString());
+
+        Assert.Equal(1, await host.CountAsync<ScimUser>(user => user.UserName == "ada", cancellationToken));
     }
 
     [Fact]

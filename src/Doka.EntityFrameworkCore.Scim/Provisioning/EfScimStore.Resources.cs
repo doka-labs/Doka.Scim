@@ -316,6 +316,9 @@ public sealed partial class EfScimStore<TContext>
                             await RequireTextOrderAsync(session, unitCancellationToken)
                                 .ConfigureAwait(false);
 
+                            await RequireKeysAsync(scope, null, unitCancellationToken)
+                                .ConfigureAwait(false);
+
                             var identity = create.Reserve(session);
                             if (subjectDigest is not null)
                             {

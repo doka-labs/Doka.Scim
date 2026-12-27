@@ -9,7 +9,7 @@ public enum ScimSourceSyncOutcome
     /// <summary>The row created a resource.</summary>
     Created,
 
-    /// <summary>The row replaced the resource with a new revision.</summary>
+    /// <summary>The row changed the resource.</summary>
     Updated,
 
     /// <summary>The row matched the stored resource; nothing was written.</summary>

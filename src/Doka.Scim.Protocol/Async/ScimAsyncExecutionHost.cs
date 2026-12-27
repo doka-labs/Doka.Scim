@@ -6,8 +6,10 @@ namespace Doka.Scim.Protocol.Async;
 ///     Starts the trace activity of one operation as a continuation of the given trace parent, or returns null.
 /// </param>
 /// <param name="MountedCatalogs">Lists the catalogs the host mounts at the route an operation was accepted at.</param>
+/// <param name="Jitter">Draws a random value from 0 up to 1 for the wait before the next attempt.</param>
 internal sealed record ScimAsyncExecutionHost(
     Func<IServiceProvider, IScimAdmissionCoordinator> Admission,
     Func<string?, IDisposable?> StartExecution,
-    ScimAsyncRouteCatalogs MountedCatalogs
+    ScimAsyncRouteCatalogs MountedCatalogs,
+    Func<double> Jitter
 );

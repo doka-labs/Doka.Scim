@@ -55,16 +55,22 @@ public sealed class ScimCoordinationLock : IScimStorageMetadata
                 .GetProperty(nameof(Key))
                 .RequiredColumnName(table));
 
-        var command = $"INSERT INTO {target} ({column}) VALUES ({{0}}) ON DUPLICATE KEY UPDATE {column} = {column}";
-        foreach (var key in keys
+        var ordered = keys
             .Distinct(StringComparer.Ordinal)
             .Order(StringComparer.Ordinal)
-            .ToArray())
+            .ToArray<object>();
+
+        if (ordered.Length == 0)
         {
-            await db
-                .Database
-                .ExecuteSqlRawAsync(command, [key], cancellationToken)
-                .ConfigureAwait(false);
+            return;
         }
+
+        // WHY: One statement locks the rows in the order of its values, so a write with many keys needs one round trip.
+        var values = string.Join(", ", ordered.Select((_, index) => $"({{{index}}})"));
+        var command = $"INSERT INTO {target} ({column}) VALUES {values} ON DUPLICATE KEY UPDATE {column} = {column}";
+        await db
+            .Database
+            .ExecuteSqlRawAsync(command, ordered, cancellationToken)
+            .ConfigureAwait(false);
     }
 }

@@ -8,6 +8,8 @@ namespace Doka.EntityFrameworkCore.Scim.Specification;
 /// commands: the statement starts the same way whether it will wait or not. Every engine with row locks lists its
 /// waiting sessions, which turns the wait into an observable state. Each test case owns its database, so counting the
 /// waiters of that database keeps parallel tests on the same server apart and also covers a party behind HTTP.
+/// The held party keeps its transaction open without running a statement. SQL Server and PostgreSQL also list short
+/// waits of their own background work, so there only a wait behind such an idle transaction counts.
 /// </remarks>
 internal static class ScimLockWait
 {
@@ -73,8 +75,11 @@ internal static class ScimLockWait
         "Npgsql.EntityFrameworkCore.PostgreSQL" => observer.Database.SqlQuery<int>(
             $"""
             SELECT CAST(COUNT(*) AS integer) AS "Value"
-            FROM pg_stat_activity
-            WHERE datname = current_database() AND wait_event_type = 'Lock'
+            FROM pg_stat_activity AS w
+            WHERE w.datname = current_database() AND w.wait_event_type = 'Lock' AND EXISTS (
+                SELECT 1
+                FROM pg_stat_activity AS b
+                WHERE b.pid = ANY(pg_blocking_pids(w.pid)) AND b.state = 'idle in transaction')
             """),
 
         // WHY: SQL Server also names a blocking session, -5, while a request waits for its own input or output. Only
@@ -82,8 +87,10 @@ internal static class ScimLockWait
         "Microsoft.EntityFrameworkCore.SqlServer" => observer.Database.SqlQuery<int>(
             $"""
             SELECT COUNT(*) AS [Value]
-            FROM sys.dm_exec_requests
-            WHERE database_id = DB_ID() AND wait_type LIKE 'LCK[_]%'
+            FROM sys.dm_exec_requests AS w
+            INNER JOIN sys.dm_exec_sessions AS b ON b.session_id = w.blocking_session_id
+            WHERE w.database_id = DB_ID() AND w.wait_type LIKE 'LCK[_]%'
+                AND b.is_user_process = 1 AND b.status = 'sleeping' AND b.open_transaction_count > 0
             """),
         _ => throw new InvalidOperationException("The engine of the test database lists no lock waits."),
     }).SingleAsync(cancellationToken);

@@ -1,7 +1,7 @@
 ---
 id: D-015
 status: implemented
-date: 2026-12-24
+date: 2026-12-26
 decision-makers: ["Dominic Kalkbrenner"]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
@@ -60,14 +60,16 @@ The provisions of this decision are:
 
 ### Consequences
 
-- Good, because each test assembly starts its own server from a pinned engine
-  image. It gives every test case its own database. A later case of the same
-  test class may reuse that database after it was cleaned. Apart from a running
-  container engine no setup is needed; SQLite tests need no container.
+- Good, because each test assembly of a server database starts its own server
+  from a pinned engine image. It gives every test case its own database. A later
+  case of the same test class may reuse that database after it was cleaned.
+  Apart from a running container engine no setup is needed; SQLite tests need no
+  container.
 - Good, because none of the packages becomes a dependency of a provider package.
   Test and benchmark projects are not packed, and the annotations are referenced
   with `PrivateAssets="all"`.
-- Bad, because database tests need a running container engine.
+- Bad, because the tests of MariaDB, MySQL, PostgreSQL and SQL Server need a
+  running container engine.
 - Bad, because each tool follows its own release cadence and needs the same
   audit as runtime packages.
 
@@ -141,6 +143,8 @@ reference and was removed from the list on 2026-12-15.
   and pyright, and the options are renamed to match.
 - 2026-12-24: ReportGenerator is updated to 5.6.3, and the testing guide
   describes the local coverage report.
+- 2026-12-26: The consequence about the container engine names the server
+  databases, because the SQLite tests need none.
 
 ### Implementation References
 

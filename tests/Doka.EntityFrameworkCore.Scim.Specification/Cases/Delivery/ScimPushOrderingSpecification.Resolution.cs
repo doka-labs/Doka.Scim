@@ -45,6 +45,56 @@ public abstract partial class ScimPushOrderingSpecification<TServer>
             .GetRequiredService<IScimPushStore>()
             .InspectAsync(feed, item.Id, cancellationToken);
 
+        // WHY: An engine without locking reads may end either report and run it again after the other one. The later
+        // confirmation then stands beside the unknown outcome.
+        ScimPushResult?[] first = ScimDecisionGate.HasLockingReads(database)
+            ? [ScimPushResult.Confirmed]
+            : [ScimPushResult.Confirmed, ScimPushResult.Unknown];
+
+        Assert.Contains(state?.Outcome, first);
+        Assert.Equal((null, true), (state?.ActiveLease, state?.Acknowledged is not null));
+    }
+
+    [Theory]
+    [DatabaseLines]
+    public async Task FinishAsync_SerializationConflictOnce_StoresTheReportInTheSecondAttempt(
+        int databaseLevel,
+        int efLevel
+    )
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await Server.CreateAsync(databaseLevel, efLevel, cancellationToken);
+        var conflict = new ScimFirstCommandFailure(
+            command => ScimDecisionGate.IsStatement(command, "UPDATE", "ScimSecurityEventDeliveries"),
+            () => new ScimSerializationConflict()) { Armed = false };
+
+        await using var host = await ScimAdapterHost.StartAsync(
+            database,
+            _ => { },
+            options => options.AddInterceptors(conflict),
+            cancellationToken);
+
+        await using var scope = host.CreateScope();
+        var pushes = scope.ServiceProvider.GetRequiredService<IScimPushStore>();
+        var feed = ScimPushOrderingValues.PushLab.Feed;
+        var policy = ScimPushOrderingValues.PushLab.Policy;
+        var item = ScimPushOrderingValues.PushLab.Independent;
+        await scope
+            .ServiceProvider
+            .GetRequiredService<IScimSetStore>()
+            .StageAsync(feed, false, item, PushLab.Digest, cancellationToken);
+
+        var attempt = await pushes.BeginAsync(feed, policy, cancellationToken);
+        Assert.NotNull(attempt);
+        conflict.Armed = true;
+
+        // Act
+        await pushes.FinishAsync(feed, policy, attempt, ScimPushResult.Confirmed, null, cancellationToken);
+
+        // Assert
+        var state = await pushes.InspectAsync(feed, item.Id, cancellationToken);
+        Assert.Equal(2, conflict.Matches);
         Assert.Equal(
             (ScimPushResult.Confirmed, null, false, true),
             (state?.Outcome, state?.ActiveLease, state?.Blocked, state?.Acknowledged is not null));
@@ -95,7 +145,12 @@ public abstract partial class ScimPushOrderingSpecification<TServer>
 
         var state = await pushes.InspectAsync(feed, item.Id, cancellationToken);
 
-        Assert.Equal((true, false), outcomes);
-        Assert.Equal((true, true), (evidence?.Ended is not null, state?.Blocked));
+        // WHY: An engine without locking reads may let the resumption commit first; the end then follows it.
+        Assert.True(outcomes.First);
+        Assert.Equal((true, !outcomes.Second), (evidence?.Ended is not null, state?.Blocked));
+        if (ScimDecisionGate.HasLockingReads(database))
+        {
+            Assert.False(outcomes.Second);
+        }
     }
 }

@@ -68,7 +68,24 @@ public sealed class ScimDeliveryMessage : IScimDeliveryState, IScimStorageMetada
     internal string OperationId { get; init; }
     internal bool Deleted { get; init; }
     internal string Fields { get; init; }
-    internal string? Payload { get; set; }
+
+    internal string? Payload
+    {
+        get;
+        set
+        {
+            field = value;
+            PayloadState = value is null
+                ? ScimDeliveryPayloadState.Removed
+                : ScimDeliveryPayloadState.Stored;
+        }
+    }
+
+    // WHY: The cleanup looks for messages with values and for messages without them, and an index over the payload
+    // itself would hold the values. An enum instead of a bool makes each engine compare the column with a constant;
+    // SQLite and MariaDB use the index only in part for a bare bool.
+    internal ScimDeliveryPayloadState PayloadState { get; private set; }
+
     internal ScimDeliveryState State { get; set; }
     internal long Created { get; init; }
     internal ScimTargetImpact Impact { get; set; }

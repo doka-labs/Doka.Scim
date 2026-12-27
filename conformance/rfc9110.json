@@ -341,12 +341,14 @@
           "tests": [
             "Doka.AspNetCore.Scim.Tests.Async.ScimAsyncJourneyTests.PostUser_OpaqueId_ReturnsTheEscapedItemLocation",
             "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Options_KeyOfOneUser_Returns204WithTheGrantedMethodsAndAcceptPatch",
-            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Send_ModificationTimeAfterAClockAheadOfTheWallClock_SendsLastModifiedEqualToTheDate"
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Send_ModificationTimeAfterAClockAheadOfTheWallClock_SendsLastModifiedEqualToTheDate",
+            "Doka.AspNetCore.Scim.Tests.Provisioning.ScimUserPutValidatorTests.User_MethodOtherThanPut_AnswersWithBothValidators",
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Get_KeyOfOneUser_ReturnsTheEntityTag"
           ],
           "review": {
-            "date": "2026-12-24",
+            "date": "2026-12-27",
             "verdict": "proven",
-            "digest": "793f3261502d31bc"
+            "digest": "cd481234114517ee"
           }
         }
       ]
@@ -1189,14 +1191,15 @@
           "role": "provider",
           "statement": "A recipient that is no proxy ignores unrecognized header and trailer fields.",
           "applies": true,
-          "note": "Every surface reads only the fields it names, for every method; the named test proves it for a REST PUT.",
+          "note": "Every surface reads only the fields it names, for every method. The named tests prove it for header fields of a REST PUT and for a trailer field of a SCIM POST.",
           "tests": [
-            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Put_WithUnrecognizedHeaderFields_StoresOnlyTheRecord"
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Put_WithUnrecognizedHeaderFields_StoresOnlyTheRecord",
+            "Doka.AspNetCore.Scim.Tests.Hosting.ScimHeaderBudgetTests.PostUsers_Http1TrailerFillingTheSharedBudget_CreatesTheUser"
           ],
           "review": {
-            "date": "2026-12-24",
+            "date": "2026-12-27",
             "verdict": "proven",
-            "digest": "c7c6f91d195307aa"
+            "digest": "e651aed2cc4be000"
           }
         }
       ]
@@ -1263,12 +1266,13 @@
           "tests": [
             "Doka.AspNetCore.Scim.Tests.Events.ScimSetMethodTests.Send_WrongMethodOnEventRoute_Returns405WithAllowAndScimError",
             "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Options_KeyOfOneUser_Returns204WithTheGrantedMethodsAndAcceptPatch",
-            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.Request_AcceptHeader_NegotiatesAMediaTypeWithoutParametersAndVariesByAccept"
+            "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.Request_AcceptHeader_NegotiatesAMediaTypeWithoutParametersAndVariesByAccept",
+            "Doka.AspNetCore.Scim.Tests.Conditions.ScimRepresentationTests.Get_Resource_SendsEveryFieldInOneLine"
           ],
           "review": {
-            "date": "2026-12-24",
+            "date": "2026-12-27",
             "verdict": "proven",
-            "digest": "351fb7030efca910"
+            "digest": "7d87f1895a83053b"
           }
         }
       ]
@@ -1453,14 +1457,14 @@
           "role": "provider",
           "statement": "A recipient parses and ignores a reasonable number of empty list elements, which do not count as elements, but not so many that they could serve a denial of service.",
           "applies": true,
-          "note": "The entity tag lists of If-Match and If-None-Match skip empty elements; the header size limit of the HTTP server bounds their number. The other list fields are read by the parsers of the framework.",
+          "note": "The entity tag lists of If-Match and If-None-Match skip empty elements. The header size limit of the HTTP server bounds their number. The other list fields are read by the parsers of the framework.",
           "tests": [
             "Doka.AspNetCore.Scim.Tests.Conditions.ScimConditionTests.ParseHeader_EntityTagList_ComparesOpaqueTagsWithExpectedStrength"
           ],
           "review": {
-            "date": "2026-12-24",
+            "date": "2026-12-27",
             "verdict": "proven",
-            "digest": "a43af41344ce4569"
+            "digest": "cae0fe3b9fab2d89"
           }
         }
       ]
@@ -1684,12 +1688,13 @@
           "statement": "A recipient of an rfc850-date interprets a two-digit year that appears to be more than 50 years in the future as the most recent year in the past with the same last two digits.",
           "applies": true,
           "tests": [
-            "Doka.AspNetCore.Scim.Tests.Conditions.ScimConditionTests.Evaluate_IfModifiedSinceInHttpDateGrammar_Returns304"
+            "Doka.AspNetCore.Scim.Tests.Conditions.ScimConditionTests.Evaluate_IfModifiedSinceInHttpDateGrammar_Returns304",
+            "Doka.AspNetCore.Scim.Tests.Conditions.ScimConditionTests.Evaluate_TwoDigitYearAroundFiftyYearsAhead_ReadsOnlyALaterOneAsThePast"
           ],
           "review": {
-            "date": "2026-12-24",
+            "date": "2026-12-27",
             "verdict": "proven",
-            "digest": "84b8fb40c8cf7ff1"
+            "digest": "39958e10680a343a"
           }
         }
       ]
@@ -2886,9 +2891,9 @@
             "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Head_KeyOfOneUser_ReturnsTheFieldsOfGetWithoutABody"
           ],
           "review": {
-            "date": "2026-12-24",
+            "date": "2026-12-27",
             "verdict": "proven",
-            "digest": "3028370b6568b69c"
+            "digest": "ccacfa8212a68e3a"
           }
         },
         {
@@ -2907,9 +2912,9 @@
             "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Head_KeyOfOneUser_ReturnsTheFieldsOfGetWithoutABody"
           ],
           "review": {
-            "date": "2026-12-24",
+            "date": "2026-12-27",
             "verdict": "proven",
-            "digest": "07c59150bb67cc44"
+            "digest": "f855b46d97a11d6a"
           }
         }
       ]
@@ -3074,12 +3079,13 @@
           "applies": true,
           "tests": [
             "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Get_GroupAfterTheKeyOfAMemberChanged_ReturnsAnotherEntityTag",
-            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Patch_GroupWithTheTagFromBeforeAMemberKeyChanged_Returns412AndKeepsTheGroup"
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Patch_GroupWithTheTagFromBeforeAMemberKeyChanged_Returns412AndKeepsTheGroup",
+            "Doka.AspNetCore.Scim.Tests.Conditions.ScimRepresentationTests.Get_GzipRepresentation_IsEncodedOnceWithItsOwnEntityTag"
           ],
           "review": {
-            "date": "2026-12-21",
+            "date": "2026-12-27",
             "verdict": "proven",
-            "digest": "4ce05f2796b019f3"
+            "digest": "5c6eec5a68df22fc"
           }
         },
         {
@@ -3172,14 +3178,15 @@
             "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Get_UserWithAModificationTime_ReturnsItAsLastModified",
             "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Patch_UserWithAModificationTime_AnswersWithLastModified",
             "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Post_Retry_ReplaysTheLastModifiedOfTheCreatedUser",
-            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Get_GroupRecord_ReturnsAnEntityTagButNoLastModified"
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Get_GroupRecord_ReturnsAnEntityTagButNoLastModified",
+            "Doka.AspNetCore.Scim.Tests.Provisioning.ScimUserPutValidatorTests.User_MethodOtherThanPut_AnswersWithBothValidators"
           ],
           "review": {
-            "date": "2026-12-21",
+            "date": "2026-12-26",
             "verdict": "proven",
-            "digest": "1e9b003e24ef6936"
+            "digest": "4eaa6393924225c7"
           },
-          "note": "A group record carries no Last-Modified: no modification time of the group covers its member keys. A REST channel PUT answer carries none, as section 9.3.4 requires; for a SCIM PUT see D-037."
+          "note": "A group record carries no Last-Modified: no modification time of the group covers its member keys. A PUT answer of the REST channel or of a SCIM resource carries none, as section 9.3.4 requires."
         },
         {
           "id": "rfc9110-8.8.2.1-02",
@@ -3301,9 +3308,9 @@
             "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Delete_StaleIfMatch_Returns412AndKeepsTheUser"
           ],
           "review": {
-            "date": "2026-12-24",
+            "date": "2026-12-27",
             "verdict": "proven",
-            "digest": "0fcd22305f92aea3"
+            "digest": "f76f9ba5e94241a9"
           }
         },
         {
@@ -3560,9 +3567,9 @@
             "Doka.AspNetCore.Scim.Tests.Events.ScimSetMethodTests.Head_EventRoute_Returns405WithAllow"
           ],
           "review": {
-            "date": "2026-12-24",
+            "date": "2026-12-27",
             "verdict": "proven",
-            "digest": "5c0580e70d2a25aa"
+            "digest": "1a4607c5ab7956ed"
           }
         },
         {
@@ -3801,9 +3808,9 @@
             "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Head_KeyOfNoUser_Returns404WithoutABody"
           ],
           "review": {
-            "date": "2026-12-24",
+            "date": "2026-12-27",
             "verdict": "proven",
-            "digest": "6df9be8760f9eff5"
+            "digest": "4067de707e3879c4"
           }
         },
         {
@@ -3821,9 +3828,9 @@
             "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Get_UserWithAModificationTime_ReturnsItAsLastModified"
           ],
           "review": {
-            "date": "2026-12-24",
+            "date": "2026-12-27",
             "verdict": "proven",
-            "digest": "2640b8498bfb00ce"
+            "digest": "db82eca83b1b9909"
           }
         },
         {
@@ -4014,13 +4021,15 @@
           "role": "provider",
           "statement": "An origin server ignores unrecognized header and trailer fields received in a PUT and does not save them as part of the resource state.",
           "applies": true,
+          "note": "No code reads a trailer field. The named test sends one with a SCIM POST; a PUT uses the same body reader.",
           "tests": [
-            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Put_WithUnrecognizedHeaderFields_StoresOnlyTheRecord"
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Put_WithUnrecognizedHeaderFields_StoresOnlyTheRecord",
+            "Doka.AspNetCore.Scim.Tests.Hosting.ScimHeaderBudgetTests.PostUsers_Http1TrailerFillingTheSharedBudget_CreatesTheUser"
           ],
           "review": {
-            "date": "2026-12-21",
+            "date": "2026-12-27",
             "verdict": "proven",
-            "digest": "f01883d131637972"
+            "digest": "1ddd64da29d3fd9b"
           }
         },
         {
@@ -4036,14 +4045,17 @@
           "tests": [
             "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Put_KeyOfOneUser_AnswersWithoutAnEntityTag",
             "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Put_KeyOfNoUser_CreatesTheUserWithoutAnEntityTag",
-            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Put_UserWithAModificationTime_AnswersWithoutAValidator"
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Put_UserWithAModificationTime_AnswersWithoutAValidator",
+            "Doka.AspNetCore.Scim.Tests.Provisioning.ScimUserPutValidatorTests.PutUser_TransformedBody_AnswersWithoutLastModified",
+            "Doka.AspNetCore.Scim.Tests.Provisioning.ScimUserPutValidatorTests.PutUser_HttpRule_AnswersWithoutAnEntityTagButKeepsTheVersion",
+            "Doka.AspNetCore.Scim.Tests.Conditions.ScimPutValidatorTests.Put_ProvenUnchangedStorage_ReturnsBothValidators"
           ],
           "review": {
-            "date": "2026-12-21",
+            "date": "2026-12-26",
             "verdict": "proven",
-            "digest": "d91f7915b72c50f8"
+            "digest": "1f50b8287b87b0cd"
           },
-          "note": "The REST channel follows this rule. A SCIM PUT follows RFC 7644 section 3.14 by default, which requires the ETag header; the host selects this rule with ScimPutValidatorOptions, proven by ScimPutValidatorTests (D-037)."
+          "note": "The REST channel follows this rule for both headers, and a SCIM PUT follows it for Last-Modified in every configuration. For ETag a SCIM PUT deviates by default, because RFC 7644 section 3.14 requires the header; the host selects this rule with ScimPutValidatorOptions (D-037, D-058). Residual risk of the default: a generic HTTP client can take the ETag as proof that its body was stored unchanged."
         },
         {
           "id": "rfc9110-9.3.4-07",
@@ -5411,12 +5423,13 @@
           "note": "SCIM answers vary by Accept and Accept-Encoding. REST and SET answers are not negotiated and carry Cache-Control: no-store.",
           "tests": [
             "Doka.AspNetCore.Scim.Tests.Search.ScimSearchHttpTests.Request_AcceptHeader_NegotiatesAMediaTypeWithoutParametersAndVariesByAccept",
-            "Doka.AspNetCore.Scim.Tests.Provisioning.ScimIdentityJourneyTests.GetUser_ReducedReadGrantUnderTheSameRevision_ReturnsTheReducedBody"
+            "Doka.AspNetCore.Scim.Tests.Provisioning.ScimIdentityJourneyTests.GetUser_ReducedReadGrantUnderTheSameRevision_ReturnsTheReducedBody",
+            "Doka.AspNetCore.Scim.Tests.Provisioning.ScimIdentityJourneyTests.GetUser_SecretFreeSelectionWithCurrentValidator_ReturnsNotModifiedWithTheSameCacheRules"
           ],
           "review": {
-            "date": "2026-12-24",
+            "date": "2026-12-27",
             "verdict": "proven",
-            "digest": "df9d5ec9766afdf6"
+            "digest": "9f23db30fbfb217b"
           }
         }
       ]
@@ -5863,12 +5876,13 @@
           "applies": true,
           "tests": [
             "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Get_IfModifiedSinceAfterTheChange_Returns304",
-            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Get_IfModifiedSinceBeforeTheChange_ReturnsTheRecord"
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Get_IfModifiedSinceBeforeTheChange_ReturnsTheRecord",
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Get_IfModifiedSinceEqualToTheChange_Returns304"
           ],
           "review": {
-            "date": "2026-12-21",
+            "date": "2026-12-27",
             "verdict": "proven",
-            "digest": "edc33b88c246f186"
+            "digest": "cdaf3b4af4f4299b"
           }
         },
         {
@@ -5921,9 +5935,9 @@
             "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Get_IfNoneMatchWithTheCurrentTag_Returns304WithTheValidatorAndCacheFieldsOnly"
           ],
           "review": {
-            "date": "2026-12-21",
+            "date": "2026-12-27",
             "verdict": "proven",
-            "digest": "1933d92c66d27d45"
+            "digest": "890a67cb9a593b5f"
           }
         },
         {
@@ -6040,12 +6054,13 @@
           "applies": true,
           "tests": [
             "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Patch_IfUnmodifiedSinceBeforeTheChange_Returns412AndKeepsTheUser",
-            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Patch_IfUnmodifiedSinceAfterTheChange_ChangesTheUser"
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Patch_IfUnmodifiedSinceAfterTheChange_ChangesTheUser",
+            "Doka.AspNetCore.Scim.Tests.Provisioning.ScimDatePreconditionTests.Put_IfUnmodifiedSinceEqualToTheLastChange_AppliesTheChange"
           ],
           "review": {
-            "date": "2026-12-21",
+            "date": "2026-12-27",
             "verdict": "proven",
-            "digest": "765e925c3f55d0d3"
+            "digest": "5a0231b9022e180c"
           }
         },
         {
@@ -6297,12 +6312,14 @@
             "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Get_IfUnmodifiedSinceBeforeTheChangeWithIfNoneMatchOfTheCurrentTag_Returns412",
             "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Patch_IfMatchOfTheCurrentTagWithIfUnmodifiedSinceBeforeTheChange_IgnoresTheDate",
             "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Get_IfNoneMatchOfAnotherTagAndIfModifiedSinceAfterTheChange_IgnoresTheDate",
-            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.List_FailedIfMatchWithIfNoneMatchWildcard_Returns412BeforeIfNoneMatch"
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.List_FailedIfMatchWithIfNoneMatchWildcard_Returns412BeforeIfNoneMatch",
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Get_IfNoneMatchWithTheCurrentTag_Returns304WithoutABody",
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Patch_EmptyMergePatchWithIfModifiedSinceAfterTheChange_IgnoresTheDateAndReturnsTheRecord"
           ],
           "review": {
-            "date": "2026-12-23",
+            "date": "2026-12-27",
             "verdict": "proven",
-            "digest": "2590dac8d55abfab"
+            "digest": "cb91e3821401e92f"
           },
           "note": "The channel serves no ranges, so the If-Range step does not arise."
         },
@@ -6839,12 +6856,13 @@
           "tests": [
             "Doka.AspNetCore.Scim.Tests.Conditions.ScimRepresentationTests.Get_Resource_EntityTagEqualsMetaVersion",
             "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Get_KeyOfOneUser_ReturnsTheEntityTag",
-            "Doka.AspNetCore.Scim.Tests.Provisioning.ScimRepresentationDateTests.Get_ModificationTimeAfterAClockAheadOfTheWallClock_SendsLastModifiedEqualToTheDate"
+            "Doka.AspNetCore.Scim.Tests.Provisioning.ScimRepresentationDateTests.Get_ModificationTimeAfterAClockAheadOfTheWallClock_SendsLastModifiedEqualToTheDate",
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Head_KeyOfOneUser_ReturnsTheFieldsOfGetWithoutABody"
           ],
           "review": {
-            "date": "2026-12-24",
+            "date": "2026-12-27",
             "verdict": "proven",
-            "digest": "d505028a2e691f94"
+            "digest": "450f10f041615009"
           }
         }
       ]
@@ -7239,13 +7257,15 @@
           "role": "provider",
           "statement": "A 304 response carries the Content-Location, Date, ETag, Vary, Cache-Control and Expires fields that a 200 response to the same request would have carried.",
           "applies": true,
+          "note": "The provider sends no Expires field.",
           "tests": [
-            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Get_IfNoneMatchWithTheCurrentTag_Returns304WithTheValidatorAndCacheFieldsOnly"
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Get_IfNoneMatchWithTheCurrentTag_Returns304WithTheValidatorAndCacheFieldsOnly",
+            "Doka.AspNetCore.Scim.Tests.Conditions.ScimRepresentationTests.Get_IfNoneMatchWeakFormOfCurrentTag_Returns304WithValidatorHeaders"
           ],
           "review": {
-            "date": "2026-12-21",
+            "date": "2026-12-27",
             "verdict": "proven",
-            "digest": "4bb287882d3a96b2"
+            "digest": "57836e0deff4b6ea"
           }
         },
         {

@@ -10,7 +10,7 @@ public sealed partial class ScimSearchRateTests
         var client = await StartAsync(new ScimSearchRateOptions { CanComparePassword = _ => true }, cancellationToken);
 
         // Act
-        var reply = await PostAsync(client, "Users/.search", "first", RepeatedPassword(100), cancellationToken);
+        var reply = await PostAsync(client, "Users/.search", "first", RepeatedPasswordSearch(100), cancellationToken);
 
         // Assert
         AssertUnsupported(reply);
@@ -22,10 +22,10 @@ public sealed partial class ScimSearchRateTests
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         var client = await StartAsync(new ScimSearchRateOptions { CanComparePassword = _ => true }, cancellationToken);
-        await PostAsync(client, "Users/.search", "first", RepeatedPassword(100), cancellationToken);
+        await PostAsync(client, "Users/.search", "first", RepeatedPasswordSearch(100), cancellationToken);
 
         // Act
-        var reply = await PostAsync(client, "Users/.search", "second", RepeatedPassword(1), cancellationToken);
+        var reply = await PostAsync(client, "Users/.search", "second", RepeatedPasswordSearch(1), cancellationToken);
 
         // Assert
         AssertRejected(HttpStatusCode.TooManyRequests, reply);
@@ -37,12 +37,12 @@ public sealed partial class ScimSearchRateTests
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         var client = await StartAsync(new ScimSearchRateOptions { CanComparePassword = _ => true }, cancellationToken);
-        await PostAsync(client, "Users/.search", "first", RepeatedPassword(100), cancellationToken);
-        await PostAsync(client, "Users/.search", "second", RepeatedPassword(1), cancellationToken);
+        await PostAsync(client, "Users/.search", "first", RepeatedPasswordSearch(100), cancellationToken);
+        await PostAsync(client, "Users/.search", "second", RepeatedPasswordSearch(1), cancellationToken);
         _time.Advance(TimeSpan.FromMinutes(1));
 
         // Act
-        var reply = await PostAsync(client, "Users/.search", "first", RepeatedPassword(100), cancellationToken);
+        var reply = await PostAsync(client, "Users/.search", "first", RepeatedPasswordSearch(100), cancellationToken);
 
         // Assert
         AssertRejected(HttpStatusCode.TooManyRequests, reply);
@@ -54,14 +54,19 @@ public sealed partial class ScimSearchRateTests
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         var client = await StartAsync(new ScimSearchRateOptions { CanComparePassword = _ => true }, cancellationToken);
-        await PostAsync(client, "Users/.search", "first", RepeatedPassword(100), cancellationToken);
-        await PostAsync(client, "Users/.search", "second", RepeatedPassword(1), cancellationToken);
+        await PostAsync(client, "Users/.search", "first", RepeatedPasswordSearch(100), cancellationToken);
+        await PostAsync(client, "Users/.search", "second", RepeatedPasswordSearch(1), cancellationToken);
         _time.Advance(TimeSpan.FromMinutes(1));
-        await PostAsync(client, "Users/.search", "first", RepeatedPassword(100), cancellationToken);
+        await PostAsync(client, "Users/.search", "first", RepeatedPasswordSearch(100), cancellationToken);
         _time.Advance(TimeSpan.FromMinutes(9));
 
         // Act
-        var reply = await PostAsync(client, "Users/.search", "first/rotated", RepeatedPassword(100), cancellationToken);
+        var reply = await PostAsync(
+            client,
+            "Users/.search",
+            "first/rotated",
+            RepeatedPasswordSearch(100),
+            cancellationToken);
 
         // Assert
         AssertUnsupported(reply);
@@ -279,7 +284,7 @@ public sealed partial class ScimSearchRateTests
         },
     };
 
-    private static string RepeatedPassword(
+    private static string RepeatedPasswordSearch(
         int occurrences
     ) => PasswordSearch(string.Join(" or ", Enumerable.Repeat(PasswordFilter, occurrences)));
 

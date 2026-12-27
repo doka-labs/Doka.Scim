@@ -40,6 +40,20 @@ public static partial class ScimPatchApplicator
             }
 
             var clear = action == ScimPatchAction.Remove || value.ValueKind == JsonValueKind.Null;
+
+            // WHY: An operation without a selector addresses the whole list already, and a list below a
+            // single-valued parent is one field.
+            var addressed = predicate is null || path.SelectsChildElements
+                ? []
+                : positions
+                    .Select(position => array[position])
+                    .ToList();
+
+            foreach (var element in addressed)
+            {
+                AddressElement(path.SchemaId, list, element, clear);
+            }
+
             if (field is null && clear)
             {
                 RemoveElements(container, list, array, positions, immutableOwner);
@@ -89,6 +103,12 @@ public static partial class ScimPatchApplicator
                 {
                     ReplaceSelectedValue(array, i, list, value, immutableOwner);
                 }
+            }
+
+            // WHY: The operation can move an element to another type value, and then it wrote both groups.
+            foreach (var element in addressed)
+            {
+                AddressElement(path.SchemaId, list, element, clear);
             }
 
             if (field is null
@@ -245,6 +265,8 @@ public static partial class ScimPatchApplicator
                 + ScimJsonPointer.Escape(list.Name)
                 + "/"
                 + (array.Count - 1).ToString(CultureInfo.InvariantCulture));
+
+            AddressElement(path.SchemaId, list, seed, false);
         }
 
         private static ScimAttributeDefinition[] OmittedChildren(

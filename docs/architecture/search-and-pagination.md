@@ -21,7 +21,7 @@ every type it covers.
 ```mermaid
 sequenceDiagram
     accTitle: Search request
-    accDescr: A search is authorized, parsed and charged to the search budgets. It then enters admission, reads its cursor, queries one page, checks it, issues the next cursor and verifies the grants again before the response.
+    accDescr: A search is authorized, parsed and charged to the search budgets, also when parsing fails. It then enters admission, reads its cursor, queries one page, checks it, issues the next cursor and verifies the grants again before the response.
     autonumber
     participant C as SCIM client
     participant E as Search endpoint
@@ -35,11 +35,15 @@ sequenceDiagram
     E->>R: map the caller to its channel, resolve search access per type
     R-->>E: grants, or none (404)
     E->>E: choose pagination method and options
-    E->>E: parse filter, sort, count (400 on invalid input, nothing charged)
+    E->>E: parse filter, sort, count
+    opt invalid input
+        E->>Q: charge the search budgets (429 when exhausted)
+        E-->>C: 400 with the SCIM error type
+    end
     opt password filter
         E->>E: URI transport (403, nothing charged)
         E->>E: no comparison grant (400 invalidFilter, nothing charged)
-        E->>Q: charge search and candidate budgets per occurrence
+        E->>Q: charge the search budgets once and the candidate budget per occurrence (429 when exhausted)
         E-->>C: 400 invalidFilter, comparison not supported
     end
     E->>Q: charge the search budgets
@@ -58,8 +62,11 @@ sequenceDiagram
 
 Points that are easy to miss:
 
-- **The rate is charged after parsing.** A request that fails parsing is
-  rejected with HTTP 400 before any charge. Once charged, the budget stays
+- **Invalid input is charged too.** A request of an authorized caller that fails
+  parsing consumes the same search budget as a valid one. Otherwise a client
+  could send malformed searches without a limit. The answer is the error of the
+  input, or HTTP 429 when the budget is exhausted. A caller without search
+  access receives HTTP 404 and is not charged. Once charged, the budget stays
   consumed, also when a later check rejects the request.
 - **A sensitive filter value in the URI**, other than a password, is rejected
   with HTTP 403 after the search budget was charged. It belongs in the body of a
@@ -68,9 +75,11 @@ Points that are easy to miss:
   [D-032](../decisions/D-032-gate-password-equality-searches-by-grant-and-candidate-budgets.md)
   before the ordinary charge. A password literal in the URI gets HTTP 403. A
   caller without the comparison grant gets HTTP 400 `invalidFilter`. Both happen
-  before any budget is charged. Otherwise each occurrence is charged to the
-  search and candidate budgets. The comparison then also ends in HTTP 400
-  `invalidFilter`, because the protected search state of
+  before any budget is charged. Otherwise the search budgets are charged once
+  with the weight of the request, and the candidate budget once per password
+  comparison in the filter. An exhausted budget gives HTTP 429. After the charge
+  the comparison also ends in HTTP 400 `invalidFilter`, because the protected
+  search state of
   [D-035](../decisions/D-035-keep-protected-password-search-state-in-the-ef-store.md)
   is not delivered and the provider supports no comparison.
 - **Pairing credentials of devices**, such as `pairingPassKey.key` of the BLE
@@ -91,8 +100,9 @@ compared in the database:
 | Operation on the field | Result |
 | --- | --- |
 | `pr`, `eq null`, `ne null` | Evaluated from the presence of the value |
-| `pairingPassKey.key` compared with a number outside 0 to 999999 that decides the result, for example `eq 1000000` or `ge 0` | Decided without reading the stored key |
-| `pairingPassKey.key` compared with a number from 0 to 999999 | HTTP 400 `invalidFilter` |
+| `pairingPassKey.key` with a comparison that every key from 0 to 999999 fulfills, such as `ge 0`, `le 999999`, `gt -1`, `lt 1000000` or `ne 1000000` | The same result as `pr`: every device with a stored key |
+| `pairingPassKey.key` with a comparison that no key fulfills, such as `gt 999999`, `lt 0` or `eq 1000000` | No match |
+| `pairingPassKey.key` with any other comparison with a number, such as `eq 5` or `gt 0`, whose result depends on the stored key | HTTP 400 `invalidFilter` |
 | Any comparison with a value on another pairing field | HTTP 400 `invalidFilter` |
 | `sortBy` on a pairing field that only marks an explicit null | Runs, with field access only |
 | `sortBy` on another pairing field, `count=0` without a cursor | Runs, no rows are ordered |
@@ -155,15 +165,23 @@ Data Protection keys the proof is shared per key and source and is only
 extended. With a protection provider whose key cannot be read from the payload,
 it is one row per token. Plan the store, its availability and its cleanup for
 every cursor walk. Large states, and grants that set `ReferenceOnly`, store the
-position itself as a reference. Saving a reference also removes expired
-references, so the table does not grow with old walks. Protection with Data
-Protection is recorded in
+position itself as a reference.
+
+Each save of a reference first removes at most 100 expired references, the
+oldest ones first. When 105 have expired, one save leaves 5, and the next save
+removes them. The bound keeps a single search fast. Without further saves,
+expired rows stay. A host that wants to remove all of them calls
+`IScimCursorMaintenance.PurgeExpiredAsync` in a job of its own; the provider
+does not schedule it. Protection with Data Protection is recorded in
 [D-034](../decisions/D-034-protect-cursor-state-and-temporary-secrets-with-data-protection.md).
 
 A count-only cursor request (`count=0` or a negative `count`) returns no rows
-but a `nextCursor` whenever matches exist. A continuation repeats the `count=0`,
-as RFC 9865 section 2 requires, and again returns only the total and a
-`nextCursor`. Without a host search grant the authorization revision includes
+but a `nextCursor` whenever matches exist. A continuation repeats the original
+`count` unchanged, because RFC 9865 section 2 requires a query identical to the
+first one except for the cursor. After `count=-1` the client sends `count=-1`
+again; `count=0` receives HTTP 400 `invalidCount`, although both return no rows.
+The answer again carries only the total and a `nextCursor`. Without a host
+search grant the authorization revision includes
 the fields the caller may read. A changed read right therefore ends the cursors
 issued before it with `invalidCursor`. A withdrawn operation right ends the walk
 with the ordinary HTTP 403 or 404, as
@@ -216,6 +234,13 @@ The page query runs inside the authorized scope:
   `RequireCursorTotal` decides whether a missing total fails the page with HTTP
   503. A first cursor page without a next page holds every match, so it reports
   the number of its rows.
+- An estimator removes the exact total, not the check of a configured
+  `MaximumMatchingResources`. For that check the store looks for one match
+  behind the limit. When the limit is above 2,147,483,647 it counts all matches
+  instead. Without an estimator the exact total also serves as this check.
+- A direct store search without a total still counts all matches when its offset
+  is above 2,147,483,647. Cursor pages have no offset, so they never take this
+  path.
 - An empty page behind a `previousCursor` carries a `nextCursor` to the first
   match while matches remain.
 - A result set above the configured limit is rejected with `tooMany`.
@@ -229,11 +254,12 @@ page that fails the check is not released.
 ```mermaid
 stateDiagram-v2
     accTitle: Cursor reference states
-    accDescr: A stored reference can be read repeatedly, expires with its lifetime and is removed when a later reference is saved.
+    accDescr: A stored reference can be read repeatedly and expires with its lifetime. A later save removes it with up to 100 of the oldest expired references, or the maintenance call of the host removes all.
     [*] --> Stored: page issued with a reference
     Stored --> Stored: continuation reads it
     Stored --> Expired: lifetime ends
-    Expired --> [*]: removed by the next reference save
+    Expired --> [*]: removed by a later save, at most 100 per save
+    Expired --> [*]: removed by PurgeExpiredAsync of the host
 ```
 
 A stored reference is not deleted when it is used, because a client may repeat

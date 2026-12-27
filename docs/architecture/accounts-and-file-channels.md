@@ -91,9 +91,11 @@ sequenceDiagram
         M->>M: update active and paused, status of the leading source
         M->>P: project the account when status, pause or released fields changed
     end
-    P->>P: rights of bound, unpaused links, status override, desired status
-    P->>U: account event row
-    P->>H: deferred outbox entry, or apply the account effect
+    opt the account is projected
+        P->>P: rights of bound, unpaused links, status override, desired status
+        P->>U: account event row
+        P->>H: deferred outbox entry, or apply the account effect
+    end
 ```
 
 Group changes run the same projection for every account whose rights change. The
@@ -135,8 +137,9 @@ The desired status comes from the leading source. With the default policy:
 Expired local overrides are ended by the `ScimAccountMaintenanceWorker`, which
 projects the account again. It also removes account data whose period in
 `ScimAccountPolicy.Retention` has ended; without a period it removes nothing.
-After a pass that ended nothing it waits one minute, so an override ends some
-time after its expiry, not exactly at it. The worker runs only while an account
+After a pass that ended no override and removed no data it waits one minute, so
+an override ends some time after its expiry, not exactly at it. After any other
+pass it continues at once. The worker runs only while an account
 projection is registered. An application without the HTTP host calls
 `IScimAccountOverrideMaintenance.ExpireDueAsync` and
 `IScimAccountDataMaintenance.PurgeDueAsync` itself.
@@ -175,7 +178,7 @@ SCIM. `Complete` mode treats the file as the whole state of the channel;
 ```mermaid
 flowchart TB
     accTitle: File channel run
-    accDescr: A run resolves the key of every record, plans the removals of a complete file, stops when the removal safeguard is exceeded, and otherwise writes Users, Groups and removals.
+    accDescr: A run resolves the key of every record, plans the removals and the fields to clear of a complete file, stops when a safeguard is exceeded, and otherwise writes Users, Groups and removals.
     file(["File of Users and Groups"]) --> keys["Per record: read the key and resolve it<br/>through a SCIM search with eq"]
     keys --> match{"Matches?"}
     keys -->|"key repeated in the file"| duplicate(["DuplicateKey"])
@@ -183,19 +186,21 @@ flowchart TB
     match -->|"none, extra source"| missing(["MissingTarget"])
     match -->|"one, or none for a main source"| mode{"Complete mode?"}
     mode -->|no| write
-    mode -->|yes| removals["Main source: resources whose externalId the file lacks<br/>Extra source: Users with fields of this channel the file lacks<br/>none for a kind with unread records or unresolved keys"]
-    removals --> guard{"Removals above MaximumRemovalShare<br/>of at least SafeguardMinimum?"}
+    mode -->|yes| removals["Main source: resources whose externalId the file lacks<br/>Extra source: values of this channel the file lacks, on listed and unlisted resources<br/>none for a kind with unread records or unresolved keys"]
+    removals --> guard{"Resources above MaximumRemovalShare,<br/>or one field above MaximumFieldRemovalShare<br/>without a release of this plan?"}
     guard -->|yes| blocked(["Report Blocked, nothing written"])
-    guard -->|no| write["Main source: POST or PUT with the key as externalId<br/>Extra source: PATCH of the mapped fields"]
+    guard -->|no| write["Main source: POST or PUT with the key as externalId<br/>Extra source: PATCH of the mapped fields,<br/>clears its own values the record lacks"]
     write --> groups["Groups in two passes,<br/>so members created in this run resolve"]
-    groups --> remove["Main source: delete Groups, then delete or deactivate Users<br/>Extra source: PATCH remove of its own fields"]
+    groups --> remove["Main source: delete Groups, then delete or deactivate Users<br/>Extra source: clears its own values"]
     remove --> report(["Report per record and per removal"])
 ```
 
 The defaults stop a run that would remove or clear more than 20 percent of a
-kind once the kind holds at least 100 resources. A run keeps no state of its
-own. The store records for each field the channel that wrote it, which the
-complete run of an extra source reads. Each operation passes the field rights,
+kind once the kind holds at least 100 resources. For an extra source the same
+limits also apply to each field. A run keeps no state of its own. The store
+records for each field the channel that wrote it. The complete run of an extra
+source reads these origins for its plan, and each write reads them again before
+it clears a value. Each operation passes the field rights,
 ranks, validation and events of the SCIM pipeline, so a refused write becomes a
 report entry.
 

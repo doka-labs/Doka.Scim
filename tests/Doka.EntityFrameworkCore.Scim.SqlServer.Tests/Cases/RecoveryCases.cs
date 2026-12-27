@@ -34,3 +34,10 @@ public sealed class SqlServerScimAsyncOrderTests : ScimAsyncOrderSpecification<S
         SqlServerServer server
     ) : base(server) { }
 }
+
+public sealed class SqlServerScimAsyncRetryTests : ScimAsyncRetrySpecification<SqlServerServer>
+{
+    public SqlServerScimAsyncRetryTests(
+        SqlServerServer server
+    ) : base(server) { }
+}

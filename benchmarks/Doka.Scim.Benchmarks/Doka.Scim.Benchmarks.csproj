@@ -4,4 +4,8 @@
     <PackageReference Include="JetBrains.Annotations" PrivateAssets="all" />
   </ItemGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="../../src/Doka.Scim.Protocol/Doka.Scim.Protocol.csproj" />
+  </ItemGroup>
+
 </Project>

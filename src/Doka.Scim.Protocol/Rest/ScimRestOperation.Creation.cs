@@ -118,8 +118,10 @@ internal static partial class ScimRestOperation
         resource.Shape.Require(root);
         var created = resource.Map.CreateResource(root, true);
         resource.Key.Set(created, resource.Type, request.Key);
-        if (await ReadMembersAsync(request, root, true, cancellationToken)
-                .ConfigureAwait(false) is { } members)
+        var (members, memberKeys) = await ReadMembersAsync(request, root, true, cancellationToken)
+            .ConfigureAwait(false);
+
+        if (members is not null)
         {
             created[ScimAttributeNames.Members] = members;
         }
@@ -134,7 +136,8 @@ internal static partial class ScimRestOperation
                 JsonSerializer.SerializeToUtf8Bytes(created),
                 cancellationToken,
                 creationClaim: JsonSerializer.Serialize(
-                    new[] { resource.Type.Endpoint, resource.Key.Path, request.Key }))
+                    new[] { resource.Type.Endpoint, resource.Key.Path, request.Key }),
+                keys: Binding(request, null, memberKeys))
             .ConfigureAwait(false);
 
         return await AnswerAsync(request, ScimHttpStatusCodes.Created, outcome, cancellationToken)

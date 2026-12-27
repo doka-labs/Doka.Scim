@@ -1,7 +1,7 @@
 ---
 id: D-013
 status: implemented
-date: 2026-12-25
+date: 2026-12-27
 decision-makers: ["Dominic Kalkbrenner"]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
@@ -96,7 +96,7 @@ Sources and meters:
   `scim.store.search` (tag `scim.search.scope`). Counters:
   `doka.scim.store.conflicts` (tag `scim.conflict.kind`, `serialization` or
   `stale_token`) and `doka.scim.store.repeats` (tag `scim.unit`, `mutation`,
-  `observation` or `cleanup`). Histogram: `doka.scim.search.duration`.
+  `observation`, `read` or `cleanup`). Histogram: `doka.scim.search.duration`.
 - Activity source `Doka.AspNetCore.Scim`.
 - Meter `Doka.Scim.Protocol`: histograms `doka.scim.admission.wait.duration`
   (tags `scim.admission.use` and `scim.admission.outcome`) and
@@ -131,6 +131,8 @@ asynchronous operations. It is exposed as `ScimPushAttempt.TraceParent` and
   confirms its three instruments and their tags.
 - 2026-12-25: The repeats counter also counts cleanup statements, with the unit
   `cleanup`.
+- 2026-12-27: The conflicts and repeats counters also count reads that own their
+  transaction, with the unit `read`.
 
 ### Implementation References
 

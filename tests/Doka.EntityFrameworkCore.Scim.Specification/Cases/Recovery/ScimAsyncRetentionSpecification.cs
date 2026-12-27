@@ -109,7 +109,7 @@ public abstract partial class ScimAsyncRetentionSpecification<TServer> : ScimDat
 
     [Theory]
     [DatabaseLines]
-    public async Task FindPendingAsync_PagesOfOneWithTiedReceipts_ReturnsTheOperationsInIdOrder(
+    public async Task ReadPendingWindowAsync_PagesOfOneWithTiedReceipts_ReturnsTheOperationsInIdOrder(
         int databaseLevel,
         int efLevel
     )
@@ -134,7 +134,7 @@ public abstract partial class ScimAsyncRetentionSpecification<TServer> : ScimDat
 
     [Theory]
     [DatabaseLines]
-    public async Task FindPendingAsync_UnexpiredSensitiveCopy_ReturnsTheCopy(
+    public async Task ReadPendingWindowAsync_UnexpiredSensitiveCopy_ReturnsTheCopy(
         int databaseLevel,
         int efLevel
     )
@@ -145,7 +145,7 @@ public abstract partial class ScimAsyncRetentionSpecification<TServer> : ScimDat
         await using var lab = await RetentionLab.StartAsync(database, cancellationToken);
 
         // Act
-        var pending = await lab.Store.FindPendingAsync(32, null, cancellationToken);
+        var pending = await lab.Store.ReadPendingWindowAsync(32, ScimAsyncStates.Any, null, null, cancellationToken);
 
         // Assert
         Assert.Equal(
@@ -156,7 +156,7 @@ public abstract partial class ScimAsyncRetentionSpecification<TServer> : ScimDat
 
     [Theory]
     [DatabaseLines]
-    public async Task FindPendingAsync_ExpiredSensitiveCopy_ReturnsNoCopy(
+    public async Task ReadPendingWindowAsync_ExpiredSensitiveCopy_ReturnsNoCopy(
         int databaseLevel,
         int efLevel
     )
@@ -167,7 +167,7 @@ public abstract partial class ScimAsyncRetentionSpecification<TServer> : ScimDat
         await using var lab = await RetentionLab.StartAsync(database, cancellationToken);
 
         // Act
-        var pending = await lab.Store.FindPendingAsync(32, null, cancellationToken);
+        var pending = await lab.Store.ReadPendingWindowAsync(32, ScimAsyncStates.Any, null, null, cancellationToken);
 
         // Assert
         Assert.Null(
@@ -396,7 +396,13 @@ public abstract partial class ScimAsyncRetentionSpecification<TServer> : ScimDat
             ScimAsyncPosition? position = null;
             foreach (var _ in TiedIds)
             {
-                var next = (await Store.FindPendingAsync(1, position, _cancellationToken)).Single();
+                var next = (await Store.ReadPendingWindowAsync(
+                    1,
+                    ScimAsyncStates.Any,
+                    position,
+                    null,
+                    _cancellationToken)).Single();
+
                 pages.Add(next);
                 position = new ScimAsyncPosition(next.Accepted, next.Intent.TransactionId);
             }

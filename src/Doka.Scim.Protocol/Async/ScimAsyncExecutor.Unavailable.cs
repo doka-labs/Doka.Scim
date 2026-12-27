@@ -92,9 +92,21 @@ internal sealed partial class ScimAsyncExecutor
 
     private sealed partial class Execution
     {
+        /// <summary>Rejects a part that a later part of the Bulk request was decided without.</summary>
+        private void RequireNoLaterDecision(
+            IReadOnlyList<ScimAsyncBatchEntry> entries,
+            ScimAsyncBatchSlot slot
+        )
+        {
+            if (IsDecidedLater(entries, slot))
+            {
+                throw LaterDecision();
+            }
+        }
+
         /// <summary>
-        ///     Rejects a part whose grant returned after a later part of the Bulk request had already written or had
-        ///     been refused with a status that can rest on this one.
+        ///     Tells whether a later part of the Bulk request has already written or was refused with a status that can
+        ///     rest on this one.
         /// </summary>
         /// <remarks>
         ///     WHY: Only a part that had no grant beyond its retry lifetime is passed. Its write would now take effect
@@ -102,35 +114,40 @@ internal sealed partial class ScimAsyncExecutor
         ///     parts behind it. The status does not tell whether HTTP 400 rests on this part, so each one counts. Any
         ///     other failure of a later part, for example a missing permission, changed nothing and depends on nothing.
         /// </remarks>
-        private void RequireNoLaterDecision(
+        private bool IsDecidedLater(
             IReadOnlyList<ScimAsyncBatchEntry> entries,
             ScimAsyncBatchSlot slot
         )
         {
             var members = Data.Part?.Cycle ?? [];
-            if (entries.Any(entry => entry.Slot.ExecutionOrder > slot.ExecutionOrder
+
+            return entries.Any(entry => entry.Slot.ExecutionOrder > slot.ExecutionOrder
                 && !members.Contains(entry.Slot.OriginalIndex)
                 && entry is { Failed: false }
                     or
                     {
                         Failed: true,
                         Status: null or ScimHttpStatusCodes.BadRequest or ScimHttpStatusCodes.FailedDependency,
-                    }))
-            {
-                throw new ScimProtocolException(
-                    ScimHttpStatusCodes.Conflict,
-                    null,
-                    "Later operations of the Bulk request were already completed without this one.");
-            }
+                    });
         }
 
+        private static ScimProtocolException LaterDecision() => new(
+            ScimHttpStatusCodes.Conflict,
+            null,
+            "Later operations of the Bulk request were already completed without this one.");
+
         /// <summary>Repeats the check of the order inside the transaction that commits the write.</summary>
+        /// <remarks>
+        ///     WHY: The clock of this host does not tell whether another host has given this part up, so every part
+        ///     looks at the stored state of the others. Each writer has stored its own completion before it reads the
+        ///     others under lock, so of two parts that commit at the same time at least one sees the other or is rolled
+        ///     back.
+        /// </remarks>
         private async Task RequireOrderAtCommitAsync(
             CancellationToken cancellationToken
         )
         {
-            if (!Expired
-                || _intent.BatchSlot is not { } slot)
+            if (_intent.BatchSlot is not { } slot)
             {
                 return;
             }
@@ -140,6 +157,34 @@ internal sealed partial class ScimAsyncExecutor
                 .ConfigureAwait(false);
 
             RequireNoLaterDecision(entries, slot);
+        }
+
+        /// <summary>
+        ///     Gets the failure to record: the given one, or the conflict when the given one invites a repetition and a
+        ///     later part was decided without this one.
+        /// </summary>
+        /// <remarks>
+        ///     WHY: An engine can end the write that lost against a later part with a serialization failure before the
+        ///     order is checked. The repetition such a failure invites could only end with the conflict.
+        /// </remarks>
+        private async Task<ScimProtocolException> FinalErrorAsync(
+            ScimProtocolException error,
+            CancellationToken cancellationToken
+        )
+        {
+            if (IsFinal(error)
+                || _intent.BatchSlot is not { } slot)
+            {
+                return error;
+            }
+
+            var entries = await _store
+                .DirectoryAsync(slot.Directory, _intent.Scope, cancellationToken)
+                .ConfigureAwait(false);
+
+            return IsDecidedLater(entries, slot)
+                ? LaterDecision()
+                : error;
         }
     }
 }

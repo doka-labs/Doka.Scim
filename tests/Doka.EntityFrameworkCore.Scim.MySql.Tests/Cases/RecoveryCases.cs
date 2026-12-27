@@ -34,3 +34,10 @@ public sealed class MySqlScimAsyncOrderTests : ScimAsyncOrderSpecification<MySql
         MySqlServer server
     ) : base(server) { }
 }
+
+public sealed class MySqlScimAsyncRetryTests : ScimAsyncRetrySpecification<MySqlServer>
+{
+    public MySqlScimAsyncRetryTests(
+        MySqlServer server
+    ) : base(server) { }
+}

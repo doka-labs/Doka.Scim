@@ -19,6 +19,12 @@ answer must still hold at the commit locks the host rows it depends on. With the
 `ForShare()`. Alternatively it writes a row that the competing host operation
 writes as well.
 
+A write of a REST or file channel also locks a coordination row for the customer
+key it was sent for, and for the keys of the members it sets. Channel writes that
+decide on the same key therefore run one after the other. Each source has 64 such
+rows, so two different keys can share a row and then wait for each other. A plain
+SCIM write decides on no customer key and takes no such lock.
+
 `innodb_snapshot_isolation` is on by default in MariaDB 11.8 and 12.3. A locking
 read of a row that another transaction changed after the snapshot then ends the
 unit with a serialization failure. The provider reports it like any other
@@ -53,10 +59,23 @@ The strategy of the host repeats the host's whole unit.
 
 When the strategy retries on failure, the provider does not repeat a lost
 serialization or deadlock conflict itself; the strategy decides. Without such a
-strategy the provider repeats a replayable read or write up to four more times.
-It waits between half and all of a window that starts at 20 milliseconds and
-doubles with each attempt. When the conflict persists, the request returns HTTP
-503 with the detail `The provisioning inventory is busy.` and stores nothing.
+strategy the kind of work decides:
+
+| Work that lost a conflict before its commit | What the provider does |
+| --- | --- |
+| Row locks at the start of a unit, before any decision or host callback | Acquires them again, up to five attempts in total, on every engine |
+| Consistent read of the store, such as a search or a GET | Repeats it up to four more times |
+| Maintenance, event and delivery unit of the provider that is replayable | Repeats it up to four more times |
+| Creation of a resource on PostgreSQL | Repeats the whole unit up to four more times, with its host mappings |
+| Creation on MariaDB, MySQL, SQL Server or SQLite | Does not repeat it |
+| PUT, PATCH or DELETE of a resource on every engine | Does not repeat it |
+
+Before a repetition it waits between half and all of a window that starts at 20
+milliseconds and doubles with each attempt. Work that is not repeated, or whose
+conflict persists, returns HTTP 503 with the detail `The provisioning inventory
+is busy.` and stores nothing. The client may send the request again. A lock wait
+that times out is not repeated and returns HTTP 503 with the detail `The
+provisioning inventory lock wait expired.`
 
 The same rule applies to a cleanup statement that commits on its own, such as
 the purge of expired results. When its conflict persists, the worker pass or the
@@ -65,20 +84,26 @@ request that runs it fails, and a later one repeats the work.
 On PostgreSQL a resource creation that such a conflict rolled back counts as
 replayable. Serializable isolation there can end one of two creations that share
 no resource, because its predicate locks cover whole index pages. Repeating the
-creation lets it succeed or meet the winner's conflict. Its host mappings run
-again on each attempt. [PostgreSQL serialization failure
+creation lets it succeed or meet the winner's conflict. Its host mappings
+run again on each attempt. [PostgreSQL serialization failure
 handling](https://www.postgresql.org/docs/current/mvcc-serialization-failure-handling.html)
+
+A PUT, PATCH or DELETE on PostgreSQL that loses to concurrent creations returns
+HTTP 503 instead, and a file run ends with that error. This happens more often in
+a small inventory, because its indexes consist of few pages. Run large files when
+few other writers are active.
 
 ## Deadlocks on empty inventories of MariaDB and MySQL
 
 On MariaDB and MySQL, two units that write the first group memberships of
 different tenants or sources at the same time can deadlock. Their still empty
 membership ranges share one locked gap of the membership index. The database
-ends one of them, which the strategy or the provider repeats like any other
-deadlock. Once the inventories have memberships, their ranges no longer share a
+ends one of them. A retrying strategy of the host repeats it. Without such a
+strategy the provider does not, and the losing write returns HTTP 503 and stores
+nothing. Once the inventories have memberships, their ranges no longer share a
 gap and the conflict becomes rare. A host that creates many tenants or sources
-at the same time should enable a retrying strategy, since the provider's own
-repetitions are limited. [Doka.EntityFrameworkCore.Graph: concurrent groups of
+at the same time should enable a retrying strategy.
+[Doka.EntityFrameworkCore.Graph: concurrent groups of
 different
 instances](https://github.com/doka-labs/Doka.EntityFrameworkCore.Graph/blob/v10.1.0/docs/guides/provider-setup.md#concurrent-groups-of-different-instances-on-mariadb-and-mysql)
 
@@ -92,15 +117,19 @@ One case is proven instead. On PostgreSQL the COMMIT of a resource write can
 report a serialization failure (SQLSTATE 40001) or a deadlock (40P01). The
 provider then asks PostgreSQL for the status of that transaction. The status
 `aborted` proves that nothing was stored. The write is recorded as `RolledBack`
-and treated like a write rolled back before its commit: the strategy or the
-provider repeats it, or the request returns HTTP 503 with the detail `The
-provisioning inventory is busy.` Any other commit failure, any other status or a
-failed status query keeps the outcome unknown. [PostgreSQL system information
+and treated like a write rolled back before its commit: a retrying strategy
+repeats it, the provider repeats it when it is a creation, and otherwise the
+request returns HTTP 503 with the detail `The provisioning inventory is busy.`
+Any other commit failure, any other status or a failed status query keeps the
+outcome unknown. [PostgreSQL system information
 functions](https://www.postgresql.org/docs/current/functions-info.html)
 
-A recognized lock conflict without that proof returns HTTP 503 with the detail `The
-provisioning commit could not be confirmed.`; any other failure is reported with
-HTTP 500 and no database text. [Unconfirmed
+The answer to an unknown outcome depends on the failure. A recognized lock
+conflict or lock wait timeout at the commit returns HTTP 503 with the detail
+`The provisioning commit could not be confirmed.` Any other failure at the
+commit, such as a lost connection, returns HTTP 500 without database text. In
+both cases the write may be stored, so the client reads the resource before it
+repeats the request. [Unconfirmed
 writes](errors.md#unconfirmed-writes) describes how to establish the outcome. A
 search rate exchange reports the same case as
 `ScimSearchRateUnavailableException` with `OutcomeUnknown` set.

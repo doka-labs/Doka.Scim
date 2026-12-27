@@ -7,6 +7,8 @@ namespace Doka.Scim.Protocol.Tests.Events;
 
 public sealed partial class ScimSetNumericDateTests
 {
+    private const string EventHeader = """{"alg":"ES256","typ":"secevent+jwt"}""";
+
     private static readonly DateTimeOffset s_now = DateTimeOffset.UnixEpoch.AddTicks(105000000);
 
     private static readonly ScimSetEventPolicy s_policy = new()
@@ -192,6 +194,32 @@ public sealed partial class ScimSetNumericDateTests
         Assert.Equal("invalid_key", forged.ErrorCode);
     }
 
+    // WHY: A token of the same issuer and key that was issued for another purpose must not count as an event.
+    // https://www.rfc-editor.org/rfc/rfc8417#section-5.5
+    [Theory]
+    [InlineData("""{"alg":"ES256"}""")]
+    [InlineData("""{"alg":"ES256","typ":"JWT"}""")]
+    [InlineData("""{"alg":"ES256","typ":"at+jwt"}""")]
+    public void VerifyAsync_TokenOfAnotherType_IsRejectedAsInvalid(
+        string header
+    )
+    {
+        // Arrange
+        using var signer = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        var key = new ECDsaSecurityKey(signer);
+        var skew = Skew();
+        var token = SignInsideTheSkew(signer, header);
+
+        // Act
+        var error = Record.Exception(() => ScimSetCodec.Verify(token, "issuer", "audience", key, eventPolicy: skew));
+
+        // Assert
+        Assert.Equal(
+            400,
+            Assert.IsType<ScimProtocolException>(error)
+                .Status);
+    }
+
     [Fact]
     public void VerifyAsync_AnotherVerificationKey_RejectsWithInvalidKey()
     {
@@ -276,18 +304,19 @@ public sealed partial class ScimSetNumericDateTests
     };
 
     private static string SignInsideTheSkew(
-        ECDsa signer
-    ) => Sign(signer, "10.1", "9", "10.71", "11.1");
+        ECDsa signer,
+        string header = EventHeader
+    ) => Sign(signer, "10.1", "9", "10.71", "11.1", header);
 
     private static string Sign(
         ECDsa signer,
         string issued,
         string occurred,
         string start,
-        string expires
+        string expires,
+        string header = EventHeader
     )
     {
-        var header = Base64UrlEncoder.Encode("""{"alg":"ES256","typ":"secevent+jwt"}""");
         var claims =
             """{"iss":"issuer","aud":"audience","jti":"one","sub_id":{"format":"scim","uri":"/Users/1"},"events":"""
             + """{"urn:ietf:params:scim:event:feed:add":{}},"iat":"""
@@ -300,7 +329,7 @@ public sealed partial class ScimSetNumericDateTests
             + expires
             + "}";
 
-        var signingInput = header + "." + Base64UrlEncoder.Encode(claims);
+        var signingInput = Base64UrlEncoder.Encode(header) + "." + Base64UrlEncoder.Encode(claims);
         var signature = signer.SignData(
             Encoding.ASCII.GetBytes(signingInput),
             HashAlgorithmName.SHA256,

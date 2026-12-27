@@ -39,8 +39,8 @@ internal sealed class ScimStoreOptions : IDbContextOptionsExtension
 
         if (core?.InternalServiceProvider is { } provider)
         {
-            if (engine.RowLocks is not null
-                && provider.GetService<IScimRowLocks>() is null)
+            if (engine.Services is { AreRequired: true } required
+                && provider.GetService<ScimEngineServices>() != required)
             {
                 throw new InvalidOperationException(
                     "Register the SCIM services with AddScimStoreServicesFromOptions on the internal EF service "

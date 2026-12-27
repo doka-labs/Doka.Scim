@@ -166,6 +166,34 @@ public abstract partial class ScimFdoTransferSpecification<TServer>
 
     [Theory]
     [DatabaseLines]
+    public async Task DispatchAsync_MoreEndedTransfersThanOnePassRemoves_TheNextPassRemovesTheRest(
+        int databaseLevel,
+        int efLevel
+    )
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await Server.CreateAsync(databaseLevel, efLevel, cancellationToken);
+        var clock = new ScimFdoLabClock(true);
+        await using var lab = await StartAsync(database, new ScimFdoLabSettings { Clock = clock }, cancellationToken);
+        await lab.ArrangeInterruptedAsync();
+        await lab.AddTransfersAsync(101, clock.GetUtcNow());
+        await lab.DispatchAsync();
+        await lab.DispatchAsync();
+        clock.Advance(TimeSpan.FromDays(90));
+        await lab.DispatchAsync();
+        var afterOnePass = (await lab.CountRowsAsync())[1];
+
+        // Act
+        await lab.DispatchAsync();
+
+        // Assert
+        Assert.Equal(1, afterOnePass);
+        Assert.Equal(0, (await lab.CountRowsAsync())[1]);
+    }
+
+    [Theory]
+    [DatabaseLines]
     public async Task DispatchAsync_CleanupErasesTheEnvelopeDuringTheImport_StillConfirmsTheTransfer(
         int databaseLevel,
         int efLevel

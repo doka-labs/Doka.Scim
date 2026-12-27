@@ -97,7 +97,7 @@ described in [Events and deliveries](events-and-deliveries.md).
 ```mermaid
 sequenceDiagram
     accTitle: FDO voucher transfer
-    accDescr: A Device write stages the voucher transfer in its commit. The delivery worker checks it and imports it at the FDO owner. A matching receipt confirms the transfer; any other result is a failure or an unknown outcome.
+    accDescr: A Device write stages the voucher transfer in its commit. The delivery worker checks it and imports it at the FDO owner. A matching receipt confirms the transfer; any other result is a failure or an unknown outcome. A transfer that cannot run is blocked, or stays unknown after an earlier import with an unknown outcome.
     autonumber
     participant C as SCIM client
     participant U as Store unit
@@ -108,9 +108,9 @@ sequenceDiagram
     U->>U: owner route configured? otherwise 503
     U->>U: stage protected transfer record and delivery in the same commit
     U-->>C: 200 or 201
-    W->>W: expired, withdrawn, missing, unreadable or owner not authorized?
+    W->>W: expired, withdrawn, missing, unreadable, unassigned or owner not authorized?
     alt any of these
-        W->>U: permanent failure with its reason, blocked
+        W->>U: reason stored, blocked, or unknown after an uncertain import
     else ready
         W->>O: import the voucher
         alt owner confirms with a receipt
@@ -129,25 +129,79 @@ sequenceDiagram
 ```
 
 A transfer that cannot run names its reason in the delivery message, so an
-operator knows what to repair:
+operator knows what to repair. The first rows come from the voucher copy and its
+route, the last ones from the limits of the delivery policy:
 
 | Reason | Meaning | What helps |
 | --- | --- | --- |
-| `transfer-expired` | The lifetime of the voucher copy ended before the owner accepted it. | Write the voucher again. |
+| `transfer-expired`, message `Blocked` | The lifetime of the voucher copy ended, and no import with an unknown outcome came before. | Write the voucher again. |
+| `transfer-expired`, message `Unknown` | The lifetime ended after an import with an unknown outcome. The owner may hold the voucher. | Ask the owner first whether it took over the voucher, and resolve the delivery with that evidence. Write the voucher again only if the owner does not hold it. |
 | `transfer-unreadable` | The copy cannot be opened, for example because its protection key is lost or revoked. | Restore the key ring and recover the delivery, or write the voucher again. |
 | `transfer-missing` | The copy is absent although its lifetime has not ended. | Write the voucher again. |
 | `voucher-withdrawn` | The Device no longer holds this voucher. | Nothing; the next pass ends this delivery, and a replaced voucher has its own. |
 | `authorization` | The owner may no longer receive the voucher. | Correct the authorization and recover the delivery. |
+| `mapping-generation` | The message belongs to an earlier generation of the mapping. | As for `budget`. |
+| `permanent` | The owner refused the import. | Correct the cause at the owner and recover the delivery, or write the voucher again. |
+| `transient` or `unknown` | The last attempt failed or had an unknown outcome, and no further attempt is allowed. | As for `budget`. |
+| `budget` | `Attempts` or `Budget` of the policy was used up before the next attempt. | If an earlier import had an unknown outcome, ask the owner first. Otherwise write the voucher again. |
+| `lease-expired` | A worker stopped during an attempt, and a repetition is not safe or not within the budget. The message is `Unknown`. | Ask the owner first, and resolve the delivery with that evidence. |
+| `maximum-age` | The message waited longer than `MaximumAge` of the policy, if the host set one. | As for `budget`. |
+
+The limits of the policy are checked before the voucher copy. A message that
+they stopped keeps their reason, also when its copy expires later. With the
+default `Budget` of two minutes, a transfer whose first import failed therefore
+usually shows `transient`, `unknown` or `budget` and not `transfer-expired`.
+`Uncertain` in the result of `InspectAsync` says whether an earlier import had an
+unknown outcome.
+
+A stopped delivery does not end its transfer. The copy stays until its deadline,
+and the row stays until the delivery is resolved. The row records why the copy
+was erased:
+
+| Erasure reason | Cause |
+| --- | --- |
+| `confirmed` | The owner confirmed the import. |
+| `reconciled` | An operator proved the effect at the owner with `ReconcileAppliedAsync`. |
+| `retired` | A repair superseded or cancelled the delivery. |
+| `transfer-expired` | The deadline passed. |
+| `voucher-withdrawn` | The voucher was replaced or removed, or the Device was deleted. |
 
 The lifetime counts once from the write and is 24 hours unless the route sets
-`transferLifetime`. The protected copy is erased when the owner confirms or the
-lifetime ends. It is also erased when the voucher is replaced or removed, or
-when the Device is deleted. Replacing or removing a voucher also ends its open
-delivery, so a new voucher does not wait behind it. If an earlier attempt has an
-unknown outcome, the new voucher waits until an operator resolves that attempt.
-The transfer row stays without the copy. It records the time of the acceptance,
-the policy revision and the reason of the erasure. It is removed after
-`completedRetention`, which is 90 days by default.
+`transferLifetime`. When it ends, the copy can no longer be used: no import
+starts with it. The protected copy is erased when the owner confirms, when the
+voucher is replaced or removed, or when the Device is deleted. An expired copy
+is erased by the next passes of the delivery worker for its route.
+
+Each pass handles at most 100 transfers in total. It erases expired copies, ends
+transfers whose delivery is closed, and removes rows past their retention. The
+three kinds take turns, so none of them waits for the backlog of another. The
+next pass continues with the rest, also after a restart. After an outage with
+many expired transfers, encrypted copies can therefore stay in the database for
+some passes after their lifetime.
+
+Only a worker that runs the active delivery policy of the route cleans up. The
+pass checks this in the same transaction. After `ActivatePolicyAsync`, a worker
+of an earlier generation or `PolicyRevision` cleans up nothing any more, so its
+shorter retention cannot remove evidence. It can still record the confirmation
+of an import that it had started. If no worker of the active policy runs, or the
+route is no longer registered, the copies stay until one runs with that route.
+
+The lifetime and the retention belong to the route and not to
+`ScimDeliveryOptions`. The comparison of policies does not see them. Give the
+delivery policy a new `PolicyRevision` when you change `completedRetention`, and
+activate it. Otherwise workers with the old and the new value both clean up.
+
+A transfer belongs to the route that staged it, which includes the collection of
+the Device. Two collections may share a tenant, source, owner and mapping. The
+passes of one never change a transfer of the other, and each applies its own
+lifetime and retention.
+
+Replacing or removing a voucher also ends its open delivery, so a new voucher
+does not wait behind it. If an earlier attempt has an unknown outcome, the new
+voucher waits until that attempt is resolved. The transfer row stays without the
+copy. It records the time of the acceptance, the policy revision and the reason
+of the erasure. It is removed after `completedRetention`, which is 90 days by
+default.
 
 ### Who checks the voucher
 

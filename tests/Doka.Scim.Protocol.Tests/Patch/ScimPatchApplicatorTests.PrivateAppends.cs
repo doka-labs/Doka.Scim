@@ -149,6 +149,30 @@ public sealed partial class ScimPatchApplicatorTests
                 .Select(value => value.GetString()));
     }
 
+    [Theory]
+    [InlineData("first")]
+    [InlineData("first", "second")]
+    public void AppendPrivateElements_NoStoredList_ReturnsTheAddedValuesInOrder(
+        params string[] added
+    )
+    {
+        // Arrange
+        var field = ScimPrivateFieldPath.Bind(s_privateTokens, "/tokens");
+        var additions = JsonSerializer.SerializeToElement(added);
+
+        // Act
+        var merged = ScimPatchApplicator.AppendPrivateElements(field, default, additions, new ScimFilterEvaluator());
+
+        // Assert
+        Assert.NotNull(merged);
+        Assert.Equal(
+            added,
+            merged
+                .Value
+                .EnumerateArray()
+                .Select(value => value.GetString()));
+    }
+
     private static JsonElement Tokens(
         string prefix,
         int start

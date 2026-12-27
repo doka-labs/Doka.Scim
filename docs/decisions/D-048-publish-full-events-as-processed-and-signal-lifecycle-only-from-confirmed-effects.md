@@ -1,7 +1,7 @@
 ---
 id: D-048
 status: implemented
-date: 2026-12-24
+date: 2026-12-27
 decision-makers: ["Dominic Kalkbrenner"]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
@@ -64,7 +64,10 @@ The provisions of this decision are:
   effective targets, as Figure 6 shows. A group member that the client sent
   without `type` or `$ref` carries the values the provider supplied, as far as
   the recipient may read them. The same holds for the Bluetooth address mode
-  `isRandom` that the provider stores by default. A Full PUT event carries
+  `isRandom` that the provider stores by default. A client can send a value that
+  equals the stored one in another spelling and that it may not replace. The
+  provider keeps the stored spelling, and the document ends with an operation
+  that names it. A Full PUT event carries
   the replacement body as section 2.4.3 says, limited to the values that were
   processed. A PATCH or PUT that makes the provider assign a read-only value
   has no Full event. RFC 9967 section 2.2 calls the data the equivalent SCIM
@@ -114,6 +117,9 @@ Checks already performed by the test suites:
   of group members, `ScimSetDeliveryTests.MemberReferences` under a strict
   Full feed. `ScimSuppliedDeviceEventTests` verifies the address mode and the
   read-only value.
+- `ScimChannelFeedSpecification.RestoredValues` verifies the kept spelling under
+  a strict Full feed. `ScimRestoredFieldsTests` verifies the form of its
+  operations.
 - `ScimChannelFeedSpecification.Passwords` shows that a password never reaches
   an event. `ScimPublicationDisclosureTests.Replacements` covers unassigned,
   read-only and withheld values in a Full PUT event.
@@ -188,6 +194,8 @@ formally open.
 - 2026-12-24: The record names the drafts and the author's message behind the
   general sentence of section 2.4, their weight, and that the question stays
   formally open. Behavior is unchanged.
+- 2026-12-27: A Full PATCH event names the stored spelling of an equal value the
+  client may not replace. Such a change had no Full event before.
 
 ### Implementation References
 

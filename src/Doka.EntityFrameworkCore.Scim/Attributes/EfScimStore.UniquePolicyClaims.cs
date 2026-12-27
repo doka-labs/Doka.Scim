@@ -25,13 +25,7 @@ public sealed partial class EfScimStore<TContext>
             .WithCancellation(cancellationToken)
             .ConfigureAwait(false))
         {
-            if (row.SchemaId != schemaId
-                || row.AttributePath != path
-                || row.DataType != field.Type)
-            {
-                throw new InvalidOperationException("The stored field requires a separate data-type migration.");
-            }
-
+            RequireStoredField(row, schemaId, path, field);
             if (field.Type == ScimAttributeType.Text
                 && row.ScalarMatchKey
                 != ScimIdentitySearchKeys.Match(ScimStringComparison.GetKey(row.ReadText(), field.CaseExact == true)))
@@ -46,15 +40,7 @@ public sealed partial class EfScimStore<TContext>
                     type,
                     source.EffectiveReferenceTypes);
 
-                var canonical = references.GetAssignedKey(row.ReadReference(), field);
-                var sort = ScimIdentitySearchKeys.Sort(canonical, true, ScimTextOrderOptions.Of(_context));
-                if (row.ReferenceMatchKey != ScimIdentitySearchKeys.Match(canonical)
-                    || row.ScalarSortKey != sort
-                    || row.ScalarSortBucket != ScimIdentitySearchKeys.Bucket(sort))
-                {
-                    throw new InvalidOperationException(
-                        "The stored reference requires a separate comparison-key migration.");
-                }
+                RequireReferenceKeys(row, field, references);
             }
 
             if (field.Type is ScimAttributeType.WholeNumber or ScimAttributeType.FractionalNumber)
@@ -81,6 +67,48 @@ public sealed partial class EfScimStore<TContext>
         return claims;
     }
 
+    private static void RequireStoredField(
+        ScimAttributeRecord row,
+        string schemaId,
+        string path,
+        ScimAttributeDefinition field
+    )
+    {
+        if (row.SchemaId != schemaId
+            || row.AttributePath != path
+            || row.DataType != field.Type)
+        {
+            throw new InvalidOperationException("The stored field requires a separate data-type migration.");
+        }
+    }
+
+    /// <summary>Compares the stored keys of a reference with those its assigned URI produces.</summary>
+    private void RequireReferenceKeys(
+        ScimAttributeRecord row,
+        ScimAttributeDefinition field,
+        ScimReferenceComparison references
+    )
+    {
+        var canonical = references.GetAssignedKey(row.ReadReference(), field);
+        var sort = ScimIdentitySearchKeys.Sort(canonical, true, ScimTextOrderOptions.Of(_context));
+        if (row.ReferenceMatchKey != ScimIdentitySearchKeys.Match(canonical)
+            || row.ScalarSortKey != sort
+            || row.ScalarSortBucket != ScimIdentitySearchKeys.Bucket(sort))
+        {
+            throw new InvalidOperationException("The stored reference requires a separate comparison-key migration.");
+        }
+    }
+
+    /// <summary>Reads the owners of the given claims that are stored.</summary>
+    private Task<Dictionary<string, string>> ReadClaimOwnersAsync(
+        string[] claims,
+        CancellationToken cancellationToken
+    ) => _context
+        .Set<ScimAttributeClaim>()
+        .AsNoTracking()
+        .Where(row => claims.Contains(row.Claim))
+        .ToDictionaryAsync(row => row.Claim, row => row.StorageKey, cancellationToken);
+
     private async Task<int> StageHistoricalClaimsAsync(
         ScimCreateSession session,
         ScimResourceRecord owner,
@@ -89,14 +117,12 @@ public sealed partial class EfScimStore<TContext>
     )
     {
         var added = 0;
-        var attributes = _context.Set<ScimAttributeClaim>();
-        var local = attributes.Local;
+        var local = _context.Set<ScimAttributeClaim>()
+            .Local;
+
         foreach (var batch in claims.Chunk(128))
         {
-            var committed = await attributes
-                .AsNoTracking()
-                .Where(row => batch.Contains(row.Claim))
-                .ToDictionaryAsync(row => row.Claim, row => row.StorageKey, cancellationToken)
+            var committed = await ReadClaimOwnersAsync(batch, cancellationToken)
                 .ConfigureAwait(false);
 
             foreach (var claim in batch)
@@ -139,15 +165,7 @@ public sealed partial class EfScimStore<TContext>
             .SingleOrDefaultAsync(row => row.InventoryDigest == owner.InventoryDigest, cancellationToken)
             .ConfigureAwait(false);
 
-        var source = new ScimProvisioningScope(
-            owner.TenantId,
-            owner.SourceId,
-            operation.ActorId,
-            serviceBase: binding is null
-                ? null
-                : new Uri(binding.ServiceBase),
-            referenceTypes: referenceTypes(owner.TenantId, owner.SourceId));
-
+        var source = PolicySource(operation, owner, binding, referenceTypes);
         if (field.Type == ScimAttributeType.Reference)
         {
             await ScimReferenceSource
@@ -157,4 +175,18 @@ public sealed partial class EfScimStore<TContext>
 
         return source;
     }
+
+    private static ScimProvisioningScope PolicySource(
+        ScimProvisioningScope operation,
+        ScimResourceRecord owner,
+        ScimReferenceSource? binding,
+        Func<string, string, IEnumerable<ScimResourceTypeDefinition>> referenceTypes
+    ) => new(
+        owner.TenantId,
+        owner.SourceId,
+        operation.ActorId,
+        serviceBase: binding is null
+            ? null
+            : new Uri(binding.ServiceBase),
+        referenceTypes: referenceTypes(owner.TenantId, owner.SourceId));
 }

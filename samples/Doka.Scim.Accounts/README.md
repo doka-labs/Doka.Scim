@@ -38,7 +38,8 @@ the Users; the personnel CSV file patches their locale.
 Reference `Doka.AspNetCore.Scim`, `Doka.EntityFrameworkCore.Scim`, and
 `Doka.EntityFrameworkCore.Scim.MySql` from the same Doka.Scim release.
 The adapter supplies `Doka.EntityFrameworkCore.MySql`. In this checkout the
-sample uses project references. Once packages are published to your feed:
+sample uses project references. In your application, add the packages. Until a
+stable version exists, each command needs `--prerelease`:
 
 ```sh
 dotnet add package Doka.AspNetCore.Scim
@@ -159,8 +160,9 @@ Scaffold the initial migration once for a new host, then scaffold a new migratio
 for each upgrade and inspect the SQL before applying it. Changing an existing
 prefix requires an explicit data-preserving migration.
 
-The quickstart already includes `InitialAccounts`. To scaffold a subsequent change
-in this checkout, use the reference host as the EF design-tools startup project:
+The quickstart already includes `InitialAccounts`. To scaffold a subsequent
+change in this checkout, use the reference host as the EF design-tools startup
+project:
 
 ```sh
 dotnet ef migrations add AccountChanges --project samples/Doka.Scim.Accounts --startup-project samples/Doka.Scim.ReferenceHost --context AccountContext

@@ -15,6 +15,12 @@ internal static partial class ScimResourceOperation
             await ReauthorizeAsync(cancellationToken)
                 .ConfigureAwait(false);
 
+            var keys = _request.KeyBinding is { } binding
+                ? await ScimSearchOperation
+                    .BindKeysAsync(_context, binding, Access, cancellationToken)
+                    .ConfigureAwait(false)
+                : null;
+
             var limits = _request.BodyLimits(_context);
             var committed = await new StoreWrite
                 {
@@ -45,7 +51,9 @@ internal static partial class ScimResourceOperation
                     TimedCondition = Condition,
                     MeSubjectKey = _meSubjectKey,
                     CreationClaim = _request.CreationClaim,
+                    KeyBinding = keys,
                     KeptValues = _request.KeptValues,
+                    OwnFields = _request.OwnFields,
                     FileWrite = _request.FileWrite,
                     BindResponse = BindResponse,
                 }

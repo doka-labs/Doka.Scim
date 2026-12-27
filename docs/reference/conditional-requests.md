@@ -9,7 +9,9 @@ By default, PUT, PATCH and DELETE do not require `If-Match`, so clients that
 never send a precondition keep working. Such a client can overwrite a change
 made after its last read. A request that does carry `If-Match` is still
 evaluated: a version that no longer matches returns HTTP 412 and changes
-nothing. [RFC 7644 section
+nothing. The one exception is a repetition the provider can prove already
+applied, see [Repeats of a conditional
+write](#repeats-of-a-conditional-write). [RFC 7644 section
 3.14](https://www.rfc-editor.org/rfc/rfc7644.html#section-3.14)
 
 `RequireIfMatch` on the channel, or `ScimProvisioningAccess.RequireIfMatch` for
@@ -29,6 +31,11 @@ representation, including changes to disclosed fields and rights. A resource's
 modification timestamp alone does not establish that guarantee. See [RFC 9110,
 section 13.1](https://www.rfc-editor.org/rfc/rfc9110.html#section-13.1) and [RFC
 7644, section 3.14](https://www.rfc-editor.org/rfc/rfc7644.html#section-3.14).
+
+GET and HEAD responses then carry the time as `Last-Modified`, as do POST and
+PATCH responses with a body. A PUT response does not, see [Validators after a
+PUT](#validators-after-a-put). A client reads the resource before it sends a
+date precondition that follows a PUT.
 
 ## Entity tag of a representation
 
@@ -98,18 +105,29 @@ validator fields such as ETag or Last-Modified in a successful response to PUT.
 An origin server "MUST NOT send" one unless the representation data "was saved
 without any transformation applied to the content".
 
-By default the provider follows the SCIM rule: every successful PUT response
-carries `ETag`, and `Last-Modified` where the outcome has one. A host that
-follows the HTTP rule registers this option:
+The contradiction concerns only `ETag`. By default the provider follows the SCIM
+rule, and every successful PUT response carries `ETag`. This default is meant
+for SCIM clients. A generic HTTP client that takes `ETag` as proof of unchanged
+storage could keep its sent body as the current representation. A host with such
+clients registers the HTTP rule:
 
 ```csharp
 builder.Services.AddSingleton(
     new ScimPutValidatorOptions { Rule = ScimPutValidatorRule.Rfc9110UntransformedOnly });
 ```
 
-The response to a transformed PUT then carries neither header; a PUT stored byte
-for byte through `ScimRepresentationWriter.WritePutAsync` keeps them. In both
-cases `meta.version` stays in the body.
+No SCIM RFC requires `Last-Modified`, so RFC 9110 decides it under both rules.
+
+| Response to a PUT | `ETag`, default | `ETag`, HTTP rule | `Last-Modified`, both rules |
+| --- | --- | --- | --- |
+| SCIM resource route | Sent | Not sent | Not sent |
+| `ScimRepresentationWriter.WritePutAsync` with identical received and stored bytes | Sent | Sent | Sent when the caller passes a time |
+| `ScimRepresentationWriter.WritePutAsync` with different bytes | Sent | Not sent | Not sent |
+
+The SCIM resource routes parse and canonicalize every resource and have no proof
+that it was stored unchanged. After a PUT the writer removes a `Last-Modified`
+that is already in the response headers, because it can describe the
+representation before the write. In every case `meta.version` stays in the body.
 [D-037](../decisions/D-037-confirm-proven-repeats-of-conditional-writes.md)
 records the decision.
 

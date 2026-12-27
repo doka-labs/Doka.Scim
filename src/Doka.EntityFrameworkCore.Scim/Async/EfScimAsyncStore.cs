@@ -197,104 +197,6 @@ internal sealed partial class EfScimAsyncStore<TContext> : IScimAsyncStore, ISci
             .ToArray();
     }
 
-    public async Task<ScimAsyncPosition?> FindPendingEndAsync(
-        CancellationToken cancellationToken
-    )
-    {
-        var row = await _context
-            .Set<ScimAsyncOperation>()
-            .AsNoTracking()
-            .Where(item => item.Revision == 0)
-            .OrderByDescending(item => item.Accepted)
-            .ThenByDescending(item => item.TransactionId)
-            .Select(item => new
-            {
-                item.Accepted,
-                item.TransactionId,
-            })
-            .FirstOrDefaultAsync(cancellationToken)
-            .ConfigureAwait(false);
-
-        return row is null
-            ? null
-            : new ScimAsyncPosition(new DateTimeOffset(row.Accepted, TimeSpan.Zero), row.TransactionId);
-    }
-
-    public async Task<IReadOnlyList<ScimAsyncRecord>> ReadPendingWindowAsync(
-        int maximum,
-        ScimAsyncPosition? after,
-        ScimAsyncPosition? through,
-        CancellationToken cancellationToken
-    )
-    {
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maximum);
-        var query = ReadableOperations(includeInput: true)
-            .Where(row => row.Revision == 0);
-
-        if (after is not null)
-        {
-            var ticks = after.Accepted.UtcTicks;
-            query = query.Where(row
-                => row.Accepted > ticks
-                || (row.Accepted == ticks && row.TransactionId.CompareTo(after.TransactionId) > 0));
-        }
-
-        if (through is not null)
-        {
-            var ticks = through.Accepted.UtcTicks;
-            query = query.Where(row
-                => row.Accepted < ticks
-                || (row.Accepted == ticks && row.TransactionId.CompareTo(through.TransactionId) <= 0));
-        }
-
-        var rows = await query
-            .OrderBy(row => row.Accepted)
-            .ThenBy(row => row.TransactionId)
-            .Take(maximum)
-            .ToListAsync(cancellationToken)
-            .ConfigureAwait(false);
-
-        return rows
-            .Select(Record)
-            .ToArray();
-    }
-
-    public async Task<DateTimeOffset?> ClaimAsync(
-        ScimAsyncIntent intent,
-        CancellationToken cancellationToken
-    )
-    {
-        ArgumentNullException.ThrowIfNull(intent);
-        var now = _clock.GetUtcNow();
-        long? ticks = now.UtcTicks;
-
-        // WHY: The claim leaves the revision alone, so it never conflicts with the commit of the terminal state,
-        // which alone decides the outcome of concurrent attempts.
-        return await _context
-                .Set<ScimAsyncOperation>()
-                .Where(row => row.TransactionId == intent.TransactionId && row.Revision == 0)
-                .ExecuteUpdateAsync(setters => setters.SetProperty(row => row.Started, ticks), cancellationToken)
-                .ConfigureAwait(false)
-            == 1
-                ? new DateTimeOffset(ticks.Value, TimeSpan.Zero)
-                : null;
-    }
-
-    public Task ReleaseClaimAsync(
-        ScimAsyncIntent intent,
-        DateTimeOffset claimed,
-        CancellationToken cancellationToken
-    )
-    {
-        ArgumentNullException.ThrowIfNull(intent);
-        var ticks = claimed.UtcTicks;
-
-        return _context
-            .Set<ScimAsyncOperation>()
-            .Where(row => row.TransactionId == intent.TransactionId && row.Revision == 0 && row.Started == ticks)
-            .ExecuteUpdateAsync(setters => setters.SetProperty(row => row.Started, (long?)null), cancellationToken);
-    }
-
     public async Task<ScimAsyncBacklog> GetBacklogAsync(
         DateTimeOffset activeSince,
         CancellationToken cancellationToken
@@ -366,6 +268,8 @@ internal sealed partial class EfScimAsyncStore<TContext> : IScimAsyncStore, ISci
                 ExecutionOrder = row.ExecutionOrder,
                 Accepted = row.Accepted,
                 Started = row.Started,
+                Attempts = row.Attempts,
+                NextAttempt = row.NextAttempt,
                 Completed = row.Completed,
                 Result = row.Result,
                 Revision = row.Revision,
@@ -408,6 +312,8 @@ internal sealed partial class EfScimAsyncStore<TContext> : IScimAsyncStore, ISci
         Started = row.Started is { } started
             ? new DateTimeOffset(started, TimeSpan.Zero)
             : null,
+        Attempts = row.Attempts,
+        NextAttempt = new DateTimeOffset(row.NextAttempt, TimeSpan.Zero),
     };
 
     // WHY: A batch row stores its index, execution order and directory URI together with its directory.

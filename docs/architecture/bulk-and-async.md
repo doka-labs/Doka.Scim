@@ -15,7 +15,8 @@ the result directory of asynchronous Bulk requests.
 
 A Bulk request runs each operation through the same dispatcher, grants and
 store unit as a single request. Each operation commits on its own; a Bulk
-request is not one transaction.
+request is not one transaction. Only creations that refer to each other share
+one commit, and they succeed or fail together.
 
 ```mermaid
 flowchart TB
@@ -60,7 +61,9 @@ flowchart TB
   Otherwise every operation runs alone; see [Parallel
   pairs](../reference/bulk-and-admission.md#parallel-pairs).
 - **Admission.** Every operation takes its own admission permit. When none is
-  free, that operation fails with its own error and the walk continues.
+  free, that operation fails with its own error and the walk continues. With
+  `ReserveSerialRequest` the request holds one permit from start to end instead.
+  When none is free, no operation runs.
 - **State.** A synchronous Bulk request keeps no state in the database beyond
   what each operation commits. Its results exist only in memory until the
   response is written.
@@ -82,7 +85,7 @@ otherwise the answer is HTTP 202 with the result address.
 ```mermaid
 sequenceDiagram
     accTitle: Asynchronous request
-    accDescr: The endpoint stores the accepted request and waits for a limited time. The worker reauthorizes the original scope, claims the item, signs the completion and commits it with the write. The client reads the result later.
+    accDescr: The endpoint stores the accepted request and waits for a limited time. The worker reads the next due item, reauthorizes the original scope, claims the item, signs the completion and commits it with the write. The client reads the result later.
     autonumber
     participant C as SCIM client
     participant E as Provisioning endpoint
@@ -102,12 +105,16 @@ sequenceDiagram
     end
     loop every WorkerInterval
         W->>St: purge expired sensitive input
-        W->>St: read the next pending item
+        W->>St: read the next due item
         W->>Au: restore and reauthorize the original scope
-        W->>St: claim the item
-        W->>U: execute the write
-        U->>U: sign the completion SET, optionally encrypt and publish to a feed
-        U->>St: commit the write and its completion in one transaction
+        W->>St: claim the item if it is still due and unchanged
+        alt the attempt settles the item
+            W->>U: execute the write
+            U->>U: sign the completion SET, optionally encrypt and publish to a feed
+            U->>St: commit the write and its completion in one transaction
+        else HTTP 500 or 503 within RetryLifetime
+            W->>St: set the time of the next attempt
+        end
         W->>St: purge results after ResultLifetime, evidence after HistoryLifetime
     end
     C->>E: GET /AsyncResults/{txn}
@@ -123,7 +130,13 @@ sequenceDiagram
   is HTTP 403 and the write does not run.
 - **Failed attempts.** A 4xx or HTTP 501 is the final result. After HTTP 500 or
   503 the item stays pending and is executed again until `RetryLifetime` has
-  passed since its acceptance. Then the failure becomes the result.
+  passed since its acceptance. Then the failure of the next attempt becomes the
+  result. The wait between two attempts grows from `RetryDelay` to
+  `MaximumRetryDelay`, as [Repeated
+  attempts](../reference/async-and-events.md#repeated-attempts) describes.
+- **Several hosts.** Each host may run a worker. The claim lets one of them
+  attempt an item at a time. The commit of the result is what guarantees that
+  the write takes effect once.
 - **Sensitive input**, such as a password in the body, is stored in a separate
   column. It is removed after `SensitiveInputLifetime` even when the item has
   not run yet.
@@ -135,26 +148,49 @@ sequenceDiagram
 
 An asynchronous Bulk request is accepted as a whole. Every operation becomes its
 own stored part with its own transaction id, its original index and an execution
-order that respects `bulkId` references. The `Location` names a result directory
-that lists the completion of each part as an `application/linkset+json`
-document. The worker runs a part only after the earlier parts it depends on have
-settled. A failed dependency gives the part `invalidValue`. Reaching
-`failOnErrors` gives the remaining parts HTTP 424. A part whose caller or
+order that respects `bulkId` references. The answer names two addresses:
+
+```http
+HTTP/1.1 202 Accepted
+Set-Txn: 4f1cc2f0a1b24c0c9b7d5e2f6a3b8c9d
+Location: https://scim.example/scim/v2/AsyncResults/4f1cc2f0a1b24c0c9b7d5e2f6a3b8c9d/0
+Link: <https://scim.example/scim/v2/AsyncResults/4f1cc2f0a1b24c0c9b7d5e2f6a3b8c9d>; rel="linkset"; type="application/linkset+json"
+```
+
+| Request | Answer |
+| --- | --- |
+| `GET` of the `Location`, `/AsyncResults/{txn}/0` | The completion of operation 0: HTTP 202 while it is pending, then HTTP 200 with its event as `application/secevent+jwt` |
+| `GET` of the `Link` target, `/AsyncResults/{txn}` | The [completion directory](../reference/async-and-events.md#completion-directory): HTTP 200 with the address of each completion as `application/linkset+json`, also while operations are pending |
+
+[RFC 9967 section
+2.5.1.2](https://www.rfc-editor.org/rfc/rfc9967.html#section-2.5.1.2) requires
+one completion event per operation. It does not define an address for all of
+them, so the directory is an addition of this provider.
+[D-018](../decisions/D-018-answer-asynchronous-bulk-requests-with-a-result-directory.md)
+records this choice.
+
+The worker runs a part only after the earlier parts it depends on have settled.
+Parts that refer to each other in a circle are claimed and committed together. A
+failed dependency gives the part `invalidValue`. Reaching `failOnErrors` gives
+the remaining parts HTTP 424. A part whose caller or
 collection the authority no longer grants does not hold the later parts forever.
 It holds them until `RetryLifetime` has passed. Then it counts as failed for
 them, as [Worker scans](../reference/async-and-events.md#worker-scans)
-describes.
+describes. After a later part has written, it ends with HTTP 409. The commit
+checks this against the stored state, so hosts with different clocks keep the
+order as well.
 
 ### States of an accepted request
 
 ```mermaid
 stateDiagram-v2
     accTitle: States of an accepted request
-    accDescr: An accepted request is claimed and completed, or completed with a rejection without a claim. Its result is removed after the result lifetime and its evidence after the history lifetime.
+    accDescr: An accepted request is claimed and completed, or completed with a rejection without a claim. A failed attempt returns it to the accepted state until its next attempt. Its result is removed after the result lifetime and its evidence after the history lifetime.
     [*] --> Accepted: stored with revision 0
     Accepted --> Claimed: worker claims it
     Accepted --> Completed: rejected before a claim, for example access revoked
-    Claimed --> Accepted: provider failure within RetryLifetime, or stale claim
+    Accepted --> Accepted: no grant, looked at again after the wait
+    Claimed --> Accepted: provider failure within RetryLifetime, or due again after a worker stopped
     Claimed --> Completed: write and completion committed, or failure stored
     Completed --> Removed: ResultLifetime elapsed, result dropped
     Removed --> Redacted: HistoryLifetime elapsed, evidence dropped

@@ -249,12 +249,17 @@ public sealed partial class EfScimDeliveryDispatcher<TContext>
             .Set<ScimNoticeRecord>()
             .AsTracking();
 
+        // WHY: An incident belongs to one recovery. Naming both lets the search for an earlier notice use the index of
+        // the recovery instead of reading the whole history of notices.
         var row = await rows
             .Where(item => item.Pipeline == _pipeline
                 && item.Accepted == null
                 && item.Due <= now
                 && !rows.Any(prior
-                    => prior.Incident == item.Incident && prior.Number < item.Number && prior.Accepted == null))
+                    => prior.Recovery == item.Recovery
+                    && prior.Incident == item.Incident
+                    && prior.Number < item.Number
+                    && prior.Accepted == null))
             .OrderBy(item => item.Due)
             .FirstOrDefaultAsync(cancellationToken)
             .ConfigureAwait(false);

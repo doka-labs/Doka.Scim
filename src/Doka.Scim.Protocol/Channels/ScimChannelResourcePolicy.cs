@@ -4,7 +4,7 @@ namespace Doka.Scim.Protocol.Channels;
 internal sealed class ScimChannelResourcePolicy
 {
     // WHY: Every table is keyed by schema URI, then by field path. Checks run for each field of each response, so
-    // the lookups compose no keys; the compile step fills the tables once.
+    // the lookups compose no keys, except for a type value outside ASCII; the compile step fills the tables once.
     private readonly Dictionary<string, Dictionary<string, ScimChannelFieldAccess>> _containers =
         new(StringComparer.OrdinalIgnoreCase);
 
@@ -222,6 +222,16 @@ internal sealed class ScimChannelResourcePolicy
             .ToHashSet(types.Comparer);
     }
 
+    /// <summary>Checks whether two type values of a granted attribute are spellings of the same one.</summary>
+    internal bool IsSameType(
+        string schema,
+        string path,
+        string left,
+        string right
+    ) => _elements.TryGetValue(schema, out var paths)
+        && paths.TryGetValue(path, out var types)
+        && types.Comparer.Equals(left, right);
+
     private ScimChannelFieldAccess ElementAccess(
         string schema,
         string path,
@@ -256,15 +266,7 @@ internal sealed class ScimChannelResourcePolicy
         var paths = Table(table, schema);
         if (!paths.TryGetValue(path, out var types))
         {
-            var typeField = field.TryGetSubAttribute(ScimAttributeNames.Type, out var definition)
-                ? definition
-                : null;
-
-            types = new Dictionary<string, TValue>(
-                typeField?.CaseExact == true
-                    ? StringComparer.Ordinal
-                    : StringComparer.OrdinalIgnoreCase);
-
+            types = new Dictionary<string, TValue>(ScimTypeValueComparer.Of(field));
             paths.Add(path, types);
         }
 

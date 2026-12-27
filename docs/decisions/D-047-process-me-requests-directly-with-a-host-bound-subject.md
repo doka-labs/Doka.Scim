@@ -1,7 +1,7 @@
 ---
 id: D-047
 status: implemented
-date: 2026-12-24
+date: 2026-12-26
 decision-makers: ["Dominic Kalkbrenner"]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
@@ -37,8 +37,8 @@ resource determined?
   same authorization, validation and versioning.
 - The subject's resource is determined only by a trusted host binding.
 - A redirect never applies the change before the client repeats it.
-- Every response that has an aliased resource names it, including errors, as
-  RFC 7644 section 3.11 requires.
+- Every response names the aliased resource that the provider can confirm for
+  the caller, including errors, as RFC 7644 section 3.11 requires.
 
 ## Considered Options
 
@@ -65,12 +65,18 @@ The provisions of this decision are:
   HTTP 202, carries the permanent location of the aliased resource as
   `Location`. Representations keep that resource's identity. `/Me` adds no
   resource type and no second stored user.
-- Every other response to an authenticated subject bound to a resource also
-  carries that location. This covers client errors, early input errors,
-  HTTP 429 and server errors. Only a response without such a resource
-  carries no location, because no aliased resource exists. These are HTTP 401
-  without an authenticated subject, HTTP 404 for a subject without a binding
-  and HTTP 501 without the alias.
+- Every other response to a caller whose bound resource the provider can confirm
+  also carries that location. HTTP 429 and server errors after the binding check
+  carry it without a further check. A response without a bound resource carries
+  none, because no aliased resource exists. These are HTTP 401 without an
+  authenticated subject, HTTP 404 for a subject without a binding and HTTP 501
+  without the alias.
+- For any other client error the provider checks the bound resource for the
+  answer. An example is an early input error that is found before the binding
+  was resolved, such as a PUT with `Content-Range`. The answer keeps its own
+  status, here HTTP 400. It carries no location when the check refuses the
+  caller or finds no resource. It also carries none when the check is
+  unavailable or exceeds its budget, which the provider logs as event 4021.
 - A trusted host configuration can answer with HTTP 308 to the permanent
   resource after authentication, subject resolution and access checks. The
   redirect applies nothing; resource, journal, mapping and delivery stay as
@@ -78,9 +84,15 @@ The provisions of this decision are:
   operation result is 308 with `location` and a `response`. The `response`
   is a SCIM message of RFC 7644 section 3.12 with the status `"308"`, the
   status the section lists for redirects.
-- A subject without a resource, or a binding that changes before disclosure,
-  receives HTTP 404 without a location, also after the write was stored. The
-  provider never discloses an address the caller is no longer bound to; the
+- In a single request, a subject without a resource, or a binding that changes
+  before disclosure, receives HTTP 404 without a location. A write that was
+  committed before the binding changed stays stored.
+- In a Bulk request, the operation of such a subject gets the status 404. Its
+  `location` is the `/Me` address the client sent, because RFC 7644 section
+  3.7.3 requires a location for every operation except a failed POST. When the
+  binding changes before the operation commits, also after its save, the
+  operation is rolled back and changes no user.
+- The provider never discloses an address the caller is no longer bound to; the
   host's `/Me` binding rules in the hosting documentation apply.
 
 ### Consequences
@@ -112,10 +124,14 @@ Checks already performed by the test suites:
   switched off, both without a location and without an effect.
 - `ScimSubjectErrorLocationTests` sends `/Me` requests of a bound subject
   that fail with an early input error, HTTP 429 and HTTP 500. Each answer
-  carries the permanent location; a subject without a resource gets none.
-- `ScimIdentityJourneyTests.BulkMe` returns the Bulk result of a `/Me`
-  operation under the 308 profile with `location` and a `response` whose
-  status is `"308"`.
+  carries the permanent location; a subject without a resource gets none. When
+  the check of an early input error is unavailable or refuses the caller, the
+  answer stays HTTP 400 without a location. The unavailable check logs event
+  4021, the refusal does not.
+- `ScimIdentityJourneyTests.BulkMe` returns the Bulk result of a `/Me` operation
+  under the 308 profile with `location` and a `response` whose status is
+  `"308"`. After a change of the binding, the operation gets the status 404 at
+  the `/Me` address, and both users stay unchanged.
 - `ScimIdentityJourneyTests.WriteRelease` keeps the location on the HTTP 503
   of a withheld `/Me` write response.
 
@@ -163,6 +179,9 @@ Subject bindings are described in
 - 2026-12-24: The provisions name HTTP 501 without a resolver or with the
   alias switched off. The confirmation names the right tests. Behavior is
   unchanged.
+- 2026-12-26: The provisions say when an early input error carries no location,
+  and separate a single request from a Bulk operation when the binding changes.
+  Behavior is unchanged.
 
 ### Implementation References
 
@@ -178,4 +197,4 @@ Subject bindings are described in
 ### Sources
 
 - [RFC 7644, section 3.11, "/Me" Authenticated Subject Alias](https://www.rfc-editor.org/rfc/rfc7644.html#section-3.11) (primary source; retrieved 2026-10-24). 501, 308 or direct processing with the permanent location in `Location` in any response.
-- [RFC 7644, section 3.7.3, Response and Error Handling](https://www.rfc-editor.org/rfc/rfc7644.html#section-3.7.3) (primary source; retrieved 2026-10-24). A Bulk result outside the 200 range MUST include its response body.
+- [RFC 7644, section 3.7.3, Response and Error Handling](https://www.rfc-editor.org/rfc/rfc7644.html#section-3.7.3) (primary source; retrieved 2026-12-26). A Bulk result carries a location except for a failed POST, and outside the 200 range it MUST include its response body.

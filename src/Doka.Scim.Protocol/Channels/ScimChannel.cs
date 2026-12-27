@@ -5,6 +5,7 @@ namespace Doka.Scim.Protocol.Channels;
 public sealed class ScimChannel
 {
     /// <summary>Declares the channel with its operations, caller matches and field grants.</summary>
+    /// <exception cref="ArgumentException">The id is empty or consists of white space.</exception>
     public ScimChannel(
         string id,
         ScimChannelKind kind,
@@ -13,7 +14,7 @@ public sealed class ScimChannel
         IEnumerable<ScimChannelResourceGrant> grants
     )
     {
-        ArgumentException.ThrowIfNullOrEmpty(id);
+        ArgumentException.ThrowIfNullOrWhiteSpace(id);
         ArgumentNullException.ThrowIfNull(callerMatches);
         ArgumentNullException.ThrowIfNull(grants);
         Id = id;
@@ -36,6 +37,9 @@ public sealed class ScimChannel
     public string Id { get; }
 
     /// <summary>Gets the tenant whose inventory the channel works on, or null for the default tenant.</summary>
+    /// <remarks>
+    ///     The host start fails for an empty id or one of white space; only null means the default tenant.
+    /// </remarks>
     public string? TenantId { get; init; }
 
     /// <summary>Gets the transport of the channel.</summary>

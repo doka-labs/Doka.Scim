@@ -1,7 +1,7 @@
 ---
 id: D-054
 status: implemented
-date: 2026-12-25
+date: 2026-12-27
 decision-makers: ["Dominic Kalkbrenner"]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
@@ -71,7 +71,9 @@ The provisions of this decision are:
 - A field is an attribute path, such as `name.givenName`. A multi-valued
   attribute with a `type` sub-attribute is granted per type value, such as
   `emails[type eq "external"]`. Elements of other types do not exist for
-  the channel.
+  the channel. Two spellings are one type value when a filter with `eq` takes
+  them for equal under `caseExact` of the `type` sub-attribute. Grants, ranks,
+  origins and the comparison of a write all use this rule.
 - The configuration lists the allowed operations: read and search, POST, PUT,
   PATCH, DELETE and Bulk. Another operation receives 403. A PATCH on a user
   that does not exist receives 404.
@@ -87,13 +89,25 @@ The provisions of this decision are:
   record settle.
 - A field the channel may only read accepts an equal value and refuses a
   different value with 403. Equality follows the characteristics of the
-  attribute, such as `caseExact`. A field the channel cannot see is ignored
-  like an unknown attribute, and PUT keeps its value.
+  attribute, such as `caseExact`, as in a filter with `eq`. Two lists are
+  equal when they hold equal elements equally often, in any order. RFC 7643
+  section 2.4 gives the order of a list no meaning, so this is the provider's
+  reading. An accepted equal value changes nothing: the store keeps its
+  spelling, its digits and the order of its elements, also when the same
+  request changes another field.
+- A field the channel cannot see is ignored like an unknown attribute, and PUT
+  keeps its value.
+- A channel that marks an element of its own type value `primary` clears the
+  marker on the others, which RFC 7644 section 3.5.2 asks of the server. In
+  any other case a changed marker on a type value the channel may not write is
+  a different value.
 - A merge patch of the REST channel that sets a field the channel can neither
-  read nor write receives 400 and changes nothing. RFC 5789 section 2 applies
-  a patch as a whole or not at all. The provider reads a dropped field as a
-  patch applied in part. The answer equals the one for an unmapped member,
-  so it does not reveal the field.
+  read nor write receives 422 `invalid-row` and changes nothing. RFC 5789
+  section 2 applies a patch as a whole or not at all. The provider reads a
+  dropped field as a patch applied in part. The answer equals the one for an
+  unmapped member, so it does not reveal the field. `null` for such a field asks
+  only for its absence, which the record of the channel already shows. It
+  changes nothing, and the other members of the patch apply.
 - A REST PUT keeps every stored attribute outside the customer format. A
   change of member keys keeps the members the format cannot name. A change file
   that names no members keeps all of them. This holds for values the channel may
@@ -110,27 +124,60 @@ The provisions of this decision are:
   maps to. Each record resolves its key through the normal search with
   `eq`. One match selects that user. No match creates a user when the
   channel may POST and is an error otherwise. Several matches are an error.
-  Group members resolve through the same key.
+  Group members resolve through the same key, first among the users and then
+  among the groups.
 - One file channel serves CSV and JSON. As the main source of a customer it
   creates, replaces and removes, and its key becomes `externalId`. As an
   extra source it only patches its own fields and never sets `externalId`.
-  A complete run of an extra source clears the fields this file wrote for
-  users it no longer lists. The removal safeguard applies to both roles.
+  The removal safeguard applies to both roles.
 - A request runs only as a channel of its own kind. A SCIM or REST request
   mapped to a channel of another kind receives 403 and a log entry. A file
   run on such a channel fails at its start.
 - A file run is admitted as a whole. Its key searches draw on no client
   search budget, and its key attribute needs no read grant.
-- Concurrent creations of one key claim it, as on the REST channel. The run
-  that loses replaces the resource of the winner.
+- A write of a REST or file channel takes effect only while its key, and the
+  key of each member it sets, still selects the resource the channel resolved.
+  The store checks this inside the transaction. A key that moved or became
+  ambiguous is a conflict, and neither resource is written. A member resolved to
+  a group also requires that no user has its key by then.
+- Channel writes that decide on the same key run in a serial order. A creation
+  that finds a resource with its key stores no second one. A PUT and a file run
+  replace that resource. `externalId` gets no unique index, because by
+  RFC 7643 section 3.1 the server does not enforce its uniqueness.
+- A complete run removes a resource only while the resource has the key and the
+  store revision for which the run planned the removal. The run's own Group
+  writes also advance the revisions of users. A later revision is therefore
+  accepted when the journal shows that operations of this run made every step. An
+  extra source clears no user whose new key the file lists.
 - A complete file of an extra source is the state of the channel's own
-  fields. A field a record lacks or leaves empty is cleared only where this
-  channel wrote its value. A changes file leaves a lacking field unchanged.
+  fields. A field is cleared when a listed record lacks it or leaves it empty,
+  and when the file no longer lists the resource. The write clears it only
+  where this channel is the origin of the stored value at that moment. It never
+  clears a whole list to remove its own type value. A changes file leaves a
+  lacking field unchanged.
+- A complete file states nothing about a field its format does not name, and
+  such a field stays on listed and unlisted resources. When a record of a type
+  cannot be read or resolved, the run removes no resource of that type and an
+  extra source clears none of its fields. A record of a main source still
+  replaces its own resource.
+- Before its first write a complete run of an extra source counts, for each
+  field, the resources that would lose it and those that carry it from this
+  channel. The run writes nothing when more than 20 percent of at least 100
+  carriers would lose a field. Both limits are configurable. A release allows
+  named fields of one plan. It carries the digest of that plan, so a changed
+  plan is blocked again. The report shows the counts without values and
+  resource ids.
 - A file run has an id. Its report and each journal entry it causes carry that
   id, and the entry names the number of the record. The latest entry that names
-  a field leads from its origin to the file record.
+  a field leads to the record that last changed its value. It does not prove
+  the current origin: under
+  [D-055](D-055-resolve-concurrent-writers-by-a-configured-rank-per-field.md)
+  another channel can take that over without a change.
 - The report of a file run lists each record the reader could not read, with its
   number and an error code. It never contains a value of the file.
+- The report calls a record changed when the store changed the resource. This
+  includes a field that the channel may write but not read, although the version
+  of the channel then stays the same.
 - A complete run lists the inventory by keyset over the SCIM id. A concurrent
   creation or deletion then skips and repeats no resource.
 - A 5xx answer of a search or a write ends a file run with that error,
@@ -233,9 +280,15 @@ Checks performed by the test suites:
   and for a different value of a read-only field.
 - `ScimChannelOperationSpecification.Fields` accepts an equal value and keeps
   an invisible field on PUT.
+- `ScimChannelEqualValueSpecification` sends equal values in another spelling
+  and order beside an allowed change. A new read shows the stored form.
+- `ScimChannelEqualValueSpecification.TypeValues` sends a type value in another
+  spelling by PUT and PATCH. It refuses another case when `caseExact` is true.
+  `ScimChannelTypeValueTests` checks grants, ranks and the start in both modes.
 - `ScimRestEndpointTests.Hidden` refuses a merge patch that sets an invisible
   field, sub-attribute, element type or member list. It compares the answer with
-  the one for an unmapped member.
+  the one for an unmapped member. It keeps the stored value when the patch
+  carries `null` for such a field and applies the other members.
 - `ScimRestEndpointTests.WriteOnly` keeps attributes, list elements and nested
   groups that the channel may write but not read.
   `ScimFileChannelSpecification.ChangeMembers` does the same for a change file.
@@ -244,8 +297,21 @@ Checks performed by the test suites:
   a manager beside a stored `$ref`.
 - `ScimFileChannelSpecification.Keys` and `.Extra` resolve keys with one, no
   and several matches. `.Groups` resolves group members by key.
+- `ScimFileChannelSpecification.KeyBinding` and
+  `ScimRestOperationSpecification.KeyBinding` change a key between the search
+  and the write of records, members, groups and removals.
+  `ScimFileChannelSpecification.KeyRaces` holds a creation open while other
+  writers store, change and resolve its key.
 - `ScimFileChannelSpecification.Extra` clears only the fields the extra
   source wrote. Its safeguard cases block a mass clearing.
+- `ScimFileChannelSpecification.Keys` runs a file on a channel that reads no
+  field. It reports a new value, a repeated one and a cleared one.
+- `ScimFileChannelSpecification.Origins` keeps typed, untyped and complex values
+  of other channels, on listed and unlisted resources. It lets another channel
+  write between the plan and the write.
+- `ScimFileChannelSpecification.FieldSafeguard` checks the share, the minimum and
+  the release of a plan. It compares the rows of every table before and after a
+  blocked run.
 - `ScimChannelStartRuleTests` and `ScimChannelStartupTests` fail the start for
   each invalid configuration listed above.
 - `ScimChannelKindTests` refuses a SCIM and a REST request mapped to a channel
@@ -385,6 +451,29 @@ supplement model and its code are removed.
   channel that cannot supply the required attributes of any type. Before, only
   the first request showed both.
 - 2026-12-25: The record names the attributes that every channel reads.
+- 2026-12-26: The provision on a merge patch that sets an invisible field names
+  422 `invalid-row` and the effect of `null`. It still named 400, although an
+  invalid row has received 422 since 2026-12-24.
+- 2026-12-26: Dominic Kalkbrenner decided that a complete run of an extra source
+  is blocked as a whole when it would clear one field too often. The record adds
+  the counts and the release of a plan.
+- 2026-12-26: The record names the stored origin at the time of the write as the
+  condition for clearing a field. It no longer derives the origin from the
+  latest journal entry.
+- 2026-12-26: The store checks the key of a channel write inside its
+  transaction, and a removal compares the key it was planned for. A write
+  reached the resource of the earlier search before, even after its key moved.
+- 2026-12-26: The record defines equal values of lists, keeps the stored form of
+  an equal value and names the one `primary` marker a channel may clear.
+- 2026-12-26: The file report follows the change in the store. It called a record
+  unchanged before when only a field changed that the channel cannot read.
+- 2026-12-27: The record defines when two spellings are one type value. Grants,
+  ranks and origins ignored only the case before, so a composed and a decomposed
+  spelling were two type values.
+- 2026-12-27: A removal also requires the planned store revision, and a member
+  group requires that no user has its key. The key alone did not show a change by
+  another writer. An extra source clears no field outside its format and none
+  while the removals of the type are withheld.
 
 ### Implementation References
 
@@ -393,6 +482,9 @@ supplement model and its code are removed.
 - [src/Doka.Scim.Protocol/Channels/ScimChannelRegistry.cs](../../src/Doka.Scim.Protocol/Channels/ScimChannelRegistry.cs)
 - [src/Doka.Scim.Protocol/Channels/ScimChannelAccessResolver.cs](../../src/Doka.Scim.Protocol/Channels/ScimChannelAccessResolver.cs)
 - [src/Doka.Scim.Protocol/Imports/ScimFileChannel.cs](../../src/Doka.Scim.Protocol/Imports/ScimFileChannel.cs)
+- [src/Doka.Scim.Protocol/Provisioning/ScimTypeValueComparer.cs](../../src/Doka.Scim.Protocol/Provisioning/ScimTypeValueComparer.cs)
+- [src/Doka.Scim.Protocol/Provisioning/ScimOwnFields.cs](../../src/Doka.Scim.Protocol/Provisioning/ScimOwnFields.cs)
+- [src/Doka.Scim.Protocol/Provisioning/ScimKeyBinding.cs](../../src/Doka.Scim.Protocol/Provisioning/ScimKeyBinding.cs)
 - [src/Doka.Scim.Protocol/Rest/ScimRestOperation.cs](../../src/Doka.Scim.Protocol/Rest/ScimRestOperation.cs)
 - [src/Doka.Scim.Protocol/Rest/ScimRestIdempotency.cs](../../src/Doka.Scim.Protocol/Rest/ScimRestIdempotency.cs)
 - [src/Doka.Scim.Protocol/Rest/ScimRestProblem.cs](../../src/Doka.Scim.Protocol/Rest/ScimRestProblem.cs)
@@ -415,7 +507,7 @@ supplement model and its code are removed.
 ### Sources
 
 - [RFC 7643 section 3](https://www.rfc-editor.org/rfc/rfc7643#section-3) (primary source; retrieved 2026-12-25). `schemas` is a required attribute of every representation.
-- [RFC 7643 section 3.1](https://www.rfc-editor.org/rfc/rfc7643#section-3.1) (primary source; retrieved 2026-12-19). `externalId` is issued by the provisioning client and scoped to its domain.
+- [RFC 7643 section 3.1](https://www.rfc-editor.org/rfc/rfc7643#section-3.1) (primary source; retrieved 2026-12-19). `externalId` is issued by the provisioning client and scoped to its domain. The server does not enforce its uniqueness.
 - [RFC 7643 section 6](https://www.rfc-editor.org/rfc/rfc7643#section-6) (primary source; retrieved 2026-10-24). A resource MUST include a required schema extension and its required attributes.
 - [RFC 7644 section 3.12](https://www.rfc-editor.org/rfc/rfc7644#section-3.12) (primary source; retrieved 2026-12-19). 403 means the operation is not permitted based on the supplied authorization.
 - [RFC 7644 section 3.5.1](https://www.rfc-editor.org/rfc/rfc7644#section-3.5.1) (primary source; retrieved 2026-12-19). A PUT may consider which attributes a client has access to.

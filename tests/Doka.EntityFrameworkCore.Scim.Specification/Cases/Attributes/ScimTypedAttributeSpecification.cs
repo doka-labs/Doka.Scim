@@ -390,11 +390,10 @@ public abstract partial class ScimTypedAttributeSpecification<TServer> : ScimDat
                     db,
                     resource,
                     Shared.Type,
-                    input,
                     session,
                     Shared.Scope.ServiceBase,
                     null,
-                    null,
+                    input.WritableAttributes,
                     cancellationToken);
             }
 
@@ -464,11 +463,10 @@ public abstract partial class ScimTypedAttributeSpecification<TServer> : ScimDat
                 db,
                 resource,
                 Shared.Type,
-                input,
                 session,
                 scope.ServiceBase,
                 null,
-                null,
+                input.WritableAttributes,
                 cancellationToken);
 
             session.AllowSave();

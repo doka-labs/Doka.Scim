@@ -276,6 +276,8 @@ public sealed partial class ScimAsyncJourneyTests
         return new ScimAsyncOptions
         {
             WorkerInterval = TimeSpan.FromMilliseconds(50),
+            RetryDelay = s_promptRetry,
+            MaximumRetryDelay = s_promptRetry,
             WaitWithoutPreference = waitWithoutPreference ?? defaults.WaitWithoutPreference,
             MaximumWait = maximumWait ?? defaults.MaximumWait,
             LongThreshold = longThreshold ?? defaults.LongThreshold,

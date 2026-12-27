@@ -40,6 +40,7 @@ public abstract partial class ScimRestOperationSpecification<TServer>
         Assert.Equal(32, row.Fingerprint.Length);
         Assert.Equal(
             [
+                nameof(ScimIdempotencyReservation.Claim),
                 nameof(ScimIdempotencyReservation.ExpiresUtcTicks),
                 nameof(ScimIdempotencyReservation.Fingerprint),
                 nameof(ScimIdempotencyReservation.ProblemCode),
@@ -110,7 +111,12 @@ public abstract partial class ScimRestOperationSpecification<TServer>
         var store = scope.ServiceProvider.GetRequiredService<IScimIdempotencyStore>();
 
         // Act
-        await store.ReserveAsync(new string('a', 64), [1], DateTimeOffset.UtcNow.AddHours(1), cancellationToken);
+        await store.ReserveAsync(
+            new string('a', 64),
+            Guid.NewGuid(),
+            [1],
+            DateTimeOffset.UtcNow.AddHours(1),
+            cancellationToken);
 
         // Assert
         var keys = (await ReadReceiptsAsync(context, cancellationToken))
@@ -137,6 +143,7 @@ public abstract partial class ScimRestOperationSpecification<TServer>
         context,
         [
             (nameof(ScimIdempotencyReservation.StorageKey), Key(index)),
+            (nameof(ScimIdempotencyReservation.Claim), new string('0', 32)),
             (nameof(ScimIdempotencyReservation.ExpiresUtcTicks), expiresAt.UtcTicks),
             (nameof(ScimIdempotencyReservation.Fingerprint), new byte[] { 1 }),
         ],

@@ -4,7 +4,10 @@ These documents explain how to host the Doka.Scim provider in an application and
 how to connect provisioning sources to local accounts and services. They
 describe which behavior the provider guarantees, and why the design looks the
 way it does. The [README](../README.md) in the repository root covers
-installation and a first integration.
+installation and a first integration. The [API
+reference](https://doka-labs.github.io/Doka.Scim/) lists every public type and
+member of the packages, among them the error codes with their cause and the
+reaction to them.
 
 ## Tutorials
 

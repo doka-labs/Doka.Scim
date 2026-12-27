@@ -83,6 +83,10 @@ public sealed class ScimProvisioningAccess
     ///     Resolves a trusted modification time covering all changes to the exact selected representation and
     ///     authorization.
     /// </summary>
+    /// <remarks>
+    ///     The time decides date preconditions and is sent as <c>Last-Modified</c>. The response to a PUT does not
+    ///     carry it, because RFC 9110 section 9.3.4 forbids a validator after a transformed write.
+    /// </remarks>
     public Func<ScimResourceSnapshot, string, DateTimeOffset?>? RepresentationLastModified { get; init; }
 
     /// <summary>

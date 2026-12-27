@@ -1,4 +1,4 @@
-namespace Doka.Scim.Protocol.Importing;
+namespace Doka.Scim.Protocol.Channels;
 
 /// <summary>
 ///     The SCIM attribute through which a channel without SCIM ids resolves the customer key of its records.
@@ -92,6 +92,22 @@ internal sealed class ScimChannelKey
             || string.Equals(field, Attribute.Name, StringComparison.OrdinalIgnoreCase)
             || (Child is { } child
                 && string.Equals(field, Attribute.Name + "." + child.Name, StringComparison.OrdinalIgnoreCase)));
+
+    /// <summary>
+    ///     Gets the text two keys share when the key search takes them for the same key: the prepared name for the
+    /// <c>userName</c>, and otherwise the text by the case rule of the attribute.
+    /// </summary>
+    internal string ComparisonKey(
+        string value,
+        IScimUserNamePreparation names
+    )
+    {
+        var field = Child ?? Attribute;
+
+        return ScimScalarComparison.IsUserName(field) && names.TryGetComparisonKey(value, out var prepared)
+            ? prepared
+            : ScimStringComparison.GetKey(value, field.CaseExact == true);
+    }
 
     /// <summary>Builds the filter that selects the resources with the key.</summary>
     internal string Filter(

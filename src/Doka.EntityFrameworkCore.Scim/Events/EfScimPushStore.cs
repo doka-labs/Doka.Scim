@@ -36,7 +36,7 @@ internal sealed partial class EfScimPushStore<TContext> : IScimPushStore
             .ConfigureAwait(false);
 
         return await _owner
-            .RunMutationAsync<ScimPushAttempt?>(
+            .RunReplayableMutationAsync<ScimPushAttempt?>(
                 feed.Scope,
                 async (session, unitCancellationToken) =>
                 {
@@ -108,7 +108,6 @@ internal sealed partial class EfScimPushStore<TContext> : IScimPushStore
 
                     return StartAttempt(session, next, policy, slots, now);
                 },
-                null,
                 cancellationToken)
             .ConfigureAwait(false);
     }

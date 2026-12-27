@@ -30,27 +30,24 @@ public sealed class ScimDeviceDiagnosticsTests
 
         // Assert
         Assert.Equal(HttpStatusCode.Created, created.StatusCode);
-        AssertAbsent(host, PassKeyDigits);
+        AssertNumberAbsent(host, PassKeyDigits);
     }
 
     [Fact]
     public async Task PostDevice_RejectedPassKey_LeavesNoKeyInTheDiagnosticsAndTheError()
     {
         // Arrange
+        const string rejectedKey = "9" + PassKeyDigits;
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var host = await DiagnosticHost.StartAsync(cancellationToken);
 
         // Act
-        using var rejected = await host.PostAsync(PassKeyDevice("9" + PassKeyDigits), cancellationToken);
+        using var rejected = await host.PostAsync(PassKeyDevice(rejectedKey), cancellationToken);
 
         // Assert
         Assert.Equal(HttpStatusCode.BadRequest, rejected.StatusCode);
-        Assert.DoesNotContain(
-            PassKeyDigits,
-            await rejected.Content.ReadAsStringAsync(cancellationToken),
-            StringComparison.Ordinal);
-
-        AssertAbsent(host, PassKeyDigits);
+        ScimWholeNumber.AssertAbsent(rejectedKey, await rejected.Content.ReadAsStringAsync(cancellationToken));
+        AssertNumberAbsent(host, rejectedKey);
     }
 
     [Fact]
@@ -71,7 +68,7 @@ public sealed class ScimDeviceDiagnosticsTests
             await read.Content.ReadAsStringAsync(cancellationToken),
             StringComparison.Ordinal);
 
-        AssertAbsent(host, PassKeyDigits);
+        AssertNumberAbsent(host, PassKeyDigits);
     }
 
     [Fact]
@@ -164,6 +161,15 @@ public sealed class ScimDeviceDiagnosticsTests
     private static void AssertAbsent(
         DiagnosticHost host,
         string secret
+    ) => Assert.DoesNotContain(secret, Report(host), StringComparison.OrdinalIgnoreCase);
+
+    private static void AssertNumberAbsent(
+        DiagnosticHost host,
+        string number
+    ) => ScimWholeNumber.AssertAbsent(number, Report(host));
+
+    private static string Report(
+        DiagnosticHost host
     )
     {
         var report = host.Diagnostics.Report();
@@ -172,7 +178,8 @@ public sealed class ScimDeviceDiagnosticsTests
         // write and the activity of the operation.
         Assert.Contains("INSERT INTO", report, StringComparison.Ordinal);
         Assert.NotEmpty(host.Diagnostics.Activities);
-        Assert.DoesNotContain(secret, report, StringComparison.OrdinalIgnoreCase);
+
+        return report;
     }
 
     private static string Voucher(
