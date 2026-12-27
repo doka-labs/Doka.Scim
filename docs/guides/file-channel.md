@@ -311,7 +311,7 @@ the resource ids.
 | A complete run would remove or clear more than the maximum share of a kind | Nothing is written. The report is `Blocked` and counts the planned removals. The default share is 0.2 and applies from 100 resources of the kind, as the import safeguards of Okta do. For an extra source the kind counts the resources that carry values of the channel. Pass `null` to disable it. |
 | A complete run of an extra source would clear more than the maximum share of one field | Nothing is written, neither a record nor a removal. The report is `Blocked`. See [Clear a field for many resources](#clear-a-field-for-many-resources). |
 | A CSV file lacks an agreed column | The reader reports each record with `tabular.schema.missingColumn`. The records count as unread, so nothing is cleared. |
-| A record of a kind has no readable key, the snapshot lists unread records, or a key search failed | A complete run removes and clears nothing of that kind and reports `UserRemovalsWithheld` or `GroupRemovalsWithheld`. [Withheld removals](#withheld-removals) describes what still applies. |
+| A record of a kind has no readable key, the snapshot lists unread records, or a key search failed | A complete run keeps unlisted resources of that kind and reports `UserRemovalsWithheld` or `GroupRemovalsWithheld`. [Withheld removals](#withheld-removals) describes what still applies. |
 | Two records of the file have the same key, or two spellings of it that select one resource | Both report `DuplicateKey` and neither is written. Their key counts as listed, so its resource is not removed. |
 | Several resources have the key, at the start or at the write of the record | The record reports `AmbiguousTarget` and none of them is written. An extra source then withholds its clearing, because it cannot tell which of them the file lists. |
 | No resource has the key | A main source creates it; an extra source reports `MissingTarget`. |
@@ -319,8 +319,11 @@ the resource ids.
 
 ### Withheld removals
 
-One unreadable record can mean that the file lost more than this record. The run
-then clears nothing of the kind, on listed resources either:
+One unreadable record can mean that the file lost more than this record. A
+complete run that withholds removals for a kind leaves unlisted resources of
+that kind alone. An extra source also keeps its field values on readable records
+when the file omits or clears them. A main source still replaces each resource
+whose record it can read. The table shows what happens to those records.
 
 | Content of a readable record | Extra source | Main source |
 | --- | --- | --- |
