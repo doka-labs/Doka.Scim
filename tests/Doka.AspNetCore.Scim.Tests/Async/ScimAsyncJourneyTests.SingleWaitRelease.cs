@@ -188,13 +188,17 @@ public sealed partial class ScimAsyncJourneyTests
     private sealed class ResultReleaseClock : TimeProvider
     {
         private long _offsetTicks;
+        private long _readings;
 
         internal void Expire() => Interlocked.Exchange(
             ref _offsetTicks,
             TimeSpan.FromDays(7)
                 .Ticks);
 
-        public override DateTimeOffset GetUtcNow() => s_resultClockStart.AddTicks(Interlocked.Read(ref _offsetTicks));
+        // WHY: The worker looks again one tick after an attempt without a result. On a clock that stands still, that
+        // attempt would never be due.
+        public override DateTimeOffset GetUtcNow() => s_resultClockStart.AddTicks(
+            Interlocked.Read(ref _offsetTicks) + Interlocked.Increment(ref _readings));
     }
 
     private sealed class SingleWaitAuthority : IScimAsyncAuthority

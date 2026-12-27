@@ -195,20 +195,16 @@ internal sealed partial class ScimFileLab
             .OrderBy(table => table.Name, StringComparer.Ordinal)
             .ToList();
 
+        await context.Database.OpenConnectionAsync(cancellationToken);
+        var connection = context.Database.GetDbConnection();
         List<string> counts = [];
         foreach (var (name, schema) in tables)
         {
-            var query = "SELECT COUNT(*) AS "
-                + sql.DelimitIdentifier("Value")
-                + " FROM "
-                + sql.DelimitIdentifier(name ?? string.Empty, schema);
-
-            var rows = await context
-                .Database
-                .SqlQueryRaw<long>(query)
-                .ToListAsync(cancellationToken);
-
-            counts.Add(name + "=" + rows[0]);
+            // WHY: SQL Server counts in int and the other engines in bigint, so the value is read without a fixed type.
+            await using var command = connection.CreateCommand();
+            command.CommandText = "SELECT COUNT(*) FROM " + sql.DelimitIdentifier(name ?? string.Empty, schema);
+            var count = await command.ExecuteScalarAsync(cancellationToken);
+            counts.Add(name + "=" + Convert.ToString(count, CultureInfo.InvariantCulture));
         }
 
         return string.Join(' ', counts);

@@ -5,7 +5,12 @@ namespace Doka.AspNetCore.Scim.Tests.Provisioning;
 public sealed class ScimPatchResponseTests
 {
     private const string PatchSchema = "urn:ietf:params:scim:api:messages:2.0:PatchOp";
-    private const string ResetPassword = "Reset-7f3c-horse-battery-41";
+    private const string ResetPasswordText = "Reset-7f3c-horse-battery-41";
+
+    private const string PasswordPatchBody = $$"""
+        {"schemas":["{{PatchSchema}}"],
+        "Operations":[{"op":"replace","path":"password","value":"{{ResetPasswordText}}"}]}
+        """;
 
     [Theory]
     [InlineData("/Users", "existing")]
@@ -313,7 +318,7 @@ public sealed class ScimPatchResponseTests
             HttpMethod.Patch,
             "/Users/" + id,
             cancellationToken,
-            Patch("password", ResetPassword));
+            PasswordPatchBody);
 
         var body = await response.Content.ReadAsStringAsync(cancellationToken);
         var verifiers = await host.CountAsync<ScimUser>(user => user.PasswordVerifier != null, cancellationToken);
@@ -322,8 +327,10 @@ public sealed class ScimPatchResponseTests
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal(1, verifiers);
         Assert.DoesNotContain("password", body, StringComparison.OrdinalIgnoreCase);
-        Assert.DoesNotContain(ResetPassword, body, StringComparison.Ordinal);
-        Assert.DoesNotContain(log.Entries, entry => entry.Message.Contains(ResetPassword, StringComparison.Ordinal));
+        Assert.DoesNotContain(ResetPasswordText, body, StringComparison.Ordinal);
+        Assert.DoesNotContain(
+            log.Entries,
+            entry => entry.Message.Contains(ResetPasswordText, StringComparison.Ordinal));
     }
 
     [Fact]
@@ -351,7 +358,7 @@ public sealed class ScimPatchResponseTests
             HttpMethod.Patch,
             "/Users/" + id,
             cancellationToken,
-            Patch("password", ResetPassword));
+            PasswordPatchBody);
 
         var body = await response.Content.ReadAsStringAsync(cancellationToken);
         using var error = JsonDocument.Parse(body);
@@ -375,8 +382,10 @@ public sealed class ScimPatchResponseTests
                 .GetString());
 
         Assert.Equal(0, verifiers);
-        Assert.DoesNotContain(ResetPassword, body, StringComparison.Ordinal);
-        Assert.DoesNotContain(log.Entries, entry => entry.Message.Contains(ResetPassword, StringComparison.Ordinal));
+        Assert.DoesNotContain(ResetPasswordText, body, StringComparison.Ordinal);
+        Assert.DoesNotContain(
+            log.Entries,
+            entry => entry.Message.Contains(ResetPasswordText, StringComparison.Ordinal));
     }
 
     private static Task<JsonElement> CreateAsync(

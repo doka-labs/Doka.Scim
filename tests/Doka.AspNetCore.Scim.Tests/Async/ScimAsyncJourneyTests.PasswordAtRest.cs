@@ -2,11 +2,11 @@ namespace Doka.AspNetCore.Scim.Tests.Async;
 
 public sealed partial class ScimAsyncJourneyTests
 {
-    private const string AtRestPassword = "At-Rest-Fixture-2026!";
+    private const string AtRestPasswordText = "At-Rest-Fixture-2026!";
 
     private const string AtRestUser = $$"""
         {"schemas":["urn:ietf:params:scim:schemas:core:2.0:User"],"userName":"at-rest-deferred",
-         "password":"{{AtRestPassword}}"}
+         "password":"{{AtRestPasswordText}}"}
         """;
 
     [Fact]
@@ -38,11 +38,11 @@ public sealed partial class ScimAsyncJourneyTests
         byte[] column
     ) => column
             .AsSpan()
-            .IndexOf(Encoding.UTF8.GetBytes(AtRestPassword))
+            .IndexOf(Encoding.UTF8.GetBytes(AtRestPasswordText))
         >= 0
         || column
             .AsSpan()
-            .IndexOf(Encoding.Unicode.GetBytes(AtRestPassword))
+            .IndexOf(Encoding.Unicode.GetBytes(AtRestPasswordText))
         >= 0;
 
     private async Task<List<byte[]>> ReadOperationColumnsAsync(

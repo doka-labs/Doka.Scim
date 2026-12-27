@@ -49,7 +49,7 @@ public sealed partial class ScimAsyncJourneyTests
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
-        var (target, body) = DeferredWithAPassword(scenario);
+        var (target, body) = DeferredPasswordRequest(scenario);
         var directory = "AsyncResults/" + await AcceptAsync(target, body, cancellationToken);
         await RestartWithFailureAsync(
             services => services.AddSingleton<IScimAsyncAuthority>(new MovedGroupAuthority(_authority)),

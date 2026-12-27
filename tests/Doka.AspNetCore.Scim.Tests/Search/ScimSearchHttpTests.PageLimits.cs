@@ -62,12 +62,17 @@ public sealed partial class ScimSearchHttpTests
     )
     {
         // Arrange
+        // WHY: A cursor holds its expiry, whose text drops trailing zeros. A fixed clock gives the measured page and
+        // the page under test the same size.
         var cancellationToken = TestContext.Current.CancellationToken;
-        var size = await ArrangeEscapedRowsAsync("&cursor=", cancellationToken);
-        var (_, whole) = await PreviousPageAsync(size - 1, cancellationToken);
+        var clock = new CursorClock { Now = DateTimeOffset.UnixEpoch.AddTicks(1234567) };
+        await using var host = new ScimSearchHttpTests();
+        await host.StartAsync(new SearchHostOptions { Clock = clock }, cancellationToken);
+        var size = await host.ArrangeEscapedRowsAsync("&cursor=", cancellationToken);
+        var (_, whole) = await host.PreviousPageAsync(size - 1, cancellationToken);
 
         // Act
-        var (previous, _) = await PreviousPageAsync(whole - missingBytes, cancellationToken);
+        var (previous, _) = await host.PreviousPageAsync(whole - missingBytes, cancellationToken);
 
         // Assert
         Assert.Equal(expected.Split(','), previous);
@@ -107,12 +112,16 @@ public sealed partial class ScimSearchHttpTests
     /// <summary>
     /// Creates three users whose names JSON writes with escapes and returns the size of the page that holds them all.
     /// </summary>
+    /// <remarks>
+    /// The last row is larger than the others by more than two cursors differ in length, so a target near the size of
+    /// the first two rows never admits the last two.
+    /// </remarks>
     private async Task<int> ArrangeEscapedRowsAsync(
         string start,
         CancellationToken cancellationToken
     )
     {
-        foreach (var name in new[] { "aa", "bb", "cc" })
+        foreach (var (name, repetitions) in new[] { ("aa", 500), ("bb", 500), ("cc", 600) })
         {
             using var created = await SendAsync(
                 "Users",
@@ -121,7 +130,7 @@ public sealed partial class ScimSearchHttpTests
                 {
                     ["schemas"] = new JsonArray(ScimIdentitySchemas.User.Id),
                     ["userName"] = name,
-                    ["displayName"] = string.Concat(Enumerable.Repeat("\u00e9<\ud83d\ude00\"\\", 500)),
+                    ["displayName"] = string.Concat(Enumerable.Repeat("\u00e9<\ud83d\ude00\"\\", repetitions)),
                 },
                 cancellationToken);
 

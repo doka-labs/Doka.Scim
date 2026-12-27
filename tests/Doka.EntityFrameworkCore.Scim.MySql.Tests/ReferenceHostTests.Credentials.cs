@@ -25,7 +25,7 @@ public sealed partial class ReferenceHostTests
         // Assert
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
         var representation = await response.Content.ReadAsStringAsync(TestCancellationToken);
-        Assert.DoesNotContain(AssignedPassword, representation, StringComparison.Ordinal);
+        Assert.DoesNotContain(AssignedPasswordText, representation, StringComparison.Ordinal);
         using var body = JsonDocument.Parse(representation);
         Assert.False(body.RootElement.TryGetProperty("password", out _));
     }
@@ -52,7 +52,7 @@ public sealed partial class ReferenceHostTests
         // Assert
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
         var representation = await response.Content.ReadAsStringAsync(TestCancellationToken);
-        Assert.DoesNotContain(AssignedPassword, representation, StringComparison.Ordinal);
+        Assert.DoesNotContain(AssignedPasswordText, representation, StringComparison.Ordinal);
         using var body = JsonDocument.Parse(representation);
         Assert.NotEqual(
             first,
@@ -150,8 +150,8 @@ public sealed partial class ReferenceHostTests
         await using var scope = host.Services.CreateAsyncScope();
         var processor = scope.ServiceProvider.GetRequiredService<ScimCredentialProcessor>();
         var password = exact
-            ? AssignedPassword
-            : AssignedPassword.ToLowerInvariant();
+            ? AssignedPasswordText
+            : AssignedPasswordText.ToLowerInvariant();
 
         // Act
         List<bool> accepted = [];
@@ -197,7 +197,9 @@ public sealed partial class ReferenceHostTests
             })
             .ToListAsync(TestCancellationToken));
 
-        Assert.DoesNotContain(attributes, row => row.AttributePath == "password" || row.TextValue == AssignedPassword);
+        Assert.DoesNotContain(
+            attributes,
+            row => row.AttributePath == "password" || row.TextValue == AssignedPasswordText);
         var entries = await host.ReadStoreAsync(db => db
             .Set<ScimJournalEntry>()
             .Where(row => keys.Contains(row.StorageKey))
@@ -207,7 +209,7 @@ public sealed partial class ReferenceHostTests
         Assert.Equal(2, entries.Count);
         Assert.All(
             entries,
-            values => Assert.DoesNotContain(AssignedPassword, values ?? string.Empty, StringComparison.Ordinal));
+            values => Assert.DoesNotContain(AssignedPasswordText, values ?? string.Empty, StringComparison.Ordinal));
     }
 
     [Theory]
@@ -394,7 +396,7 @@ public sealed partial class ReferenceHostTests
         string placement
     )
     {
-        var filter = "password eq " + JsonSerializer.Serialize(AssignedPassword);
+        var filter = "password eq " + JsonSerializer.Serialize(AssignedPasswordText);
 
         return placement == "query"
             ? host.SendAsync(

@@ -6,11 +6,11 @@ namespace Doka.AspNetCore.Scim.Tests.Hosting;
 
 public sealed class ScimHostAuthenticationTests
 {
-    private const string CreatedPassword = "Created-5b9e-horse-battery-17";
+    private const string CreatedPasswordText = "Created-5b9e-horse-battery-17";
 
-    private const string UserWithPassword = $$"""{"schemas":"""
+    private const string PasswordUserBody = $$"""{"schemas":"""
         + $$"""["urn:ietf:params:scim:schemas:core:2.0:"""
-        + $$"""User"],"userName":"alice","password":"{{CreatedPassword}}"}""";
+        + $$"""User"],"userName":"alice","password":"{{CreatedPasswordText}}"}""";
 
     // WHY: The theory rows keep their explicit projection instead of a spread.
     // ReSharper disable once UseCollectionExpression
@@ -158,14 +158,14 @@ public sealed class ScimHostAuthenticationTests
         await using var host = await ScimProviderTestHost.StartAsync(new ScimProviderTestPolicy(), cancellationToken);
 
         // Act
-        using var response = await host.SendAsync(HttpMethod.Post, "/Users", cancellationToken, UserWithPassword);
+        using var response = await host.SendAsync(HttpMethod.Post, "/Users", cancellationToken, PasswordUserBody);
         var body = await response.Content.ReadAsStringAsync(cancellationToken);
 
         // Assert
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
         Assert.False(response.Headers.Contains("Set-Cookie"));
         Assert.False(response.Headers.Contains("WWW-Authenticate"));
-        Assert.DoesNotContain(CreatedPassword, body, StringComparison.Ordinal);
+        Assert.DoesNotContain(CreatedPasswordText, body, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -174,7 +174,7 @@ public sealed class ScimHostAuthenticationTests
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var host = await ScimProviderTestHost.StartAsync(new ScimProviderTestPolicy(), cancellationToken);
-        using (var created = await host.SendAsync(HttpMethod.Post, "/Users", cancellationToken, UserWithPassword))
+        using (var created = await host.SendAsync(HttpMethod.Post, "/Users", cancellationToken, PasswordUserBody))
         {
             RequireOutcome(HttpStatusCode.Created, created.StatusCode);
         }

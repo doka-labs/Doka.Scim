@@ -2,7 +2,7 @@ namespace Doka.AspNetCore.Scim.Tests.Provisioning;
 
 public sealed partial class ScimIdentityJourneyTests
 {
-    private const string CreationPassword = "Okta-Placeholder-2026!";
+    private const string CreationPasswordText = "Okta-Placeholder-2026!";
 
     [Theory]
     [InlineData("POST")]
@@ -64,7 +64,7 @@ public sealed partial class ScimIdentityJourneyTests
             "source-a",
             $$"""
             {"schemas":["urn:ietf:params:scim:api:messages:2.0:PatchOp"],
-             "Operations":[{"op":"replace","path":"password","value":"{{CreationPassword}}"}]}
+             "Operations":[{"op":"replace","path":"password","value":"{{CreationPasswordText}}"}]}
             """,
             cancellationToken);
 
@@ -81,7 +81,7 @@ public sealed partial class ScimIdentityJourneyTests
     {
         var user = $$"""
             {"schemas":["urn:ietf:params:scim:schemas:core:2.0:User"],"userName":"{{userName}}",
-             "password":"{{CreationPassword}}","active":true}
+             "password":"{{CreationPasswordText}}","active":true}
             """;
 
         return method == "BULK"

@@ -270,7 +270,7 @@ public sealed partial class ScimSearchRateTests
             cancellationToken);
 
         // Act
-        var reply = await PostAsync(host, "Users/.search", "a", RepeatedPassword(2), cancellationToken);
+        var reply = await PostAsync(host, "Users/.search", "a", RepeatedPasswordSearch(2), cancellationToken);
 
         // Assert
         AssertRejected(HttpStatusCode.ServiceUnavailable, reply);
@@ -282,11 +282,11 @@ public sealed partial class ScimSearchRateTests
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         var host = await StartAsync(new ScimSearchRateOptions { CanComparePassword = _ => true }, cancellationToken);
-        await PostAsync(host, "Users/.search", "first", RepeatedPassword(100), cancellationToken);
+        await PostAsync(host, "Users/.search", "first", RepeatedPasswordSearch(100), cancellationToken);
         _time.Advance(TimeSpan.FromSeconds(59));
 
         // Act
-        var reply = await PostAsync(host, "Users/.search", "second", RepeatedPassword(100), cancellationToken);
+        var reply = await PostAsync(host, "Users/.search", "second", RepeatedPasswordSearch(100), cancellationToken);
 
         // Assert
         AssertRejected(HttpStatusCode.TooManyRequests, reply);
@@ -298,11 +298,11 @@ public sealed partial class ScimSearchRateTests
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         var host = await StartAsync(new ScimSearchRateOptions { CanComparePassword = _ => true }, cancellationToken);
-        await PostAsync(host, "Users/.search", "first", RepeatedPassword(100), cancellationToken);
+        await PostAsync(host, "Users/.search", "first", RepeatedPasswordSearch(100), cancellationToken);
         _time.Advance(TimeSpan.FromMinutes(1));
 
         // Act
-        var reply = await PostAsync(host, "Users/.search", "second", RepeatedPassword(100), cancellationToken);
+        var reply = await PostAsync(host, "Users/.search", "second", RepeatedPasswordSearch(100), cancellationToken);
 
         // Assert
         AssertUnsupported(reply);

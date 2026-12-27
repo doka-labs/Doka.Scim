@@ -16,7 +16,7 @@ public sealed class ScimDefaultCapabilitiesTests
         {"schemas":["urn:ietf:params:scim:api:messages:2.0:SearchRequest"],"filter":"userName eq \"bob\""}
         """;
 
-    private const string Password = "Fd7#correct-horse-battery-staple-42";
+    private const string PasswordText = "Fd7#correct-horse-battery-staple-42";
 
     private static readonly string[] s_functions = ["patch", "bulk", "filter", "sort", "changePassword", "etag"];
 
@@ -314,7 +314,7 @@ public sealed class ScimDefaultCapabilitiesTests
         await using var host = await ScimProviderTestHost.StartAsync(SchemesOnly(), cancellationToken);
 
         // Act
-        var user = await host.CreateUserAsync("alice", cancellationToken, $$""","password":"{{Password}}" """);
+        var user = await host.CreateUserAsync("alice", cancellationToken, $$""","password":"{{PasswordText}}" """);
 
         // Assert
         Assert.Equal(
@@ -333,7 +333,7 @@ public sealed class ScimDefaultCapabilitiesTests
         var id = Id(await host.CreateUserAsync("alice", cancellationToken));
         var request = $$"""
             {"schemas":["urn:ietf:params:scim:api:messages:2.0:PatchOp"],
-            "Operations":[{"op":"replace","path":"password","value":"{{Password}}"}]}
+            "Operations":[{"op":"replace","path":"password","value":"{{PasswordText}}"}]}
             """;
 
         // Act
@@ -352,7 +352,8 @@ public sealed class ScimDefaultCapabilitiesTests
         const string request = $$$"""
             {"schemas":["urn:ietf:params:scim:api:messages:2.0:BulkRequest"],"Operations":[
             {"method":"POST","path":"/Users","bulkId":"first","data":
-            {"schemas":["urn:ietf:params:scim:schemas:core:2.0:User"],"userName":"alice","password":"{{{Password}}}"}}]}
+            {"schemas":["urn:ietf:params:scim:schemas:core:2.0:User"],"userName":"alice",
+            "password":"{{{PasswordText}}}"}}]}
             """;
 
         // Act

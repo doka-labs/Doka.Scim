@@ -421,7 +421,7 @@ public sealed partial class ReferenceHostTests
                 {
                     schemas = new[] { ScimIdentitySchemas.User.Id },
                     userName,
-                    password = AssignedPassword,
+                    password = AssignedPasswordText,
                 })
             : JsonSerializer.Serialize(
                 new
@@ -429,7 +429,7 @@ public sealed partial class ReferenceHostTests
                     schemas = new[] { ScimIdentitySchemas.User.Id },
                     userName,
                     displayName,
-                    password = AssignedPassword,
+                    password = AssignedPasswordText,
                 });
 
         internal static async Task<JsonDocument> ParseAsync(

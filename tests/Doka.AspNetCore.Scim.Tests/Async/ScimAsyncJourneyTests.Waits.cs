@@ -469,16 +469,22 @@ public sealed partial class ScimAsyncJourneyTests
         }
     }
 
-    /// <summary>A clock whose UTC time and timestamps only move when a case advances it.</summary>
+    /// <summary>
+    ///     A clock whose timestamps only move when a case advances it. Each reading of the UTC time adds one tick.
+    /// </summary>
     private sealed class AsyncClock : TimeProvider
     {
+        private long _readings;
         private long _ticks;
 
         public override long TimestampFrequency => TimeSpan.TicksPerSecond;
 
         public override long GetTimestamp() => Interlocked.Read(ref _ticks);
 
-        public override DateTimeOffset GetUtcNow() => s_resultClockStart.AddTicks(Interlocked.Read(ref _ticks));
+        // WHY: The worker looks again one tick after an attempt without a result. On a clock that stands still, that
+        // attempt would never be due.
+        public override DateTimeOffset GetUtcNow() => s_resultClockStart.AddTicks(
+            Interlocked.Read(ref _ticks) + Interlocked.Increment(ref _readings));
 
         internal void Advance(
             TimeSpan interval

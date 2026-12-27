@@ -9,7 +9,7 @@ public sealed partial class ReferenceHostTests
 {
     private const string Issuer = "https://issuer.example";
     private const string Audience = "scim-api";
-    private const string AssignedPassword = "Fixture-" + ReferenceLogProbe.Marker + "-940962!";
+    private const string AssignedPasswordText = "Fixture-" + ReferenceLogProbe.Marker + "-940962!";
     private static readonly string[] s_searchSchemas = ["urn:ietf:params:scim:api:messages:2.0:SearchRequest"];
     private static readonly string[] s_idOnly = ["id"];
     private readonly MySqlServer _server;

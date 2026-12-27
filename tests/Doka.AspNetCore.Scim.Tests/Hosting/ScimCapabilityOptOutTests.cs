@@ -9,7 +9,7 @@ public sealed class ScimCapabilityOptOutTests
         "Operations":[{"op":"replace","path":"displayName","value":"Renamed"}]}
         """;
 
-    private const string AssignPassword = """
+    private const string PasswordPatchBody = """
         {"schemas":["urn:ietf:params:scim:api:messages:2.0:PatchOp"],
         "Operations":[{"op":"replace","path":"password","value":"Fd7#correct-horse-battery-staple-42"}]}
         """;
@@ -24,7 +24,7 @@ public sealed class ScimCapabilityOptOutTests
         "data":{"schemas":["urn:ietf:params:scim:schemas:core:2.0:User"],"userName":"alice"}}]}
         """;
 
-    private const string CreateAliceWithPassword = """
+    private const string PasswordCreationBody = """
         {"schemas":["urn:ietf:params:scim:api:messages:2.0:BulkRequest"],"Operations":[
         {"method":"POST","path":"/Users","bulkId":"first",
         "data":{"schemas":["urn:ietf:params:scim:schemas:core:2.0:User"],"userName":"alice",
@@ -244,7 +244,7 @@ public sealed class ScimCapabilityOptOutTests
             HttpMethod.Patch,
             "/Users/" + id,
             cancellationToken,
-            AssignPassword);
+            PasswordPatchBody);
 
         // Assert
         Assert.Equal(HttpStatusCode.NotImplemented, errorStatus);
@@ -264,7 +264,7 @@ public sealed class ScimCapabilityOptOutTests
             HttpMethod.Post,
             "/Bulk",
             cancellationToken,
-            CreateAliceWithPassword);
+            PasswordCreationBody);
 
         // Assert
         Assert.Equal(HttpStatusCode.OK, resultStatus);

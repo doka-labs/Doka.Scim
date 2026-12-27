@@ -152,11 +152,8 @@ public sealed class MySqlMembershipDeadlockTests
             DbCommand command
         )
         {
-            if (!command
-                    .CommandText
-                    .TrimStart()
-                    .StartsWith("INSERT", StringComparison.OrdinalIgnoreCase)
-                || !command.CommandText.Contains("ScimGroupMembers`", StringComparison.Ordinal)
+            // WHY: On MySQL the cycle check fills its working tables with INSERT statements that read the memberships.
+            if (!command.CommandText.Contains("INSERT INTO `ScimGroupMembers`", StringComparison.Ordinal)
                 || Interlocked.Increment(ref _inserts) != 1)
             {
                 return;

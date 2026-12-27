@@ -214,7 +214,10 @@ public abstract partial class ScimCredentialSpecification<TServer>
         var queued = await host.QueueAsync(
             HttpMethod.Patch,
             "Users/" + id,
-            ScimEntraRuleHost.Patch("replace", "password", "\"violet anchors drift past noon\""),
+            """
+            {"schemas":["urn:ietf:params:scim:api:messages:2.0:PatchOp"],
+            "Operations":[{"op":"replace","path":"password","value":"violet anchors drift past noon"}]}
+            """,
             "okta",
             TestCancellationToken);
 
