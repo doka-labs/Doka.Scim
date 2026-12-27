@@ -176,7 +176,7 @@ public abstract partial class ScimFdoDeliverySpecification<TServer>
 
     [Theory]
     [DatabaseLines]
-    public async Task DispatchAsync_TransferWithoutAProvenRoute_BlocksItWithoutAnImport(
+    public async Task DispatchAsync_TransferOfAnotherRoute_BlocksItWithoutAnImport(
         int databaseLevel,
         int efLevel
     )
@@ -186,21 +186,21 @@ public abstract partial class ScimFdoDeliverySpecification<TServer>
         await using var database = await Server.CreateAsync(databaseLevel, efLevel, cancellationToken);
         await using var lab = await StartAsync(database, cancellationToken);
         await lab.ArrangeCreatedAsync();
-        await lab.ArrangeUnassignedAsync();
+        await lab.ArrangeOtherRouteAsync();
 
         // Act
         await lab.DispatchAsync();
 
         // Assert
         var message = await lab.ReadMessageAsync();
-        Assert.Equal((ScimDeliveryState.Blocked, "transfer-unassigned"), (message.State, message.OutcomeReason));
+        Assert.Equal((ScimDeliveryState.Blocked, "permanent"), (message.State, message.OutcomeReason));
         Assert.Empty(lab.DeliveryOwner.Imports);
         Assert.Null((await lab.ReadTransferAsync()).EndedTicks);
     }
 
     [Theory]
     [DatabaseLines]
-    public async Task DeleteAsync_DeviceWithATransferWithoutAProvenRoute_ErasesTheCopy(
+    public async Task DeleteAsync_DeviceWithATransferOfAnotherRoute_ErasesTheCopy(
         int databaseLevel,
         int efLevel
     )
@@ -210,7 +210,7 @@ public abstract partial class ScimFdoDeliverySpecification<TServer>
         await using var database = await Server.CreateAsync(databaseLevel, efLevel, cancellationToken);
         await using var lab = await StartAsync(database, cancellationToken);
         var created = await lab.ArrangeCreatedAsync();
-        await lab.ArrangeUnassignedAsync();
+        await lab.ArrangeOtherRouteAsync();
 
         // Act
         await lab.DeleteAsync(created);

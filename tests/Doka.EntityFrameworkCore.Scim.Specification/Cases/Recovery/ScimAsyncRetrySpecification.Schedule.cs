@@ -134,29 +134,6 @@ public abstract partial class ScimAsyncRetrySpecification<TServer>
         Assert.Equal(1, await lab.EventsAsync(transaction, cancellationToken));
     }
 
-    // WHY: The migration gives existing rows attempt 0 and due time 0, also those an old worker left claimed.
-    [Theory]
-    [DatabaseLines]
-    public async Task RunPassAsync_ClaimLeftByAnOlderVersion_ExecutesTheOperationAtOnce(
-        int databaseLevel,
-        int efLevel
-    )
-    {
-        // Arrange
-        var cancellationToken = TestContext.Current.CancellationToken;
-        await using var lab = await StartAsync(databaseLevel, efLevel, cancellationToken);
-        var transaction = await lab.AcceptUserAsync("before", cancellationToken);
-        await lab.ClaimAsAnOlderVersionAsync(transaction, cancellationToken);
-
-        // Act
-        await RunPassesAsync(lab.Worker(), 1, cancellationToken);
-
-        // Assert
-        Assert.Equal(201, await lab.StatusAsync(transaction, cancellationToken));
-        Assert.Equal(1, await lab.EventsAsync(transaction, cancellationToken));
-        Assert.Equal(["before"], lab.Writes.Attempts);
-    }
-
     // WHY: A deadline in the past must not pull the next look forward to now again and again.
     [Theory]
     [DatabaseLines]

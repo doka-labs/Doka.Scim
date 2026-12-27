@@ -216,32 +216,6 @@ internal sealed partial class ScimAsyncRetryLab : IAsyncDisposable
         return evidence?.Status;
     }
 
-    /// <summary>Marks an operation as claimed the way a version without attempt numbers and due times did.</summary>
-    internal async Task ClaimAsAnOlderVersionAsync(
-        string transaction,
-        CancellationToken cancellationToken
-    )
-    {
-        await using var lifetime = CreateScope();
-        var claimed = Clock.Now.UtcTicks;
-        var rows = await lifetime
-            .ServiceProvider
-            .GetRequiredService<Host>()
-            .Set<ScimAsyncOperation>()
-            .Where(row => row.TransactionId == transaction)
-            .ExecuteUpdateAsync(
-                set => set
-                    .SetProperty(row => row.Started, claimed)
-                    .SetProperty(row => row.Attempts, 0)
-                    .SetProperty(row => row.NextAttempt, 0L),
-                cancellationToken);
-
-        if (rows != 1)
-        {
-            throw new InvalidOperationException("The accepted operation is gone.");
-        }
-    }
-
     /// <summary>Counts the completion events published for an operation.</summary>
     internal async Task<int> EventsAsync(
         string transaction,

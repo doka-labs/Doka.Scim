@@ -28,10 +28,9 @@ public sealed class ScimFdoTransferRecord
 
     /// <summary>
     ///     Gets the key of the route that accepted the voucher: its tenant, source, owner, mapping and Device
-    ///     collection. Only that route delivers, ends and removes the transfer. It is null for a transfer of an
-    ///     earlier model whose route the host migration could not prove; no route touches such a transfer.
+    ///     collection. Only that route delivers, ends and removes the transfer.
     /// </summary>
-    public string? Pipeline { get; internal set; }
+    public string Pipeline { get; internal set; } = "";
 
     /// <summary>Gets the approved recipient mapping generation.</summary>
     public long Generation { get; internal set; }
@@ -54,9 +53,8 @@ public sealed class ScimFdoTransferRecord
     ///     the owner.
     /// </summary>
     /// <remarks>
-    ///     The values are <c>confirmed</c>, <c>reconciled</c>, <c>retired</c>, <c>transfer-expired</c>,
-    ///     <c>voucher-withdrawn</c> and <c>transfer-unassigned</c>. The host migration sets the last one for a transfer
-    ///     without a single proven route. A delivery that stops for <c>maximum-age</c>, <c>budget</c>,
+    ///     The values are <c>confirmed</c>, <c>reconciled</c>, <c>retired</c>, <c>transfer-expired</c> and
+    ///     <c>voucher-withdrawn</c>. A delivery that stops for <c>maximum-age</c>, <c>budget</c>,
     ///     <c>lease-expired</c> or a failure at the owner records that reason in its delivery message only; the
     ///     envelope then stays until the deadline or the end of the transfer.
     /// </remarks>
@@ -75,7 +73,7 @@ public sealed class ScimFdoTransferRecord
     /// <remarks>
     ///     A transfer ends when the owner confirms it, or when its delivery message was confirmed by a verified effect,
     ///     superseded, cancelled or withdrawn. A message that stopped as blocked or unknown is still open, for example
-    ///     after <c>maximum-age</c>, <c>budget</c>, <c>lease-expired</c> or <c>transfer-unassigned</c>.
+    ///     after <c>maximum-age</c>, <c>budget</c> or <c>lease-expired</c>.
     /// </remarks>
     public long? EndedTicks { get; internal set; }
 

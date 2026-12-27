@@ -53,17 +53,14 @@ internal sealed partial class ScimFdoOwnerReceiver<TContext> : IScimTargetReceiv
             .Context
             .Set<ScimFdoTransferRecord>()
             .AsNoTracking()
-            .SingleOrDefaultAsync(row => row.OperationId == operation.OperationId, cancellationToken)
+            .SingleOrDefaultAsync(
+                row => row.OperationId == operation.OperationId && row.Pipeline == _route.Pipeline,
+                cancellationToken)
             .ConfigureAwait(false);
 
         if (!IsTransferFor(transfer, operation))
         {
             return new ScimTargetResult(ScimTargetOutcome.Permanent);
-        }
-
-        if (transfer.Pipeline != _route.Pipeline)
-        {
-            return Undeliverable(ScimFdoTransferReasons.Unassigned);
         }
 
         if (transfer.ConfirmedTicks.HasValue)

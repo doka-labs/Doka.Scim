@@ -159,9 +159,9 @@ Scaffold the initial migration once for a new host, then scaffold a new migratio
 for each upgrade and inspect the SQL before applying it. Changing an existing
 prefix requires an explicit data-preserving migration.
 
-The quickstart already includes `InitialAccounts` and
-`ScheduleAsyncWorkAndIndexCleanup`. To scaffold a subsequent change in this
-checkout, use the reference host as the EF design-tools startup project:
+The quickstart already includes `InitialAccounts`. To scaffold a subsequent
+change in this checkout, use the reference host as the EF design-tools startup
+project:
 
 ```sh
 dotnet ef migrations add AccountChanges --project samples/Doka.Scim.Accounts --startup-project samples/Doka.Scim.ReferenceHost --context AccountContext

@@ -127,6 +127,10 @@ namespace Doka.Scim.ReferenceHost.Migrations
                         .Annotation("Doka:MySql:ValueGenerationStrategy", MySqlValueGenerationStrategy.None),
                     Accepted = table.Column<long>(type: "bigint", nullable: false)
                         .Annotation("Doka:MySql:ValueGenerationStrategy", MySqlValueGenerationStrategy.None),
+                    Attempts = table.Column<int>(type: "int", nullable: false)
+                        .Annotation("Doka:MySql:ValueGenerationStrategy", MySqlValueGenerationStrategy.None),
+                    NextAttempt = table.Column<long>(type: "bigint", nullable: false)
+                        .Annotation("Doka:MySql:ValueGenerationStrategy", MySqlValueGenerationStrategy.None),
                     Completed = table.Column<long>(type: "bigint", nullable: true)
                         .Annotation("Doka:MySql:ValueGenerationStrategy", MySqlValueGenerationStrategy.None),
                     Revision = table.Column<int>(type: "int", nullable: false)
@@ -240,6 +244,8 @@ namespace Doka.Scim.ReferenceHost.Migrations
                     Fields = table.Column<string>(type: "longtext", nullable: false)
                         .Annotation("Doka:MySql:ValueGenerationStrategy", MySqlValueGenerationStrategy.None),
                     Payload = table.Column<string>(type: "longtext", nullable: true)
+                        .Annotation("Doka:MySql:ValueGenerationStrategy", MySqlValueGenerationStrategy.None),
+                    PayloadState = table.Column<int>(type: "int", nullable: false)
                         .Annotation("Doka:MySql:ValueGenerationStrategy", MySqlValueGenerationStrategy.None),
                     State = table.Column<int>(type: "int", nullable: false)
                         .Annotation("Doka:MySql:ValueGenerationStrategy", MySqlValueGenerationStrategy.None),
@@ -575,6 +581,8 @@ namespace Doka.Scim.ReferenceHost.Migrations
                         .Annotation("Doka:MySql:ValueGenerationStrategy", MySqlValueGenerationStrategy.None),
                     Mapping = table.Column<string>(type: "longtext", nullable: false)
                         .Annotation("Doka:MySql:ValueGenerationStrategy", MySqlValueGenerationStrategy.None),
+                    Pipeline = table.Column<string>(type: "varchar(64)", unicode: false, maxLength: 64, nullable: false)
+                        .Annotation("Doka:MySql:ValueGenerationStrategy", MySqlValueGenerationStrategy.None),
                     Generation = table.Column<long>(type: "bigint", nullable: false)
                         .Annotation("Doka:MySql:ValueGenerationStrategy", MySqlValueGenerationStrategy.None),
                     AcceptedTicks = table.Column<long>(type: "bigint", nullable: false)
@@ -609,6 +617,8 @@ namespace Doka.Scim.ReferenceHost.Migrations
                 columns: table => new
                 {
                     StorageKey = table.Column<string>(type: "char(64)", unicode: false, fixedLength: true, maxLength: 64, nullable: false)
+                        .Annotation("Doka:MySql:ValueGenerationStrategy", MySqlValueGenerationStrategy.None),
+                    Claim = table.Column<string>(type: "varchar(32)", unicode: false, maxLength: 32, nullable: false)
                         .Annotation("Doka:MySql:ValueGenerationStrategy", MySqlValueGenerationStrategy.None),
                     ExpiresUtcTicks = table.Column<long>(type: "bigint", nullable: false)
                         .Annotation("Doka:MySql:ValueGenerationStrategy", MySqlValueGenerationStrategy.None),
@@ -1926,9 +1936,14 @@ namespace Doka.Scim.ReferenceHost.Migrations
                 columns: new[] { "Directory", "OriginalIndex" });
 
             migrationBuilder.CreateIndex(
-                name: "IX_Reference_ScimAsyncOperations_Revision_Accepted_TransactionId",
+                name: "IX_Reference_ScimAsyncOperations_Directory_Revision_ExecutionOr~",
                 table: "Reference_ScimAsyncOperations",
-                columns: new[] { "Revision", "Accepted", "TransactionId" });
+                columns: new[] { "Directory", "Revision", "ExecutionOrder" });
+
+            migrationBuilder.CreateIndex(
+                name: "IX_Reference_ScimAsyncOperations_Revision_Accepted_TransactionI~",
+                table: "Reference_ScimAsyncOperations",
+                columns: new[] { "Revision", "Accepted", "TransactionId", "NextAttempt" });
 
             migrationBuilder.CreateIndex(
                 name: "IX_Reference_ScimAsyncOperations_Revision_Completed",
@@ -1997,6 +2012,11 @@ namespace Doka.Scim.ReferenceHost.Migrations
                 columns: new[] { "Pipeline", "State", "Due" });
 
             migrationBuilder.CreateIndex(
+                name: "IX_Reference_ScimDeliveryMessages_Pipeline_State_PayloadState_F~",
+                table: "Reference_ScimDeliveryMessages",
+                columns: new[] { "Pipeline", "State", "PayloadState", "Finished" });
+
+            migrationBuilder.CreateIndex(
                 name: "IX_Reference_ScimDeliveryMessages_RecoveryId",
                 table: "Reference_ScimDeliveryMessages",
                 column: "RecoveryId");
@@ -2016,6 +2036,11 @@ namespace Doka.Scim.ReferenceHost.Migrations
                 name: "IX_Reference_ScimDeliveryNotices_Recovery",
                 table: "Reference_ScimDeliveryNotices",
                 column: "Recovery");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_Reference_ScimDeliveryRecoveries_Pipeline_Finished",
+                table: "Reference_ScimDeliveryRecoveries",
+                columns: new[] { "Pipeline", "Finished" });
 
             migrationBuilder.CreateIndex(
                 name: "IX_Reference_ScimDeliveryRecoveries_Pipeline_Pending_Due",
@@ -2054,14 +2079,14 @@ namespace Doka.Scim.ReferenceHost.Migrations
                 columns: new[] { "ActorKey", "StorageKey" });
 
             migrationBuilder.CreateIndex(
-                name: "IX_Reference_ScimFdoTransfers_EndedTicks",
+                name: "IX_Reference_ScimFdoTransfers_Pipeline_EndedTicks",
                 table: "Reference_ScimFdoTransfers",
-                column: "EndedTicks");
+                columns: new[] { "Pipeline", "EndedTicks" });
 
             migrationBuilder.CreateIndex(
-                name: "IX_Reference_ScimFdoTransfers_ExpiresTicks",
+                name: "IX_Reference_ScimFdoTransfers_Pipeline_ExpiresTicks",
                 table: "Reference_ScimFdoTransfers",
-                column: "ExpiresTicks");
+                columns: new[] { "Pipeline", "ExpiresTicks" });
 
             migrationBuilder.CreateIndex(
                 name: "IX_Reference_ScimGroupAffiliations_InventoryDigest_GroupKey_Mem~",

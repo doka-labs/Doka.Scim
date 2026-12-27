@@ -139,7 +139,6 @@ route, the last ones from the limits of the delivery policy:
 | `transfer-unreadable` | The copy cannot be opened, for example because its protection key is lost or revoked. | Restore the key ring and recover the delivery, or write the voucher again. |
 | `transfer-missing` | The copy is absent although its lifetime has not ended. | Write the voucher again. |
 | `voucher-withdrawn` | The Device no longer holds this voucher. | Nothing; the next pass ends this delivery, and a replaced voucher has its own. |
-| `transfer-unassigned` | The transfer was stored without the route it belongs to. | Clarify with the owner whether it holds the voucher, resolve the delivery, and write the voucher again if it does not. |
 | `authorization` | The owner may no longer receive the voucher. | Correct the authorization and recover the delivery. |
 | `mapping-generation` | The message belongs to an earlier generation of the mapping. | As for `budget`. |
 | `permanent` | The owner refused the import. | Correct the cause at the owner and recover the delivery, or write the voucher again. |
@@ -166,7 +165,6 @@ was erased:
 | `retired` | A repair superseded or cancelled the delivery. |
 | `transfer-expired` | The deadline passed. |
 | `voucher-withdrawn` | The voucher was replaced or removed, or the Device was deleted. |
-| `transfer-unassigned` | The [migration of the host](../guides/database-adapters.md#assign-stored-voucher-transfers-to-their-route) found no single route for the transfer. |
 
 The lifetime counts once from the write and is 24 hours unless the route sets
 `transferLifetime`. When it ends, the copy can no longer be used: no import

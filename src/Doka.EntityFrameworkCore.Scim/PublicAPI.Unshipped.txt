@@ -668,7 +668,7 @@ Doka.EntityFrameworkCore.Scim.ScimFdoTransferRecord.ExpiresTicks.get -> long
 Doka.EntityFrameworkCore.Scim.ScimFdoTransferRecord.Generation.get -> long
 Doka.EntityFrameworkCore.Scim.ScimFdoTransferRecord.Mapping.get -> string!
 Doka.EntityFrameworkCore.Scim.ScimFdoTransferRecord.OperationId.get -> string!
-Doka.EntityFrameworkCore.Scim.ScimFdoTransferRecord.Pipeline.get -> string?
+Doka.EntityFrameworkCore.Scim.ScimFdoTransferRecord.Pipeline.get -> string!
 Doka.EntityFrameworkCore.Scim.ScimFdoTransferRecord.PolicyRevision.get -> string!
 Doka.EntityFrameworkCore.Scim.ScimFdoTransferRecord.Owner.get -> string!
 Doka.EntityFrameworkCore.Scim.ScimFdoTransferRecord.ResourceId.get -> string!

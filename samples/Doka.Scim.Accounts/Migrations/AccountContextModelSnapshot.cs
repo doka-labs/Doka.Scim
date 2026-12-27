@@ -1503,6 +1503,7 @@ namespace Doka.Scim.Accounts.Migrations
                         .HasMySqlValueGenerationStrategy(MySqlValueGenerationStrategy.None);
 
                     b.Property<string>("Pipeline")
+                        .IsRequired()
                         .HasMaxLength(64)
                         .IsUnicode(false)
                         .HasColumnType("varchar(64)")

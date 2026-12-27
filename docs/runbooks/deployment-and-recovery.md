@@ -33,11 +33,9 @@ the migration before the first instance with the new packages starts.
 1. Back up the database and the Data Protection keys.
 2. Update all Doka packages to the same version and build the host.
 3. Run `dotnet ef migrations has-pending-model-changes`. If it reports a change,
-   scaffold a migration with `dotnet ef migrations add`.
-   Give the [new required
-   columns](../guides/database-adapters.md#fill-the-new-required-columns) their
-   values and [assign stored voucher
-   transfers](../guides/database-adapters.md#assign-stored-voucher-transfers-to-their-route).
+   scaffold a migration with `dotnet ef migrations add`. The section of the
+   version in the [changelog](../../CHANGELOG.md) names a step that the scaffolded
+   migration does not contain.
 4. Generate the SQL of the migration and read it. It must not drop a SCIM table.
    - On SQL Server, PostgreSQL, MariaDB and MySQL, use
      `dotnet ef migrations script --idempotent`.
@@ -52,9 +50,7 @@ the migration before the first instance with the new packages starts.
 6. Try the migration on a restored copy of the database.
 7. Stop all instances of the old version, apply the migration and start the new
    version. Do not run both versions against the same database, not even for a
-   rolling update. An old worker ignores the time of the next attempt and the
-   claims of accepted asynchronous requests. Requests accepted before the update
-   stay pending and are due at once.
+   rolling update, because each version expects its own tables and columns.
 
 To go back, restore the backup and start the previous version. A change that was
 accepted after the backup is lost with this step.

@@ -120,15 +120,15 @@ internal sealed partial class ScimFdoDeliveryLab
         }
     }
 
-    /// <summary>Takes the route from the only transfer, as a migration leaves one it cannot assign.</summary>
-    internal async Task ArrangeUnassignedAsync()
+    /// <summary>Gives the only transfer to another route, which is not registered.</summary>
+    internal async Task ArrangeOtherRouteAsync()
     {
         await using var change = _host.CreateAsyncScope();
         var rows = await change
             .ServiceProvider
             .GetRequiredService<Host>()
             .Set<ScimFdoTransferRecord>()
-            .ExecuteUpdateAsync(setters => setters.SetProperty(row => row.Pipeline, (string?)null), _cancellationToken);
+            .ExecuteUpdateAsync(setters => setters.SetProperty(row => row.Pipeline, "other-route"), _cancellationToken);
 
         if (rows != 1)
         {

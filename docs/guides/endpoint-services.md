@@ -302,7 +302,6 @@ reason:
 - `lease-expired`: a worker stopped during an attempt that must not be repeated.
 - `permanent` or `authorization`: the owner refused the import or may no longer
   receive the voucher.
-- `transfer-unassigned`: a migration found no single route for the transfer.
 - `transfer-missing` or `transfer-unreadable`: the copy is gone or cannot be
   opened.
 - `mapping-generation`: the message belongs to an earlier generation of the
@@ -311,8 +310,7 @@ reason:
 `InspectAsync` tells you what to do. If `Uncertain` is false, no import with an
 unknown outcome came before. Correct the cause and write the voucher again. If
 `Uncertain` is true, ask the owner whether it took over the voucher and resolve
-the delivery with that evidence before you write a new one. For
-`transfer-unassigned`, always resolve the delivery first.
+the delivery with that evidence before you write a new one.
 
 Several collections may use the same tenant, source, owner and mapping. Each
 route handles only the transfers it staged and applies its own
