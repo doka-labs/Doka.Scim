@@ -269,6 +269,10 @@ of both characteristics in [RFC 7643 section
 7](https://www.rfc-editor.org/rfc/rfc7643.html#section-7) and of the password
 in [section 4.1.1](https://www.rfc-editor.org/rfc/rfc7643.html#section-4.1.1).
 
+A published provisioning event has no `version` member. A receiver that needs
+the version of the resource reads the resource. The completion of an
+asynchronous request does carry the version.
+
 ## Values the provider assigns
 
 A client can add a group member by its `value` alone. The Full PATCH event then

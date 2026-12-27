@@ -128,7 +128,8 @@ deletes every other Group, so the channel then needs `Delete`.
 
 A Group format cannot map `members`. The channel resolves the members from the
 member keys of the record. It uses the key of the Users first, and then the key
-of the Groups.
+of the Groups. When a User receives the key of a member Group before the write,
+the record reports `Conflict`, and neither of the two becomes a member.
 
 ```csharp
 channels.Add(new ScimChannel(
@@ -192,6 +193,9 @@ change run, because a change file often lists a Group only to rename it.
 | `[]` | The Group has no members. | The Group has no members. |
 | `["1001", "1002"]` | The Group has exactly these members. | The Group has exactly these members. |
 
+A complete run that [withholds the removals](#limit-removals-with-safeguards) of
+Groups treats absent member keys as a change run does.
+
 The table needs a `memberKeysField`. A Group format without one never changes
 members, in either mode.
 
@@ -212,6 +216,10 @@ An extra source patches only the fields of its map.
 | `null` or `[]` | The values this channel wrote are cleared. | The field is removed, as with a SCIM PATCH. |
 | A list with types, such as only a `work` email | The listed types are set. Other types are cleared where this channel wrote them. | The list of the record replaces the stored list. |
 | Part of a complex value, such as only `givenName` | The named parts are set. Other parts are cleared where this channel wrote them. | The named parts are set. |
+
+A complete run clears only fields that the format names, on listed and on
+unlisted resources. A field you take out of the map keeps its value, and so do
+the members of a Group when the format has no `memberKeysField`.
 
 The store decides at the time of the write which channel wrote the stored value.
 A value that another channel wrote or sent again since then stays, also when it
@@ -303,11 +311,27 @@ the resource ids.
 | A complete run would remove or clear more than the maximum share of a kind | Nothing is written. The report is `Blocked` and counts the planned removals. The default share is 0.2 and applies from 100 resources of the kind, as the import safeguards of Okta do. For an extra source the kind counts the resources that carry values of the channel. Pass `null` to disable it. |
 | A complete run of an extra source would clear more than the maximum share of one field | Nothing is written, neither a record nor a removal. The report is `Blocked`. See [Clear a field for many resources](#clear-a-field-for-many-resources). |
 | A CSV file lacks an agreed column | The reader reports each record with `tabular.schema.missingColumn`. The records count as unread, so nothing is cleared. |
-| A record of a kind has no readable key, the snapshot lists unread records, or a key search failed | A complete run removes and clears nothing of that kind and reports `UserRemovalsWithheld` or `GroupRemovalsWithheld`. |
-| Two records of the file have the same key | Both report `DuplicateKey` and neither is written. Their key counts as listed, so its resource is not removed. |
+| A record of a kind has no readable key, the snapshot lists unread records, or a key search failed | A complete run removes and clears nothing of that kind and reports `UserRemovalsWithheld` or `GroupRemovalsWithheld`. [Withheld removals](#withheld-removals) describes what still applies. |
+| Two records of the file have the same key, or two spellings of it that select one resource | Both report `DuplicateKey` and neither is written. Their key counts as listed, so its resource is not removed. |
 | Several resources have the key, at the start or at the write of the record | The record reports `AmbiguousTarget` and none of them is written. An extra source then withholds its clearing, because it cannot tell which of them the file lists. |
 | No resource has the key | A main source creates it; an extra source reports `MissingTarget`. |
-| A member key matches no User or Group | The Group reports `MissingMember` and is not written. |
+| A member key matches no User or Group | The Group reports `MissingMember`, and its members do not change. A member Group that the same file should have created is noticed only in the second pass. The first pass has then stored the Group with its other fields and members, and `CommittedOutcome` says so. |
+
+### Withheld removals
+
+One unreadable record can mean that the file lost more than this record. The run
+then clears nothing of the kind, on listed resources either:
+
+| Content of a readable record | Extra source | Main source |
+| --- | --- | --- |
+| A new value | It is written. | It is written. |
+| An absent field | The value stays. | The value is cleared, because the record replaces its resource. |
+| `null` or `[]` | The value stays. | The value is cleared. |
+| Absent or `null` member keys | The members stay. | The members stay. |
+| `[]` as member keys | The members stay. | The Group has no members. |
+
+The other kind is not affected: an unreadable User withholds nothing of the
+Groups. To clear a field on purpose, repair the file or send a change run.
 
 ### Clear a field for many resources
 
@@ -376,7 +400,8 @@ write of the record.
 
 A blocked run executes nothing. Its report has `Blocked` set and holds the
 planned counts `PlannedUserRemovals`, `PlannedGroupRemovals` and
-`FieldRemovals`. It has results only for records that failed planning.
+`FieldRemovals`. It has results only for records that failed planning. They name
+the record position and no SCIM id.
 
 | Outcome | Meaning |
 | --- | --- |
@@ -387,7 +412,7 @@ planned counts `PlannedUserRemovals`, `PlannedGroupRemovals` and
 | `InvalidRow`, `MissingKey` | The record is not an object, a field failed its mapping or validation, or the key is missing. |
 | `DuplicateKey`, `AmbiguousTarget`, `MissingTarget`, `MissingMember` | See [Limit removals with safeguards](#limit-removals-with-safeguards). |
 | `Denied` | The channel may not write the field or the resource, or a channel of a higher rank holds the field ([D-055](../decisions/D-055-resolve-concurrent-writers-by-a-configured-rank-per-field.md)). |
-| `Conflict` | The write conflicted with another identity or a concurrent write, or a key selects another resource than at the start of the run. A later run retries it. |
+| `Conflict` | The write conflicted with another identity or a concurrent write, a key selects another resource than at the start of the run, or a resource changed since its removal was planned. A later run retries it. |
 
 A 5xx answer of a search or a write, such as an unavailable store or a
 configuration fault, would fail every later record alike. It ends the run:
@@ -457,9 +482,13 @@ write. Each write therefore resolves its keys again inside its transaction, as
   `Conflict`. When its key selects several resources, it reports
   `AmbiguousTarget`. The keys of the members of a Group count as well. Nothing
   is written for that record.
-- A removal of a main source compares the key with the one it planned the
-  removal for. When the key changed, was added or was removed, the resource
-  stays and the removal reports `Conflict`. An extra source clears nothing on a
-  User whose new key the file lists.
+- A removal of a main source takes effect only on the state it was planned on.
+  When another writer changed the resource since then, or its key changed, the
+  resource stays and the removal reports `Conflict`. This holds for each change,
+  also when the resource has its old values again. Changes of the run itself,
+  such as a Group that lost a member, do not count. The run recognizes them by
+  the [change journal](../reference/change-journal.md): when the retention
+  removes such an entry during the run, the removal reports `Conflict` as well.
+- An extra source clears nothing on a User whose new key the file lists.
 
 Run the file again to plan such a record anew.

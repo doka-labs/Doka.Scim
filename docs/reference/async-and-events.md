@@ -143,11 +143,19 @@ A write that is not due, and a part of a Bulk request that waits for an earlier
 part, are left out before the scan counts its writes. They never keep a due
 write from running, however many of them wait.
 
+Once `RetryLifetime` has passed since its acceptance, a part no longer has to
+wait for an earlier one without a grant. Only an attempt tells whether that is
+the case, so a second scan looks for these parts. Each of the two scans attempts
+at most 32 writes in a pass and continues where it stopped. Many overdue parts
+that still have to wait therefore do not hold independent work up, and a backlog
+of other work does not put the end of the overdue parts off.
+
 The configured write budget covers each execution attempt, including restoration
 of the caller. Host authority implementations must honor the supplied
 cancellation token. For a custom `IScimAsyncStore`, implement
 `FindPendingEndAsync` and `ReadPendingWindowAsync` using the same ordering,
-inclusive upper bound and `ScimAsyncDueFilter`.
+inclusive upper bound and `ScimAsyncDueFilter`. Its `OnlyWaiting` asks for the
+overdue parts of the second scan alone.
 
 Each scan first looks for the end of the due work, which reads no request data,
 and takes a permit only when there is some. A scan that finds nothing occupies
@@ -165,7 +173,13 @@ first window, each further attempt doubles it, and `MaximumRetryDelay` limits
 it. With the defaults the windows are 5, 10, 20, 40, 80, 160 and then 300
 seconds. The worker waits a random time between half of the window and the whole
 window, so that hosts and operations that failed together do not all return at
-once. The next `WorkerInterval` after that time starts the attempt.
+once. The next `WorkerInterval` after that time starts the attempt. A
+`RetryDelay` below `WorkerInterval` therefore does not lead to more attempts
+than one in each scan.
+
+A part that only waits for an earlier one has failed at nothing. It is looked at
+again within the first window each time. A part without a grant of its own waits
+longer each time, also as a member of a circular reference.
 
 A deadline that comes earlier than the drawn time moves the attempt to the
 deadline, because the deadline changes what the attempt does:
@@ -214,6 +228,13 @@ nothing. It could overwrite the later changes or contradict a result that the
 client has already read. If the later parts only ended with another error, for
 example HTTP 403, it is executed.
 
+The stored state of the Bulk request decides this and not the clock of a host.
+Each part reads the state of the others under lock in the transaction that
+commits its write. A host whose clock has not reached the end of `RetryLifetime`
+therefore also ends the part with HTTP 409 when another host has already given
+it up and completed a later one. The same applies when its last attempt fails
+with HTTP 500 or 503 after that.
+
 ### Claims
 
 The worker restores the caller and its access first. Immediately before the
@@ -248,7 +269,8 @@ the terminal state and does not repeat the write.
 
 The times come from the clock of each host. A host whose clock runs ahead
 attempts an operation earlier, and one that runs behind attempts it later. The
-result stays correct in both cases.
+result stays correct in both cases, and two parts of a Bulk request never take
+effect in reverse order.
 
 The claim does not name the worker or host that recorded it, and the counts
 carry no tenant, source or request data. Pending results keep their HTTP 202, or

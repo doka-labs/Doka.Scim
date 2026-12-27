@@ -641,12 +641,14 @@
           "tests": [
             "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.Deliver_PeerCertificateThePlatformCannotValidate_FailsTheHandshakeAndAcknowledgesNothing",
             "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.AddScimProvider_SetClient_OffersOnlyTls12AndTls13",
-            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.Deliver_PeerWithoutTls_ThrowsTrustedPeerRequiredAndLeavesTheEventUnacknowledged"
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.Deliver_PeerWithoutTls_ThrowsTrustedPeerRequiredAndLeavesTheEventUnacknowledged",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.Deliver_TrustedCertificateOfAnotherName_FailsTheHandshake",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetMethodTests.Send_AnyMethodWithoutCredentials_Returns401BeforeTheMethodIsJudged"
           ],
           "review": {
-            "date": "2026-12-25",
+            "date": "2026-12-27",
             "verdict": "proven",
-            "digest": "70e9ac3fa6f41964"
+            "digest": "a1e6f6d3b8163b89"
           },
           "note": "The provider leaves the certificate check, including the DNS-ID match, to the platform TLS stack and installs no validation callback of its own."
         },
@@ -887,18 +889,19 @@
           "role": "transmitter/recipient",
           "statement": "The implementation security considerations for TLS of RFC 7525 are followed.",
           "applies": true,
-          "note": "The endpoints and the outbound client accept only TLS 1.2 and 1.3; the cipher suites are those of the platform TLS stack.",
+          "note": "The endpoints and the outbound client accept only TLS 1.2 and 1.3. The cipher suites, compression and renegotiation are those of the platform TLS stack, and no test of this repository covers them.",
           "tests": [
             "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.AddScimProvider_SetClient_OffersOnlyTls12AndTls13",
             "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.PostSet_TlsHandshakeOfASupportedVersion_IsServed",
             "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.PostPoll_HttpConnectionReportedAsHttps_Returns404",
             "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.Deliver_PeerCertificateThePlatformCannotValidate_FailsTheHandshakeAndAcknowledgesNothing",
-            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.PostSet_ReportedHandshakeBelowVersion12_Returns404"
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.PostSet_ReportedHandshakeBelowVersion12_Returns404",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.Deliver_TrustedCertificateOfAnotherName_FailsTheHandshake"
           ],
           "review": {
-            "date": "2026-12-25",
+            "date": "2026-12-27",
             "verdict": "proven",
-            "digest": "68ea9dd1fb0f5d83"
+            "digest": "4c3be0c0598b9e61"
           }
         }
       ]

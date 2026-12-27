@@ -278,24 +278,51 @@ its own authorization check.
 
 A voucher copy waits for its owner for 24 hours from the original write;
 `transferLifetime` changes this. After that no import starts with the copy. The
-delivery worker erases expired copies in passes of at most 100 for each route,
-so many of them take several passes.
+delivery worker cleans up in passes of at most 100 transfers for each route, so
+many expired copies take several passes.
 
-The message of an expired transfer names the reason `transfer-expired`. Its state
-decides what to do:
+A transfer ends in one of these ways:
 
-- `Blocked`: no import with an unknown outcome came before. Write the voucher
-  again.
-- `Unknown`: an earlier import had an unknown outcome. Ask the owner whether it
-  took over the voucher and resolve the delivery with that evidence before you
-  write a new one.
+- The owner confirms the import, or an operator proves that the owner holds the
+  voucher.
+- A repair supersedes or cancels the delivery.
+- The voucher is replaced or removed, or the Device is deleted. An import with
+  an unknown outcome has to be resolved first.
+
+A delivery can also stop before that. The transfer then stays open until the
+voucher is written again or the delivery is resolved. The message names the
+reason:
+
+- `transfer-expired`: the copy reached its deadline before the message stopped
+  for another reason.
+- `budget`, `transient` or `unknown`: the attempts or the time of the delivery
+  policy were used up. The default `Budget` is two minutes, so this usually
+  comes long before the deadline of the copy.
+- `maximum-age`: the message waited longer than `MaximumAge` of the policy.
+- `lease-expired`: a worker stopped during an attempt that must not be repeated.
+- `permanent` or `authorization`: the owner refused the import or may no longer
+  receive the voucher.
+- `transfer-unassigned`: a migration found no single route for the transfer.
+- `transfer-missing` or `transfer-unreadable`: the copy is gone or cannot be
+  opened.
+- `mapping-generation`: the message belongs to an earlier generation of the
+  mapping.
+
+`InspectAsync` tells you what to do. If `Uncertain` is false, no import with an
+unknown outcome came before. Correct the cause and write the voucher again. If
+`Uncertain` is true, ask the owner whether it took over the voucher and resolve
+the delivery with that evidence before you write a new one. For
+`transfer-unassigned`, always resolve the delivery first.
 
 Several collections may use the same tenant, source, owner and mapping. Each
 route handles only the transfers it staged and applies its own
-`transferLifetime` and `completedRetention`.
+`transferLifetime` and `completedRetention`. Only workers of the active delivery
+policy clean up. Set a new `PolicyRevision` in the `ScimDeliveryOptions` of the
+route when you change `completedRetention`, and activate it with
+`ActivatePolicyAsync`.
 
 The transfer row stays 90 days after its end without the
 voucher; `completedRetention` changes this. The row of a transfer that did not
 end stays until an operator resolves its delivery. [Device and EndpointApp
 services](../architecture/device-services.md#fdo-voucher-transfer) lists the
-reasons that a failed transfer names.
+reasons that a stopped transfer names and what helps.

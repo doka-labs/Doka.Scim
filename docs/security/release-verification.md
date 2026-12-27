@@ -198,8 +198,10 @@ asset.
 - every package, symbol package and the manifest has provenance from the release
   workflow at the commit of the tag. Every package has an SBOM ([build
   provenance](#verify-build-provenance));
-- the qualification, the release line snapshot and the admission name this
-  version, commit and tag ([qualification and
+- the qualification names this version, commit and tree, the release line
+  snapshot names `refs/heads/main` as an active line, and the admission names
+  this version, tag, commit and tree. Neither the qualification nor the snapshot
+  names the tag ([qualification and
   admission](#verify-the-qualification-and-the-admission));
 - the packages on nuget.org carry a valid repository signature and name the
   repository and commit of the tag ([NuGet

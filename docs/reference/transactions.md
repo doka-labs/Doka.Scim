@@ -64,7 +64,7 @@ strategy the kind of work decides:
 | Work that lost a conflict before its commit | What the provider does |
 | --- | --- |
 | Row locks at the start of a unit, before any decision or host callback | Acquires them again, up to five attempts in total, on every engine |
-| Consistent read of the store | Repeats it up to four more times |
+| Consistent read of the store, such as a search or a GET | Repeats it up to four more times |
 | Maintenance, event and delivery unit of the provider that is replayable | Repeats it up to four more times |
 | Creation of a resource on PostgreSQL | Repeats the whole unit up to four more times, with its host mappings |
 | Creation on MariaDB, MySQL, SQL Server or SQLite | Does not repeat it |

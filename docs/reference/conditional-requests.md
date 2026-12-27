@@ -125,7 +125,9 @@ No SCIM RFC requires `Last-Modified`, so RFC 9110 decides it under both rules.
 | `ScimRepresentationWriter.WritePutAsync` with different bytes | Sent | Not sent | Not sent |
 
 The SCIM resource routes parse and canonicalize every resource and have no proof
-that it was stored unchanged. In every case `meta.version` stays in the body.
+that it was stored unchanged. After a PUT the writer removes a `Last-Modified`
+that is already in the response headers, because it can describe the
+representation before the write. In every case `meta.version` stays in the body.
 [D-037](../decisions/D-037-confirm-proven-repeats-of-conditional-writes.md)
 records the decision.
 

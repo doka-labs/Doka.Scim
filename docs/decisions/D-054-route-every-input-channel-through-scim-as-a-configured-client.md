@@ -1,7 +1,7 @@
 ---
 id: D-054
 status: implemented
-date: 2026-12-26
+date: 2026-12-27
 decision-makers: ["Dominic Kalkbrenner"]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
@@ -71,7 +71,9 @@ The provisions of this decision are:
 - A field is an attribute path, such as `name.givenName`. A multi-valued
   attribute with a `type` sub-attribute is granted per type value, such as
   `emails[type eq "external"]`. Elements of other types do not exist for
-  the channel.
+  the channel. Two spellings are one type value when a filter with `eq` takes
+  them for equal under `caseExact` of the `type` sub-attribute. Grants, ranks,
+  origins and the comparison of a write all use this rule.
 - The configuration lists the allowed operations: read and search, POST, PUT,
   PATCH, DELETE and Bulk. Another operation receives 403. A PATCH on a user
   that does not exist receives 404.
@@ -122,7 +124,8 @@ The provisions of this decision are:
   maps to. Each record resolves its key through the normal search with
   `eq`. One match selects that user. No match creates a user when the
   channel may POST and is an error otherwise. Several matches are an error.
-  Group members resolve through the same key.
+  Group members resolve through the same key, first among the users and then
+  among the groups.
 - One file channel serves CSV and JSON. As the main source of a customer it
   creates, replaces and removes, and its key becomes `externalId`. As an
   extra source it only patches its own fields and never sets `externalId`.
@@ -135,21 +138,28 @@ The provisions of this decision are:
 - A write of a REST or file channel takes effect only while its key, and the
   key of each member it sets, still selects the resource the channel resolved.
   The store checks this inside the transaction. A key that moved or became
-  ambiguous is a conflict, and neither resource is written.
+  ambiguous is a conflict, and neither resource is written. A member resolved to
+  a group also requires that no user has its key by then.
 - Channel writes that decide on the same key run in a serial order. A creation
   that finds a resource with its key stores no second one. A PUT and a file run
   replace that resource. `externalId` gets no unique index, because by
   RFC 7643 section 3.1 the server does not enforce its uniqueness.
-- A complete run removes a resource only while the resource has the key for
-  which the run planned the removal. An extra source clears no user whose new
-  key the file lists. The run compares this key instead of a version, because
-  its own Group writes also advance the versions of Users.
+- A complete run removes a resource only while the resource has the key and the
+  store revision for which the run planned the removal. The run's own Group
+  writes also advance the revisions of users. A later revision is therefore
+  accepted when the journal shows that operations of this run made every step. An
+  extra source clears no user whose new key the file lists.
 - A complete file of an extra source is the state of the channel's own
   fields. A field is cleared when a listed record lacks it or leaves it empty,
   and when the file no longer lists the resource. The write clears it only
   where this channel is the origin of the stored value at that moment. It never
   clears a whole list to remove its own type value. A changes file leaves a
   lacking field unchanged.
+- A complete file states nothing about a field its format does not name, and
+  such a field stays on listed and unlisted resources. When a record of a type
+  cannot be read or resolved, the run removes no resource of that type and an
+  extra source clears none of its fields. A record of a main source still
+  replaces its own resource.
 - Before its first write a complete run of an extra source counts, for each
   field, the resources that would lose it and those that carry it from this
   channel. The run writes nothing when more than 20 percent of at least 100
@@ -272,6 +282,9 @@ Checks performed by the test suites:
   an invisible field on PUT.
 - `ScimChannelEqualValueSpecification` sends equal values in another spelling
   and order beside an allowed change. A new read shows the stored form.
+- `ScimChannelEqualValueSpecification.TypeValues` sends a type value in another
+  spelling by PUT and PATCH. It refuses another case when `caseExact` is true.
+  `ScimChannelTypeValueTests` checks grants, ranks and the start in both modes.
 - `ScimRestEndpointTests.Hidden` refuses a merge patch that sets an invisible
   field, sub-attribute, element type or member list. It compares the answer with
   the one for an unmapped member. It keeps the stored value when the patch
@@ -454,6 +467,13 @@ supplement model and its code are removed.
   an equal value and names the one `primary` marker a channel may clear.
 - 2026-12-26: The file report follows the change in the store. It called a record
   unchanged before when only a field changed that the channel cannot read.
+- 2026-12-27: The record defines when two spellings are one type value. Grants,
+  ranks and origins ignored only the case before, so a composed and a decomposed
+  spelling were two type values.
+- 2026-12-27: A removal also requires the planned store revision, and a member
+  group requires that no user has its key. The key alone did not show a change by
+  another writer. An extra source clears no field outside its format and none
+  while the removals of the type are withheld.
 
 ### Implementation References
 
@@ -462,6 +482,7 @@ supplement model and its code are removed.
 - [src/Doka.Scim.Protocol/Channels/ScimChannelRegistry.cs](../../src/Doka.Scim.Protocol/Channels/ScimChannelRegistry.cs)
 - [src/Doka.Scim.Protocol/Channels/ScimChannelAccessResolver.cs](../../src/Doka.Scim.Protocol/Channels/ScimChannelAccessResolver.cs)
 - [src/Doka.Scim.Protocol/Imports/ScimFileChannel.cs](../../src/Doka.Scim.Protocol/Imports/ScimFileChannel.cs)
+- [src/Doka.Scim.Protocol/Provisioning/ScimTypeValueComparer.cs](../../src/Doka.Scim.Protocol/Provisioning/ScimTypeValueComparer.cs)
 - [src/Doka.Scim.Protocol/Provisioning/ScimOwnFields.cs](../../src/Doka.Scim.Protocol/Provisioning/ScimOwnFields.cs)
 - [src/Doka.Scim.Protocol/Provisioning/ScimKeyBinding.cs](../../src/Doka.Scim.Protocol/Provisioning/ScimKeyBinding.cs)
 - [src/Doka.Scim.Protocol/Rest/ScimRestOperation.cs](../../src/Doka.Scim.Protocol/Rest/ScimRestOperation.cs)

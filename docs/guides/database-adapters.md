@@ -367,8 +367,34 @@ that staged a transfer, including the collection of the Device. No route changes
 a transfer without this value. A migration that adds the column to a table with
 rows has to fill it.
 
+The migration erases the voucher copy of every transfer without a unique route.
+Count these transfers before you upgrade. The statement reads no voucher and
+returns only a number:
+
+```sql
+SELECT COUNT(*)
+FROM Directory_ScimFdoTransfers
+WHERE Envelope IS NOT NULL
+    AND (
+        SELECT COUNT(DISTINCT message.Pipeline)
+        FROM Directory_ScimDeliveryMessages message
+        WHERE message.OperationId = Directory_ScimFdoTransfers.OperationId
+            AND message.Tenant = Directory_ScimFdoTransfers.Tenant
+            AND message.Source = Directory_ScimFdoTransfers.Source
+            AND message.Target = Directory_ScimFdoTransfers.Owner
+            AND message.Mapping = Directory_ScimFdoTransfers.Mapping
+            AND message.Generation = Directory_ScimFdoTransfers.Generation
+            AND message.ResourceId = Directory_ScimFdoTransfers.ResourceId
+    ) <> 1;
+```
+
+With the result 0, every open transfer continues after the upgrade. With another
+result, either let the previous version finish its deliveries first, or plan to
+write that many vouchers again. The number includes copies that have already
+expired.
+
 1. Stop all instances of the host. A worker of the earlier build does not write
-   the column.
+   the column. Count again, because the number can have changed.
 2. Add the statements below to the migration, after the statement that adds the
    column. Use the table names of your migration in place of
    `Directory_ScimFdoTransfers` and `Directory_ScimDeliveryMessages`. PostgreSQL
@@ -398,10 +424,27 @@ WHERE Pipeline IS NULL AND Envelope IS NOT NULL;
 The first statement copies the route from the delivery message of the same
 transfer, if exactly one route matches. The second statement erases the voucher
 copy of every other transfer, because no route may use it. An open delivery of
-such a transfer is blocked with the reason `transfer-unassigned`. [Device and
-EndpointApp
-services](../architecture/device-services.md#fdo-voucher-transfer) describes how
-to resolve it. No worker removes these rows; delete them after the review.
+such a transfer is blocked with the reason `transfer-unassigned`. If an earlier
+import had an unknown outcome, it stays `Unknown` with the same reason.
+
+Such a transfer does not start again on its own:
+
+1. Find the Devices after the upgrade:
+
+   ```sql
+   SELECT Tenant, Source, ResourceId, OperationId
+   FROM Directory_ScimFdoTransfers
+   WHERE ErasureReason = 'transfer-unassigned';
+   ```
+
+2. Ask the owner whether it already holds the voucher of the Device.
+3. If a delivery message with this `OperationId` is open, resolve it as [Target
+   delivery is
+   blocked](../runbooks/deployment-and-recovery.md#target-delivery-is-blocked)
+   describes. A new voucher waits behind it until then.
+4. If the owner does not hold the voucher, let the SCIM client write it again. The
+   same value is enough. The write creates a new transfer with a new deadline.
+5. Delete the old row after the review. No worker removes it.
 
 ## Change the table prefix
 

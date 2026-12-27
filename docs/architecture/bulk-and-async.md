@@ -176,7 +176,9 @@ the remaining parts HTTP 424. A part whose caller or
 collection the authority no longer grants does not hold the later parts forever.
 It holds them until `RetryLifetime` has passed. Then it counts as failed for
 them, as [Worker scans](../reference/async-and-events.md#worker-scans)
-describes.
+describes. After a later part has written, it ends with HTTP 409. The commit
+checks this against the stored state, so hosts with different clocks keep the
+order as well.
 
 ### States of an accepted request
 

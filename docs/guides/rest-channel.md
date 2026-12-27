@@ -548,8 +548,8 @@ Rules:
 - The fingerprint covers the method, the resource type, the key of the route and the body.
   A key reused with another fingerprint receives 422. (draft sections 2.4 and
   2.7)
-- A retry while the first request still runs receives 409. (draft sections
-  2.6 and 2.7)
+- A retry while the first request has no recorded answer receives 409. (draft
+  sections 2.6 and 2.7)
 - The channel authorizes the caller again before it replays. A caller that
   lost the grant receives 403 or 404.
 
@@ -589,7 +589,11 @@ Expiry (draft section 2.3):
 - A request that runs longer than its key is valid loses the reservation, and
   another request can reserve the same key. Each reservation has its own
   identifier. The late request keeps its own answer and changes neither the
-  reservation nor the receipt of the other one. The host logs event 4034.
+  reservation nor the receipt of the other one. The host logs event 4034 when
+  such a request ends. The event does not report the expiry of a key: a key can
+  expire without it.
+- The events 4032 and 4033 name the type of the failure and the correlation ID of
+  the request. They contain no message of the store.
 
 An idempotency key does not promise that a write runs exactly once. After a 409
 with `idempotency-key-outstanding`, a client must not repeat the write with a
@@ -649,7 +653,13 @@ request must repeat its method, record key and body exactly.
 
 ### Idempotency-Key outstanding
 
-The first request with this key is still running. Wait and retry with the
-same key and body; the retry then receives the status of the first
-request. If the first request never answers, the key stays held until it
-expires.
+The first request with this key has no recorded answer. It still runs, or it
+ended and its answer could not be recorded. The answer does not tell which, nor
+whether the first write is stored.
+
+Wait and retry with the same key and body. When the first request finishes, the
+retry receives its status. When the 409 persists, stop retrying. Do not send the
+write again after the key expired or with a new key, because it could undo a
+later change of the record. The same applies to a DELETE: the key may address
+another record by then. The operator follows [REST request has no
+receipt](../runbooks/deployment-and-recovery.md#rest-request-has-no-receipt).

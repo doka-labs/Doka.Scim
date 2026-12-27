@@ -1078,12 +1078,15 @@
           "applies": true,
           "tests": [
             "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.Deliver_PeerCertificateThePlatformCannotValidate_FailsTheHandshakeAndAcknowledgesNothing",
-            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.AddScimProvider_SetClient_OffersOnlyTls12AndTls13"
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.AddScimProvider_SetClient_OffersOnlyTls12AndTls13",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.Deliver_TrustedCertificateOfAnotherName_FailsTheHandshake",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetMethodTests.Send_AnyMethodWithoutCredentials_Returns401BeforeTheMethodIsJudged",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.Deliver_PeerWithoutTls_ThrowsTrustedPeerRequiredAndLeavesTheEventUnacknowledged"
           ],
           "review": {
-            "date": "2026-12-25",
+            "date": "2026-12-27",
             "verdict": "proven",
-            "digest": "d84522e04a269c4a"
+            "digest": "30becd43c3fcc44a"
           },
           "note": "The provider leaves the certificate check, including the DNS-ID match, to the platform TLS stack and installs no validation callback of its own."
         },
@@ -1286,14 +1289,15 @@
             "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.PostPoll_HttpConnectionReportedAsHttps_Returns404",
             "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.PostSet_ReportedHandshakeBelowVersion12_Returns404",
             "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.PostSet_ReportedHandshakeOfASupportedVersion_PassesTheTransportCheck",
-            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.Deliver_PeerCertificateThePlatformCannotValidate_FailsTheHandshakeAndAcknowledgesNothing"
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.Deliver_PeerCertificateThePlatformCannotValidate_FailsTheHandshakeAndAcknowledgesNothing",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.Deliver_TrustedCertificateOfAnotherName_FailsTheHandshake"
           ],
           "review": {
-            "date": "2026-12-25",
+            "date": "2026-12-27",
             "verdict": "proven",
-            "digest": "3e0892eb21e3afa3"
+            "digest": "7982836a0c350453"
           },
-          "note": "The endpoints and the outbound client accept only TLS 1.2 and 1.3; the cipher suites are those of the platform TLS stack."
+          "note": "The endpoints and the outbound client accept only TLS 1.2 and 1.3. The cipher suites, compression and renegotiation are those of the platform TLS stack, and no test of this repository covers them."
         }
       ]
     },
@@ -1316,12 +1320,13 @@
             "Doka.AspNetCore.Scim.Tests.Events.ScimSetMethodTests.Send_AnyMethodWithoutCredentials_Returns401BeforeTheMethodIsJudged",
             "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.PostPoll_DisclosureChangesBeforeTheReply_Returns403WithAScimError",
             "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.PostPoll_BearerTokenExpiredOrWithoutIssuerAudienceAndExpiry_Returns401",
-            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.PostPoll_BearerTokenWithIssuerAudienceAndALiveExpiry_Returns200"
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.PostPoll_BearerTokenWithIssuerAudienceAndALiveExpiry_Returns200",
+            "Doka.AspNetCore.Scim.Tests.Hosting.ScimCallerCredentialsTests.GetUsers_BearerTokenWithoutADeterminableLifetimeIssuerAudienceOrClientAuthentication_Returns401"
           ],
           "review": {
-            "date": "2026-12-24",
+            "date": "2026-12-27",
             "verdict": "proven",
-            "digest": "a09b86c1c440d3da"
+            "digest": "b84c31e320cb48f1"
           },
           "note": "The SET routes accept a caller only over TLS and only with a principal that the host authentication established; a bearer token needs an issuer, an audience and an unexpired expiry, the countermeasures of RFC 7521 section 8 that rest on RFC 7521 section 5.2, and every request and long-poll round is authorized against the current feed grant. The signature of the token is validated by the authentication handler of the host (D-058, another role)."
         }

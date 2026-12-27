@@ -383,8 +383,12 @@ it:
 - Its answer is known, but its receipt could not be stored (event 4032) or its
   key could not be released (event 4033).
 
+The events carry the correlation ID of the first request and the type of the
+failure.
+
 Event 4034 names a request that ran longer than its key was valid. Another
-request may have used the same key meanwhile.
+request may have used the same key meanwhile. The event does not report the
+expiry of a key, so its absence proves nothing.
 
 None of these states says whether the first write was stored. A refused request
 can leave its key held as well.
@@ -397,9 +401,9 @@ the time.
 
 **Act.**
 
-1. Stop the repetition. Do not let a client send the write again with a new
-   `Idempotency-Key` on its own. A new key makes it a new write, which can
-   overwrite a later change.
+1. Stop the repetition. Do not let a client send the write again on its own,
+   neither with a new `Idempotency-Key` nor with the old one after it expired.
+   Either makes it a new write, which can overwrite a later change.
 2. Find out from the entries and from the client whether the first write took
    effect and whether the record changed afterwards. A record with the intended
    values proves neither, because another write can have set them.
@@ -407,7 +411,11 @@ the time.
    record again and compare it. Then send the write with a new `Idempotency-Key`
    and the `ETag` of that answer in `If-Match`. The condition protects only
    against changes after this read. On HTTP 412, continue at step 2.
-4. If the record does not exist, do not turn a PATCH or a DELETE into a
+4. Before you repeat a DELETE, compare the SCIM `id` of the record with the
+   entries. The customer may have given the key to another record since, and the
+   DELETE would remove that one. If the first DELETE took effect, nothing is left
+   to do.
+5. If the record does not exist, do not turn a PATCH or a DELETE into a
    creation. Only if a creation is intended, send a PUT with
    `If-None-Match: *`, which receives HTTP 412 when the record exists by then,
    or a POST, which receives HTTP 409.
