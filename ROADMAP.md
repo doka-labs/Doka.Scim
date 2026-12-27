@@ -2,15 +2,16 @@
 
 This roadmap describes intent, not a commitment. Items can change or be dropped; commitments are made only in [Support and qualification](docs/support-and-qualification.md).
 
-Last reviewed on 2026-12-24. The direction and the non-goals cover at least the
+Last reviewed on 2026-12-27. The direction and the non-goals cover at least the
 twelve months after that date.
 
 ## Direction
 
 ### The first stable release
 
-Version 10.0.0 publishes the nine packages for .NET 10 and EF Core 10. The
-[changelog](CHANGELOG.md) lists what it contains.
+Version 10.0.0 publishes the nine packages for .NET 10 and EF Core 10. Release
+candidates come before it, starting with `10.0.0-rc.1`. The
+[changelog](CHANGELOG.md) lists what they contain.
 
 ### Password equality searches
 

@@ -24,6 +24,8 @@ Use a project targeting `net10.0`. The package manager also restores its depende
 dotnet add package Doka.Scim.Protocol
 ```
 
+Until a stable version exists, the command needs `--prerelease`.
+
 ## Getting started
 
 Validate a User creation document and read the supplied user name.

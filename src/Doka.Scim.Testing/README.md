@@ -23,6 +23,8 @@ Use a test project targeting `net10.0` with the application's SCIM registration 
 dotnet add package Doka.Scim.Testing
 ```
 
+Until a stable version exists, the command needs `--prerelease`.
+
 ## Getting started
 
 Create a User request with the SCIM media type for an authorized integration test client.

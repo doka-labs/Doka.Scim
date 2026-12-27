@@ -24,6 +24,8 @@ Use a project targeting `net10.0` with an application DbContext on a relational 
 dotnet add package Doka.EntityFrameworkCore.Scim
 ```
 
+Until a stable version exists, the command needs `--prerelease`.
+
 ## Getting started
 
 Register the SCIM resource service on an existing context with an application table prefix. The context's

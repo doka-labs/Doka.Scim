@@ -38,7 +38,8 @@ the Users; the personnel CSV file patches their locale.
 Reference `Doka.AspNetCore.Scim`, `Doka.EntityFrameworkCore.Scim`, and
 `Doka.EntityFrameworkCore.Scim.MySql` from the same Doka.Scim release.
 The adapter supplies `Doka.EntityFrameworkCore.MySql`. In this checkout the
-sample uses project references. Once packages are published to your feed:
+sample uses project references. In your application, add the packages. Until a
+stable version exists, each command needs `--prerelease`:
 
 ```sh
 dotnet add package Doka.AspNetCore.Scim

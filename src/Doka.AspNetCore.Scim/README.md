@@ -24,6 +24,8 @@ Use a project targeting `net10.0` with ASP.NET Core and a registered resource se
 dotnet add package Doka.AspNetCore.Scim
 ```
 
+Until a stable version exists, the command needs `--prerelease`.
+
 ## Getting started
 
 Register the provider with its channels and mount it below the SCIM base path.

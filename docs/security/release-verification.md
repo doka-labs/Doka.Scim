@@ -34,7 +34,7 @@ Keep your own signer list outside the clone, for example in
 1. **First release.** Print the key of the repository and its fingerprint:
 
    ```sh
-   VERSION=10.0.0
+   VERSION=10.0.0-rc.1
    git clone https://github.com/doka-labs/Doka.Scim.git
    cd Doka.Scim
    git fetch --tags origin

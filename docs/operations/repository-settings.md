@@ -158,7 +158,7 @@ temporarily active. It has no public API.
       `Doka.Scim`, `release-candidate.yml` and `nuget`, allows publishing
       new packages, and is active when the release run starts.
 - [x] The signing key of the maintainer is listed in `.github/allowed_signers`.
-- [ ] Every command of the read-only confirmation shows its expected output.
-- [ ] After the first release, `README.md` shows the NuGet badge of each
-      package and the line coverage, branch coverage and quality gate badges of
-      the site.
+- [x] Every command of the read-only confirmation shows its expected output.
+- [ ] After the first release, the NuGet badge of each package and the line
+      coverage, branch coverage and quality gate badges in `README.md` show
+      their values.

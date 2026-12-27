@@ -23,6 +23,8 @@ Use a project targeting `net10.0` with an application DbContext and a SQL Server
 dotnet add package Doka.EntityFrameworkCore.Scim.SqlServer
 ```
 
+Until a stable version exists, the command needs `--prerelease`.
+
 ## Getting started
 
 Configure SQL Server and include the same prefixed SCIM model at runtime and at design time.

@@ -28,7 +28,7 @@ All packages of this repository share one version.
 
 | Line | Branch | Framework | Versions | Status |
 | --- | --- | --- | --- | --- |
-| main | `main` | .NET 10, EF Core 10 (generally available) | `10.x`, stable and pre-release | active; no version is released yet |
+| main | `main` | .NET 10, EF Core 10 (generally available) | `10.x`, stable and pre-release | active |
 
 ## Platform matrix
 

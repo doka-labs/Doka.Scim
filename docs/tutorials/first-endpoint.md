@@ -23,8 +23,9 @@ dotnet add package Microsoft.AspNetCore.Authentication.JwtBearer --version "10.0
 dotnet add package Microsoft.EntityFrameworkCore.Design --version "10.0.*"
 ```
 
-`Doka.AspNetCore.Scim` serves the SCIM endpoints. The SQLite adapter brings the
-EF store and the membership graph.
+Until a stable version exists, the two commands for the Doka packages need
+`--prerelease`. `Doka.AspNetCore.Scim` serves the SCIM endpoints. The SQLite
+adapter brings the EF store and the membership graph.
 
 ## Write the host
 

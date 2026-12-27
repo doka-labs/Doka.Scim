@@ -132,7 +132,8 @@ describes how to run them locally.
 - `Doka.Scim` and `Doka.Scim.Protocol` stay free of ASP.NET Core hosting and of
   EF Core.
 - A change of the public API updates `PublicAPI.Unshipped.txt` of its project
-  in the same pull request.
+  in the same pull request. The pull request of a release moves the entries to
+  `PublicAPI.Shipped.txt`.
 - A change of the code that changes a block `as-built` owns in
   `docs/architecture.md` updates the document with `as-built write` in the same
   pull request.

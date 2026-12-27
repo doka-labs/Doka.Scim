@@ -55,12 +55,20 @@ Run the steps in this order.
 
 ### Prepare the version
 
-Open a pull request into `main`. Add the dated section of the version with its
-link reference to `CHANGELOG.md`, in the form `## [10.0.0] - YYYY-MM-DD`. Also
-set `version` and `date-released` in `CITATION.cff`. In
-`src/Directory.Build.props`, set `VersionPrefix` to the version and, once a
-stable version is on nuget.org, `PackageValidationBaselineVersion` to the last
-stable one. Merge it on GitHub after `required / Required` passed. Then, in the
+Open a pull request into `main` with these changes:
+
+- `CHANGELOG.md`: the dated section of the version with its link reference, in
+  the form `## [10.0.0] - YYYY-MM-DD`, for a release candidate
+  `## [10.0.0-rc.1] - YYYY-MM-DD`.
+- `CITATION.cff`: `version` and `date-released`, equal to that section.
+- `src/Directory.Build.props`: `VersionPrefix` set to the version without the
+  suffix of a release candidate, so `10.0.0` also for `10.0.0-rc.1`. Once a
+  stable version is on nuget.org, `PackageValidationBaselineVersion` names the
+  last stable one.
+- `PublicAPI.Shipped.txt` of every project under `src/`: the entries of
+  `PublicAPI.Unshipped.txt`, which keeps only its first line.
+
+Merge it on GitHub after `required / Required` passed. Then, in the
 clone of Doka.Scim, set the version, update `main` and record the candidate
 commit:
 
