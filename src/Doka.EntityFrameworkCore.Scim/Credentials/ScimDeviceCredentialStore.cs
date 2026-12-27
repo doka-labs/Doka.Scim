@@ -132,7 +132,7 @@ public sealed partial class ScimDeviceCredentialStore
             if (IsVoucher(row.SchemaId, row.Attribute))
             {
                 await ScimFdoOwnerRegistration
-                    .WithdrawVoucherAsync(db, session, row.AssignmentId, cancellationToken)
+                    .WithdrawVoucherAsync(db, session, resource, row.AssignmentId, cancellationToken)
                     .ConfigureAwait(false);
             }
 

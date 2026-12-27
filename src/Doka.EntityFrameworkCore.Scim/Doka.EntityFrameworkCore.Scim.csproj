@@ -101,6 +101,9 @@
     <Compile Update="Credentials/ScimUser.*.cs;Queries/ScimUser.*.cs">
       <DependentUpon>$([MSBuild]::MakeRelative('$(MSBuildProjectDirectory)/%(RelativeDir)', '$(MSBuildProjectDirectory)/Provisioning/ScimUser.cs'))</DependentUpon>
     </Compile>
+    <Compile Update="Credentials/ScimFdoOwnerReceiver.*.cs">
+      <DependentUpon>ScimFdoOwnerReceiver.cs</DependentUpon>
+    </Compile>
   </ItemGroup>
 
 </Project>

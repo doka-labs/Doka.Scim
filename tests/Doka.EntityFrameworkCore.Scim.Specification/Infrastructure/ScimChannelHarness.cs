@@ -18,7 +18,8 @@ internal static class ScimChannelHarness
         ScimAdapterHost host,
         ScimProvisioningScope scope,
         string body,
-        CancellationToken cancellationToken
+        CancellationToken cancellationToken,
+        ScimResourceTypeDefinition? type = null
     )
     {
         await using var setup = host.Provider.CreateAsyncScope();
@@ -26,8 +27,8 @@ internal static class ScimChannelHarness
         return await Service(setup)
             .CreateAsync(
                 scope,
-                ScimIdentityResourceTypes.User,
-                ScimResourceInputValidator.Parse(Encoding.UTF8.GetBytes(body), ScimIdentityResourceTypes.User),
+                type ?? ScimIdentityResourceTypes.User,
+                ScimResourceInputValidator.Parse(Encoding.UTF8.GetBytes(body), type ?? ScimIdentityResourceTypes.User),
                 cancellationToken);
     }
 
@@ -36,7 +37,8 @@ internal static class ScimChannelHarness
         ScimProvisioningScope scope,
         string id,
         string patch,
-        CancellationToken cancellationToken
+        CancellationToken cancellationToken,
+        ScimResourceTypeDefinition? type = null
     )
     {
         await using var write = host.Provider.CreateAsyncScope();
@@ -44,9 +46,9 @@ internal static class ScimChannelHarness
         return await Service(write)
             .PatchAsync(
                 scope,
-                ScimIdentityResourceTypes.User,
+                type ?? ScimIdentityResourceTypes.User,
                 id,
-                ScimPatchParser.Parse(Encoding.UTF8.GetBytes(patch), ScimIdentityResourceTypes.User),
+                ScimPatchParser.Parse(Encoding.UTF8.GetBytes(patch), type ?? ScimIdentityResourceTypes.User),
                 null,
                 cancellationToken);
     }
@@ -56,7 +58,8 @@ internal static class ScimChannelHarness
         ScimProvisioningScope scope,
         string id,
         string body,
-        CancellationToken cancellationToken
+        CancellationToken cancellationToken,
+        ScimResourceTypeDefinition? type = null
     )
     {
         await using var write = host.Provider.CreateAsyncScope();
@@ -64,9 +67,9 @@ internal static class ScimChannelHarness
         return await Service(write)
             .ReplaceAsync(
                 scope,
-                ScimIdentityResourceTypes.User,
+                type ?? ScimIdentityResourceTypes.User,
                 id,
-                ScimResourceInputValidator.Parse(Encoding.UTF8.GetBytes(body), ScimIdentityResourceTypes.User),
+                ScimResourceInputValidator.Parse(Encoding.UTF8.GetBytes(body), type ?? ScimIdentityResourceTypes.User),
                 null,
                 cancellationToken);
     }
@@ -75,13 +78,14 @@ internal static class ScimChannelHarness
         ScimAdapterHost host,
         ScimProvisioningScope scope,
         string id,
-        CancellationToken cancellationToken
+        CancellationToken cancellationToken,
+        ScimResourceTypeDefinition? type = null
     )
     {
         await using var read = host.Provider.CreateAsyncScope();
 
         return await Service(read)
-                .GetAsync(scope, ScimIdentityResourceTypes.User, id, cancellationToken)
+                .GetAsync(scope, type ?? ScimIdentityResourceTypes.User, id, cancellationToken)
             ?? throw new InvalidOperationException("The arranged user is missing.");
     }
 

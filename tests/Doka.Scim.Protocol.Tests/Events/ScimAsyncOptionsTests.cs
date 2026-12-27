@@ -26,4 +26,57 @@ public sealed class ScimAsyncOptionsTests
         // Assert
         Assert.IsType<ArgumentOutOfRangeException>(error);
     }
+
+    [Theory]
+    [InlineData(0, 300)]
+    [InlineData(-1, 300)]
+    [InlineData(5, 4)]
+    public void Validate_RetryDelaysThatLeaveNoWindow_Throws(
+        int seconds,
+        int maximumSeconds
+    )
+    {
+        // Arrange
+        var options = new ScimAsyncOptions
+        {
+            RetryDelay = TimeSpan.FromSeconds(seconds),
+            MaximumRetryDelay = TimeSpan.FromSeconds(maximumSeconds),
+        };
+
+        // Act
+        var error = Record.Exception(options.Validate);
+
+        // Assert
+        Assert.IsType<ArgumentOutOfRangeException>(error);
+    }
+
+    [Fact]
+    public void RetryWindow_Defaults_DoublesFromFiveSecondsToFiveMinutes()
+    {
+        // Arrange
+        var options = new ScimAsyncOptions();
+
+        // Act
+        var windows = Enumerable
+            .Range(1, 9)
+            .Select(attempt => options.RetryWindow(attempt)
+                .TotalSeconds)
+            .ToArray();
+
+        // Assert
+        Assert.Equal([5, 10, 20, 40, 80, 160, 300, 300, 300], windows);
+    }
+
+    [Fact]
+    public void RetryWindow_LongestMaximumAfterManyAttempts_StopsAtTheMaximum()
+    {
+        // Arrange
+        var options = new ScimAsyncOptions { MaximumRetryDelay = TimeSpan.MaxValue };
+
+        // Act
+        var window = options.RetryWindow(int.MaxValue);
+
+        // Assert
+        Assert.Equal(TimeSpan.MaxValue, window);
+    }
 }

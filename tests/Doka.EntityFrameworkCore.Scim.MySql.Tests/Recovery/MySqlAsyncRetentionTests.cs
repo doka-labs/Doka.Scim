@@ -32,7 +32,7 @@ public sealed class MySqlAsyncRetentionTests
     }
 
     [Fact]
-    public async Task FindPendingAsync_PageOf32LargeRequests_TransfersEachRequestOnce()
+    public async Task ReadPendingWindowAsync_PageOf32LargeRequests_TransfersEachRequestOnce()
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
@@ -41,7 +41,7 @@ public sealed class MySqlAsyncRetentionTests
         var start = await scan.SentBytesAsync();
 
         // Act
-        var page = await scan.Store.FindPendingAsync(32, null, cancellationToken);
+        var page = await scan.Store.ReadPendingWindowAsync(32, ScimAsyncStates.Any, null, null, cancellationToken);
 
         // Assert
         var sent = await scan.SentBytesAsync() - start;
@@ -50,18 +50,18 @@ public sealed class MySqlAsyncRetentionTests
     }
 
     [Fact]
-    public async Task FindPendingAsync_AfterAKeysetPosition_TransfersOnlyTheNextRequest()
+    public async Task ReadPendingWindowAsync_AfterAKeysetPosition_TransfersOnlyTheNextRequest()
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var scan = await AsyncStore.StartAsync(_server, "async_scan", "Scan_", cancellationToken);
         await scan.AcceptPendingAsync(32);
-        var page = await scan.Store.FindPendingAsync(32, null, cancellationToken);
+        var page = await scan.Store.ReadPendingWindowAsync(32, ScimAsyncStates.Any, null, null, cancellationToken);
         var cursor = new ScimAsyncPosition(page[0].Accepted, page[0].Intent.TransactionId);
         var start = await scan.SentBytesAsync();
 
         // Act
-        var next = await scan.Store.FindPendingAsync(1, cursor, cancellationToken);
+        var next = await scan.Store.ReadPendingWindowAsync(1, ScimAsyncStates.Any, cursor, null, cancellationToken);
 
         // Assert
         var sent = await scan.SentBytesAsync() - start;
@@ -78,11 +78,11 @@ public sealed class MySqlAsyncRetentionTests
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var scan = await AsyncStore.StartAsync(_server, "async_scan", "Scan_", cancellationToken);
         await scan.AcceptPendingAsync(32);
-        var page = await scan.Store.FindPendingAsync(32, null, cancellationToken);
+        var page = await scan.Store.ReadPendingWindowAsync(32, ScimAsyncStates.Any, null, null, cancellationToken);
         var start = await scan.SentBytesAsync();
 
         // Act
-        var end = await scan.Store.FindPendingEndAsync(cancellationToken);
+        var end = await scan.Store.FindPendingEndAsync(ScimAsyncStates.Any, cancellationToken);
 
         // Assert
         var sent = await scan.SentBytesAsync() - start;
@@ -97,7 +97,7 @@ public sealed class MySqlAsyncRetentionTests
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var scan = await AsyncStore.StartAsync(_server, "async_scan", "Scan_", cancellationToken);
         await scan.AcceptPendingAsync(32);
-        if (await scan.Store.FindPendingEndAsync(cancellationToken) is not { } end)
+        if (await scan.Store.FindPendingEndAsync(ScimAsyncStates.Any, cancellationToken) is not { } end)
         {
             throw new InvalidOperationException("The arranged value is no ScimAsyncPosition.");
         }
@@ -106,7 +106,7 @@ public sealed class MySqlAsyncRetentionTests
         var start = await scan.SentBytesAsync();
 
         // Act
-        var window = await scan.Store.ReadPendingWindowAsync(1, end, end, cancellationToken);
+        var window = await scan.Store.ReadPendingWindowAsync(1, ScimAsyncStates.Any, end, end, cancellationToken);
 
         // Assert
         var sent = await scan.SentBytesAsync() - start;
@@ -115,13 +115,13 @@ public sealed class MySqlAsyncRetentionTests
     }
 
     [Fact]
-    public async Task FindPendingAsync_AfterTheEndPosition_ReturnsTheRequestAcceptedLater()
+    public async Task ReadPendingWindowAsync_AfterTheEndPosition_ReturnsTheRequestAcceptedLater()
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var scan = await AsyncStore.StartAsync(_server, "async_scan", "Scan_", cancellationToken);
         await scan.AcceptPendingAsync(32);
-        if (await scan.Store.FindPendingEndAsync(cancellationToken) is not { } end)
+        if (await scan.Store.FindPendingEndAsync(ScimAsyncStates.Any, cancellationToken) is not { } end)
         {
             throw new InvalidOperationException("The arranged value is no ScimAsyncPosition.");
         }
@@ -129,7 +129,7 @@ public sealed class MySqlAsyncRetentionTests
         var laterId = await scan.AcceptLaterAsync();
 
         // Act
-        var next = await scan.Store.FindPendingAsync(1, end, cancellationToken);
+        var next = await scan.Store.ReadPendingWindowAsync(1, ScimAsyncStates.Any, end, null, cancellationToken);
 
         // Assert
         Assert.Equal(
@@ -163,7 +163,7 @@ public sealed class MySqlAsyncRetentionTests
     }
 
     [Fact]
-    public async Task FindPendingAsync_ExpiredSensitiveCopy_ScansTheRequestWithoutTheCopy()
+    public async Task ReadPendingWindowAsync_ExpiredSensitiveCopy_ScansTheRequestWithoutTheCopy()
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
@@ -177,7 +177,12 @@ public sealed class MySqlAsyncRetentionTests
         var start = await retention.SentBytesAsync();
 
         // Act
-        var pending = await retention.Store.FindPendingAsync(32, null, cancellationToken);
+        var pending = await retention.Store.ReadPendingWindowAsync(
+            32,
+            ScimAsyncStates.Any,
+            null,
+            null,
+            cancellationToken);
 
         // Assert
         var sent = await retention.SentBytesAsync() - start;

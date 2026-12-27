@@ -17,6 +17,10 @@ public sealed partial class ScimAsyncJourneyTests : IAsyncLifetime
 {
     private static readonly string[] s_deviceParts = ["first", "second"];
     private static readonly string[] s_bulkSchema = ["urn:ietf:params:scim:api:messages:2.0:BulkRequest"];
+
+    // WHY: These journeys change what the host answers while a request waits. The waits between the attempts have their
+    // own cases on a clock those move, so here the worker looks again at its next scan.
+    private static readonly TimeSpan s_promptRetry = TimeSpan.FromTicks(1);
     private readonly Authority _authority;
 
     private readonly string _db = Path.Combine(
@@ -238,6 +242,8 @@ public sealed partial class ScimAsyncJourneyTests : IAsyncLifetime
                 Enabled = settings.AsyncEnabled,
                 Mode = settings.HostMode,
                 WorkerInterval = TimeSpan.FromMilliseconds(50),
+                RetryDelay = s_promptRetry,
+                MaximumRetryDelay = s_promptRetry,
                 IncludeSuccessBody = settings.IncludeSuccess,
                 ConcealRemoved = settings.ConcealRemoved,
             });

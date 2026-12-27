@@ -26,6 +26,13 @@ public sealed class ScimFdoTransferRecord
     /// <summary>Gets the field-to-owner mapping identity.</summary>
     public string Mapping { get; internal set; } = "";
 
+    /// <summary>
+    ///     Gets the key of the route that accepted the voucher: its tenant, source, owner, mapping and Device
+    ///     collection. Only that route delivers, ends and removes the transfer. It is null for a transfer of an
+    ///     earlier model whose route the host migration could not prove; no route touches such a transfer.
+    /// </summary>
+    public string? Pipeline { get; internal set; }
+
     /// <summary>Gets the approved recipient mapping generation.</summary>
     public long Generation { get; internal set; }
 

@@ -203,13 +203,15 @@ public sealed partial class ScimFileChannel
                 plan.Inventory = inventory.Count;
                 plan.Removals.AddRange(
                     inventory
-                        .Where(resource => !plan.Keys.Contains(plan.Format.Key.Read(resource, type) ?? string.Empty))
-                        .Where(resource => !user
+                        .Select(resource => (Resource: resource, Key: plan.Format.Key.Read(resource, type)))
+                        .Where(item => item.Key is null || !plan.Keys.Contains(item.Key))
+                        .Where(item => !user
                             || _channel.Removal == ScimSourceRemoval.Delete
-                            || resource[ScimAttributeNames.Active]
+                            || item
+                                .Resource[ScimAttributeNames.Active]
                                 ?.GetValueKind()
                             != JsonValueKind.False)
-                        .Select(resource => new PlannedRemoval(IdOf(resource), []))
+                        .Select(item => new PlannedRemoval(IdOf(item.Resource), item.Key, []))
                         .ToList());
 
                 return;
@@ -220,7 +222,7 @@ public sealed partial class ScimFileChannel
 
             foreach (var origin in origins)
             {
-                plan.Origins[origin.ResourceId] = origin.Paths;
+                plan.Origins[origin.ResourceId] = origin.Fields;
             }
 
             if (plan.Withheld)
@@ -231,8 +233,8 @@ public sealed partial class ScimFileChannel
             plan.Inventory = origins.Count;
             plan.Removals.AddRange(
                 origins
-                    .Where(origin => !plan.Listed.Contains(origin.ResourceId) && !origin.Paths.IsEmpty)
-                    .Select(origin => new PlannedRemoval(origin.ResourceId, origin.Paths))
+                    .Where(origin => !plan.Listed.Contains(origin.ResourceId) && !origin.Fields.IsEmpty)
+                    .Select(origin => new PlannedRemoval(origin.ResourceId, null, origin.Fields))
                     .ToList());
         }
 
@@ -256,6 +258,8 @@ public sealed partial class ScimFileChannel
                     .ConfigureAwait(false)
                 ?? throw new ScimProtocolException(ScimHttpStatusCodes.NotFound, null, "Resource not found.");
 
+            _inventory = (access.Scope.TenantId, access.Scope.SourceId);
+
             return await lookup
                 .ListAsync(access.Scope, type, _channel.ChannelId, cancellationToken)
                 .ConfigureAwait(false);
@@ -277,15 +281,22 @@ public sealed partial class ScimFileChannel
         string Key,
         JsonElement Fields,
         string? Id
-    );
+    )
+    {
+        /// <summary>
+        ///     Gets the fields the channel wrote that a complete record lacks. The write clears these and no others.
+        /// </summary>
+        internal ImmutableArray<ScimChannelField> Cleared { get; init; } = [];
+    }
 
     /// <summary>
-    ///     A resource the complete file no longer lists: removed by a main source, or cleared of the given fields by
-    ///     an extra source.
+    ///     A resource the complete file no longer lists: removed by a main source under the key it had in the plan, or
+    ///     cleared of the given fields by an extra source.
     /// </summary>
     private sealed record PlannedRemoval(
         string Id,
-        ImmutableArray<string> Paths
+        string? Key,
+        ImmutableArray<ScimChannelField> Fields
     );
 
     /// <summary>The records of one kind, their resolved resources and the removals of a complete run.</summary>
@@ -314,9 +325,9 @@ public sealed partial class ScimFileChannel
         internal Dictionary<string, string> Ids { get; } = new(StringComparer.Ordinal);
 
         /// <summary>
-        ///     Gets the PATCH paths of the fields this channel wrote, per resource id, for a complete run.
+        ///     Gets the fields this channel wrote, per resource id, for a complete run of an extra source.
         /// </summary>
-        internal Dictionary<string, ImmutableArray<string>> Origins { get; } = new(StringComparer.Ordinal);
+        internal Dictionary<string, ImmutableArray<ScimChannelField>> Origins { get; } = new(StringComparer.Ordinal);
 
         /// <summary>Gets the outcome and the error code of every key whose search failed.</summary>
         internal Dictionary<string, (ScimSourceSyncOutcome Outcome, string? Code)> Failed { get; } =

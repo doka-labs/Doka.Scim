@@ -73,7 +73,7 @@ public sealed class ScimSqlServerCompatibilityTests
         var configured = options.UseScimSqlServerConnection(connection, "Host_", requested);
 
         // Assert
-        Assert.Equal(expected, ScimSqlServerTarget.Read(configured.Options));
+        Assert.Equal(new ScimSqlServerTarget(true, expected), ScimSqlServerTarget.Read(configured.Options));
     }
 
     [Theory]

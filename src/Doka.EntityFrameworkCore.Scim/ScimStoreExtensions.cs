@@ -183,6 +183,10 @@ public static class ScimStoreExtensions
     /// <summary>
     ///     Registers SCIM conventions in a host-managed EF internal service provider bound to one prefix.
     /// </summary>
+    /// <remarks>
+    ///     The services of the EF provider and of the database adapter are not included; a context refuses a provider
+    ///     that lacks the ones its adapter needs. <see cref="AddScimStoreServicesFromOptions" /> registers all of them.
+    /// </remarks>
     public static IServiceCollection AddScimStoreServices(
         this IServiceCollection services,
         string tablePrefix = ""
@@ -243,7 +247,6 @@ public static class ScimStoreExtensions
             ServiceDescriptor.Scoped<IMethodCallTranslatorPlugin, ScimRelationalHashTranslation>());
 
         services.TryAddEnumerable(ServiceDescriptor.Scoped<IInterceptor, ScimServerCheckInterceptor>());
-        services.TryAddEnumerable(ServiceDescriptor.Scoped<IInterceptor, ScimSqliteHash>());
         services.TryAddEnumerable(ServiceDescriptor.Scoped<IInterceptor, ScimReservationInterceptor>());
         services.TryAddEnumerable(ServiceDescriptor.Scoped<IInterceptor, ScimReservationCommandInterceptor>());
         services.TryAddEnumerable(ServiceDescriptor.Scoped<IInterceptor, ScimCreateTransactionInterceptor>());

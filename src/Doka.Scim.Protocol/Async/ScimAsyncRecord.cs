@@ -16,6 +16,17 @@ public sealed record ScimAsyncRecord(
     /// </summary>
     public DateTimeOffset? Started { get; init; }
 
+    /// <summary>
+    ///     Counts the attempts of a pending operation. An attempt that starts or that ends before its start raises it.
+    /// </summary>
+    public int Attempts { get; init; }
+
+    /// <summary>
+    ///     The instant from which a worker may attempt a pending operation. It is in the distant past for an operation
+    ///     that was never attempted.
+    /// </summary>
+    public DateTimeOffset NextAttempt { get; init; }
+
     /// <inheritdoc />
     public override string ToString() => nameof(ScimAsyncRecord);
 }

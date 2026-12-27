@@ -4,7 +4,9 @@ public sealed partial class EfScimAdmissionCoordinator<TContext>
 {
     private const int StaleRenewals = 4;
     private readonly Lock _watchGate = new();
-    private readonly Dictionary<Guid, (long Beat, long Seen)> _watched = [];
+    private readonly Dictionary<Guid, (long Beat, TimeSpan Left, long Seen)> _watched = [];
+    private long _processedRevision;
+
     private static TimeSpan ShortestRenewal => TimeSpan.FromMilliseconds(50);
     private static TimeSpan LongestRenewal => TimeSpan.FromSeconds(1);
 
@@ -22,19 +24,14 @@ public sealed partial class EfScimAdmissionCoordinator<TContext>
         lock (_watchGate)
         {
             var seen = _clock.GetTimestamp();
-            var gone = _watched
-                .Keys
-                .Where(id => !state.Pending.Exists(w => w.Id == id))
-                .ToArray();
-
-            foreach (var id in gone)
+            if (IsCurrent(state))
             {
-                _watched.Remove(id);
+                Observe(state, seen);
             }
 
             var removed = state.Pending.RemoveAll(w => w.Id == entering || w.Owner == _owner
                 ? w.Deadline <= now
-                : HasEnded(state, w, seen));
+                : HasEnded(w, seen));
 
             var idle = state
                 .Marks
@@ -51,34 +48,89 @@ public sealed partial class EfScimAdmissionCoordinator<TContext>
         }
     }
 
-    private bool HasEnded(
+    private long ReadProcessedRevision()
+    {
+        lock (_watchGate)
+        {
+            return _processedRevision;
+        }
+    }
+
+    // WHY: Reads that overlap can be processed in another order than they were read. A state older than the processed
+    // one must neither drop nor restart an observation, or a stopped host's waiter would keep its place longer. A
+    // read that began after a revision was processed cannot return an older one, unless the database was restored;
+    // the observations then follow the restored state.
+    private bool IsCurrent(
+        Ledger state
+    )
+    {
+        if (state.Revision < _processedRevision
+            && state.Revision >= state.ProcessedBeforeRead)
+        {
+            return false;
+        }
+
+        _processedRevision = state.Revision;
+
+        return true;
+    }
+
+    /// <summary>Drops the observations of departed waiters and starts one for each new waiter or mark.</summary>
+    private void Observe(
         Ledger state,
+        long seen
+    )
+    {
+        var gone = _watched
+            .Keys
+            .Where(id => !state.Pending.Exists(w => w.Id == id))
+            .ToArray();
+
+        foreach (var id in gone)
+        {
+            _watched.Remove(id);
+        }
+
+        foreach (var waiter in state.Pending.Where(w => w.Owner != _owner))
+        {
+            var beat = state.Marks.GetValueOrDefault(waiter.Owner)
+                    ?.Beat
+                ?? 0;
+
+            if (!_watched.TryGetValue(waiter.Id, out var watch)
+                || watch.Beat != beat)
+            {
+                _watched[waiter.Id] = (beat, LeftAtMark(state, waiter), seen);
+            }
+        }
+    }
+
+    private bool HasEnded(
         Waiter waiter,
         long seen
     )
     {
-        var wait = waiter.Wait;
-        var mark = state.Marks.GetValueOrDefault(waiter.Owner);
-
-        var beat = mark?.Beat ?? 0;
-        if (!_watched.TryGetValue(waiter.Id, out var watch)
-            || watch.Beat != beat)
+        // WHY: Only a state older than the processed one can hold a waiter without an observation.
+        if (!_watched.TryGetValue(waiter.Id, out var watch))
         {
-            _watched[waiter.Id] = watch = (beat, seen);
+            return false;
         }
 
-        // WHY: Both instants come from the clock of the waiter's own host, so their difference is a duration.
-        var left = mark is null
-            ? wait
-            : waiter.Deadline - mark.At;
-
-        var stale = RenewalInterval(wait) * StaleRenewals;
+        var stale = RenewalInterval(waiter.Wait) * StaleRenewals;
 
         return _clock.GetElapsedTime(watch.Seen, seen)
-            >= (left < stale
-                ? left
+            >= (watch.Left < stale
+                ? watch.Left
                 : stale);
     }
+
+    // WHY: Both instants come from the clock of the waiter's own host, so their difference is a duration.
+    private static TimeSpan LeftAtMark(
+        Ledger state,
+        Waiter waiter
+    ) => state.Marks.GetValueOrDefault(waiter.Owner) is { } mark
+        ? waiter.Deadline - mark.At
+        : waiter.Wait;
 
     /// <summary>
     ///     Renews the mark of this host when the waiter's renewal interval has passed since the last one.

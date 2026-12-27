@@ -1,11 +1,11 @@
 namespace Doka.Scim.Protocol.Provisioning;
 
-/// <summary>The fields of one resource whose current value a channel wrote.</summary>
+/// <summary>One resource with the fields whose current value a channel wrote.</summary>
 /// <param name="ResourceId">The SCIM id of the resource.</param>
-/// <param name="Paths">The SCIM PATCH paths of the fields, such as <c>name.givenName</c>.</param>
+/// <param name="Fields">The fields in the form of the channel configuration.</param>
 internal sealed record ScimFieldOrigins(
     string ResourceId,
-    ImmutableArray<string> Paths
+    ImmutableArray<ScimChannelField> Fields
 )
 {
     /// <inheritdoc />

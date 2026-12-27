@@ -250,7 +250,7 @@ public abstract partial class ScimAsyncRetentionSpecification<TServer>
 
                 await lab.Store.AcceptAsync(intent, cancellationToken);
                 await lab.Store.FailAsync(
-                    intent,
+                    ScimAsyncStates.Accepted(intent),
                     new ScimAsyncTerminal([1], ScimHttpStatusCodes.BadRequest, null, null)
                     {
                         CollectionKey = intent.CollectionKey,

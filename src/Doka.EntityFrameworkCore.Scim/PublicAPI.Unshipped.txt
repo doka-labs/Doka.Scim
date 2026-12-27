@@ -301,6 +301,9 @@ Doka.EntityFrameworkCore.Scim.ScimDeliveryOptions.RetiredHistoryRetention.init -
 Doka.EntityFrameworkCore.Scim.ScimDeliveryOptions.RetiredPayloadRetention.get -> System.TimeSpan
 Doka.EntityFrameworkCore.Scim.ScimDeliveryOptions.RetiredPayloadRetention.init -> void
 Doka.EntityFrameworkCore.Scim.ScimDeliveryOptions.ScimDeliveryOptions() -> void
+Doka.EntityFrameworkCore.Scim.ScimDeliveryPayloadState
+Doka.EntityFrameworkCore.Scim.ScimDeliveryPayloadState.Removed = 0 -> Doka.EntityFrameworkCore.Scim.ScimDeliveryPayloadState
+Doka.EntityFrameworkCore.Scim.ScimDeliveryPayloadState.Stored = 1 -> Doka.EntityFrameworkCore.Scim.ScimDeliveryPayloadState
 Doka.EntityFrameworkCore.Scim.ScimDeliveryPolicyGrant
 Doka.EntityFrameworkCore.Scim.ScimDeliveryPolicyRow
 Doka.EntityFrameworkCore.Scim.ScimDeliveryProfile
@@ -665,6 +668,7 @@ Doka.EntityFrameworkCore.Scim.ScimFdoTransferRecord.ExpiresTicks.get -> long
 Doka.EntityFrameworkCore.Scim.ScimFdoTransferRecord.Generation.get -> long
 Doka.EntityFrameworkCore.Scim.ScimFdoTransferRecord.Mapping.get -> string!
 Doka.EntityFrameworkCore.Scim.ScimFdoTransferRecord.OperationId.get -> string!
+Doka.EntityFrameworkCore.Scim.ScimFdoTransferRecord.Pipeline.get -> string?
 Doka.EntityFrameworkCore.Scim.ScimFdoTransferRecord.PolicyRevision.get -> string!
 Doka.EntityFrameworkCore.Scim.ScimFdoTransferRecord.Owner.get -> string!
 Doka.EntityFrameworkCore.Scim.ScimFdoTransferRecord.ResourceId.get -> string!

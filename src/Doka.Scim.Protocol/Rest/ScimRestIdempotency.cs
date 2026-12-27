@@ -9,7 +9,11 @@ internal static partial class ScimRestIdempotency
 {
     private const int MaximumKeyLength = 255;
 
-    /// <summary>Runs a write at most once per idempotency key and answers its retries from the receipt.</summary>
+    /// <summary>Runs a write under its idempotency key and answers its retries from the receipt.</summary>
+    /// <remarks>
+    ///     An expired key counts as unseen, so a request that outlives its key can run next to the one that reserved
+    ///     the key again. Each settles only its own reservation.
+    /// </remarks>
     internal static async Task<ScimRestOutcome> RunAsync(
         ScimRestRequest request,
         Func<ScimRestRequest, CancellationToken, Task<ScimRestOutcome>> write,
@@ -40,9 +44,11 @@ internal static partial class ScimRestIdempotency
             .ConfigureAwait(false);
 
         var clock = services.GetService<TimeProvider>() ?? TimeProvider.System;
+        var reservation = new Reservation(services, store, storageKey, Guid.NewGuid());
         var held = await store
             .ReserveAsync(
                 storageKey,
+                reservation.Claim,
                 fingerprint,
                 clock.GetUtcNow() + request.Channel.IdempotencyRetention,
                 cancellationToken)
@@ -67,13 +73,13 @@ internal static partial class ScimRestIdempotency
         }
         catch
         {
-            await SettleAsync(services, store, storageKey, Receipt(request, null))
+            await SettleAsync(reservation, Receipt(request, null))
                 .ConfigureAwait(false);
 
             throw;
         }
 
-        await SettleAsync(services, store, storageKey, Receipt(request, outcome))
+        await SettleAsync(reservation, Receipt(request, outcome))
             .ConfigureAwait(false);
 
         return outcome;
@@ -142,37 +148,69 @@ internal static partial class ScimRestIdempotency
     ///     answer every retry of a finished request with 409 until it expires.
     /// </remarks>
     private static async Task SettleAsync(
-        IServiceProvider services,
-        IScimIdempotencyStore store,
-        string storageKey,
+        Reservation reservation,
         ScimIdempotencyReceipt? receipt
     )
     {
+        var (services, store, key, claim) = reservation;
         try
         {
-            await (receipt is null
-                ? store.ReleaseAsync(storageKey, CancellationToken.None)
-                : store.CompleteAsync(storageKey, receipt, CancellationToken.None)).ConfigureAwait(false);
+            var settled = await (receipt is null
+                ? store.ReleaseAsync(key, claim, CancellationToken.None)
+                : store.CompleteAsync(key, claim, receipt, CancellationToken.None)).ConfigureAwait(false);
+
+            if (!settled)
+            {
+                ReservationLost(Logger(services));
+            }
         }
         catch (Exception error)
         {
             // WHY: The request is finished and its answer is known. A store that fails now must not turn a committed
             // write into a failure, nor hide the failure that ended the request.
-            SettlementFailed(
-                services
-                    .GetRequiredService<ILoggerFactory>()
-                    .CreateLogger(typeof(ScimRestIdempotency)),
-                error);
+            if (receipt is null)
+            {
+                ReleaseFailed(Logger(services), error);
+            }
+            else
+            {
+                ReceiptFailed(Logger(services), error);
+            }
         }
     }
+
+    private static ILogger Logger(
+        IServiceProvider services
+    ) => services
+        .GetRequiredService<ILoggerFactory>()
+        .CreateLogger(typeof(ScimRestIdempotency));
 
     [LoggerMessage(
         4032,
         LogLevel.Warning,
-        "The receipt of a finished REST request could not be stored. Its idempotency key stays held until it expires.")]
-    private static partial void SettlementFailed(
+        "The receipt of an answered REST request could not be confirmed as stored. "
+        + "Its idempotency key may stay held until it expires.")]
+    private static partial void ReceiptFailed(
         ILogger logger,
         Exception error
+    );
+
+    [LoggerMessage(
+        4033,
+        LogLevel.Warning,
+        "The idempotency key of a REST request without a receipt could not be released. "
+        + "It may stay held until it expires.")]
+    private static partial void ReleaseFailed(
+        ILogger logger,
+        Exception error
+    );
+
+    [LoggerMessage(
+        4034,
+        LogLevel.Warning,
+        "A REST request ended after its idempotency key was no longer reserved for it. Its receipt was not stored.")]
+    private static partial void ReservationLost(
+        ILogger logger
     );
 
     /// <summary>Gets the receipt of a finished request, or null when a retry must run the request again.</summary>
@@ -247,4 +285,12 @@ internal static partial class ScimRestIdempotency
 
         return hash.GetHashAndReset();
     }
+
+    /// <summary>The key a request reserved, with the claim that names this one reservation.</summary>
+    private sealed record Reservation(
+        IServiceProvider Services,
+        IScimIdempotencyStore Store,
+        string Key,
+        Guid Claim
+    );
 }

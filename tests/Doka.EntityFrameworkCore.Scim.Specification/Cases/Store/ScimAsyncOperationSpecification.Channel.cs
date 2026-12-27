@@ -67,16 +67,19 @@ public abstract partial class ScimAsyncOperationSpecification<TServer>
         ) => new Services(this, scope);
 
         /// <summary>Creates the executor the channel's worker runs its passes with.</summary>
-        internal ScimAsyncExecutor Executor() => new(
+        internal ScimAsyncExecutor Executor(
+            TimeProvider? clock = null
+        ) => new(
             this,
-            TimeProvider.System,
+            clock ?? TimeProvider.System,
             Options,
             new ScimAsyncExecutionHost(
                 _ => Admission,
                 _ => null,
                 (_, route, _) => route == Route
                     ? [Catalog]
-                    : []),
+                    : [],
+                () => 0),
             NullLogger.Instance);
 
         private object? Override(

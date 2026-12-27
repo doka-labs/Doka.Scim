@@ -1,6 +1,6 @@
 namespace Doka.AspNetCore.Scim.Bulk;
 
-/// <summary>Maps the synchronous Bulk operation within an authenticated SCIM route group.</summary>
+/// <summary>Maps the Bulk endpoint, synchronous and asynchronous, within an authenticated SCIM route group.</summary>
 [PublicAPI]
 public static class ScimBulkEndpoints
 {

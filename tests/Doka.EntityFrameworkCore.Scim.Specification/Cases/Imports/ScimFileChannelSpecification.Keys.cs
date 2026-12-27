@@ -7,6 +7,82 @@ public abstract partial class ScimFileChannelSpecification<TServer>
 {
     [Theory]
     [DatabaseLines]
+    public async Task RunAsync_ChannelThatReadsNoField_FindsTheUserAndReportsEachChange(
+        int databaseLevel,
+        int efLevel
+    )
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await Server.CreateAsync(databaseLevel, efLevel, cancellationToken);
+        await using var lab = await ScimFileLab.StartAsync(database, cancellationToken, sharedWriters: true);
+        var enterprise = ScimIdentitySchemas.EnterpriseUser.Id;
+        var id = await lab.CreateUserAsync(
+            "{\"schemas\":[\""
+            + ScimIdentitySchemas.User.Id
+            + "\",\""
+            + enterprise
+            + "\"],\"userName\":\"anna\",\""
+            + enterprise
+            + "\":{\"employeeNumber\":\"4711\"}}",
+            cancellationToken);
+
+        var definition = new ScimFileChannel(
+            ScimFileLab.UnreadingChannel,
+            new ScimFileResource(
+                new ScimImportMap(
+                    ScimIdentityResourceTypes.User,
+                    [new ScimImportField(["cost"], new ScimFilterPath(enterprise, "costCenter", null))]),
+                ["number"],
+                new ScimFilterPath(enterprise, "employeeNumber", null)),
+            ScimSourceRemoval.Deactivate);
+
+        // Act
+        var written = await RunFileAsync("""{"number":"4711","cost":"C-1"}""");
+        var stored = CostCenter(await GetAsync(lab, ScimIdentityResourceTypes.User, id, cancellationToken));
+        var repeated = await RunFileAsync("""{"number":"4711","cost":"C-1"}""");
+        var cleared = await RunFileAsync();
+
+        // Assert
+        Assert.Equal(
+            [ScimSourceSyncOutcome.Updated, ScimSourceSyncOutcome.Unchanged, ScimSourceSyncOutcome.Cleared],
+            [written, repeated, cleared]);
+
+        Assert.Equal("C-1", stored);
+        Assert.Null(CostCenter(await GetAsync(lab, ScimIdentityResourceTypes.User, id, cancellationToken)));
+        Assert.Equal(
+            ["Committed", "NoChange", "Committed"],
+            lab
+                .Audit
+                .Observations
+                .Where(access => access.Operation == "Patch")
+                .Select(access => access.ResourceEffect)
+                .ToList());
+
+        return;
+
+        async Task<ScimSourceSyncOutcome> RunFileAsync(
+            params string[] records
+        )
+        {
+            // WHY: The test awaits every run before the lab is disposed.
+            // ReSharper disable once AccessToDisposedClosure
+            var report = await lab.RunAsync(
+                definition,
+                Snapshot(
+                [
+                    .. records.Select(record => Raw(1, record)),
+                ]),
+                ScimSourceSyncMode.Complete,
+                cancellationToken);
+
+            return Assert.Single(report.Results)
+                .Outcome;
+        }
+    }
+
+    [Theory]
+    [DatabaseLines]
     public async Task RunAsync_TwoRowsWithOneKey_WritesNeitherAndKeepsTheStoredUser(
         int databaseLevel,
         int efLevel

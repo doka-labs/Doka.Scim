@@ -25,6 +25,12 @@ public sealed class ScimPatchResult
     [JsonIgnore]
     public JsonElement Resource { get; }
 
+    /// <summary>Gets the fields the operations sent.</summary>
+    internal ScimPatchTargets Sent { get; init; } = new();
+
+    /// <summary>Gets the fields from which the operations removed a value.</summary>
+    internal ScimPatchTargets Removed { get; init; } = new();
+
     /// <summary>Gets whether ordinary resource data differs or credential work requires a write decision.</summary>
     public bool Changed { get; }
 

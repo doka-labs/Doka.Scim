@@ -4,7 +4,6 @@ internal sealed partial class ScimFdoOwnerReceiver<TContext> : IScimTargetReceiv
     where TContext : DbContext
 {
     private readonly IScimFdoOwner _owner;
-    private readonly string _pipeline;
     private readonly IScimFdoTransferProtection _protection;
     private readonly ScimFdoOwnerRoute _route;
     private readonly ScimProvisioningScope _system;
@@ -22,13 +21,6 @@ internal sealed partial class ScimFdoOwnerReceiver<TContext> : IScimTargetReceiv
         _owner = owner;
         _protection = protection;
         _route = route;
-        _pipeline = ScimIdentityReservation.KeyFor(
-            ScimDeliveryRoute
-                .From(route.Profile)
-                .DestinationKey(),
-            route.Profile.Mapping,
-            route.Profile.Type.Name);
-
         _system = new ScimProvisioningScope(route.Profile.Tenant, route.Profile.Source, "scim-fdo-delivery");
     }
 
@@ -67,6 +59,11 @@ internal sealed partial class ScimFdoOwnerReceiver<TContext> : IScimTargetReceiv
         if (!IsTransferFor(transfer, operation))
         {
             return new ScimTargetResult(ScimTargetOutcome.Permanent);
+        }
+
+        if (transfer.Pipeline != _route.Pipeline)
+        {
+            return Undeliverable(ScimFdoTransferReasons.Unassigned);
         }
 
         if (transfer.ConfirmedTicks.HasValue)
@@ -240,10 +237,7 @@ internal sealed partial class ScimFdoOwnerReceiver<TContext> : IScimTargetReceiv
         CancellationToken cancellationToken
     )
     {
-        var current = await _writer
-            .Context
-            .Set<ScimFdoTransferRecord>()
-            .AsTracking()
+        var current = await Transfers
             .SingleAsync(row => row.OperationId == operationId, cancellationToken)
             .ConfigureAwait(false);
 

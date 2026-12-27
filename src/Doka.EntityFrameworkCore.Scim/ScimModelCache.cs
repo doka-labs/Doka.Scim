@@ -16,12 +16,16 @@ internal sealed class ScimModelCache : IModelCacheKeyFactory
         bool designTime
     )
     {
-        var binding = context
-            .GetService<IDbContextOptions>()
-            .FindExtension<ScimStoreOptions>()
+        var options = context.GetService<IDbContextOptions>();
+        var binding = options.FindExtension<ScimStoreOptions>()
             ?.Binding;
 
-        return (_inner.Create(context, designTime), binding?.Prefix, designTime);
+        // WHY: EF shares its services between contexts that generate the same SQL. Without the level the host passed
+        // to the adapter, a context whose level was changed later would reuse a checked model and skip its own check.
+        var level = options.FindExtension<ScimEngineOptions>()
+            ?.SqlServerLevel;
+
+        return (_inner.Create(context, designTime), binding?.Prefix, level, designTime);
     }
 
     internal static void Configure(

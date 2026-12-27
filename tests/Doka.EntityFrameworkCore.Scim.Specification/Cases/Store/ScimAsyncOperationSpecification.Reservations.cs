@@ -135,8 +135,8 @@ public abstract partial class ScimAsyncOperationSpecification<TServer>
         Assert.Equal(1, pending + await CountUsersAsync(host, cancellationToken));
     }
 
-    // WHY: The worker cannot know whether a commit without an answer reached the database. The next scan finds either
-    // a pending operation or its completion, and the reserved identifier keeps the retry to the same resource.
+    // WHY: The worker cannot know whether a commit without an answer reached the database. The next attempt finds
+    // either a pending operation or its completion, and the reserved identifier keeps the retry to the same resource.
     [Theory]
     [DatabaseLines(false)]
     [DatabaseLines(true)]
@@ -155,25 +155,31 @@ public abstract partial class ScimAsyncOperationSpecification<TServer>
             AfterCommit = committed,
         };
 
+        var clock = new ScimAsyncRetryLab.RetryClock { Now = DateTimeOffset.UtcNow };
         await using var host = await ScimAdapterHost.StartAsync(
             database,
             _ => { },
             builder => builder.AddInterceptors(failure),
             cancellationToken,
-            services => services.AddSingleton(new ScimResourceIdAllocator((_, _, _) => ReservedId)));
+            services =>
+            {
+                services.AddSingleton<TimeProvider>(clock);
+                services.AddSingleton(new ScimResourceIdAllocator((_, _, _) => ReservedId));
+            });
 
         using var channel = new Channel(host.Provider, true);
         var transaction = await AcceptOneAsync(channel, Bob, cancellationToken);
         failure.Armed = true;
         await channel
-            .Executor()
+            .Executor(clock)
             .RunPassAsync(cancellationToken);
 
         failure.Armed = false;
+        clock.Now += new ScimAsyncOptions().RetryDelay;
 
         // Act
         await channel
-            .Executor()
+            .Executor(clock)
             .RunPassAsync(cancellationToken);
 
         // Assert

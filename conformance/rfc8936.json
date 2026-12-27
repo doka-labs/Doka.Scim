@@ -279,12 +279,13 @@
           "applies": true,
           "tests": [
             "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.Collect_FeedChangesBeforeTheReceiptIsStored_Throws409WithoutStoringTheEvent",
-            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.Collect_MixedSignedBatch_AcknowledgesOnlyTheValidEventsAndReportsTheOthers"
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.Collect_MixedSignedBatch_AcknowledgesOnlyTheValidEventsAndReportsTheOthers",
+            "Doka.AspNetCore.Scim.Tests.Events.ScimSetDeliveryTests.Collect_ValidEventWhosePredecessorIsMissing_AcknowledgesItAndKeepsItForReconciliation"
           ],
           "review": {
-            "date": "2026-12-21",
+            "date": "2026-12-26",
             "verdict": "proven",
-            "digest": "2c57bb3f30b56445"
+            "digest": "7c8bc1d1e50514b1"
           }
         }
       ]

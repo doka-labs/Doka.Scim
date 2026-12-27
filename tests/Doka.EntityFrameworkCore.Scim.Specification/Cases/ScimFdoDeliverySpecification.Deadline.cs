@@ -171,6 +171,58 @@ public abstract partial class ScimFdoDeliverySpecification<TServer>
 
     [Theory]
     [DatabaseLines]
+    public async Task DispatchAsync_NewVoucherAfterAnUnknownImportExpired_WaitsForTheRepair(
+        int databaseLevel,
+        int efLevel
+    )
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await Server.CreateAsync(databaseLevel, efLevel, cancellationToken);
+        await using var lab = await StartAsync(database, cancellationToken);
+        await lab.ArrangeInterruptedAsync();
+        var created = await lab.CreateAsync(ScimFdoDeliveryLab.Scope);
+        await lab.ArrangeUnknownImportExpiredAsync();
+        await lab.ReplaceVoucherAsync(created);
+
+        // Act
+        var progress = await lab.DispatchAsync();
+
+        // Assert
+        Assert.Equal(ScimDeliveryProgress.Idle, progress);
+        Assert.Equal(
+            ScimFdoDeliveryLab.Voucher,
+            Assert.Single(lab.DeliveryOwner.Imports)
+                .Voucher);
+    }
+
+    [Theory]
+    [DatabaseLines]
+    public async Task DispatchAsync_UnknownExpiredImportReconciled_DeliversTheNewVoucher(
+        int databaseLevel,
+        int efLevel
+    )
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await Server.CreateAsync(databaseLevel, efLevel, cancellationToken);
+        await using var lab = await StartAsync(database, cancellationToken);
+        await lab.ArrangeInterruptedAsync();
+        var created = await lab.CreateAsync(ScimFdoDeliveryLab.Scope);
+        await lab.ArrangeUnknownImportExpiredAsync();
+        await lab.ReplaceVoucherAsync(created);
+        await lab.ArrangeReconciledAsync();
+
+        // Act
+        var progress = await lab.DispatchAsync();
+
+        // Assert
+        Assert.Equal(ScimDeliveryProgress.Confirmed, progress);
+        Assert.Equal(ScimFdoDeliveryLab.NextVoucher, lab.DeliveryOwner.Imports[^1].Voucher);
+    }
+
+    [Theory]
+    [DatabaseLines]
     public async Task DispatchAsync_OwnerRefusesTheVoucher_BlocksTheMessageAsPermanent(
         int databaseLevel,
         int efLevel

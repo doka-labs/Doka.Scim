@@ -58,6 +58,38 @@ public sealed class SqliteScimDigestFunctionTests
     }
 
     [Fact]
+    public async Task SqlQuery_DigestInTwoContextsOnOneOpenConnection_FindsTheFunctionInBoth()
+    {
+        // Arrange
+        const string digest = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad";
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var connection = new SqliteConnection("Data Source=:memory:");
+        await connection.OpenAsync(cancellationToken);
+        var options = new DbContextOptionsBuilder()
+            .UseSqlite(connection, provider => provider.UseScim())
+            .UseScimStore()
+            .Options;
+
+        await using var first = new DbContext(options);
+        await using var second = new DbContext(options);
+        List<bool> matched = [];
+
+        // Act
+        foreach (var db in (DbContext[])[first, second, first])
+        {
+            matched.Add(
+                await db
+                    .Database
+                    .SqlQuery<string>($"SELECT 'abc' AS Value")
+                    .Where(value => ScimRelationalHash.Sha256Ascii(value) == digest)
+                    .AnyAsync(cancellationToken));
+        }
+
+        // Assert
+        Assert.Equal([true, true, true], matched);
+    }
+
+    [Fact]
     public async Task SqlQuery_DigestOnAReusedPooledConnection_FindsTheFunction()
     {
         // Arrange

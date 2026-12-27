@@ -9,6 +9,7 @@ public sealed class ScimIdempotencyReservation
     internal ScimIdempotencyReservation() { }
 
     internal string StorageKey { get; private set; } = string.Empty;
+    internal string Claim { get; private set; } = string.Empty;
     internal long ExpiresUtcTicks { get; private set; }
     internal byte[] Fingerprint { get; private set; } = [];
     internal int? Status { get; private set; }

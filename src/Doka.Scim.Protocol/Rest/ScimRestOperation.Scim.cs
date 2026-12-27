@@ -56,7 +56,8 @@ internal static partial class ScimRestOperation
         string[]? include = null,
         ScimConditionFields? conditions = null,
         string? creationClaim = null,
-        ScimKeptValues? kept = null
+        ScimKeptValues? kept = null,
+        ScimKeyBinding? keys = null
     )
     {
         var operation = new ScimResourceOperationRequest
@@ -72,6 +73,7 @@ internal static partial class ScimRestOperation
             ResponseStarted = request.ResponseStarted,
             CreationClaim = creationClaim,
             KeptValues = kept,
+            KeyBinding = keys,
         };
 
         if (method == ScimHttpMethods.Get)
@@ -82,14 +84,52 @@ internal static partial class ScimRestOperation
         }
 
         request.BeginWrite(method, id);
-        var outcome = await ScimResourceOperation
-            .ExecuteAsync(request.Context(method), operation, cancellationToken)
-            .ConfigureAwait(false);
+        ScimResourceOperationOutcome outcome;
+        try
+        {
+            outcome = await ScimResourceOperation
+                .ExecuteAsync(request.Context(method), operation, cancellationToken)
+                .ConfigureAwait(false);
+        }
+        catch (ScimKeyBindingException error) when (!IsUniqueness(error))
+        {
+            throw error.Ambiguous
+                ? ScimRestProblemException.AmbiguousKey()
+                : Moved(request);
+        }
 
         request.CompleteWrite(outcome.Write?.Id);
 
         return outcome;
     }
+
+    /// <summary>Answers a write whose key selects another record or none by the time it is stored.</summary>
+    /// <remarks>
+    ///     WHY: The key addresses the record, so the record the client named in If-Match is no longer the one at this
+    ///     address and that condition is false. Without it the write lost to a concurrent change.
+    ///     https://www.rfc-editor.org/rfc/rfc9110#section-13.1.1
+    /// </remarks>
+    private static ScimProtocolException Moved(
+        ScimRestRequest request
+    ) => request.Conditions.IfMatch is null
+        ? ScimRestProblemException.ConcurrentChange()
+        : new ScimProtocolException(
+            ScimHttpStatusCodes.PreconditionFailed,
+            null,
+            "A request precondition was not met.");
+
+    /// <summary>Binds a write to the key of its record and to the keys of the members it sets.</summary>
+    private static ScimKeyBinding Binding(
+        ScimRestRequest request,
+        string? id,
+        IReadOnlyList<ScimKeyExpectation> members
+    ) => new(
+        members
+            .Prepend(new ScimKeyExpectation(request.Resource.Type, request.Resource.Key, request.Key, id))
+
+            // WHY: The fluent chain stays an explicit materialization instead of a spread.
+            // ReSharper disable once UseCollectionExpression
+            .ToArray());
 
     /// <summary>
     ///     Answers with the customer record of the resource a SCIM operation returned, and with the entity tag of
@@ -165,9 +205,9 @@ internal static partial class ScimRestOperation
 
     /// <summary>
     ///     Resolves the members a Group record sets into the SCIM members of the users their keys select, or returns
-    ///     null when the document leaves the members as they are.
+    ///     no list when the document leaves the members as they are, together with the keys that selected them.
     /// </summary>
-    private static async Task<JsonArray?> ReadMembersAsync(
+    private static async Task<(JsonArray? List, IReadOnlyList<ScimKeyExpectation> Keys)> ReadMembersAsync(
         ScimRestRequest request,
         JsonElement document,
         bool replacement,
@@ -177,20 +217,20 @@ internal static partial class ScimRestOperation
         var field = request.Resource.MemberKeysField;
         if (field.IsEmpty)
         {
-            return null;
+            return (null, []);
         }
 
         var effect = ScimMergePatch.Read(document, field, out var value, true);
         if (effect == ScimMergePatch.Effect.Kept
             && !replacement)
         {
-            return null;
+            return (null, []);
         }
 
         var members = new JsonArray();
         if (effect != ScimMergePatch.Effect.Set)
         {
-            return members;
+            return (members, []);
         }
 
         if (value.ValueKind != JsonValueKind.Array
@@ -204,16 +244,19 @@ internal static partial class ScimRestOperation
         var users = request.Channel.Users
             ?? throw new InvalidOperationException("Member keys resolve through the user collection.");
 
-        foreach (var key in value.EnumerateArray())
+        List<ScimKeyExpectation> keys = [];
+        foreach (var item in value.EnumerateArray())
         {
-            var id = await ResolveAsync(request, users, key.GetString() ?? string.Empty, cancellationToken)
+            var key = item.GetString() ?? string.Empty;
+            var id = await ResolveAsync(request, users, key, cancellationToken)
                     .ConfigureAwait(false)
                 ?? throw ScimRestProblemException.MissingMember();
 
             members.Add(new JsonObject { [ScimAttributeNames.Value] = id });
+            keys.Add(new ScimKeyExpectation(users.Type, users.Key, key, id));
         }
 
-        return members;
+        return (members, keys);
     }
 
     /// <summary>Reads the stored resource as the channel sees it, with the entity tag of that representation.</summary>

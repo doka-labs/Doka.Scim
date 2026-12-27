@@ -34,3 +34,10 @@ public sealed class SqliteScimAsyncOrderTests : ScimAsyncOrderSpecification<Sqli
         SqliteServer server
     ) : base(server) { }
 }
+
+public sealed class SqliteScimAsyncRetryTests : ScimAsyncRetrySpecification<SqliteServer>
+{
+    public SqliteScimAsyncRetryTests(
+        SqliteServer server
+    ) : base(server) { }
+}

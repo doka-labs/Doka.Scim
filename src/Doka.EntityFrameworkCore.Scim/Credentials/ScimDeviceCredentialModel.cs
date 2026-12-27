@@ -25,8 +25,13 @@ internal static class ScimDeviceCredentialModel
             .RequiredProperty(typeof(ScimFdoTransferRecord).GetStorageProperty(nameof(ScimFdoTransferRecord.Revision)))
             .IsConcurrencyToken(true);
 
-        transfer.HasIndex([nameof(ScimFdoTransferRecord.ExpiresTicks)]);
-        transfer.HasIndex([nameof(ScimFdoTransferRecord.EndedTicks)]);
+        var pipeline = transfer.RequiredProperty(
+            typeof(ScimFdoTransferRecord).GetStorageProperty(nameof(ScimFdoTransferRecord.Pipeline)));
+
+        pipeline.HasMaxLength(64);
+        pipeline.IsUnicode(false);
+        transfer.HasIndex([nameof(ScimFdoTransferRecord.Pipeline), nameof(ScimFdoTransferRecord.ExpiresTicks)]);
+        transfer.HasIndex([nameof(ScimFdoTransferRecord.Pipeline), nameof(ScimFdoTransferRecord.EndedTicks)]);
         var entity = builder.RequiredEntity(typeof(ScimDeviceCredentialRecord), fromDataAnnotation: true);
         entity.ToTable(prefix + TableSuffix, fromDataAnnotation: true);
         var metadata = (IMutableEntityType)entity.Metadata;

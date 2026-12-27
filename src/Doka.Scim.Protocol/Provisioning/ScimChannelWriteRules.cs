@@ -17,12 +17,19 @@ internal static class ScimChannelWriteRules
     ///     rank, and returns the new origin of every other changed field and of every resent field whose stored value
     ///     a higher or equal rank sent again.
     /// </summary>
+    /// <param name="scope">The scope of the write.</param>
+    /// <param name="type">The resource type.</param>
+    /// <param name="changes">The fields the write changes.</param>
+    /// <param name="origins">The stored origins.</param>
+    /// <param name="submission">What the channel sent, or null for a creation, whose every field is its own.</param>
+    /// <param name="evaluator">Compares values by the characteristics of their attribute.</param>
     internal static ScimChannelRanking Rank(
         ScimProvisioningScope scope,
         ScimResourceTypeDefinition type,
         IReadOnlyList<ScimChannelFieldChange> changes,
         IReadOnlyDictionary<ScimChannelField, ScimFieldOrigin> origins,
-        IReadOnlyList<ScimChannelFieldChange> submitted
+        ScimChannelSubmission? submission,
+        ScimFilterEvaluator evaluator
     )
     {
         if (scope is not { ChannelId: { } channel, ChannelFields: { } fields })
@@ -32,6 +39,10 @@ internal static class ScimChannelWriteRules
 
         Dictionary<ScimChannelField, ScimFieldOrigin?> result = [];
         List<ScimChannelFieldChange> kept = [];
+        var changed = changes
+            .Select(change => change.Field)
+            .ToHashSet();
+
         foreach (var change in changes)
         {
             if (!change.Writable)
@@ -45,7 +56,9 @@ internal static class ScimChannelWriteRules
                 && origin.ChannelId != channel
                 && own < origin.Rank)
             {
-                if (change.Differs)
+                // WHY: Only a value of a higher rank depends on the comparison, so no other field pays for it.
+                if (change.Definition is not { } definition
+                    || !ScimValueEquality.Equal(definition, change.Before, change.After, evaluator))
                 {
                     throw new ScimChannelRankRefusal();
                 }
@@ -54,18 +67,26 @@ internal static class ScimChannelWriteRules
                 continue;
             }
 
+            // WHY: The server changes values the channel did not send, such as the primary marker of another element.
+            // Their origin stays, or a later complete file of this channel would clear a value it never wrote.
+            if (ScimChannelFieldChanges.Assigned(change.After)
+                && submission?.Written.Contains(change.Field) == false)
+            {
+                continue;
+            }
+
             result[change.Field] = ScimChannelFieldChanges.Assigned(change.After)
                 ? new ScimFieldOrigin(channel, own)
                 : null;
         }
 
-        foreach (var resent in submitted)
+        foreach (var resent in submission?.Sent ?? [])
         {
             // WHY: An equal value of a field the channel may not write is accepted without a write, so it must not
             // take over the origin either.
             if (!resent.Writable
                 || !ScimChannelFieldChanges.Assigned(resent.After)
-                || changes.Any(change => change.Field == resent.Field)
+                || changed.Contains(resent.Field)
                 || !fields.CanWrite(channel, type, resent.Field.SchemaId, resent.Field.Path))
             {
                 continue;

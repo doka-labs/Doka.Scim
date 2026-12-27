@@ -84,6 +84,34 @@ public sealed class ScimReferenceSource : IScimStorageMetadata
         }
     }
 
+    /// <summary>Refuses a scope whose service base or reference types differ from this stored binding.</summary>
+    internal void Require(
+        ScimProvisioningScope scope
+    )
+    {
+        if (scope.ServiceBase is { } address)
+        {
+            RequireBinding(address, ScimScopedKey.ForCatalog(scope.ReferenceTypes), ServiceBase, EndpointDigest);
+        }
+    }
+
+    private static void RequireBinding(
+        Uri address,
+        string mapping,
+        string storedBase,
+        string storedMapping
+    )
+    {
+        if (!string.Equals(storedBase, address.AbsoluteUri, StringComparison.Ordinal)
+            || storedMapping != mapping)
+        {
+            throw new ScimProtocolException(
+                ScimHttpStatusCodes.ServiceUnavailable,
+                null,
+                "The reference configuration is unavailable for this source.");
+        }
+    }
+
     internal static async Task EnsureAsync(
         DbContext db,
         ScimProvisioningScope scope,
@@ -110,18 +138,14 @@ public sealed class ScimReferenceSource : IScimStorageMetadata
             .SingleOrDefaultAsync(cancellationToken)
             .ConfigureAwait(false);
 
-        if (existing is not null
-            && (!string.Equals(existing.ServiceBase, address.AbsoluteUri, StringComparison.Ordinal)
-                || existing.EndpointDigest != mapping))
+        if (existing is not null)
         {
-            throw new ScimProtocolException(
-                ScimHttpStatusCodes.ServiceUnavailable,
-                null,
-                "The reference configuration is unavailable for this source.");
+            RequireBinding(address, mapping, existing.ServiceBase, existing.EndpointDigest);
+
+            return;
         }
 
-        if (existing is null
-            && session is not null)
+        if (session is not null)
         {
             session.Approve(
                 db.Add(

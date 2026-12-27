@@ -237,6 +237,8 @@ internal sealed partial class ScimAsyncExecutor
 
                 if (entry.Failed is null)
                 {
+                    _worker.AwaitEarlierPart(_intent);
+
                     return false;
                 }
 

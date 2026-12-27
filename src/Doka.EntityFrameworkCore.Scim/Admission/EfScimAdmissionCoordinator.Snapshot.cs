@@ -5,14 +5,24 @@ public sealed partial class EfScimAdmissionCoordinator<TContext>
     private readonly ConcurrentDictionary<Guid, byte> _unreturned = new();
 
     private ScimAdmissionSnapshot Describe(
-        Ledger state
+        Ledger state,
+        Guid[] unreturnedBeforeRead
     )
     {
-        // WHY: The ledger is a private copy, so the ended waiters leave only this reading and not the store.
-        RemoveEnded(state, Guid.Empty, SteadyNow());
-        foreach (var id in _unreturned.Keys.Where(id => !state.Active.ContainsKey(id)))
+        TimeSpan? oldestWait;
+
+        // WHY: One lock covers both steps, so the longest wait uses the observations that decided who still waits.
+        lock (_watchGate)
         {
-            // WHY: A verified recovery can release a permit whose return failed here; only then is it settled.
+            // WHY: The ledger is a private copy, so the ended waiters leave only this reading and not the store.
+            RemoveEnded(state, Guid.Empty, SteadyNow());
+            oldestWait = OldestWait(state);
+        }
+
+        foreach (var id in unreturnedBeforeRead.Where(id => !state.Active.ContainsKey(id)))
+        {
+            // WHY: A verified recovery can release a permit whose return failed here. Its absence proves that only
+            // if the return had failed before the read; a later permit may be newer than this state.
             _unreturned.TryRemove(id, out _);
         }
 
@@ -25,23 +35,17 @@ public sealed partial class EfScimAdmissionCoordinator<TContext>
         {
             Scope = ScimAdmissionScope.Installation,
             Queue = ScimAdmissionQueuePolicy.From(state.Policy),
-            OldestWait = OldestWait(state),
+            OldestWait = oldestWait,
             Unreturned = state.Active.Keys.Count(_unreturned.ContainsKey),
         };
     }
 
     private TimeSpan? OldestWait(
         Ledger state
-    )
-    {
-        lock (_watchGate)
-        {
-            return state
-                .Pending
-                .Select(waiter => (TimeSpan?)Waited(state, waiter))
-                .Max();
-        }
-    }
+    ) => state
+        .Pending
+        .Select(waiter => (TimeSpan?)Waited(state, waiter))
+        .Max();
 
     private TimeSpan Waited(
         Ledger state,
@@ -54,16 +58,15 @@ public sealed partial class EfScimAdmissionCoordinator<TContext>
         }
 
         // WHY: The time up to the mark is a duration of the waiter's own host; the time since is measured here.
-        var left = state.Marks.GetValueOrDefault(waiter.Owner) is { } mark
-            ? waiter.Deadline - mark.At
-            : waiter.Wait;
-
-        var before = left < waiter.Wait
-            ? waiter.Wait - left
-            : TimeSpan.Zero;
-
         return _watched.TryGetValue(waiter.Id, out var watch)
-            ? before + _clock.GetElapsedTime(watch.Seen)
-            : before;
+            ? WaitedBefore(waiter, watch.Left) + _clock.GetElapsedTime(watch.Seen)
+            : WaitedBefore(waiter, LeftAtMark(state, waiter));
     }
+
+    private static TimeSpan WaitedBefore(
+        Waiter waiter,
+        TimeSpan left
+    ) => left < waiter.Wait
+        ? waiter.Wait - left
+        : TimeSpan.Zero;
 }

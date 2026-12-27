@@ -147,14 +147,30 @@ public static class ScimFieldWriteAuthorization
         ScimResourceTypeDefinition type,
         JsonObject previous,
         JsonObject desired,
-        ScimFilterEvaluator? evaluator
+        ScimFilterEvaluator? evaluator,
+        ScimRestoredFields restored
     )
     {
         evaluator ??= new ScimFilterEvaluator(null, scope.ServiceBase, scope.MembershipTypes);
-        KeepEqualValues(scope, type.BaseSchema.Id, type.BaseSchema.Attributes, previous, desired, evaluator);
+        KeepEqualValues(
+            scope,
+            type.BaseSchema.Id,
+            type.BaseSchema.Attributes,
+            previous,
+            desired,
+            evaluator,
+            restored);
+
         if (type.TryResolveAttribute(null, ScimAttributeNames.ExternalId, null, out var external))
         {
-            KeepEqualValues(scope, type.BaseSchema.Id, [external], previous, desired, evaluator);
+            KeepEqualValues(
+                scope,
+                type.BaseSchema.Id,
+                [external],
+                previous,
+                desired,
+                evaluator,
+                restored);
         }
 
         foreach (var extension in type.Extensions)
@@ -162,7 +178,160 @@ public static class ScimFieldWriteAuthorization
             if (previous[extension.Schema.Id] is JsonObject before
                 && desired[extension.Schema.Id] is JsonObject after)
             {
-                KeepEqualValues(scope, extension.Schema.Id, extension.Schema.Attributes, before, after, evaluator);
+                KeepEqualValues(
+                    scope,
+                    extension.Schema.Id,
+                    extension.Schema.Attributes,
+                    before,
+                    after,
+                    evaluator,
+                    restored);
+
+                foreach (var method in ScimDeviceSchemas.BlePairingMethods)
+                {
+                    if (ScimDeviceSchemas.TryGetBlePairingMethod(extension.Schema, method.Id, out _)
+                        && before[method.Id] is JsonObject storedMethod
+                        && after[method.Id] is JsonObject currentMethod)
+                    {
+                        KeepEqualValues(
+                            scope,
+                            method.Id,
+                            method.Attributes,
+                            storedMethod,
+                            currentMethod,
+                            evaluator,
+                            restored);
+                    }
+                }
+            }
+        }
+    }
+
+    /// <summary>
+    ///     Keeps the stored value of every sub-attribute the caller cannot write in the elements of a list it can
+    ///     write, for each element that <see cref="ValidateFieldChanges" /> matches with a stored one.
+    /// </summary>
+    internal static void KeepEqualElements(
+        ScimProvisioningScope scope,
+        ScimResourceTypeDefinition type,
+        JsonObject previous,
+        JsonObject desired,
+        ScimPatchResult? patch,
+        ScimFilterEvaluator evaluator,
+        ScimRestoredFields restored
+    )
+    {
+        KeepEqualElements(
+            scope,
+            type.BaseSchema,
+            string.Empty,
+            previous,
+            desired,
+            patch,
+            evaluator,
+            restored);
+
+        foreach (var extension in type.Extensions)
+        {
+            if (previous[extension.Schema.Id] is JsonObject before
+                && desired[extension.Schema.Id] is JsonObject after)
+            {
+                KeepEqualElements(
+                    scope,
+                    extension.Schema,
+                    "/" + ScimJsonPointer.Escape(extension.Schema.Id),
+                    before,
+                    after,
+                    patch,
+                    evaluator,
+                    restored);
+            }
+        }
+    }
+
+    private static void KeepEqualElements(
+        ScimProvisioningScope scope,
+        ScimSchemaDefinition schema,
+        string prefix,
+        JsonObject previous,
+        JsonObject desired,
+        ScimPatchResult? patch,
+        ScimFilterEvaluator evaluator,
+        ScimRestoredFields restored
+    )
+    {
+        foreach (var field in schema.Attributes)
+        {
+            if (field is not { MultiValued: true, Type: ScimAttributeType.Complex }
+                || previous[field.Name] is not JsonArray stored
+                || desired[field.Name] is not JsonArray current)
+            {
+                continue;
+            }
+
+            var guarded = field
+                .SubAttributes
+                .Where(child => child.Mutability != ScimMutability.ReadOnly
+                    && !scope.CanWriteField(schema.Id, field.Name + "." + child.Name))
+                .ToList();
+
+            if (guarded.Count == 0)
+            {
+                continue;
+            }
+
+            var before = JsonSerializer.SerializeToElement(stored);
+            var after = JsonSerializer.SerializeToElement(current);
+            var matches = MatchElements(
+                field,
+                before,
+                after,
+                evaluator,
+                patch,
+                prefix + "/" + field.Name,
+                null);
+
+            for (var index = 0; index < matches.Length; index++)
+            {
+                if (matches[index] is { } original
+                    && stored[original] is JsonObject storedElement
+                    && current[index] is JsonObject currentElement)
+                {
+                    KeepEqualChildren(
+                        schema.Id,
+                        field,
+                        guarded,
+                        storedElement,
+                        currentElement,
+                        evaluator,
+                        restored);
+                }
+            }
+        }
+    }
+
+    private static void KeepEqualChildren(
+        string schemaId,
+        ScimAttributeDefinition attribute,
+        IEnumerable<ScimAttributeDefinition> guarded,
+        JsonObject stored,
+        JsonObject current,
+        ScimFilterEvaluator evaluator,
+        ScimRestoredFields restored
+    )
+    {
+        foreach (var child in guarded)
+        {
+            if (stored[child.Name] is { } storedChild
+                && current[child.Name] is { } currentChild
+                && ScimValueEquality.Equal(
+                    child,
+                    JsonSerializer.SerializeToElement(storedChild),
+                    JsonSerializer.SerializeToElement(currentChild),
+                    evaluator))
+            {
+                restored.AddChild(schemaId, attribute, child, storedChild, currentChild);
+                current[child.Name] = storedChild.DeepClone();
             }
         }
     }
@@ -173,7 +342,8 @@ public static class ScimFieldWriteAuthorization
         IEnumerable<ScimAttributeDefinition> fields,
         JsonObject previous,
         JsonObject desired,
-        ScimFilterEvaluator evaluator
+        ScimFilterEvaluator evaluator,
+        ScimRestoredFields restored
     )
     {
         foreach (var field in fields)
@@ -187,12 +357,13 @@ public static class ScimFieldWriteAuthorization
 
             if (!scope.CanWriteField(schema, field.Name))
             {
-                if (ScimReplacement.Equal(
+                if (ScimValueEquality.Equal(
                     field,
                     JsonSerializer.SerializeToElement(stored),
                     JsonSerializer.SerializeToElement(current),
                     evaluator))
                 {
+                    restored.Add(schema, field, stored, current);
                     desired[field.Name] = stored.DeepClone();
                 }
 
@@ -203,21 +374,15 @@ public static class ScimFieldWriteAuthorization
                 && stored is JsonObject storedObject
                 && current is JsonObject currentObject)
             {
-                foreach (var child in field.SubAttributes)
-                {
-                    if (child.Mutability != ScimMutability.ReadOnly
-                        && !scope.CanWriteField(schema, field.Name + "." + child.Name)
-                        && storedObject[child.Name] is { } storedChild
-                        && currentObject[child.Name] is { } currentChild
-                        && ScimReplacement.Equal(
-                            child,
-                            JsonSerializer.SerializeToElement(storedChild),
-                            JsonSerializer.SerializeToElement(currentChild),
-                            evaluator))
-                    {
-                        currentObject[child.Name] = storedChild.DeepClone();
-                    }
-                }
+                KeepEqualChildren(
+                    schema,
+                    field,
+                    field.SubAttributes.Where(child => child.Mutability != ScimMutability.ReadOnly
+                        && !scope.CanWriteField(schema, field.Name + "." + child.Name)),
+                    storedObject,
+                    currentObject,
+                    evaluator,
+                    restored);
             }
         }
     }
@@ -242,7 +407,7 @@ public static class ScimFieldWriteAuthorization
 
         // WHY: A field the caller may only read accepts the value it already has, so equality follows the attribute
         // characteristics such as caseExact instead of the exact JSON text.
-        if (ScimReplacement.Equal(field, before, after, evaluator))
+        if (ScimValueEquality.Equal(field, before, after, evaluator))
         {
             return;
         }
@@ -268,7 +433,7 @@ public static class ScimFieldWriteAuthorization
                 // ReSharper disable once UseCollectionExpression
                 .ToArray();
 
-            if (owners.Any(pair => !ScimReplacement.Equal(
+            if (owners.Any(pair => !ScimValueEquality.Equal(
                 child,
                 pair.Before.MemberOrDefault(child.Name),
                 pair.After.MemberOrDefault(child.Name),
@@ -318,8 +483,14 @@ public static class ScimFieldWriteAuthorization
             yield break;
         }
 
-        var matches = retainedListOwners
-            ?? ScimReplacementOwners.Resolve(field, before, after, evaluator, unmatchedOnAmbiguity: true);
+        var matches = MatchElements(
+            field,
+            before,
+            after,
+            evaluator,
+            patch,
+            pointer,
+            retainedListOwners);
 
         var old = before
             .EnumerateArray()
@@ -328,8 +499,6 @@ public static class ScimFieldWriteAuthorization
         var current = after
             .EnumerateArray()
             .ToArray();
-
-        patch?.BindRetainedOwners(pointer, field, old, current, matches, evaluator);
 
         var retained = new bool[old.Length];
         for (var index = 0; index < current.Length; index++)
@@ -352,6 +521,35 @@ public static class ScimFieldWriteAuthorization
                 yield return (old[index], default);
             }
         }
+    }
+
+    /// <summary>Gets the index of the stored element each new list element continues, or null for a new one.</summary>
+    private static int?[] MatchElements(
+        ScimAttributeDefinition field,
+        JsonElement before,
+        JsonElement after,
+        ScimFilterEvaluator evaluator,
+        ScimPatchResult? patch,
+        string pointer,
+        int?[]? retainedListOwners
+    )
+    {
+        var matches = retainedListOwners
+            ?? ScimReplacementOwners.Resolve(field, before, after, evaluator, unmatchedOnAmbiguity: true);
+
+        patch?.BindRetainedOwners(
+            pointer,
+            field,
+            before
+                .EnumerateArray()
+                .ToArray(),
+            after
+                .EnumerateArray()
+                .ToArray(),
+            matches,
+            evaluator);
+
+        return matches;
     }
 
     private static ScimProtocolException Forbidden() => new(

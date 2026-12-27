@@ -122,8 +122,7 @@ internal static partial class ScimSearchOperation
                     : index);
 
             var bytes = length > 1 && target.HasValue
-                ? JsonSerializer.SerializeToUtf8Bytes(row)
-                    .Length
+                ? ScimJsonByteCount.Of(row)
                 : 0;
 
             if (index != 0

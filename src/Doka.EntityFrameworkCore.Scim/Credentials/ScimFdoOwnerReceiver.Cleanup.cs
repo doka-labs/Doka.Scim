@@ -4,15 +4,14 @@ internal sealed partial class ScimFdoOwnerReceiver<TContext>
 {
     private const int CleanupBatch = 100;
 
-    /// <summary>Transfers of this route.</summary>
+    /// <summary>
+    ///     Transfers of this route. The indexes on pipeline with expiry and with end serve the cleanup.
+    /// </summary>
     private IQueryable<ScimFdoTransferRecord> Transfers => _writer
         .Context
         .Set<ScimFdoTransferRecord>()
         .AsTracking()
-        .Where(row => row.Tenant == _route.Profile.Tenant
-            && row.Source == _route.Profile.Source
-            && row.Owner == _route.Profile.Target
-            && row.Mapping == _route.Profile.Mapping);
+        .Where(row => row.Pipeline == _route.Pipeline);
 
     /// <summary>Operations of this route whose voucher the Device gave up before the transfer ended.</summary>
     internal IQueryable<string> WithdrawnOperations => Transfers
@@ -26,7 +25,7 @@ internal sealed partial class ScimFdoOwnerReceiver<TContext>
     private IQueryable<ScimDeliveryMessage> OpenMessages => _writer
         .Context
         .Set<ScimDeliveryMessage>()
-        .Where(message => message.Pipeline == _pipeline
+        .Where(message => message.Pipeline == _route.Pipeline
             && (message.State == ScimDeliveryState.Pending
                 || message.State == ScimDeliveryState.Claimed
                 || message.State == ScimDeliveryState.Blocked
@@ -112,7 +111,7 @@ internal sealed partial class ScimFdoOwnerReceiver<TContext>
             .Context
             .Set<ScimDeliveryMessage>()
             .AsNoTracking()
-            .Where(message => message.Pipeline == _pipeline && operations.Contains(message.OperationId))
+            .Where(message => message.Pipeline == _route.Pipeline && operations.Contains(message.OperationId))
             .Select(message => new
             {
                 message.OperationId,

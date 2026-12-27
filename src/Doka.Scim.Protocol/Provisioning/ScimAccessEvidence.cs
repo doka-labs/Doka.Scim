@@ -14,7 +14,7 @@ internal sealed class ScimAccessEvidence
         ?? Transaction.Outcome switch
         {
             ScimTransactionOutcome.Unknown => null,
-            ScimTransactionOutcome.Committed when Transaction.Unchanged => NoChange,
+            ScimTransactionOutcome.Committed when Transaction.Changed == false => NoChange,
             _ => Transaction.Outcome.ToString(),
         };
 

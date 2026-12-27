@@ -329,4 +329,92 @@ public sealed class ScimChannelStartRuleTests
             [$"Channel 'hr' may create resources but no write grant covers: resource type 'User' requires {missing}."],
             errors);
     }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData(" ")]
+    [InlineData("\t")]
+    public void Constructor_BlankId_ThrowsArgumentExceptionNamingTheId(
+        string id
+    )
+    {
+        // Act
+        var error = Record.Exception(() => new ScimChannel(
+            id,
+            ScimChannelKind.Scim,
+            ScimChannelOperations.Read,
+            [],
+            []));
+
+        // Assert
+        Assert.Equal(
+            "id",
+            Assert.IsType<ArgumentException>(error)
+                .ParamName);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("  ")]
+    public void Compile_BlankTenantId_ReportsTheChannelAndTheSetting(
+        string tenant
+    )
+    {
+        // Arrange
+        var channel = OfTenant("hr", ScimChannelOperations.Read, tenant);
+
+        // Act
+        var errors = ScimChannelTesting.Errors(channel);
+
+        // Assert
+        Assert.Equal(["Channel 'hr' has a blank TenantId; leave it null for the default tenant."], errors);
+    }
+
+    [Fact]
+    public void Compile_BlankTenantIdNextToOtherErrors_ReportsEveryErrorOfBothChannels()
+    {
+        // Arrange
+        var first = OfTenant("hr", ScimChannelOperations.None, string.Empty);
+        var second = OfTenant("mail", ScimChannelOperations.Read, " ");
+
+        // Act
+        var errors = ScimChannelTesting.Errors(first, second);
+
+        // Assert
+        Assert.Equal(
+            [
+                "Channel 'hr' allows no operation.",
+                "Channel 'hr' has a blank TenantId; leave it null for the default tenant.",
+                "Channel 'mail' has a blank TenantId; leave it null for the default tenant.",
+            ],
+            errors);
+    }
+
+    [Theory]
+    [InlineData(null, ScimChannelRegistry.DefaultTenant)]
+    [InlineData("contoso", "contoso")]
+    public void Compile_TenantIdOmittedOrNamed_StartsTheChannelForThatTenant(
+        string? tenant,
+        string expected
+    )
+    {
+        // Arrange
+        var channel = OfTenant("hr", ScimChannelOperations.Read, tenant);
+
+        // Act
+        var registry = ScimChannelTesting.Registry(channel);
+
+        // Assert
+        var entry = Assert.Single(registry.Channels);
+        Assert.Equal(expected, entry.TenantId);
+    }
+
+    private static ScimChannel OfTenant(
+        string id,
+        ScimChannelOperations operations,
+        string? tenant
+    ) => new(id, ScimChannelKind.Scim, operations, [ScimChannelCallerMatch.ByIssuer("issuer", "azp", id)], [])
+    {
+        TenantId = tenant,
+    };
 }

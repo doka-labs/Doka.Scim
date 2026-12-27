@@ -25,6 +25,18 @@ public sealed record ScimSourceSyncResult(
     public string? OperationId { get; init; }
 
     /// <summary>
+    ///     Gets the number of fields a complete run of an extra source planned to clear and left alone, because another
+    ///     writer took them over since the plan.
+    /// </summary>
+    public int KeptFields { get; init; }
+
+    /// <summary>
+    ///     Gets the outcome of the first write of a Group record whose second write failed or never ran, or null. The
+    ///     first write is stored; the second one adds the members that are Groups of the same file.
+    /// </summary>
+    public ScimSourceSyncOutcome? CommittedOutcome { get; init; }
+
+    /// <summary>
     ///     Gets the code of the failure: the code of the reader for an unreadable record, or the SCIM error keyword of
     ///     a refused one; null when there is none. It never contains a value of the file.
     /// </summary>

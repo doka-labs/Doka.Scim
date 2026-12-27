@@ -13,10 +13,11 @@ public sealed partial class ScimAsyncJourneyTests
     ///     Counts the scans of the worker and the statements that record or withdraw a claim, holds the worker right
     ///     after one of them, and fails the creation of a user on request.
     /// </summary>
-    private sealed class WorkerStatements : DbCommandInterceptor
+    private sealed class WorkerStatements : DbCommandInterceptor, IDbTransactionInterceptor
     {
         private const string Operations = "Async_ScimAsyncOperations";
         private readonly Lock _gate = new();
+        private Pause? _claimCommit;
         private int _claims;
         private int _failingCreates;
         private Pause? _pause;
@@ -30,6 +31,19 @@ public sealed partial class ScimAsyncJourneyTests
 
         /// <summary>Statements that withdrew a claim and nothing else.</summary>
         internal int Releases => Volatile.Read(ref _releases);
+
+        public async Task TransactionCommittedAsync(
+            DbTransaction transaction,
+            TransactionEndEventData eventData,
+            CancellationToken cancellationToken = default
+        )
+        {
+            if (Interlocked.Exchange(ref _claimCommit, null) is { } reached)
+            {
+                reached.Reached.SetResult();
+                await reached.Proceed.Task.WaitAsync(cancellationToken);
+            }
+        }
 
         /// <summary>Completes once the worker started that many further scans.</summary>
         internal Task ScansAsync(
@@ -45,7 +59,10 @@ public sealed partial class ScimAsyncJourneyTests
             }
         }
 
-        /// <summary>Holds the worker right after the given further statement of that kind, under its permit.</summary>
+        /// <summary>
+        ///     Holds the worker under its permit right after the given further statement of that kind, or after the
+        ///     commit of the transaction the statement ran in.
+        /// </summary>
         internal (Task Reached, TaskCompletionSource Proceed) PauseAfter(
             ClaimStatement statement,
             int ordinal = 1
@@ -170,6 +187,14 @@ public sealed partial class ScimAsyncJourneyTests
                     reached = pause;
                     _pause = null;
                 }
+            }
+
+            if (reached is not null
+                && command.Transaction is not null)
+            {
+                _claimCommit = reached;
+
+                return result;
             }
 
             if (reached is not null)

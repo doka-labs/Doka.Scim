@@ -9,7 +9,13 @@ public sealed partial class EfScimStore<TContext>
     /// A conflict rolls back the activation. After correcting the data, repeat the call with a fresh context. Repeating
     /// a completed activation returns zero.
     /// For an ordinary reference field, repetition verifies the stored comparison keys and expected claims in the
-    /// authorized inventory.</remarks>
+    /// authorized scope. It changes and repairs nothing, and a difference throws an
+    /// <see cref="InvalidOperationException" /> that names no stored value. Claims that no assigned value expects are
+    /// not reported. The check reads the whole scope and holds its inventory lock meanwhile, so writers can wait for it
+    /// or fail with a retryable conflict. Run it as a deliberate administrative step, not at every host
+    /// start.</remarks>
+    /// <returns>The number of claims added; zero when the rule was already active and, for an ordinary reference field,
+    /// the check found no difference.</returns>
     public Task<int> ActivateAttributeUniquenessAsync(
         ScimProvisioningScope scope,
         ScimResourceCatalog catalog,
@@ -28,6 +34,15 @@ public sealed partial class EfScimStore<TContext>
 
     /// <summary>Activates a custom uniqueness rule, resolving reference comparison catalogs for each affected tenant
     /// and source.</summary>
+    /// <remarks>Scope, authorization, conflict and repetition follow the overload without a resolver. For an ordinary
+    /// reference field, repetition verifies the stored comparison keys and expected claims in the authorized scope with
+    /// the resolved catalogs. It changes and repairs nothing, and a difference throws an
+    /// <see cref="InvalidOperationException" /> that names no stored value. Claims that no assigned value expects are
+    /// not reported. The check reads the whole scope and holds its inventory lock meanwhile, so writers can wait for it
+    /// or fail with a retryable conflict. Run it as a deliberate administrative step, not at every host
+    /// start.</remarks>
+    /// <returns>The number of claims added; zero when the rule was already active and, for an ordinary reference field,
+    /// the check found no difference.</returns>
     public Task<int> ActivateAttributeUniquenessAsync(
         ScimProvisioningScope scope,
         ScimResourceCatalog catalog,
@@ -135,43 +150,29 @@ public sealed partial class EfScimStore<TContext>
                 throw new InvalidOperationException("The active uniqueness descriptor differs.");
             }
 
+            if (activation is { IsPrivate: false, Field.Type: ScimAttributeType.Reference })
+            {
+                activation.Demand();
+                await VerifyReferencesAsync(activation, cancellationToken)
+                    .ConfigureAwait(false);
+            }
+
             activation.Demand();
 
             return 0;
         }
 
-        var owners = UniquenessOwners(activation);
         var types = activation.Catalog.ResourceTypes.ToDictionary(type => type.Name, StringComparer.Ordinal);
         var added = 0;
-        string? last = null;
-        while (true)
+        await foreach (var page in UniquenessOwnerPagesAsync(activation, cancellationToken)
+            .ConfigureAwait(false))
         {
-            var page = last is null
-                ? owners
-
-                // WHY: The page query is executed below before the cursor advances.
-                // ReSharper disable once AccessToModifiedClosure
-                : owners.Where(owner => owner.StorageKey.CompareTo(last) > 0);
-
-            var batch = await page
-                .OrderBy(owner => owner.StorageKey)
-                .Take(128)
-                .ToListAsync(cancellationToken)
-                .ConfigureAwait(false);
-
-            if (batch.Count == 0)
-            {
-                break;
-            }
-
-            foreach (var owner in batch)
+            foreach (var owner in page)
             {
                 added = checked(added
                     + await ClaimOwnerAsync(session, activation, types, owner, cancellationToken)
                         .ConfigureAwait(false));
             }
-
-            last = batch[^1].StorageKey;
         }
 
         activation.Demand();
@@ -251,6 +252,40 @@ public sealed partial class EfScimStore<TContext>
 
         return await StageHistoricalClaimsAsync(session, owner, claims, cancellationToken)
             .ConfigureAwait(false);
+    }
+
+    /// <summary>Reads the resources that hold the activated schema in key order, one page at a time.</summary>
+    private async IAsyncEnumerable<List<ScimResourceRecord>> UniquenessOwnerPagesAsync(
+        UniquenessActivation activation,
+        [EnumeratorCancellation] CancellationToken cancellationToken
+    )
+    {
+        var owners = UniquenessOwners(activation);
+        string? last = null;
+        while (true)
+        {
+            var page = last is null
+                ? owners
+
+                // WHY: The page query is executed below before the cursor advances.
+                // ReSharper disable once AccessToModifiedClosure
+                : owners.Where(owner => owner.StorageKey.CompareTo(last) > 0);
+
+            var batch = await page
+                .OrderBy(owner => owner.StorageKey)
+                .Take(128)
+                .ToListAsync(cancellationToken)
+                .ConfigureAwait(false);
+
+            if (batch.Count == 0)
+            {
+                yield break;
+            }
+
+            yield return batch;
+
+            last = batch[^1].StorageKey;
+        }
     }
 
     /// <summary>Resources that hold the activated schema, limited to the source inventory for server

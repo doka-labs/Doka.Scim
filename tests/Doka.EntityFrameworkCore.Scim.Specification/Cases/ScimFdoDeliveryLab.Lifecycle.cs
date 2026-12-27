@@ -19,6 +19,19 @@ internal sealed partial class ScimFdoDeliveryLab
         }
     }
 
+    /// <summary>Lets the owner answer the import with an unknown outcome and the voucher copy expire.</summary>
+    internal async Task ArrangeUnknownImportExpiredAsync()
+    {
+        DeliveryOwner.Outcome = ScimTargetOutcome.Unknown;
+        await DispatchAsync();
+        DeliveryOwner.Outcome = ScimTargetOutcome.Confirmed;
+        ArrangeExpired();
+        if (await DispatchAsync() != ScimDeliveryProgress.Blocked)
+        {
+            throw new InvalidOperationException("The expired transfer was not blocked.");
+        }
+    }
+
     /// <summary>Creates the device and ends its message with an unknown import that must not be repeated.</summary>
     internal async Task ArrangeUnknownWithoutRepeatAsync()
     {
@@ -35,14 +48,21 @@ internal sealed partial class ScimFdoDeliveryLab
         + TimeSpan.FromMinutes(1));
 
     internal async Task ReplaceVoucherAsync(
-        ScimResourceSnapshot created
+        ScimResourceSnapshot created,
+        bool second = false
     )
     {
         await using var replace = _host.CreateAsyncScope();
         await replace
             .ServiceProvider
             .GetRequiredService<IScimResourceService>()
-            .ReplaceAsync(Scope, Type, IdOf(created), Body(NextVoucher), null, _cancellationToken);
+            .ReplaceAsync(
+                Scope,
+                TypeOf(second),
+                IdOf(created),
+                Body(NextVoucher, TypeOf(second)),
+                null,
+                _cancellationToken);
     }
 
     internal async Task DeleteAsync(
@@ -59,7 +79,7 @@ internal sealed partial class ScimFdoDeliveryLab
     /// <summary>Resolves the unknown import through the delivery administration, with proof of its effect.</summary>
     internal async Task ArrangeReconciledAsync()
     {
-        var message = await ReadMessageAsync();
+        var message = await ReadSingleAsync<ScimDeliveryMessage>(row => row.State == ScimDeliveryState.Unknown);
         await using var reconcile = _host.CreateAsyncScope();
         var writer = reconcile.ServiceProvider.GetRequiredService<EfScimStore<Host>>();
         var dispatcher = new EfScimDeliveryDispatcher<Host>(
@@ -91,6 +111,22 @@ internal sealed partial class ScimFdoDeliveryLab
             .GetRequiredService<Host>()
             .Set<ScimFdoTransferRecord>()
             .ExecuteUpdateAsync(setters => setters.SetProperty(row => row.Envelope, (byte[]?)null), _cancellationToken);
+
+        if (rows != 1)
+        {
+            throw new InvalidOperationException("The case expects exactly one transfer.");
+        }
+    }
+
+    /// <summary>Takes the route from the only transfer, as a migration leaves one it cannot assign.</summary>
+    internal async Task ArrangeUnassignedAsync()
+    {
+        await using var change = _host.CreateAsyncScope();
+        var rows = await change
+            .ServiceProvider
+            .GetRequiredService<Host>()
+            .Set<ScimFdoTransferRecord>()
+            .ExecuteUpdateAsync(setters => setters.SetProperty(row => row.Pipeline, (string?)null), _cancellationToken);
 
         if (rows != 1)
         {
@@ -137,6 +173,14 @@ internal sealed partial class ScimFdoDeliveryLab
             .SingleAsync(row => row.Id == id, _cancellationToken);
     }
 
+    internal Task<ScimFdoTransferRecord> ReadTransferAsync(
+        ScimResourceSnapshot created
+    ) => ReadSingleAsync<ScimFdoTransferRecord>(row => row.ResourceId == IdOf(created));
+
+    internal Task<ScimDeliveryMessage> ReadMessageAsync(
+        ScimResourceSnapshot created
+    ) => ReadSingleAsync<ScimDeliveryMessage>(row => row.ResourceId == IdOf(created));
+
     internal async Task<IReadOnlyList<ScimFdoTransferRecord>> ReadTransfersAsync()
     {
         await using var check = _host.CreateAsyncScope();
@@ -161,6 +205,32 @@ internal sealed partial class ScimFdoDeliveryLab
         settings.Lifetime,
         settings.Retention);
 
+    private static IEnumerable<ScimFdoOwnerRoute> Routes(
+        ScimFdoLabSettings settings
+    )
+    {
+        yield return Route(settings);
+
+        if (settings.Second is { } second)
+        {
+            yield return ScimFdoOwnerRoute.ForCollection(
+                second.Type,
+                Scope.TenantId,
+                Scope.SourceId,
+                "fdo-owner",
+                "voucher",
+                2,
+                second.Lifetime,
+                second.Retention);
+        }
+    }
+
+    private ScimResourceTypeDefinition TypeOf(
+        bool second
+    ) => second
+        ? Settings.Second?.Type ?? throw new InvalidOperationException("The case registers no second collection.")
+        : Type;
+
     private static string IdOf(
         ScimResourceSnapshot created
     ) => created
@@ -170,18 +240,21 @@ internal sealed partial class ScimFdoDeliveryLab
         ?? throw new InvalidOperationException("The device has no id.");
 
     private static ScimResourceInput Body(
-        string voucher
+        string voucher,
+        ScimResourceTypeDefinition type
     ) => ScimResourceInputValidator.Parse(
         JsonSerializer.SerializeToUtf8Bytes(
             new Dictionary<string, object>
             {
-                ["schemas"] = new[] { Type.BaseSchema.Id, Fdo },
+                ["schemas"] = new[] { type.BaseSchema.Id, Fdo },
                 ["active"] = true,
                 [Fdo] = new { fdoVoucher = voucher },
             }),
-        Type);
+        type);
 
-    /// <summary>An owner that is asked to repair its blocked transfers; it records the requests and proves none.</summary>
+    /// <summary>
+    ///     An owner that is asked to repair its blocked transfers; it records the requests and proves none.
+    /// </summary>
     internal sealed class RecoveringOwner : Owner, IScimTargetRecovery
     {
         private readonly List<ScimRepairRequest> _repairs = [];

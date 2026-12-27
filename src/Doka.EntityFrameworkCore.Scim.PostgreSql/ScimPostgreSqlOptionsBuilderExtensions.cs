@@ -22,8 +22,7 @@ public static class ScimPostgreSqlOptionsBuilderExtensions
             optionsBuilder.UseGraphs();
             ScimEngineRegistration.Register(
                 ((IRelationalDbContextOptionsBuilderInfrastructure)optionsBuilder).OptionsBuilder,
-                null,
-                PostgreSqlScimServer.Check);
+                new ScimEngineOptions { ServerCheck = PostgreSqlScimServer.Check });
 
             return optionsBuilder;
         }

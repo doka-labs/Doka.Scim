@@ -85,6 +85,13 @@ public sealed class MySqlScimRestOperationTests : ScimRestOperationSpecification
     ) : base(server) { }
 }
 
+public sealed class MySqlScimChannelEqualValueTests : ScimChannelEqualValueSpecification<MySqlServer>
+{
+    public MySqlScimChannelEqualValueTests(
+        MySqlServer server
+    ) : base(server) { }
+}
+
 public sealed class MySqlScimChannelRankTests : ScimChannelRankSpecification<MySqlServer>
 {
     public MySqlScimChannelRankTests(

@@ -39,6 +39,15 @@ public sealed class ScimAsyncOptions
     /// </summary>
     public TimeSpan RetryLifetime { get; init; } = TimeSpan.FromHours(24);
 
+    /// <summary>
+    ///     Window for the wait after the first attempt that ended without a result. Each further attempt doubles it up
+    ///     to <see cref="MaximumRetryDelay" />. The worker waits a random part of the window, at least half of it.
+    /// </summary>
+    public TimeSpan RetryDelay { get; init; } = TimeSpan.FromSeconds(5);
+
+    /// <summary>Longest window for the wait between two attempts of the same operation.</summary>
+    public TimeSpan MaximumRetryDelay { get; init; } = TimeSpan.FromMinutes(5);
+
     /// <summary>Retention of data-minimized terminal operation evidence from its original completion.</summary>
     public TimeSpan HistoryLifetime { get; init; } = TimeSpan.FromDays(90);
 
@@ -74,6 +83,8 @@ public sealed class ScimAsyncOptions
         ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(WorkerInterval, TimeSpan.Zero);
         ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(SensitiveInputLifetime, TimeSpan.Zero);
         ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(RetryLifetime, TimeSpan.Zero);
+        ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(RetryDelay, TimeSpan.Zero);
+        ArgumentOutOfRangeException.ThrowIfLessThan(MaximumRetryDelay, RetryDelay);
 
         ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(MaximumWait, TimeSpan.Zero);
         ArgumentOutOfRangeException.ThrowIfLessThan(LongThreshold, TimeSpan.Zero);
@@ -83,6 +94,23 @@ public sealed class ScimAsyncOptions
         {
             throw new ArgumentOutOfRangeException(nameof(Mode));
         }
+    }
+
+    /// <summary>Gets the window for the wait after the given attempt, counted from one.</summary>
+    internal TimeSpan RetryWindow(
+        int attempt
+    )
+    {
+        var window = RetryDelay;
+        for (var doubled = 1; doubled < attempt && window < MaximumRetryDelay; doubled++)
+        {
+            // WHY: The comparison with half of the maximum keeps the doubling from leaving the range of the type.
+            window = window > MaximumRetryDelay / 2
+                ? MaximumRetryDelay
+                : window * 2;
+        }
+
+        return window;
     }
 
     internal ScimAsyncMode EffectiveMode(

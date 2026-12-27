@@ -1,3 +1,4 @@
+using System.Linq.Expressions;
 using Doka.AspNetCore.Scim.Credentials;
 using Doka.Scim.Protocol.Credentials;
 
@@ -13,7 +14,6 @@ internal sealed partial class ScimFdoDeliveryLab : IAsyncDisposable
     internal const string VoucherBody = "AQIDBAUG";
 
     private const string Fdo = "urn:ietf:params:scim:schemas:extension:fido-device-onboard:2.0:Device";
-    private readonly ScimResourceInput _body;
     private readonly CancellationToken _cancellationToken;
 
     private readonly ServiceProvider _host;
@@ -31,7 +31,6 @@ internal sealed partial class ScimFdoDeliveryLab : IAsyncDisposable
         Interruption = interruption;
         DeliveryOwner = owner;
         _cancellationToken = cancellationToken;
-        _body = Body(Voucher);
     }
 
     internal static ScimProvisioningScope Scope { get; } = new("tenant", "network", "provisioner");
@@ -86,12 +85,18 @@ internal sealed partial class ScimFdoDeliveryLab : IAsyncDisposable
         if (owner is RecoveringOwner recovering)
         {
             services.AddSingleton(recovering);
-            services.AddScimFdoOwner<Host, RecoveringOwner>(Route(settings), settings.Delivery);
+            foreach (var route in Routes(settings))
+            {
+                services.AddScimFdoOwner<Host, RecoveringOwner>(route, settings.Delivery);
+            }
         }
         else
         {
             services.AddSingleton(owner);
-            services.AddScimFdoOwner<Host, Owner>(Route(settings), settings.Delivery);
+            foreach (var route in Routes(settings))
+            {
+                services.AddScimFdoOwner<Host, Owner>(route, settings.Delivery);
+            }
         }
 
         var host = services.BuildServiceProvider();
@@ -108,7 +113,8 @@ internal sealed partial class ScimFdoDeliveryLab : IAsyncDisposable
     }
 
     internal async Task<ScimResourceSnapshot> CreateAsync(
-        ScimProvisioningScope scope
+        ScimProvisioningScope scope,
+        bool second = false
     )
     {
         await using var create = _host.CreateAsyncScope();
@@ -116,7 +122,7 @@ internal sealed partial class ScimFdoDeliveryLab : IAsyncDisposable
         return await create
             .ServiceProvider
             .GetRequiredService<IScimResourceService>()
-            .CreateAsync(scope, Type, _body, _cancellationToken);
+            .CreateAsync(scope, TypeOf(second), Body(Voucher, TypeOf(second)), _cancellationToken);
     }
 
     internal async Task<Exception?> TryCreateAsync(
@@ -149,14 +155,20 @@ internal sealed partial class ScimFdoDeliveryLab : IAsyncDisposable
         return created;
     }
 
-    internal async Task<ScimDeliveryProgress> DispatchAsync()
+    /// <summary>Runs one pass of the Device route, or of the second route.</summary>
+    internal async Task<ScimDeliveryProgress> DispatchAsync(
+        bool second = false
+    )
     {
         await using var dispatch = _host.CreateAsyncScope();
 
         return await dispatch
             .ServiceProvider
             .GetServices<IScimDeliveryRegistration>()
-            .Single()
+            .ElementAt(
+                second
+                    ? 1
+                    : 0)
             .Resolve(dispatch.ServiceProvider)
             .DispatchAsync(_cancellationToken);
     }
@@ -226,6 +238,8 @@ internal sealed partial class ScimFdoDeliveryLab : IAsyncDisposable
                                 ResourceId = "device-" + index.ToString(CultureInfo.InvariantCulture),
                                 Owner = "fdo-owner",
                                 Mapping = "voucher",
+                                Pipeline = Route(Settings)
+                                    .Pipeline,
                                 Generation = 2,
                                 AcceptedTicks = expires.UtcTicks,
                                 PolicyRevision = "1",
@@ -275,7 +289,9 @@ internal sealed partial class ScimFdoDeliveryLab : IAsyncDisposable
 
     internal Task<ScimDeviceCredentialRecord> ReadCredentialAsync() => ReadSingleAsync<ScimDeviceCredentialRecord>();
 
-    private async Task<T> ReadSingleAsync<T>()
+    private async Task<T> ReadSingleAsync<T>(
+        Expression<Func<T, bool>>? filter = null
+    )
         where T : class
     {
         await using var check = _host.CreateAsyncScope();
@@ -285,7 +301,7 @@ internal sealed partial class ScimFdoDeliveryLab : IAsyncDisposable
             .GetRequiredService<Host>()
             .Set<T>()
             .AsNoTracking()
-            .SingleAsync(_cancellationToken);
+            .SingleAsync(filter ?? (_ => true), _cancellationToken);
     }
 
     internal sealed class InterruptFirstCommit : DbTransactionInterceptor

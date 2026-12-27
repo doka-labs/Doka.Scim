@@ -80,7 +80,7 @@ public sealed partial class EfScimStore<TContext>
             ReadStoredValue,
             CanCompare);
 
-        JsonElement state = default;
+        var state = current.Resource;
         for (var index = 0; index < operations.Length; index++)
         {
             var operation = operations[index];

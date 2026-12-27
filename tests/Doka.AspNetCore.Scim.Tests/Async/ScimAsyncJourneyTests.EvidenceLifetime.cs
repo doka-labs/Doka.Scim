@@ -111,9 +111,16 @@ public sealed partial class ScimAsyncJourneyTests
         ? new ScimAsyncOptions
         {
             WorkerInterval = TimeSpan.FromMilliseconds(50),
+            RetryDelay = s_promptRetry,
+            MaximumRetryDelay = s_promptRetry,
             HistoryLifetime = TimeSpan.FromDays(configured),
         }
-        : new ScimAsyncOptions { WorkerInterval = TimeSpan.FromMilliseconds(50) };
+        : new ScimAsyncOptions
+        {
+            WorkerInterval = TimeSpan.FromMilliseconds(50),
+            RetryDelay = s_promptRetry,
+            MaximumRetryDelay = s_promptRetry,
+        };
 
     private async Task<string> ArrangeEvidenceAsync(
         int? configuredDays,

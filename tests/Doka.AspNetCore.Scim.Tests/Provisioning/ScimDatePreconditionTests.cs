@@ -210,7 +210,7 @@ public sealed class ScimDatePreconditionTests
     }
 
     [Fact]
-    public async Task Put_UserWithAModificationTime_AnswersWithLastModified()
+    public async Task Put_UserWithAModificationTime_AnswersWithoutLastModified()
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
@@ -222,7 +222,7 @@ public sealed class ScimDatePreconditionTests
 
         // Assert
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.Equal(s_modified, response.Content.Headers.LastModified);
+        Assert.Null(response.Content.Headers.LastModified);
     }
 
     private static Task<ScimProviderTestHost> StartAsync(

@@ -80,6 +80,13 @@ public sealed class
     ) : base(server) { }
 }
 
+public sealed class SqlServerScimChannelEqualValueTests : ScimChannelEqualValueSpecification<SqlServerServer>
+{
+    public SqlServerScimChannelEqualValueTests(
+        SqlServerServer server
+    ) : base(server) { }
+}
+
 public sealed class SqlServerScimChannelRankTests : ScimChannelRankSpecification<SqlServerServer>
 {
     public SqlServerScimChannelRankTests(

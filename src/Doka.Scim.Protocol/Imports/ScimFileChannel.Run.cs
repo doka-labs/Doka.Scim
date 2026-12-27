@@ -16,6 +16,7 @@ public sealed partial class ScimFileChannel
         private readonly ScimFileRunHost _host;
         private readonly ScimAccessTrail _trail;
         private ScimAccessEvidence _evidence = new();
+        private (string Tenant, string Source) _inventory = (string.Empty, string.Empty);
 
         internal Run(
             ScimFileChannel channel,
@@ -96,7 +97,9 @@ public sealed partial class ScimFileChannel
             CancellationToken cancellationToken,
             ScimConditionFields? conditions = null,
             string? creationClaim = null,
-            ScimKeptValues? keptValues = null
+            ScimKeptValues? keptValues = null,
+            ScimKeyBinding? keyBinding = null,
+            ScimOwnFields? ownFields = null
         )
         {
             var bytes = body is null
@@ -116,6 +119,8 @@ public sealed partial class ScimFileChannel
                 ResponseStarted = _calls.ResponseStarted,
                 CreationClaim = creationClaim,
                 KeptValues = keptValues,
+                KeyBinding = keyBinding,
+                OwnFields = ownFields,
                 FileWrite = Write,
             };
 
@@ -160,12 +165,14 @@ public sealed partial class ScimFileChannel
             string? id,
             ScimSourceSyncOutcome outcome,
             string? errorCode = null,
-            string? operationId = null
+            string? operationId = null,
+            int keptFields = 0
         ) => Results.Add(
             new ScimSourceSyncResult(kind, position, id, outcome)
             {
                 ErrorCode = errorCode,
                 OperationId = operationId,
+                KeptFields = keptFields,
             });
 
         /// <summary>Gets whether a failed operation is a fault of the record rather than of the run.</summary>
@@ -179,14 +186,16 @@ public sealed partial class ScimFileChannel
 
         private static ScimSourceSyncOutcome Classify(
             ScimProtocolException error
-        ) => error.Status switch
-        {
-            ScimHttpStatusCodes.BadRequest => ScimSourceSyncOutcome.InvalidRow,
+        ) => error is ScimKeyBindingException { Ambiguous: true }
+            ? ScimSourceSyncOutcome.AmbiguousTarget
+            : error.Status switch
+            {
+                ScimHttpStatusCodes.BadRequest => ScimSourceSyncOutcome.InvalidRow,
 
-            // WHY: A field the channel may not write and a refused write of a lower rank both answer 403.
-            ScimHttpStatusCodes.Forbidden => ScimSourceSyncOutcome.Denied,
-            ScimHttpStatusCodes.NotFound => ScimSourceSyncOutcome.MissingTarget,
-            _ => ScimSourceSyncOutcome.Conflict,
-        };
+                // WHY: A field the channel may not write and a refused write of a lower rank both answer 403.
+                ScimHttpStatusCodes.Forbidden => ScimSourceSyncOutcome.Denied,
+                ScimHttpStatusCodes.NotFound => ScimSourceSyncOutcome.MissingTarget,
+                _ => ScimSourceSyncOutcome.Conflict,
+            };
     }
 }

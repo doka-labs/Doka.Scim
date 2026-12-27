@@ -161,7 +161,16 @@ internal static class CustomerImportCommand
 
         if (report.Blocked)
         {
-            Console.WriteLine($"Blocked: {report.PlannedUserRemovals} planned removals exceed the safeguard.");
+            Console.WriteLine($"Blocked: {report.PlannedUserRemovals} planned removals; nothing was written.");
+        }
+
+        foreach (var removal in report.FieldRemovals)
+        {
+            Console.WriteLine(
+                $"{removal.Kind} {removal.Field}: {removal.Planned} of {removal.Carriers} values to clear"
+                + (removal.Exceeded
+                    ? ", more than the field safeguard allows"
+                    : string.Empty));
         }
 
         return !report.Blocked

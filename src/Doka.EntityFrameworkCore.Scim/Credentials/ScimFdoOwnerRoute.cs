@@ -50,6 +50,10 @@ public sealed class ScimFdoOwnerRoute
             type,
             []);
 
+        Pipeline = ScimDeliveryRoute
+            .From(Profile)
+            .PipelineKey();
+
         TransferLifetime = transferLifetime ?? TimeSpan.FromHours(24);
         CompletedRetention = completedRetention ?? TimeSpan.FromDays(90);
         ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(TransferLifetime, TimeSpan.Zero);
@@ -58,6 +62,9 @@ public sealed class ScimFdoOwnerRoute
 
     /// <summary>Gets the authorized recipient identity and field-free general delivery profile.</summary>
     public ScimDeliveryProfile Profile { get; }
+
+    /// <summary>Gets the key that the transfers and the delivery messages of this route share.</summary>
+    internal string Pipeline { get; }
 
     /// <summary>Gets the lifetime counted once from the original assignment.</summary>
     public TimeSpan TransferLifetime { get; }

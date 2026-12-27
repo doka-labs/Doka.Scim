@@ -1,6 +1,10 @@
 namespace Doka.AspNetCore.Scim.Conditions;
 
-/// <summary>Selects the validator headers of a successful PUT response whose stored representation differs.</summary>
+/// <summary>
+///     Selects whether a successful PUT response carries <c>ETag</c> without proof that the content was stored
+///     unchanged.
+/// </summary>
+/// <remarks><c>Last-Modified</c> does not depend on this option; without that proof no rule sends it.</remarks>
 [PublicAPI]
 public sealed class ScimPutValidatorOptions
 {
@@ -19,7 +23,7 @@ public sealed class ScimPutValidatorOptions
         }
     }
 
-    internal static bool SendsValidatorsAfterTransformation(
+    internal static bool SendsEntityTagAfterTransformation(
         HttpContext http
     ) => http.RequestServices.GetService<ScimPutValidatorOptions>() is not
         { Rule: ScimPutValidatorRule.Rfc9110UntransformedOnly };

@@ -125,7 +125,7 @@ public sealed partial class EfScimStore<TContext>
             .LoadProtectedAsync(cancellationToken)
             .ConfigureAwait(false);
 
-        var input = await run
+        await run
             .ApplyInputAsync(cancellationToken)
             .ConfigureAwait(false);
 
@@ -138,7 +138,7 @@ public sealed partial class EfScimStore<TContext>
             .ConfigureAwait(false);
 
         return await run
-            .FinishAsync(input, protectedChanges, cancellationToken)
+            .FinishAsync(protectedChanges, cancellationToken)
             .ConfigureAwait(false);
     }
 

@@ -3172,14 +3172,15 @@
             "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Get_UserWithAModificationTime_ReturnsItAsLastModified",
             "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Patch_UserWithAModificationTime_AnswersWithLastModified",
             "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Post_Retry_ReplaysTheLastModifiedOfTheCreatedUser",
-            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Get_GroupRecord_ReturnsAnEntityTagButNoLastModified"
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Get_GroupRecord_ReturnsAnEntityTagButNoLastModified",
+            "Doka.AspNetCore.Scim.Tests.Provisioning.ScimUserPutValidatorTests.User_MethodOtherThanPut_AnswersWithBothValidators"
           ],
           "review": {
-            "date": "2026-12-21",
+            "date": "2026-12-26",
             "verdict": "proven",
-            "digest": "1e9b003e24ef6936"
+            "digest": "4eaa6393924225c7"
           },
-          "note": "A group record carries no Last-Modified: no modification time of the group covers its member keys. A REST channel PUT answer carries none, as section 9.3.4 requires; for a SCIM PUT see D-037."
+          "note": "A group record carries no Last-Modified: no modification time of the group covers its member keys. A PUT answer of the REST channel or of a SCIM resource carries none, as section 9.3.4 requires."
         },
         {
           "id": "rfc9110-8.8.2.1-02",
@@ -4036,14 +4037,17 @@
           "tests": [
             "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Put_KeyOfOneUser_AnswersWithoutAnEntityTag",
             "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Put_KeyOfNoUser_CreatesTheUserWithoutAnEntityTag",
-            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Put_UserWithAModificationTime_AnswersWithoutAValidator"
+            "Doka.AspNetCore.Scim.Tests.Rest.ScimRestEndpointTests.Put_UserWithAModificationTime_AnswersWithoutAValidator",
+            "Doka.AspNetCore.Scim.Tests.Provisioning.ScimUserPutValidatorTests.PutUser_TransformedBody_AnswersWithoutLastModified",
+            "Doka.AspNetCore.Scim.Tests.Provisioning.ScimUserPutValidatorTests.PutUser_HttpRule_AnswersWithoutAnEntityTagButKeepsTheVersion",
+            "Doka.AspNetCore.Scim.Tests.Conditions.ScimPutValidatorTests.Put_ProvenUnchangedStorage_ReturnsBothValidators"
           ],
           "review": {
-            "date": "2026-12-21",
+            "date": "2026-12-26",
             "verdict": "proven",
-            "digest": "d91f7915b72c50f8"
+            "digest": "1f50b8287b87b0cd"
           },
-          "note": "The REST channel follows this rule. A SCIM PUT follows RFC 7644 section 3.14 by default, which requires the ETag header; the host selects this rule with ScimPutValidatorOptions, proven by ScimPutValidatorTests (D-037)."
+          "note": "The REST channel follows this rule for both headers, and a SCIM PUT follows it for Last-Modified in every configuration. For ETag a SCIM PUT deviates by default, because RFC 7644 section 3.14 requires the header; the host selects this rule with ScimPutValidatorOptions (D-037, D-058). Residual risk of the default: a generic HTTP client can take the ETag as proof that its body was stored unchanged."
         },
         {
           "id": "rfc9110-9.3.4-07",

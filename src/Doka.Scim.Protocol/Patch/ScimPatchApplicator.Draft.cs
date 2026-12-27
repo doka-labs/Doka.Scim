@@ -164,7 +164,11 @@ public static partial class ScimPatchApplicator
                 result,
                 _protected.Count > 0 || !JsonElement.DeepEquals(current, result),
                 changes,
-                _owners?.SurvivingParents());
+                _owners?.SurvivingParents())
+            {
+                Sent = Sent,
+                Removed = Removed,
+            };
         }
 
         private bool HasProtectedValue(

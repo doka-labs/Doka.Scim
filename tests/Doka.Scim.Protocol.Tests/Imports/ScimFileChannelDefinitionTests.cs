@@ -54,6 +54,59 @@ public sealed class ScimFileChannelDefinitionTests
                 .ParamName);
     }
 
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(-0.1)]
+    [InlineData(double.NaN)]
+    public void ChannelConstructor_FieldRemovalShareOutsideItsRange_ThrowsNamingTheShare(
+        double share
+    )
+    {
+        // Act
+        var error = Record.Exception(() => new ScimFileChannel(
+            "file",
+            new ScimFileResource(UserMap("locale"), ["number"]),
+            ScimSourceRemoval.Deactivate,
+            maximumFieldRemovalShare: share));
+
+        // Assert
+        Assert.Equal(
+            "maximumFieldRemovalShare",
+            Assert.IsType<ArgumentOutOfRangeException>(error)
+                .ParamName);
+    }
+
+    [Fact]
+    public void ChannelConstructor_NegativeFieldSafeguardMinimum_ThrowsNamingTheMinimum()
+    {
+        // Act
+        var error = Record.Exception(() => new ScimFileChannel(
+            "file",
+            new ScimFileResource(UserMap("locale"), ["number"]),
+            ScimSourceRemoval.Deactivate,
+            fieldSafeguardMinimum: -1));
+
+        // Assert
+        Assert.Equal(
+            "fieldSafeguardMinimum",
+            Assert.IsType<ArgumentOutOfRangeException>(error)
+                .ParamName);
+    }
+
+    [Fact]
+    public void ReleaseConstructor_NoRemoval_ThrowsNamingTheRemovals()
+    {
+        // Act
+        var error = Record.Exception(() => new ScimFieldRemovalRelease("digest", []));
+
+        // Assert
+        Assert.Equal(
+            "removals",
+            Assert.IsType<ArgumentException>(error)
+                .ParamName);
+    }
+
     [Fact]
     public void ResourceConstructor_MapThatSetsExternalId_ThrowsArgumentExceptionNamingTheMap()
     {

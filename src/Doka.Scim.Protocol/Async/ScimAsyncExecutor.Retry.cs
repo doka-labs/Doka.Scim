@@ -59,7 +59,7 @@ internal sealed partial class ScimAsyncExecutor
         }
         catch when (!cancellationToken.IsCancellationRequested)
         {
-            // WHY: The operation is still pending, so the next scan tries again to record its result. The exception
+            // WHY: The operation is still pending, so its next attempt tries again to record a result. The exception
             // stays out of the log because host and store exceptions can carry protected request data.
             OperationFailure(_logger);
         }

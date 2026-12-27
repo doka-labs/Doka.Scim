@@ -21,7 +21,18 @@ internal static class ScimRestOperationValues
         ["number"],
         new ScimFilterPath(null, "externalId", null));
 
-    internal static readonly ScimRestChannelOptions Channel = new("hr", Users, null);
+    internal static readonly ScimRestResource Groups = new(
+        new ScimImportMap(
+            ScimIdentityResourceTypes.Group,
+            [
+                new ScimImportField(["id"], new ScimFilterPath(null, "externalId", null)),
+                new ScimImportField(["name"], new ScimFilterPath(null, "displayName", null)),
+            ]),
+        ["id"],
+        new ScimFilterPath(null, "externalId", null),
+        ["people"]);
+
+    internal static readonly ScimRestChannelOptions Channel = new("hr", Users, Groups);
 
     internal static readonly IDataProtectionProvider Protection = new ScimRetainedKeyRing();
 

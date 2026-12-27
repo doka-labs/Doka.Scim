@@ -5496,14 +5496,14 @@
             "Doka.AspNetCore.Scim.Tests.Provisioning.ScimPutVersionTests.PutUser_WithoutAttributeRequest_ReturnsTheVersionTheFollowingGetSendsAsETag",
             "Doka.AspNetCore.Scim.Tests.Bulk.ScimBulkPartResultTests.PostUser_Create_ReturnsTheVersionOfTheUserAsETag",
             "Doka.AspNetCore.Scim.Tests.Bulk.ScimBulkPartResultTests.PostBulk_AnyPartResult_ReturnsNoValidatorOfThePartOnTheBulkResponse",
-            "Doka.AspNetCore.Scim.Tests.Conditions.ScimPutValidatorTests.Put_DefaultRule_ReturnsEntityTagAndLastModified"
+            "Doka.AspNetCore.Scim.Tests.Provisioning.ScimUserPutValidatorTests.PutUser_DefaultRule_AnswersWithTheEntityTagOfTheFollowingGet"
           ],
           "review": {
-            "date": "2026-12-21",
+            "date": "2026-12-26",
             "verdict": "proven",
-            "digest": "db0865728969111f"
+            "digest": "bd2b13464ce1dbde"
           },
-          "note": "A successful PUT answer carries the ETag header by default, also after a transformed write; RFC 9110 section 9.3.4 forbids that validator, and a host selects the HTTP rule with ScimPutValidatorOptions (D-037, D-058)."
+          "note": "A successful PUT answer carries the ETag header by default, also after a transformed write; RFC 9110 section 9.3.4 forbids that validator, and a host selects the HTTP rule with ScimPutValidatorOptions (D-037, D-058). This project reads the sentence this way for SCIM resources only. Last-Modified has no SCIM rule, and a SCIM PUT answer never carries it."
         },
         {
           "id": "rfc7644-3.14-02",

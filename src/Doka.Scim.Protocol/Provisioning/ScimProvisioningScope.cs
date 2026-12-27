@@ -125,11 +125,17 @@ public sealed partial class ScimProvisioningScope
     /// </summary>
     internal string? CreationClaim { get; private set; }
 
+    /// <summary>Gets the customer keys the write was resolved by, or null.</summary>
+    internal ScimKeyBinding? KeyBinding { get; private set; }
+
     /// <summary>Gets the file record the write belongs to, or null.</summary>
     internal ScimFileWrite? FileWrite { get; private set; }
 
     /// <summary>Gets the stored values the write leaves alone although its body lacks them, or null.</summary>
     internal ScimKeptValues? KeptValues { get; private set; }
+
+    /// <summary>Gets the fields of its channel the write states completely, or null.</summary>
+    internal ScimOwnFields? OwnFields { get; private set; }
 
     /// <summary>Optional authenticated evidence for the current logical conditional write.</summary>
     public IScimWriteConfirmation? WriteConfirmation { get; private set; }

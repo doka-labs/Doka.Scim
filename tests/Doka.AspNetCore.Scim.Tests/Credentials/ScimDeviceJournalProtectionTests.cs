@@ -45,6 +45,21 @@ public sealed class ScimDeviceJournalProtectionTests
     }
 
     [Fact]
+    public async Task CreateAsync_Device_KeepsTheJournalMetadataReadable()
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var journey = await DeviceJourney.StartAsync(new ScimReplaceableKeyRing(), cancellationToken);
+
+        // Act
+        var id = await journey.CreateDeviceAsync(cancellationToken);
+        var stored = await journey.StoredMetadataAsync(cancellationToken);
+
+        // Assert
+        Assert.Equal(["tenant", "network", id, "Device", "operator", "create"], stored);
+    }
+
+    [Fact]
     public async Task CreateAsync_EndpointApp_StoresItsJournalEncrypted()
     {
         // Arrange
@@ -268,6 +283,22 @@ public sealed class ScimDeviceJournalProtectionTests
             .AsNoTracking()
             .Select(row => row.ChangedAttributes)
             .ToListAsync(cancellationToken);
+
+        internal Task<string[]> StoredMetadataAsync(
+            CancellationToken cancellationToken
+        ) => Db
+            .Set<ScimJournalEntry>()
+            .AsNoTracking()
+            .Select(row => new[]
+            {
+                row.TenantId,
+                row.SourceId,
+                row.ResourceId,
+                row.ResourceType,
+                row.ActorId,
+                row.Operation,
+            })
+            .SingleAsync(cancellationToken);
 
         internal Task<ScimJournalPage> ReadJournalAsync(
             string id,

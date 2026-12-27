@@ -392,6 +392,8 @@ public sealed partial class ScimAsyncJourneyTests
     ) => new()
     {
         WorkerInterval = TimeSpan.FromMilliseconds(50),
+        RetryDelay = s_promptRetry,
+        MaximumRetryDelay = s_promptRetry,
         MaximumWait = maximum is { } seconds
             ? TimeSpan.FromSeconds(seconds)
             : new ScimAsyncOptions().MaximumWait,
@@ -400,6 +402,8 @@ public sealed partial class ScimAsyncJourneyTests
     private static ScimAsyncOptions DefaultWaitOptions() => new()
     {
         WorkerInterval = TimeSpan.FromMilliseconds(50),
+        RetryDelay = s_promptRetry,
+        MaximumRetryDelay = s_promptRetry,
         WaitWithoutPreference = TimeSpan.FromSeconds(8),
     };
 
@@ -408,6 +412,8 @@ public sealed partial class ScimAsyncJourneyTests
     ) => new()
     {
         WorkerInterval = TimeSpan.FromMilliseconds(50),
+        RetryDelay = s_promptRetry,
+        MaximumRetryDelay = s_promptRetry,
         Mode = ScimAsyncMode.LongRunning,
         LongThreshold = TimeSpan.FromSeconds(threshold),
     };

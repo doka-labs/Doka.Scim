@@ -404,6 +404,10 @@ namespace Doka.Scim.ReferenceHost.Migrations
                         .HasColumnType("longtext")
                         .HasMySqlValueGenerationStrategy(MySqlValueGenerationStrategy.None);
 
+                    b.Property<int>("Attempts")
+                        .HasColumnType("int")
+                        .HasMySqlValueGenerationStrategy(MySqlValueGenerationStrategy.None);
+
                     b.Property<string>("CollectionKey")
                         .IsRequired()
                         .HasMaxLength(64)
@@ -435,6 +439,10 @@ namespace Doka.Scim.ReferenceHost.Migrations
                     b.Property<string>("Method")
                         .IsRequired()
                         .HasColumnType("longtext")
+                        .HasMySqlValueGenerationStrategy(MySqlValueGenerationStrategy.None);
+
+                    b.Property<long>("NextAttempt")
+                        .HasColumnType("bigint")
                         .HasMySqlValueGenerationStrategy(MySqlValueGenerationStrategy.None);
 
                     b.Property<int?>("OriginalIndex")
@@ -512,7 +520,9 @@ namespace Doka.Scim.ReferenceHost.Migrations
 
                     b.HasIndex("Revision", "Completed");
 
-                    b.HasIndex("Revision", "Accepted", "TransactionId");
+                    b.HasIndex("Directory", "Revision", "ExecutionOrder");
+
+                    b.HasIndex("Revision", "Accepted", "TransactionId", "NextAttempt");
 
                     b.ToTable("Reference_ScimAsyncOperations");
 
@@ -903,6 +913,10 @@ namespace Doka.Scim.ReferenceHost.Migrations
                         .HasColumnType("longtext")
                         .HasMySqlValueGenerationStrategy(MySqlValueGenerationStrategy.None);
 
+                    b.Property<int>("PayloadState")
+                        .HasColumnType("int")
+                        .HasMySqlValueGenerationStrategy(MySqlValueGenerationStrategy.None);
+
                     b.Property<string>("Pipeline")
                         .IsRequired()
                         .HasMaxLength(64)
@@ -991,6 +1005,8 @@ namespace Doka.Scim.ReferenceHost.Migrations
                     b.HasIndex("Destination", "State", "Due");
 
                     b.HasIndex("Pipeline", "State", "Due");
+
+                    b.HasIndex("Pipeline", "State", "PayloadState", "Finished");
 
                     b.ToTable("Reference_ScimDeliveryMessages");
 
@@ -1486,6 +1502,12 @@ namespace Doka.Scim.ReferenceHost.Migrations
                         .HasColumnType("longtext")
                         .HasMySqlValueGenerationStrategy(MySqlValueGenerationStrategy.None);
 
+                    b.Property<string>("Pipeline")
+                        .HasMaxLength(64)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(64)")
+                        .HasMySqlValueGenerationStrategy(MySqlValueGenerationStrategy.None);
+
                     b.Property<string>("PolicyRevision")
                         .IsRequired()
                         .HasColumnType("longtext")
@@ -1517,9 +1539,9 @@ namespace Doka.Scim.ReferenceHost.Migrations
 
                     b.HasKey("OperationId");
 
-                    b.HasIndex("EndedTicks");
+                    b.HasIndex("Pipeline", "EndedTicks");
 
-                    b.HasIndex("ExpiresTicks");
+                    b.HasIndex("Pipeline", "ExpiresTicks");
 
                     b.ToTable("Reference_ScimFdoTransfers");
 
@@ -1726,6 +1748,13 @@ namespace Doka.Scim.ReferenceHost.Migrations
                         .IsUnicode(false)
                         .HasColumnType("char(64)")
                         .IsFixedLength()
+                        .HasMySqlValueGenerationStrategy(MySqlValueGenerationStrategy.None);
+
+                    b.Property<string>("Claim")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(32)")
                         .HasMySqlValueGenerationStrategy(MySqlValueGenerationStrategy.None);
 
                     b.Property<long>("ExpiresUtcTicks")
@@ -2405,6 +2434,8 @@ namespace Doka.Scim.ReferenceHost.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("Stream");
+
+                    b.HasIndex("Pipeline", "Finished");
 
                     b.HasIndex("Pipeline", "Pending", "Due");
 

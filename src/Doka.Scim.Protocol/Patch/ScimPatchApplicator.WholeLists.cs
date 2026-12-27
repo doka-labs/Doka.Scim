@@ -30,6 +30,10 @@ public static partial class ScimPatchApplicator
             }
 
             var members = GroupMemberIndex(schemaId, field, old);
+            var known = action == ScimPatchAction.Add && members is null
+                ? new ScimPatchEntryIndex(field, _evaluator, entries)
+                : null;
+
             var incomingMemberIds = new HashSet<string>(StringComparer.Ordinal);
             var primaryCount = 0;
             foreach (var input in value.EnumerateArray())
@@ -49,9 +53,11 @@ public static partial class ScimPatchApplicator
                     continue;
                 }
 
-                if (action == ScimPatchAction.Add
-                    && members is null
-                    && entries.Any(existing => existing is not null && EquivalentElement(field, existing, input)))
+                if (known is not null
+                    && known
+                        .Candidates(input)
+                        .Any(position
+                            => entries[position] is { } existing && EquivalentElement(field, existing, input)))
                 {
                     continue;
                 }
@@ -65,6 +71,8 @@ public static partial class ScimPatchApplicator
                     input,
                     continuing,
                     location);
+
+                known?.Add(entries[^1]);
             }
 
             if (action == ScimPatchAction.Replace

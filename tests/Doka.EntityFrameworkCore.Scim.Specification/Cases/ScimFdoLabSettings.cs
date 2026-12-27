@@ -22,6 +22,10 @@ internal sealed record ScimFdoLabSettings
 
     internal TimeSpan? Retention { get; init; }
 
+    /// <summary>Gets a second collection of the same source with the same owner and mapping; null registers only the
+    /// Device collection.</summary>
+    internal ScimFdoLabCollection? Second { get; init; }
+
     /// <summary>Gets the action that runs at each authorization of the owner with its number, from one.</summary>
     internal Action<int>? Authorizing { get; init; }
 
@@ -40,6 +44,19 @@ internal sealed record ScimFdoLabSettings
         HistoryRetention = TimeSpan.FromDays(400),
         AutomaticRecovery = false,
     };
+}
+
+/// <summary>A further Device collection whose route differs only in its collection and its two durations.</summary>
+internal sealed record ScimFdoLabCollection(
+    TimeSpan? Lifetime = null,
+    TimeSpan? Retention = null
+)
+{
+    internal ScimResourceTypeDefinition Type { get; } = new(
+        "Sensor",
+        "/Sensors",
+        ScimDeviceResourceTypes.Device.BaseSchema,
+        ScimDeviceResourceTypes.Device.Extensions);
 }
 
 /// <summary>

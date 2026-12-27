@@ -219,7 +219,7 @@ public abstract partial class ScimAsyncOperationSpecification<TServer> : ScimDat
         return await read
             .ServiceProvider
             .GetRequiredService<IScimAsyncStore>()
-            .FindPendingEndAsync(cancellationToken);
+            .FindPendingEndAsync(ScimAsyncStates.Any, cancellationToken);
     }
 
     /// <summary>Maps every caller to the channel the test names at the time of the call.</summary>

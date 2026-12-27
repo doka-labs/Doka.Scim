@@ -1,3 +1,4 @@
+using System.IO;
 using Doka.AspNetCore.Scim.Conditions;
 using Doka.AspNetCore.Scim.Tests.Hosting;
 
@@ -7,49 +8,107 @@ public sealed class ScimPutValidatorTests
 {
     private static readonly ScimProvisioningScope s_scope = new("tenant", "source", "actor");
 
+    private static readonly DateTimeOffset s_modified = new(
+        2020,
+        1,
+        2,
+        3,
+        4,
+        5,
+        TimeSpan.Zero);
+
     // WHY: One client serves every short test host of the class.
     private static readonly HttpClient s_client = new() { Timeout = Timeout.InfiniteTimeSpan };
 
     [Theory]
     [InlineData("/put")]
     [InlineData("/put-transformed")]
-    public async Task Put_DefaultRule_ReturnsEntityTagAndLastModified(
+    [InlineData("/put-preset")]
+    public async Task Put_DefaultRuleWithoutProofOfUnchangedStorage_ReturnsTheEntityTag(
         string path
     )
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var app = await StartAsync(null, cancellationToken);
-        using var content = new StringContent("{}");
 
         // Act
-        using var response = await s_client.PutAsync(new Uri(app.Urls.Single() + path), content, cancellationToken);
+        using var response = await PutAsync(app, path, cancellationToken);
 
         // Assert
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.NotNull(response.Headers.ETag);
-        Assert.True(response.Content.Headers.LastModified.HasValue);
+        Assert.Equal(
+            Selected()
+                .EntityTag,
+            response.Headers.ETag?.ToString());
     }
 
     [Theory]
     [InlineData("/put")]
     [InlineData("/put-transformed")]
-    public async Task Put_HttpRule_ReturnsNoValidatorAfterATransformedWrite(
+    [InlineData("/put-preset")]
+    public async Task Put_DefaultRuleWithoutProofOfUnchangedStorage_ReturnsNoLastModified(
+        string path
+    )
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var app = await StartAsync(null, cancellationToken);
+
+        // Act
+        using var response = await PutAsync(app, path, cancellationToken);
+
+        // Assert
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Null(response.Content.Headers.LastModified);
+    }
+
+    [Theory]
+    [InlineData("/put")]
+    [InlineData("/put-transformed")]
+    [InlineData("/put-preset")]
+    public async Task Put_HttpRuleWithoutProofOfUnchangedStorage_ReturnsNoValidator(
         string path
     )
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var app = await StartAsync(ScimPutValidatorRule.Rfc9110UntransformedOnly, cancellationToken);
-        using var content = new StringContent("{}");
 
         // Act
-        using var response = await s_client.PutAsync(new Uri(app.Urls.Single() + path), content, cancellationToken);
+        using var response = await PutAsync(app, path, cancellationToken);
 
         // Assert
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Null(response.Headers.ETag);
-        Assert.False(response.Content.Headers.LastModified.HasValue);
+        Assert.Null(response.Content.Headers.LastModified);
+    }
+
+    [Theory]
+    [InlineData(ScimPutValidatorRule.Rfc7644EntityTagHeader)]
+    [InlineData(ScimPutValidatorRule.Rfc9110UntransformedOnly)]
+    public async Task Put_ProvenUnchangedStorage_ReturnsBothValidators(
+        ScimPutValidatorRule rule
+    )
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var app = await StartAsync(rule, cancellationToken);
+        var address = new Uri(app.Urls.Single());
+        using var content = new ByteArrayContent(
+            await s_client.GetByteArrayAsync(new Uri(address, "/selected"), cancellationToken));
+
+        // Act
+        using var response = await s_client.PutAsync(new Uri(address, "/put-unchanged"), content, cancellationToken);
+
+        // Assert
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal(
+            Selected()
+                .EntityTag,
+            response.Headers.ETag?.ToString());
+
+        Assert.Equal(s_modified, response.Content.Headers.LastModified);
     }
 
     [Fact]
@@ -81,28 +140,56 @@ public sealed class ScimPutValidatorTests
             .UseUrls("http://127.0.0.1:0");
 
         var app = builder.Build();
-        var modified = new DateTimeOffset(
-            2020,
-            1,
-            2,
-            3,
-            4,
-            5,
-            TimeSpan.Zero);
-
         app.MapPut(
             "/put",
             http => Selected()
-                .WriteAsync(http, modified));
+                .WriteAsync(http, s_modified));
+
+        app.MapPut(
+            "/put-preset",
+            http =>
+            {
+                http.Response.Headers.LastModified = s_modified.ToString("R", CultureInfo.InvariantCulture);
+
+                return Selected()
+                    .WriteAsync(http);
+            });
 
         app.MapPut(
             "/put-transformed",
             http => Selected()
-                .WritePutAsync(http, "{}"u8.ToArray(), "{ }"u8.ToArray(), modified));
+                .WritePutAsync(http, "{}"u8.ToArray(), "{ }"u8.ToArray(), s_modified));
+
+        app.MapPut(
+            "/put-unchanged",
+            async http =>
+            {
+                using var buffer = new MemoryStream();
+                await http.Request.Body.CopyToAsync(buffer, http.RequestAborted);
+                var stored = buffer.ToArray();
+                await Selected()
+                    .WritePutAsync(http, stored, stored, s_modified);
+            });
+
+        app.MapGet(
+            "/selected",
+            http => Selected()
+                .WriteAsync(http, s_modified));
 
         await app.StartAsync(cancellationToken);
 
         return app;
+    }
+
+    private static async Task<HttpResponseMessage> PutAsync(
+        WebApplication app,
+        string path,
+        CancellationToken cancellationToken
+    )
+    {
+        using var content = new StringContent("{}");
+
+        return await s_client.PutAsync(new Uri(app.Urls.Single() + path), content, cancellationToken);
     }
 
     private static ScimSelectedRepresentation Selected() => ScimSelectedRepresentation.Create(

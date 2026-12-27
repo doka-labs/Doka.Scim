@@ -80,8 +80,9 @@ public sealed partial class ScimAsyncJourneyTests
         Assert.True(Volatile.Read(ref worker.Observer.ProtectedReads) > 0);
     }
 
+    // WHY: The later parts wait for the first one in any case, so asking the host about them costs work for nothing.
     [Fact]
-    public async Task Worker_UnrestorableEarlierPage_ConfirmsTheDenialOfEveryEarlierPart()
+    public async Task Worker_UnrestorableEarlierPage_AsksOnlyForItsFirstPart()
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
@@ -93,11 +94,8 @@ public sealed partial class ScimAsyncJourneyTests
 
         // Assert
         Assert.Equal(
-            Enumerable
-                .Range(0, s_earlierUsers.Length)
-                .Select(index => ScimSecurityEvents.BulkTransaction(queued.Directory, index))
-                .Order(StringComparer.Ordinal),
-            worker.AsyncAuthority.EarlierTransactions.Keys.Order(StringComparer.Ordinal));
+            [ScimSecurityEvents.BulkTransaction(queued.Directory, 0)],
+            worker.AsyncAuthority.EarlierTransactions.Keys);
     }
 
     [Fact]

@@ -21,6 +21,9 @@ internal static class ScimFdoTransferReasons
     /// <summary>The voucher copy is absent although its lifetime has not ended.</summary>
     internal const string Missing = "transfer-missing";
 
+    /// <summary>No route is proven for the transfer, or it belongs to another route.</summary>
+    internal const string Unassigned = "transfer-unassigned";
+
     /// <summary>The voucher copy cannot be opened, for example because its protection key is lost or revoked.</summary>
     internal const string Unreadable = "transfer-unreadable";
 

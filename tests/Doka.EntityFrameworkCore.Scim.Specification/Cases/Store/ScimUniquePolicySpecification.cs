@@ -112,6 +112,21 @@ public abstract partial class ScimUniquePolicySpecification<TServer> : ScimDatab
             Host db
         ) => CreateStore(db);
 
+        /// <summary>Opens a second host context on a connection of its own.</summary>
+        internal async Task<(Host Db, DbConnection Connection)> OpenSeparateAsync(
+            IInterceptor interceptor
+        )
+        {
+            var connection = _database.CreateScimConnection();
+            await connection.OpenAsync(TestCancellationToken);
+            var options = HostBuilder<Host>(_database, connection)
+                .UseScimStore()
+                .AddInterceptors(interceptor)
+                .Options;
+
+            return (new Host(options), connection);
+        }
+
         internal string Quote(
             string identifier
         ) => _database.QuoteIdentifier(identifier);

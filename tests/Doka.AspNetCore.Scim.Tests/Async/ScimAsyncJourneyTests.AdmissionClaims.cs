@@ -128,13 +128,16 @@ public sealed partial class ScimAsyncJourneyTests
     }
 
     // WHY: Stopping the worker inside its claimed attempt and starting the next instance is one recovery scenario;
-    // the contract is that the next instance executes the stale claim exactly once.
+    // the contract is that the next instance executes the stale claim exactly once, after the attempt of the stopped
+    // worker can no longer be running.
     [Fact]
     public async Task NextInstance_WorkClaimedByAStoppedWorker_ExecutesItOnce()
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
-        var (txn, _, holder) = await StopTheWorkerInsideItsAttemptAsync(cancellationToken);
+        var clock = new LaterClock();
+        var (txn, _, holder) = await StopTheWorkerInsideItsAttemptAsync(cancellationToken, clock);
+        clock.Ahead = ScimTestBudget.Exceeded;
         var claimed = (await ObserveAsync(txn, cancellationToken)).Record.Started;
 
         // Act
@@ -183,6 +186,8 @@ public sealed partial class ScimAsyncJourneyTests
                 {
                     ConcealPending = false,
                     WorkerInterval = TimeSpan.FromMilliseconds(50),
+                    RetryDelay = s_promptRetry,
+                    MaximumRetryDelay = s_promptRetry,
                 }));
 
         var txn = await AcceptAsync("Users", AcceptedUser, cancellationToken);
@@ -230,6 +235,8 @@ public sealed partial class ScimAsyncJourneyTests
                 {
                     ConcealPending = true,
                     WorkerInterval = TimeSpan.FromMilliseconds(50),
+                    RetryDelay = s_promptRetry,
+                    MaximumRetryDelay = s_promptRetry,
                 }));
 
         var txn = await AcceptAsync("Users", AcceptedUser, cancellationToken);
@@ -434,7 +441,8 @@ public sealed partial class ScimAsyncJourneyTests
     /// </summary>
     private async Task<(string Txn, ScimLocalAdmission Admission, IScimAdmissionLease Holder)>
         StopTheWorkerInsideItsAttemptAsync(
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken,
+            TimeProvider? clock = null
         )
     {
         var observer = await RestartObservedAsync(1, cancellationToken);
@@ -458,6 +466,7 @@ public sealed partial class ScimAsyncJourneyTests
         await StartAsync(
             new AsyncHostOptions
             {
+                Clock = clock,
                 Configure = builder => builder.Services.AddSingleton<IScimAdmissionCoordinator>(admission),
             },
             cancellationToken);
@@ -482,6 +491,14 @@ public sealed partial class ScimAsyncJourneyTests
             await store.GetBacklogAsync(DateTimeOffset.MinValue, cancellationToken),
             await store.GetBacklogAsync(DateTimeOffset.MaxValue, cancellationToken),
             record ?? throw new InvalidOperationException("The accepted operation is missing."));
+    }
+
+    /// <summary>The system clock, moved ahead by the time a case sets.</summary>
+    private sealed class LaterClock : TimeProvider
+    {
+        internal TimeSpan Ahead { get; set; }
+
+        public override DateTimeOffset GetUtcNow() => base.GetUtcNow() + Ahead;
     }
 
     private sealed record Observation(

@@ -4,6 +4,9 @@ namespace Doka.Scim.Protocol.Discovery;
 [PublicAPI]
 public interface IScimHelpContent
 {
+    // WHY: Measured with benchmarks/Doka.Scim.Benchmarks (AwaitAllocationBenchmarks): a result that completes
+    // synchronously allocates 72 B as Task and none as ValueTask, while a suspended call allocates more as ValueTask.
+    // A host usually returns fixed sections that it chooses from the caller's claims without waiting.
     /// <summary>Returns the sections the caller may read, in the order the page shows them.</summary>
     /// <param name="caller">The caller of the help page; anonymous when the request carries no credentials.</param>
     /// <param name="access">

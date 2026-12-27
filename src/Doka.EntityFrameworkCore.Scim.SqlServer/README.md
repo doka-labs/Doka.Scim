@@ -56,6 +56,9 @@ var compatibility = await context.ReadScimSqlServerCompatibilityAsync(cancellati
 var supported = compatibility.IsWithinMatrix;
 ```
 
+`IsWithinMatrix` is null when the evidence is insufficient; `Failure` then holds
+the error of the server or of the refused EF level.
+
 ## Related packages
 
 | Package | Purpose |

@@ -20,8 +20,11 @@ namespace Doka.Scim.Protocol.Importing;
 ///     <para>
 ///         The key searches of a run draw on no search budget of a client, and the key attribute needs no read grant.
 ///         A complete file of an extra source is the state of the channel's own fields: a field a record lacks or
-///         leaves empty is cleared where this channel wrote its value. A changes file leaves a field a record lacks
-///         unchanged. A 5xx of a search or a write ends the run with that error.
+///         leaves empty is cleared where this channel wrote the value stored when the write runs, per type value of a
+///         list and per part of a complex value. A field that another writer took over stays. A changes file leaves a
+///         field a record lacks unchanged. Before its first write a complete run of an extra source counts the values
+///         it would clear per field, and writes nothing when one field exceeds the field safeguard. A 5xx of a search
+///         or a write ends the run with that error.
 ///     </para>
 /// </remarks>
 [PublicAPI]
@@ -37,6 +40,14 @@ public sealed partial class ScimFileChannel
     ///     most one, or null to disable the safeguard.
     /// </param>
     /// <param name="safeguardMinimum">The number of resources of one kind from which the safeguard applies.</param>
+    /// <param name="maximumFieldRemovalShare">
+    ///     The largest share of the values of one field that a complete run of an extra source may clear, above zero
+    ///     and below one. A run that would clear more is blocked; <see cref="ScimFileRunHost.FieldRemovalRelease" />
+    ///     allows one such plan.
+    /// </param>
+    /// <param name="fieldSafeguardMinimum">
+    ///     The number of resources with a value of the field from which the field safeguard applies.
+    /// </param>
     /// <exception cref="ArgumentException">A format has the wrong base schema.</exception>
     public ScimFileChannel(
         string channelId,
@@ -44,7 +55,9 @@ public sealed partial class ScimFileChannel
         ScimSourceRemoval removal,
         ScimFileResource? groups = null,
         double? maximumRemovalShare = 0.2,
-        int safeguardMinimum = 100
+        int safeguardMinimum = 100,
+        double maximumFieldRemovalShare = 0.2,
+        int fieldSafeguardMinimum = 100
     )
     {
         ArgumentException.ThrowIfNullOrEmpty(channelId);
@@ -71,13 +84,22 @@ public sealed partial class ScimFileChannel
             throw new ArgumentOutOfRangeException(nameof(maximumRemovalShare));
         }
 
+        if (double.IsNaN(maximumFieldRemovalShare)
+            || maximumFieldRemovalShare is <= 0 or >= 1)
+        {
+            throw new ArgumentOutOfRangeException(nameof(maximumFieldRemovalShare));
+        }
+
         ArgumentOutOfRangeException.ThrowIfNegative(safeguardMinimum);
+        ArgumentOutOfRangeException.ThrowIfNegative(fieldSafeguardMinimum);
         ChannelId = channelId;
         Users = users;
         Removal = removal;
         Groups = groups;
         MaximumRemovalShare = maximumRemovalShare;
         SafeguardMinimum = safeguardMinimum;
+        MaximumFieldRemovalShare = maximumFieldRemovalShare;
+        FieldSafeguardMinimum = fieldSafeguardMinimum;
     }
 
     /// <summary>Gets the id of the configured channel the file runs as.</summary>
@@ -99,7 +121,15 @@ public sealed partial class ScimFileChannel
     public int SafeguardMinimum { get; }
 
     /// <summary>
-    ///     Resolves the keys of the file, checks the safeguard and then writes the Users, the Groups and the removals.
+    ///     Gets the largest share of the values of one field that a complete run of an extra source may clear.
+    /// </summary>
+    public double MaximumFieldRemovalShare { get; }
+
+    /// <summary>Gets the number of resources with a value of a field from which the field safeguard applies.</summary>
+    public int FieldSafeguardMinimum { get; }
+
+    /// <summary>
+    ///     Resolves the keys of the file, checks the safeguards and then writes the Users, the Groups and the removals.
     /// </summary>
     /// <param name="host">The job that runs the file, with the identity of the channel.</param>
     /// <param name="snapshot">The records of the file.</param>
@@ -148,6 +178,10 @@ public sealed partial class ScimFileChannel
                 .ConfigureAwait(false)
             : null;
 
+        var removals = await run
+            .PlanFieldRemovalsAsync(users, groups, cancellationToken)
+            .ConfigureAwait(false);
+
         var report = new ScimSourceSyncReport([])
         {
             RunId = host.RunId,
@@ -155,9 +189,13 @@ public sealed partial class ScimFileChannel
             PlannedGroupRemovals = groups?.Removals.Count ?? 0,
             UserRemovalsWithheld = run.Complete && users.Withheld,
             GroupRemovalsWithheld = run.Complete && groups is { Withheld: true },
+            FieldRemovals = removals.Fields,
+            PlanDigest = removals.Digest,
         };
 
-        if (Exceeds(users)
+        if (removals.Fields.Any(removal => removal.Exceeded
+                && host.FieldRemovalRelease?.Allows(removals.Digest, removal) != true)
+            || Exceeds(users)
             || (groups is not null && Exceeds(groups)))
         {
             return report with

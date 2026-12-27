@@ -159,10 +159,10 @@ public abstract partial class ScimRestOperationSpecification<TServer> : ScimData
         var store = scope.ServiceProvider.GetRequiredService<IScimIdempotencyStore>();
         var key = new string('a', 64);
         var later = DateTimeOffset.UtcNow.AddHours(1);
-        await store.ReserveAsync(key, [1], later, cancellationToken);
+        await store.ReserveAsync(key, Guid.NewGuid(), [1], later, cancellationToken);
 
         // Act
-        var held = await store.ReserveAsync(key, [2], later, cancellationToken);
+        var held = await store.ReserveAsync(key, Guid.NewGuid(), [2], later, cancellationToken);
 
         // Assert
         var entry = Assert.IsType<ScimIdempotencyEntry>(held);
@@ -184,10 +184,15 @@ public abstract partial class ScimRestOperationSpecification<TServer> : ScimData
         await using var scope = host.CreateScope();
         var store = scope.ServiceProvider.GetRequiredService<IScimIdempotencyStore>();
         var key = new string('b', 64);
-        await store.ReserveAsync(key, [1], DateTimeOffset.UtcNow.AddHours(-1), cancellationToken);
+        await store.ReserveAsync(key, Guid.NewGuid(), [1], DateTimeOffset.UtcNow.AddHours(-1), cancellationToken);
 
         // Act
-        var held = await store.ReserveAsync(key, [2], DateTimeOffset.UtcNow.AddHours(1), cancellationToken);
+        var held = await store.ReserveAsync(
+            key,
+            Guid.NewGuid(),
+            [2],
+            DateTimeOffset.UtcNow.AddHours(1),
+            cancellationToken);
 
         // Assert
         Assert.Null(held);
@@ -201,18 +206,26 @@ public abstract partial class ScimRestOperationSpecification<TServer> : ScimData
         string? idempotencyKey,
         CancellationToken cancellationToken,
         ScimConditionFields? conditions = null,
-        CreateGate? gate = null
+        CreateGate? gate = null,
+        Func<ScimProvisioningOperation, CancellationToken, Task>? before = null,
+        ScimRestResource? resource = null
     )
     {
         await using var operation = host.Provider.CreateAsyncScope();
         var caller = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.Name, "client")], "channel"));
-        var services = new ChannelServices(operation.ServiceProvider, gate);
-        var catalog = new ScimResourceCatalog([ScimIdentityResourceTypes.User]);
+        var services = new ChannelServices(
+            operation.ServiceProvider,
+            before
+            ?? (gate is null
+                ? null
+                : gate.PassAsync));
+
+        var catalog = new ScimResourceCatalog([ScimIdentityResourceTypes.User, ScimIdentityResourceTypes.Group]);
         var admission = new ScimLocalAdmission(new ScimAdmissionOptions(), TimeProvider.System);
         var request = new ScimRestRequest
         {
             Channel = ScimRestOperationValues.Channel,
-            Resource = ScimRestOperationValues.Users,
+            Resource = resource ?? ScimRestOperationValues.Users,
             Key = key,
             Method = method,
             Conditions = conditions ?? ScimConditionFields.None,
@@ -234,16 +247,16 @@ public abstract partial class ScimRestOperationSpecification<TServer> : ScimData
     /// <summary>The services of one channel request: the host's scope with the channel's decisions.</summary>
     private sealed class ChannelServices : IServiceProvider
     {
-        private readonly CreateGate? _gate;
+        private readonly Func<ScimProvisioningOperation, CancellationToken, Task>? _before;
         private readonly IServiceProvider _scope;
 
         internal ChannelServices(
             IServiceProvider scope,
-            CreateGate? gate
+            Func<ScimProvisioningOperation, CancellationToken, Task>? before
         )
         {
             _scope = scope;
-            _gate = gate;
+            _before = before;
         }
 
         public object? GetService(
@@ -251,7 +264,7 @@ public abstract partial class ScimRestOperationSpecification<TServer> : ScimData
         ) => ScimTestChannels.IsChannelService(serviceType)
             ? ScimRestOperationValues.Channels.Value.GetService(serviceType)
             : serviceType == typeof(IScimProvisioningAccessResolver)
-                ? new Access(_gate)
+                ? new Access(_before)
                 : serviceType == typeof(IDataProtectionProvider)
                     ? ScimRestOperationValues.Protection
                     : _scope.GetService(serviceType);
@@ -259,13 +272,13 @@ public abstract partial class ScimRestOperationSpecification<TServer> : ScimData
 
     private sealed class Access : IScimProvisioningAccessResolver
     {
-        private readonly CreateGate? _gate;
+        private readonly Func<ScimProvisioningOperation, CancellationToken, Task>? _before;
 
         internal Access(
-            CreateGate? gate
+            Func<ScimProvisioningOperation, CancellationToken, Task>? before
         )
         {
-            _gate = gate;
+            _before = before;
         }
 
         public async ValueTask<ScimProvisioningAccess?> ResolveAsync(
@@ -276,9 +289,9 @@ public abstract partial class ScimRestOperationSpecification<TServer> : ScimData
             CancellationToken cancellationToken
         )
         {
-            if (_gate is not null)
+            if (_before is not null)
             {
-                await _gate.PassAsync(operation, cancellationToken);
+                await _before(operation, cancellationToken);
             }
 
             return new ScimProvisioningAccess(

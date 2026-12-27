@@ -1,3 +1,5 @@
+using Microsoft.EntityFrameworkCore.Diagnostics;
+
 namespace Doka.EntityFrameworkCore.Scim.Sqlite.Tests;
 
 public sealed class SqliteEngineRegistrationTests
@@ -67,6 +69,79 @@ public sealed class SqliteEngineRegistrationTests
         // Assert
         Assert.NotNull(model.FindEntityType(typeof(ScimResourceRecord)));
         Assert.Null(((IInfrastructure<IServiceProvider>)context).Instance.GetService<IScimRowLocks>());
+    }
+
+    [Fact]
+    public void Context_SqliteStore_RunsTheDigestInterceptorOfTheAdapterOnce()
+    {
+        // Arrange
+        using var context = new DbContext(
+            new DbContextOptionsBuilder()
+                .UseSqlite("Data Source=:memory:", sqlite => sqlite.UseScim())
+                .UseScimStore("App_")
+                .EnableServiceProviderCaching(false)
+                .Options);
+
+        // Act
+        var interceptors = ((IInfrastructure<IServiceProvider>)context).Instance.GetServices<IInterceptor>();
+
+        // Assert
+        Assert.Single(
+            interceptors,
+            interceptor => interceptor.GetType()
+                    .Assembly
+                == typeof(ScimSqliteOptionsBuilderExtensions).Assembly);
+    }
+
+    [Fact]
+    public void Context_InternalProviderWithoutTheEngineServices_FailsWithTheRegistrationHint()
+    {
+        // Arrange
+        var configured = new DbContextOptionsBuilder()
+            .UseSqlite("Data Source=:memory:", sqlite => sqlite.UseScim())
+            .UseScimStore("App_");
+
+        var services = new ServiceCollection();
+        foreach (var extension in configured.Options.Extensions.Where(extension => extension is not ScimEngineOptions))
+        {
+            extension.ApplyServices(services);
+        }
+
+        services.AddScimStoreServices("App_");
+        using var provider = services.BuildServiceProvider();
+        var options = configured.UseInternalServiceProvider(provider)
+            .Options;
+
+        // Act
+        var error = Record.Exception(() =>
+        {
+            using var context = new DbContext(options);
+            _ = context.Model;
+        });
+
+        // Assert
+        Assert.Equal(
+            "Register the SCIM services with AddScimStoreServicesFromOptions on the internal EF service provider.",
+            Assert.IsType<InvalidOperationException>(error)
+                .Message);
+    }
+
+    [Fact]
+    public void Model_SqliteStore_CarriesNoSqlServerTarget()
+    {
+        // Arrange
+        using var context = new DbContext(
+            new DbContextOptionsBuilder()
+                .UseSqlite("Data Source=:memory:", sqlite => sqlite.UseScim())
+                .UseScimStore("App_")
+                .EnableServiceProviderCaching(false)
+                .Options);
+
+        // Act
+        var target = context.Model.FindAnnotation("Doka.Scim:SqlServerEfLevel");
+
+        // Assert
+        Assert.Null(target);
     }
 
     /// <summary>The options of a relational provider the packages have no adapter for.</summary>

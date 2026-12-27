@@ -8,12 +8,9 @@ internal static class ScimEngineRegistration
     /// native provider callback.
     /// </summary>
     /// <param name="options">The EF options builder behind the native provider builder.</param>
-    /// <param name="rowLocks">The locking read implementation the engine needs, or nothing.</param>
-    /// <param name="serverCheck">The comparison of the connected server with the configuration, or nothing.</param>
+    /// <param name="engine">The rules and services the engine needs.</param>
     internal static void Register(
         DbContextOptionsBuilder options,
-        Type? rowLocks,
-        ScimServerCheck? serverCheck
-    ) => ((IDbContextOptionsBuilderInfrastructure)options).AddOrUpdateExtension(
-        new ScimEngineOptions(rowLocks, serverCheck));
+        ScimEngineOptions engine
+    ) => ((IDbContextOptionsBuilderInfrastructure)options).AddOrUpdateExtension(engine);
 }

@@ -130,7 +130,7 @@ public sealed partial class EfScimStore<TContext>
         }
 
         var generation = Generators(scope, type, resource.Id, submittedFields);
-        var (fields, generatedPrivate, generated) = await AssignReadOnlyAttributesAsync(
+        var (fields, generatedPrivate, _) = await AssignReadOnlyAttributesAsync(
                 type,
                 submittedFields,
                 path => HasAssignedInput(protectedInputs, path),
@@ -170,12 +170,7 @@ public sealed partial class EfScimStore<TContext>
             fields = JsonSerializer.SerializeToElement(body);
         }
 
-        return new CreatedFields(
-            fields,
-            body,
-            generation,
-            generatedPrivate,
-            generated || enterpriseFields || defaultedAddress);
+        return new CreatedFields(fields, body, generation, generatedPrivate);
     }
 
     /// <summary>
@@ -253,18 +248,17 @@ public sealed partial class EfScimStore<TContext>
         CancellationToken cancellationToken
     )
     {
-        var (scope, type, resource, _, _, _, bound, _, _, _, _, releaseSnapshot) = plan;
+        var (scope, type, resource, _, _, _, _, _, _, _, _, releaseSnapshot) = plan;
         ScimUniqueAttributes.ClaimRecordKey(session, identity, scope.CreationClaim);
         await ScimAttributeRepository
             .StageCreateAsync(
                 _context,
                 identity,
                 type,
-                bound,
                 session,
                 scope.ServiceBase,
                 scope.EffectiveReferenceTypes,
-                ScimDeviceCredentialStore.OrdinaryBody(type, created.Fields, created.Supplied),
+                ScimDeviceCredentialStore.OrdinaryBody(type, created.Fields),
                 cancellationToken)
             .ConfigureAwait(false);
 
@@ -280,7 +274,8 @@ public sealed partial class EfScimStore<TContext>
                     type,
                     ScimChannelFieldChanges.Read(type, default, JsonSerializer.SerializeToElement(created.Body)),
                     new Dictionary<ScimChannelField, ScimFieldOrigin>(),
-                    [])
+                    null,
+                    plan.Evaluator)
                 .Origins,
             []);
 
@@ -402,17 +397,15 @@ public sealed partial class EfScimStore<TContext>
         bool ReleaseSnapshot
     );
 
-    /// <summary>The final fields of a create and whether the server supplied any of them.</summary>
+    /// <summary>The final fields of a create.</summary>
     /// <param name="Fields">The ordinary fields after server assignment.</param>
     /// <param name="Body">The mutable body that carries the assigned fields.</param>
     /// <param name="Generation">The configured read-only attribute generation, if any.</param>
     /// <param name="GeneratedPrivate">The generated private values.</param>
-    /// <param name="Supplied">Whether generated, enterprise or default values were added.</param>
     private sealed record CreatedFields(
         JsonElement Fields,
         JsonObject Body,
         AttributeGeneration? Generation,
-        ImmutableArray<ScimWriteOnlyInput> GeneratedPrivate,
-        bool Supplied
+        ImmutableArray<ScimWriteOnlyInput> GeneratedPrivate
     );
 }

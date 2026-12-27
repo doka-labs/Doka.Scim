@@ -59,14 +59,14 @@ public sealed partial class EfScimDeliveryDispatcher<TContext> : IScimDeliveryBa
             _clock.GetUtcNow()
                 .UtcTicks);
 
-        // WHY: The messages are narrowed by pipeline and state, the prefix of their (Pipeline, State, Due) index.
+        // WHY: The filter is the one of the cleanup, so it reads only the due rows of the same index.
         var counts = await DueMessages(due)
             .AsNoTracking()
             .GroupBy(row => row.Pipeline)
             .Select(group => new
             {
-                Payloads = group.LongCount(row => row.Payload != null),
-                Records = group.LongCount(row => row.Payload == null),
+                Payloads = group.LongCount(row => row.PayloadState == ScimDeliveryPayloadState.Stored),
+                Records = group.LongCount(row => row.PayloadState == ScimDeliveryPayloadState.Removed),
             })
             .SingleOrDefaultAsync(cancellationToken)
             .ConfigureAwait(false);

@@ -187,6 +187,13 @@ public sealed partial class EfScimStore<TContext>
                 .ConfigureAwait(false);
         }
 
+        if (locks.Keys is { } customerKeys)
+        {
+            await ScimCoordinationLock
+                .LockAsync(_context, customerKeys, cancellationToken)
+                .ConfigureAwait(false);
+        }
+
         // WHY: Under repeatable read the snapshot of a transaction starts with its first ordinary read. The inventory
         // lock is taken before any such read, so everything the unit reads afterwards includes the writers that held
         // the shared lock until their commit.

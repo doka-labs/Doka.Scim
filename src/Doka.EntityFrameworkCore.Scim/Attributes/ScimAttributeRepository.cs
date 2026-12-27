@@ -6,22 +6,14 @@ internal static partial class ScimAttributeRepository
         DbContext db,
         ScimResourceRecord resource,
         ScimResourceTypeDefinition type,
-        ScimResourceInput input,
         ScimCreateSession session,
         Uri? serviceBase,
         IEnumerable<ScimResourceTypeDefinition>? referenceTypes,
-        JsonElement? assignedBody,
+        JsonElement body,
         CancellationToken cancellationToken
     )
     {
-        var desired = BuildRows(
-            resource,
-            type,
-            input,
-            serviceBase,
-            referenceTypes,
-            assignedBody,
-            ScimTextOrderOptions.Of(db));
+        var desired = BuildRows(resource, type, serviceBase, referenceTypes, body, ScimTextOrderOptions.Of(db));
 
         await ScimUniqueAttributes
             .StageAsync(
@@ -44,22 +36,14 @@ internal static partial class ScimAttributeRepository
         DbContext db,
         ScimResourceRecord resource,
         ScimResourceTypeDefinition type,
-        ScimResourceInput input,
         ScimCreateSession session,
         Uri? serviceBase,
         IEnumerable<ScimResourceTypeDefinition>? referenceTypes,
-        JsonElement? assignedBody,
+        JsonElement body,
         CancellationToken cancellationToken
     )
     {
-        var desired = BuildRows(
-            resource,
-            type,
-            input,
-            serviceBase,
-            referenceTypes,
-            assignedBody,
-            ScimTextOrderOptions.Of(db));
+        var desired = BuildRows(resource, type, serviceBase, referenceTypes, body, ScimTextOrderOptions.Of(db));
 
         var existing = await Existing(db, resource)
             .ToListAsync(cancellationToken)
@@ -145,10 +129,9 @@ internal static partial class ScimAttributeRepository
     private static List<ScimAttributeRecord> BuildRows(
         ScimResourceRecord resource,
         ScimResourceTypeDefinition type,
-        ScimResourceInput input,
         Uri? serviceBase,
         IEnumerable<ScimResourceTypeDefinition>? referenceTypes,
-        JsonElement? assignedBody,
+        JsonElement body,
         ScimTextOrder order
     )
     {
@@ -160,7 +143,6 @@ internal static partial class ScimAttributeRepository
         }
 
         List<ScimAttributeRecord> rows = [];
-        var body = assignedBody ?? input.WritableAttributes;
         var declared = new HashSet<string>(StringComparer.Ordinal);
         foreach (var id in body
             .GetProperty(ScimAttributeNames.Schemas)
@@ -243,7 +225,9 @@ internal static partial class ScimAttributeRepository
         ScimTextOrder order
     )
     {
-        if (StoredField(type, row).CaseExact != true)
+        if (StoredField(type, row)
+                .CaseExact
+            != true)
         {
             return false;
         }

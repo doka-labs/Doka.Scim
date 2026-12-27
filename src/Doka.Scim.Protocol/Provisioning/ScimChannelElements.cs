@@ -115,8 +115,7 @@ internal static class ScimChannelElements
     ///     Also keeps the stored elements of a type value the channel may not write when the body sends no element of
     ///     that type, as a replacement keeps an omitted field the caller may not write.
     /// </param>
-    /// <returns>Whether the desired body changed.</returns>
-    internal static bool Retain(
+    internal static void Retain(
         ScimProvisioningScope scope,
         ScimResourceTypeDefinition type,
         JsonObject previous,
@@ -126,10 +125,9 @@ internal static class ScimChannelElements
     {
         if (scope.ChannelFields is null)
         {
-            return false;
+            return;
         }
 
-        var changed = false;
         foreach (var (schemaId, attribute) in Typed(type))
         {
             if (Types(scope, type, schemaId, attribute.Name, true) is not { } writable)
@@ -140,7 +138,7 @@ internal static class ScimChannelElements
             var readable = Types(scope, type, schemaId, attribute.Name, false);
             var current = List(type, desired, schemaId, attribute.Name);
             var sent = current
-                    ?.Select(element => Key(TypeOf(element)))
+                    ?.Select(element => Key(attribute, TypeOf(element)))
                     .ToHashSet(StringComparer.Ordinal)
                 ?? [];
 
@@ -149,7 +147,7 @@ internal static class ScimChannelElements
                     .Where(pair => Conceals(readable, writable, pair.Element)
                         || (keepOmitted
                             && !Covers(writable, pair.Element)
-                            && !sent.Contains(Key(TypeOf(pair.Element)))))
+                            && !sent.Contains(Key(attribute, TypeOf(pair.Element)))))
                     .ToList()
                 ?? [];
 
@@ -165,42 +163,37 @@ internal static class ScimChannelElements
                 {
                     current.Insert(Math.Min(index, current.Count), element?.DeepClone());
                 }
-
-                changed = true;
             }
 
-            changed |= current is not null && Demote(current, writable);
+            if (current is not null)
+            {
+                Demote(current, writable);
+            }
         }
-
-        return changed;
     }
 
     /// <summary>
     ///     Sets <c>primary</c> to false on the elements the channel may not write when one of its writable elements
     ///     is primary.
     /// </summary>
-    private static bool Demote(
+    private static void Demote(
         JsonArray list,
         IReadOnlySet<string> writable
     )
     {
         if (!list.Any(element => Covers(writable, element) && IsPrimary(element)))
         {
-            return false;
+            return;
         }
 
-        var changed = false;
         foreach (var element in list.OfType<JsonObject>())
         {
             if (!Covers(writable, element)
                 && IsPrimary(element))
             {
                 element[ScimAttributeNames.Primary] = false;
-                changed = true;
             }
         }
-
-        return changed;
     }
 
     private static bool IsPrimary(
@@ -235,50 +228,72 @@ internal static class ScimChannelElements
             }
 
             var old = GroupByType(
+                attribute,
                 Schema(type, before, schemaId)
                     .MemberOrDefault(attribute.Name));
 
             var next = GroupByType(
+                attribute,
                 Schema(type, after, schemaId)
                     .MemberOrDefault(attribute.Name));
 
+            var demoted = Demoted(writable, next);
             foreach (var key in old.Keys.Union(next.Keys, old.Comparer))
             {
-                // WHY: The server sets primary to false on values the channel may not write when the channel marks
-                // its own value primary, so only a value that becomes primary counts as a write there.
-                var stored = old.GetValueOrDefault(key);
-                var sent = next.GetValueOrDefault(key);
-                if (Writes(writable, key)
-                    || (ScimReplacement.Equal(attribute, WithoutPrimary(stored), WithoutPrimary(sent), evaluator)
-                        && Primaries(sent) <= Primaries(stored)))
+                if (!Writes(writable, key)
+                    && !SameGroup(
+                        attribute,
+                        old.GetValueOrDefault(key),
+                        next.GetValueOrDefault(key),
+                        demoted,
+                        evaluator))
                 {
-                    continue;
+                    throw new ScimProtocolException(ScimHttpStatusCodes.Forbidden, null, "Attribute write denied.");
                 }
-
-                throw new ScimProtocolException(ScimHttpStatusCodes.Forbidden, null, "Attribute write denied.");
             }
         }
     }
+
+    /// <summary>Gets whether the channel marks one of its own elements primary.</summary>
+    private static bool Demoted(
+        IReadOnlySet<string> writable,
+        Dictionary<string, List<JsonElement>> groups
+    ) => groups.Any(group => Writes(writable, group.Key) && group.Value.Exists(IsPrimary));
+
+    /// <summary>
+    ///     Compares the stored and the new elements of a type value the channel may not write.
+    /// </summary>
+    /// <remarks>
+    ///     WHY: The server sets primary to false on these elements when the channel marks its own element primary, so
+    ///     only then may the marker be missing. An absent marker and false mean the same.
+    /// </remarks>
+    private static bool SameGroup(
+        ScimAttributeDefinition attribute,
+        List<JsonElement>? stored,
+        List<JsonElement>? sent,
+        bool demoted,
+        ScimFilterEvaluator evaluator
+    ) => !(demoted && sent?.Exists(IsPrimary) == true)
+        && ScimValueEquality.Equal(attribute, WithPrimary(stored, !demoted), WithPrimary(sent, !demoted), evaluator);
 
     /// <summary>
     ///     Keeps the stored elements of every type value the channel may not write whose new elements equal them by
     ///     the attribute characteristics, so that an accepted equal value does not change the stored spelling.
     /// </summary>
-    /// <returns>Whether the desired body changed.</returns>
-    internal static bool KeepEqual(
+    internal static void KeepEqual(
         ScimProvisioningScope scope,
         ScimResourceTypeDefinition type,
         JsonObject previous,
         JsonObject desired,
-        ScimFilterEvaluator evaluator
+        ScimFilterEvaluator evaluator,
+        ScimRestoredFields restored
     )
     {
         if (scope.ChannelFields is null)
         {
-            return false;
+            return;
         }
 
-        var changed = false;
         foreach (var (schemaId, attribute) in Typed(type))
         {
             if (Types(scope, type, schemaId, attribute.Name, true) is not { } writable
@@ -288,33 +303,55 @@ internal static class ScimChannelElements
                 continue;
             }
 
-            var old = GroupByType(JsonSerializer.SerializeToElement(stored));
-            var next = GroupByType(JsonSerializer.SerializeToElement(current));
-            foreach (var (key, elements) in old)
+            var old = GroupByType(attribute, JsonSerializer.SerializeToElement(stored));
+            var next = GroupByType(attribute, JsonSerializer.SerializeToElement(current));
+            var demoted = Demoted(writable, next);
+            var kept = old
+                .Where(group => !Writes(writable, group.Key)
+                    && next.TryGetValue(group.Key, out var sent)
+                    && SameGroup(attribute, group.Value, sent, demoted, evaluator))
+                .Select(group => group.Key)
+                .ToHashSet(StringComparer.Ordinal);
+
+            if (kept.Count > 0)
             {
-                if (Writes(writable, key)
-                    || !next.TryGetValue(key, out var sent)
-                    || !ScimReplacement.Equal(attribute, Array(elements), Array(sent), evaluator))
-                {
-                    continue;
-                }
-
-                var positions = current
-                    .Select((element, index) => (Element: element, Index: index))
-                    .Where(pair => Key(TypeOf(pair.Element)) == key)
-                    .Select(pair => pair.Index)
-                    .ToArray();
-
-                for (var i = 0; i < positions.Length; i++)
-                {
-                    var kept = JsonSerializer.SerializeToNode(elements[i]);
-                    changed |= !JsonNode.DeepEquals(current[positions[i]], kept);
-                    current[positions[i]] = kept;
-                }
+                var sent = current.DeepClone();
+                Restore(attribute, stored, current, kept.Contains);
+                restored.Add(schemaId, attribute, current, sent);
+                Demote(current, writable);
             }
         }
+    }
 
-        return changed;
+    /// <summary>
+    ///     Puts the stored elements of the selected type values back into the places their equal elements hold in the
+    ///     new list, in their stored order. Every other element keeps its place.
+    /// </summary>
+    internal static void Restore(
+        ScimAttributeDefinition attribute,
+        JsonArray stored,
+        JsonArray current,
+        Func<string, bool> selected
+    )
+    {
+        var elements = stored
+            .Where(element => selected(Key(attribute, TypeOf(element))))
+            .ToList();
+
+        var positions = Enumerable
+            .Range(0, current.Count)
+            .Where(index => selected(Key(attribute, TypeOf(current[index]))))
+            .ToList();
+
+        if (elements.Count != positions.Count)
+        {
+            throw new InvalidOperationException("The kept elements of a list do not match the stored ones.");
+        }
+
+        foreach (var (element, position) in elements.Zip(positions))
+        {
+            current[position] = element?.DeepClone();
+        }
     }
 
     /// <summary>
@@ -367,7 +404,12 @@ internal static class ScimChannelElements
     ) => key.Length > 0 && writable.Contains(key[1..]);
 
     /// <summary>Groups list elements by type value; the empty key holds the elements without a text type.</summary>
+    /// <remarks>
+    ///     WHY: The keys follow caseExact of the <c>type</c> sub-attribute, as the grants per type value do, so that
+    ///     another case of the same type value is no other group.
+    /// </remarks>
     internal static Dictionary<string, List<JsonElement>> GroupByType(
+        ScimAttributeDefinition attribute,
         JsonElement list
     )
     {
@@ -381,6 +423,7 @@ internal static class ScimChannelElements
         {
             var typeValue = item.MemberOrDefault(ScimAttributeNames.Type);
             var key = Key(
+                attribute,
                 typeValue.ValueKind == JsonValueKind.String
                     ? typeValue.GetString()
                     : null);
@@ -397,8 +440,10 @@ internal static class ScimChannelElements
         return groups;
     }
 
-    private static JsonElement WithoutPrimary(
-        List<JsonElement>? items
+    /// <summary>Returns the elements with the marker of a primary element, or without any marker.</summary>
+    private static JsonElement WithPrimary(
+        List<JsonElement>? items,
+        bool keep
     ) => items is null
         ? default
         : JsonSerializer.SerializeToElement(
@@ -406,27 +451,52 @@ internal static class ScimChannelElements
                 .Select(item =>
                 {
                     var element = JsonObject.Create(item);
-                    element?.Remove(ScimAttributeNames.Primary);
+                    if (!keep
+                        || !IsPrimary(item))
+                    {
+                        element?.Remove(ScimAttributeNames.Primary);
+                    }
 
                     return element;
                 })
                 .ToList());
 
-    private static int Primaries(
-        List<JsonElement>? items
-    ) => items?.Count(item => IsPrimary(JsonObject.Create(item))) ?? 0;
+    private static bool IsPrimary(
+        JsonElement element
+    ) => element.MemberOrDefault(ScimAttributeNames.Primary)
+            .ValueKind
+        == JsonValueKind.True;
 
-    private static string Key(
+    /// <summary>Gets the path of a field without its type value.</summary>
+    internal static string AttributePath(
+        string path
+    ) => path.IndexOf('[', StringComparison.Ordinal) is var bracket and >= 0
+        ? path[..bracket]
+        : path;
+
+    /// <summary>Gets the path of the field that holds the elements of a group, given the key of the group.</summary>
+    internal static string FieldPath(
+        ScimAttributeDefinition attribute,
+        string key
+    ) => key.Length == 0
+        ? attribute.Name
+        : attribute.Name + "[type eq " + JsonSerializer.Serialize(key[1..]) + "]";
+
+    /// <summary>Gets the key of the group a type value belongs to; the empty key stands for no type.</summary>
+    internal static string Key(
+        ScimAttributeDefinition attribute,
         string? typeValue
-    ) => typeValue is null
-        ? string.Empty
-        : "=" + typeValue;
+    )
+    {
+        if (typeValue is null)
+        {
+            return string.Empty;
+        }
 
-    private static JsonElement Array(
-        List<JsonElement>? items
-    ) => items is null
-        ? default
-        : JsonSerializer.SerializeToElement(items);
+        return attribute.TryGetSubAttribute(ScimAttributeNames.Type, out var type) && type.CaseExact == true
+            ? "=" + typeValue
+            : "=" + typeValue.ToLowerInvariant();
+    }
 
     private static string? TypeOf(
         JsonNode? element

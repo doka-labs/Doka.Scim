@@ -31,6 +31,8 @@ public sealed class ScimAsyncOperation : IScimStorageMetadata
     internal string? Reason { get; set; }
     internal bool Failed { get; set; }
     internal long Accepted { get; set; }
+    internal int Attempts { get; set; }
+    internal long NextAttempt { get; set; }
     internal long? Completed { get; set; }
     internal int Revision { get; set; }
 }

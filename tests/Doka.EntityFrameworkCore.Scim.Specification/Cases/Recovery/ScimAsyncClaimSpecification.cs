@@ -2,12 +2,14 @@ using Doka.Scim.Protocol.Async;
 
 namespace Doka.EntityFrameworkCore.Scim.Specification;
 
-public abstract class ScimAsyncClaimSpecification<TServer> : ScimDatabaseSpecification<TServer>
+public abstract partial class ScimAsyncClaimSpecification<TServer> : ScimDatabaseSpecification<TServer>
     where TServer : IScimDatabaseServer
 {
     protected ScimAsyncClaimSpecification(
         TServer server
     ) : base(server) { }
+
+    private static TimeSpan AttemptWindow => TimeSpan.FromSeconds(35);
 
     private static ScimProvisioningScope ClaimScope => new("tenant", "source", "actor");
 
@@ -33,7 +35,7 @@ public abstract class ScimAsyncClaimSpecification<TServer> : ScimDatabaseSpecifi
 
     [Theory]
     [DatabaseLines]
-    public async Task ClaimAsync_PendingOperation_StartsItAtTheClaimInstant(
+    public async Task ClaimAsync_DueOperation_CountsTheAttemptAndSetsItsProvisionalTime(
         int databaseLevel,
         int efLevel
     )
@@ -42,42 +44,20 @@ public abstract class ScimAsyncClaimSpecification<TServer> : ScimDatabaseSpecifi
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var claims = await OpenClaimStoreAsync(databaseLevel, efLevel, cancellationToken);
         var intent = await AcceptAsync(claims.Store, cancellationToken);
-        await AcceptAsync(claims.Store, cancellationToken);
-        if ((await claims.Store.FindAsync(intent.TransactionId, ClaimScope, cancellationToken))?.Started is not null)
-        {
-            throw new InvalidOperationException("The accepted intent was started before the claim.");
-        }
 
         // Act
-        var claimed = await claims.Store.ClaimAsync(intent, cancellationToken);
+        var claimed = await claims.Store.ClaimAsync(
+            [ScimAsyncStates.Accepted(intent)],
+            claims.Clock.Now + AttemptWindow,
+            cancellationToken);
 
         // Assert
-        Assert.NotNull(claimed);
-        var record = await claims.Store.FindAsync(intent.TransactionId, ClaimScope, cancellationToken);
-        Assert.Equal(claimed, record?.Started);
-        Assert.Null(record?.Completed);
-        Assert.True(record?.Accepted <= claimed);
-    }
-
-    // WHY: A claim never takes the work out of recovery: both operations stay in the pending window.
-    [Theory]
-    [DatabaseLines]
-    public async Task ClaimAsync_PendingOperation_KeepsItInThePendingWindow(
-        int databaseLevel,
-        int efLevel
-    )
-    {
-        // Arrange
-        var cancellationToken = TestContext.Current.CancellationToken;
-        await using var claims = await OpenClaimStoreAsync(databaseLevel, efLevel, cancellationToken);
-        var intent = await AcceptAsync(claims.Store, cancellationToken);
-        await AcceptAsync(claims.Store, cancellationToken);
-
-        // Act
-        await claims.Store.ClaimAsync(intent, cancellationToken);
-
-        // Assert
-        Assert.Equal(2, (await claims.Store.FindPendingAsync(8, null, cancellationToken)).Count);
+        Assert.True(claimed);
+        var record = await FindAsync(claims.Store, intent, cancellationToken);
+        Assert.Equal(claims.Clock.Now, record.Started);
+        Assert.Equal(1, record.Attempts);
+        Assert.Equal(claims.Clock.Now + AttemptWindow, record.NextAttempt);
+        Assert.Null(record.Completed);
     }
 
     [Theory]
@@ -98,12 +78,8 @@ public abstract class ScimAsyncClaimSpecification<TServer> : ScimDatabaseSpecifi
         await using var claims = await OpenClaimStoreAsync(databaseLevel, efLevel, cancellationToken);
         var intent = await AcceptAsync(claims.Store, cancellationToken);
         await AcceptAsync(claims.Store, cancellationToken);
-        var claimed = await claims.Store.ClaimAsync(intent, cancellationToken)
-            ?? throw new InvalidOperationException("The accepted intent could not be claimed.");
-
-        var boundary = ticksAfterTheClaim < 0
-            ? DateTimeOffset.MinValue
-            : claimed + TimeSpan.FromTicks(ticksAfterTheClaim);
+        await ClaimAsync(claims, ScimAsyncStates.Accepted(intent), cancellationToken);
+        var boundary = claims.Clock.Now + TimeSpan.FromTicks(ticksAfterTheClaim);
 
         // Act
         var backlog = await claims.Store.GetBacklogAsync(boundary, cancellationToken);
@@ -114,7 +90,7 @@ public abstract class ScimAsyncClaimSpecification<TServer> : ScimDatabaseSpecifi
 
     [Theory]
     [DatabaseLines]
-    public async Task ClaimAsync_ClaimedOperationAgain_IssuesALaterClaim(
+    public async Task ClaimAsync_TwoWorkersReadTheSameState_LetsOnlyTheFirstOneHaveIt(
         int databaseLevel,
         int efLevel
     )
@@ -123,18 +99,22 @@ public abstract class ScimAsyncClaimSpecification<TServer> : ScimDatabaseSpecifi
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var claims = await OpenClaimStoreAsync(databaseLevel, efLevel, cancellationToken);
         var intent = await AcceptAsync(claims.Store, cancellationToken);
-        var older = await claims.Store.ClaimAsync(intent, cancellationToken);
+        var read = ScimAsyncStates.Accepted(intent);
+        var first = await ClaimAsync(claims, read, cancellationToken);
 
         // Act
-        var newer = await ClaimAgainUntilLaterAsync(claims.Store, intent, older, cancellationToken);
+        var second = await claims.Store.ClaimAsync([read], DateTimeOffset.MaxValue, cancellationToken);
 
         // Assert
-        Assert.True(older < newer);
+        Assert.False(second);
+        var record = await FindAsync(claims.Store, intent, cancellationToken);
+        Assert.Equal(first.Number, record.Attempts);
+        Assert.Equal(first.Due, record.NextAttempt);
     }
 
     [Theory]
     [DatabaseLines]
-    public async Task ReleaseClaimAsync_OlderOfTwoClaims_LeavesTheNewerClaimActive(
+    public async Task ClaimAsync_OperationThatIsNotDue_ChangesNothing(
         int databaseLevel,
         int efLevel
     )
@@ -143,214 +123,259 @@ public abstract class ScimAsyncClaimSpecification<TServer> : ScimDatabaseSpecifi
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var claims = await OpenClaimStoreAsync(databaseLevel, efLevel, cancellationToken);
         var intent = await AcceptAsync(claims.Store, cancellationToken);
-        var older = await claims.Store.ClaimAsync(intent, cancellationToken)
-            ?? throw new InvalidOperationException("The accepted intent could not be claimed.");
-
-        var newer = await ClaimAgainUntilLaterAsync(claims.Store, intent, older, cancellationToken);
+        var waiting = await PostponeAsync(claims, ScimAsyncStates.Accepted(intent), cancellationToken);
 
         // Act
-        await claims.Store.ReleaseClaimAsync(intent, older, cancellationToken);
+        var claimed = await claims.Store.ClaimAsync([waiting], DateTimeOffset.MaxValue, cancellationToken);
 
         // Assert
-        Assert.Equal(
-            newer,
-            (await claims.Store.FindAsync(intent.TransactionId, ClaimScope, cancellationToken))?.Started);
-
-        Assert.Equal(
-            new ScimAsyncBacklog(0, 1, 0),
-            await claims.Store.GetBacklogAsync(DateTimeOffset.MinValue, cancellationToken));
-    }
-
-    [Theory]
-    [DatabaseLines]
-    public async Task ReleaseClaimAsync_CurrentClaimAfterTheOlderRelease_ReadsAsWaitingAgain(
-        int databaseLevel,
-        int efLevel
-    )
-    {
-        // Arrange
-        var cancellationToken = TestContext.Current.CancellationToken;
-        await using var claims = await OpenClaimStoreAsync(databaseLevel, efLevel, cancellationToken);
-        var intent = await AcceptAsync(claims.Store, cancellationToken);
-        var older = await claims.Store.ClaimAsync(intent, cancellationToken)
-            ?? throw new InvalidOperationException("The accepted intent could not be claimed.");
-
-        var newer = await ClaimAgainUntilLaterAsync(claims.Store, intent, older, cancellationToken)
-            ?? throw new InvalidOperationException("The intent could not be claimed again.");
-
-        await claims.Store.ReleaseClaimAsync(intent, older, cancellationToken);
-
-        // Act
-        await claims.Store.ReleaseClaimAsync(intent, newer, cancellationToken);
-
-        // Assert
-        var released = await claims.Store.FindAsync(intent.TransactionId, ClaimScope, cancellationToken);
-        Assert.NotNull(released);
-        Assert.Null(released.Started);
-        Assert.Equal(
-            new ScimAsyncBacklog(1, 0, 0),
-            await claims.Store.GetBacklogAsync(DateTimeOffset.MinValue, cancellationToken));
-
-        Assert.Equal(
-            new ScimAsyncBacklog(1, 0, 0),
-            await claims.Store.GetBacklogAsync(DateTimeOffset.MaxValue, cancellationToken));
-    }
-
-    [Theory]
-    [DatabaseLines]
-    public async Task ClaimAsync_OperationThatIsNotPending_ReturnsNothing(
-        int databaseLevel,
-        int efLevel
-    )
-    {
-        // Arrange
-        var cancellationToken = TestContext.Current.CancellationToken;
-        await using var claims = await OpenClaimStoreAsync(databaseLevel, efLevel, cancellationToken);
-        var intent = await AcceptAsync(claims.Store, cancellationToken);
-
-        // Act
-        var claimed = await claims.Store.ClaimAsync(UnknownTwin(intent), cancellationToken);
-
-        // Assert
-        Assert.Null(claimed);
-    }
-
-    [Theory]
-    [DatabaseLines]
-    public async Task ReleaseClaimAsync_OperationThatIsNotPending_ChangesNothing(
-        int databaseLevel,
-        int efLevel
-    )
-    {
-        // Arrange
-        var cancellationToken = TestContext.Current.CancellationToken;
-        await using var claims = await OpenClaimStoreAsync(databaseLevel, efLevel, cancellationToken);
-        var intent = await AcceptAsync(claims.Store, cancellationToken);
-        var unknown = UnknownTwin(intent);
-        await claims.Store.ClaimAsync(unknown, cancellationToken);
-
-        // Act
-        await claims.Store.ReleaseClaimAsync(unknown, DateTimeOffset.UnixEpoch, cancellationToken);
-
-        // Assert
-        var record = await claims.Store.FindAsync(intent.TransactionId, ClaimScope, cancellationToken);
-        Assert.NotNull(record);
+        Assert.False(claimed);
+        var record = await FindAsync(claims.Store, intent, cancellationToken);
         Assert.Null(record.Started);
+        Assert.Equal(waiting.Due, record.NextAttempt);
+    }
+
+    [Theory]
+    [DatabaseLines]
+    public async Task ClaimAsync_ProvisionalTimeOfAStoppedWorkerReached_StartsTheNextAttempt(
+        int databaseLevel,
+        int efLevel
+    )
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var claims = await OpenClaimStoreAsync(databaseLevel, efLevel, cancellationToken);
+        var intent = await AcceptAsync(claims.Store, cancellationToken);
+        var abandoned = await ClaimAsync(claims, ScimAsyncStates.Accepted(intent), cancellationToken);
+        claims.Clock.Now = abandoned.Due;
+
+        // Act
+        var next = await ClaimAsync(claims, abandoned, cancellationToken);
+
+        // Assert
+        var record = await FindAsync(claims.Store, intent, cancellationToken);
+        Assert.Equal(2, record.Attempts);
+        Assert.Equal(claims.Clock.Now, record.Started);
+        Assert.Equal(next.Due, record.NextAttempt);
+    }
+
+    [Theory]
+    [DatabaseLines]
+    public async Task ClaimAsync_OnePartOfAComponentIsHeldByAnotherAttempt_ClaimsNone(
+        int databaseLevel,
+        int efLevel
+    )
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var claims = await OpenClaimStoreAsync(databaseLevel, efLevel, cancellationToken);
+        var parts = await AcceptBatchAsync(claims.Store, 3, cancellationToken);
+        var held = await ClaimAsync(claims, ScimAsyncStates.Accepted(parts[1]), cancellationToken);
+
+        // Act
+        var claimed = await claims.Store.ClaimAsync(
+            [ScimAsyncStates.Accepted(parts[0]), held, ScimAsyncStates.Accepted(parts[2])],
+            DateTimeOffset.MaxValue,
+            cancellationToken);
+
+        // Assert
+        Assert.False(claimed);
+        var first = await FindAsync(claims.Store, parts[0], cancellationToken);
+        var second = await FindAsync(claims.Store, parts[1], cancellationToken);
+        var third = await FindAsync(claims.Store, parts[2], cancellationToken);
+        Assert.Equal((0, 1, 0), (first.Attempts, second.Attempts, third.Attempts));
+    }
+
+    [Theory]
+    [DatabaseLines]
+    public async Task ClaimAsync_OtherPartOfAComponentOnlyWaits_ClaimsBoth(
+        int databaseLevel,
+        int efLevel
+    )
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var claims = await OpenClaimStoreAsync(databaseLevel, efLevel, cancellationToken);
+        var parts = await AcceptBatchAsync(claims.Store, 2, cancellationToken);
+        var waiting = await PostponeAsync(claims, ScimAsyncStates.Accepted(parts[1]), cancellationToken);
+        var provisional = claims.Clock.Now + AttemptWindow;
+
+        // Act
+        var claimed = await claims.Store.ClaimAsync(
+            [ScimAsyncStates.Accepted(parts[0]), waiting],
+            provisional,
+            cancellationToken);
+
+        // Assert
+        Assert.True(claimed);
+        var picked = await FindAsync(claims.Store, parts[0], cancellationToken);
+        var other = await FindAsync(claims.Store, parts[1], cancellationToken);
+        Assert.Equal((1, provisional), (picked.Attempts, picked.NextAttempt));
+        Assert.Equal((2, provisional), (other.Attempts, other.NextAttempt));
+    }
+
+    [Theory]
+    [DatabaseLines]
+    public async Task ReleaseClaimAsync_CurrentClaim_WaitsForTheGivenTime(
+        int databaseLevel,
+        int efLevel
+    )
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var claims = await OpenClaimStoreAsync(databaseLevel, efLevel, cancellationToken);
+        var intent = await AcceptAsync(claims.Store, cancellationToken);
+        var claim = await ClaimAsync(claims, ScimAsyncStates.Accepted(intent), cancellationToken);
+        var due = claims.Clock.Now + TimeSpan.FromSeconds(5);
+
+        // Act
+        await claims.Store.ReleaseClaimAsync(claim, due, cancellationToken);
+
+        // Assert
+        var record = await FindAsync(claims.Store, intent, cancellationToken);
+        Assert.Null(record.Started);
+        Assert.Equal((1, due), (record.Attempts, record.NextAttempt));
         Assert.Equal(
             new ScimAsyncBacklog(1, 0, 0),
             await claims.Store.GetBacklogAsync(DateTimeOffset.MinValue, cancellationToken));
     }
 
-    private static ScimAsyncIntent UnknownTwin(
-        ScimAsyncIntent intent
-    ) => intent with
-    {
-        TransactionId = Guid
-            .NewGuid()
-            .ToString("N"),
-    };
-
-    /// <summary>Claims the operation again until the store issues a claim instant after the older one.</summary>
-    private static async Task<DateTimeOffset?> ClaimAgainUntilLaterAsync(
-        IScimAsyncStore store,
-        ScimAsyncIntent intent,
-        DateTimeOffset? older,
-        CancellationToken cancellationToken
-    )
-    {
-        DateTimeOffset? newer;
-        do
-        {
-            newer = await store.ClaimAsync(intent, cancellationToken);
-        } while (newer == older);
-
-        return newer;
-    }
-
-    private async Task<ClaimStore> OpenClaimStoreAsync(
+    [Theory]
+    [DatabaseLines]
+    public async Task ReleaseClaimAsync_OlderOfTwoClaims_LeavesTheNewerClaimAndItsTime(
         int databaseLevel,
-        int efLevel,
-        CancellationToken cancellationToken
+        int efLevel
     )
     {
-        var database = await Server.CreateAsync(databaseLevel, efLevel, cancellationToken);
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var claims = await OpenClaimStoreAsync(databaseLevel, efLevel, cancellationToken);
+        var intent = await AcceptAsync(claims.Store, cancellationToken);
+        var older = await ClaimAsync(claims, ScimAsyncStates.Accepted(intent), cancellationToken);
+        claims.Clock.Now = older.Due;
+        var newer = await ClaimAsync(claims, older, cancellationToken);
 
-        return new ClaimStore(database, await BuildAsync(database, cancellationToken));
+        // Act
+        await claims.Store.ReleaseClaimAsync(older, DateTimeOffset.MinValue, cancellationToken);
+
+        // Assert
+        var record = await FindAsync(claims.Store, intent, cancellationToken);
+        Assert.Equal(claims.Clock.Now, record.Started);
+        Assert.Equal((newer.Number, newer.Due), (record.Attempts, record.NextAttempt));
     }
 
-    private static async Task<ScimAsyncIntent> AcceptAsync(
-        IScimAsyncStore store,
-        CancellationToken cancellationToken
+    [Theory]
+    [DatabaseLines]
+    public async Task PostponeAsync_StateBeforeTheClaimOfAnotherWorker_ChangesNothing(
+        int databaseLevel,
+        int efLevel
     )
     {
-        var intent = new ScimAsyncIntent(
-            Guid
-                .NewGuid()
-                .ToString("N"),
-            ClaimScope,
-            "User",
-            "PATCH",
-            "subject",
-            RandomNumberGenerator.GetBytes(64))
-        {
-            CollectionKey = ScimAsyncIntent.CollectionKeyFor(ScimIdentityResourceTypes.User),
-        };
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var claims = await OpenClaimStoreAsync(databaseLevel, efLevel, cancellationToken);
+        var intent = await AcceptAsync(claims.Store, cancellationToken);
+        var read = ScimAsyncStates.Accepted(intent);
+        var claim = await ClaimAsync(claims, read, cancellationToken);
 
-        await store.AcceptAsync(intent, cancellationToken);
+        // Act
+        await claims.Store.PostponeAsync(read, DateTimeOffset.MaxValue, cancellationToken);
 
-        return intent;
+        // Assert
+        var record = await FindAsync(claims.Store, intent, cancellationToken);
+        Assert.Equal(claims.Clock.Now, record.Started);
+        Assert.Equal((claim.Number, claim.Due), (record.Attempts, record.NextAttempt));
     }
 
-    private static async Task<ServiceProvider> BuildAsync(
-        ScimTestDatabase database,
-        CancellationToken cancellationToken
+    [Theory]
+    [DatabaseLines]
+    public async Task PostponeAsync_AbandonedClaim_CountsTheAttemptAndReadsAsWaiting(
+        int databaseLevel,
+        int efLevel
     )
     {
-        var services = new ServiceCollection();
-        services.AddDbContext<Host>(options => database.UseHost(options));
-        services.AddScimResourceStore<Host>("Claim_");
-        var provider = services.BuildServiceProvider();
-        await using var scope = provider.CreateAsyncScope();
-        await scope
-            .ServiceProvider
-            .GetRequiredService<Host>()
-            .GetService<IRelationalDatabaseCreator>()
-            .CreateTablesAsync(cancellationToken);
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var claims = await OpenClaimStoreAsync(databaseLevel, efLevel, cancellationToken);
+        var intent = await AcceptAsync(claims.Store, cancellationToken);
+        var abandoned = await ClaimAsync(claims, ScimAsyncStates.Accepted(intent), cancellationToken);
+        claims.Clock.Now = abandoned.Due;
 
-        return provider;
+        // Act
+        var waiting = await PostponeAsync(claims, abandoned, cancellationToken);
+
+        // Assert
+        var record = await FindAsync(claims.Store, intent, cancellationToken);
+        Assert.Null(record.Started);
+        Assert.Equal((2, waiting.Due), (record.Attempts, record.NextAttempt));
     }
 
-    private sealed class Host : DbContext
+    [Theory]
+    [DatabaseLines]
+    public async Task FailAsync_StateBeforeTheClaimOfAnotherWorker_RecordsNothing(
+        int databaseLevel,
+        int efLevel
+    )
     {
-        public Host(
-            DbContextOptions<Host> options
-        ) : base(options) { }
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var claims = await OpenClaimStoreAsync(databaseLevel, efLevel, cancellationToken);
+        var intent = await AcceptAsync(claims.Store, cancellationToken);
+        var read = ScimAsyncStates.Accepted(intent);
+        await ClaimAsync(claims, read, cancellationToken);
+
+        // Act
+        var recorded = await FailAsync(claims, read, cancellationToken);
+
+        // Assert
+        Assert.False(recorded);
+        Assert.Null((await FindAsync(claims.Store, intent, cancellationToken)).Completed);
     }
 
-    /// <summary>Database, provider and scope of one claim case, disposed in reverse order.</summary>
-    private sealed class ClaimStore : IAsyncDisposable
+    [Theory]
+    [DatabaseLines]
+    public async Task FailAsync_CurrentClaim_CompletesTheOperationOnce(
+        int databaseLevel,
+        int efLevel
+    )
     {
-        private readonly ScimTestDatabase _database;
-        private readonly ServiceProvider _provider;
-        private readonly AsyncServiceScope _scope;
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var claims = await OpenClaimStoreAsync(databaseLevel, efLevel, cancellationToken);
+        var intent = await AcceptAsync(claims.Store, cancellationToken);
+        var claim = await ClaimAsync(claims, ScimAsyncStates.Accepted(intent), cancellationToken);
 
-        internal ClaimStore(
-            ScimTestDatabase database,
-            ServiceProvider provider
-        )
-        {
-            _database = database;
-            _provider = provider;
-            _scope = provider.CreateAsyncScope();
-        }
+        // Act
+        var first = await FailAsync(claims, claim, cancellationToken);
+        var second = await FailAsync(claims, claim, cancellationToken);
 
-        internal IScimAsyncStore Store => _scope.ServiceProvider.GetRequiredService<IScimAsyncStore>();
+        // Assert
+        Assert.True(first);
+        Assert.False(second);
+        Assert.Equal(claims.Clock.Now, (await FindAsync(claims.Store, intent, cancellationToken)).Completed);
+    }
 
-        public async ValueTask DisposeAsync()
-        {
-            await _scope.DisposeAsync();
-            await _provider.DisposeAsync();
-            await _database.DisposeAsync();
-        }
+    [Theory]
+    [DatabaseLines]
+    public async Task ClaimAsync_CompletedOperation_ChangesNothing(
+        int databaseLevel,
+        int efLevel
+    )
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var claims = await OpenClaimStoreAsync(databaseLevel, efLevel, cancellationToken);
+        var intent = await AcceptAsync(claims.Store, cancellationToken);
+        await FailAsync(claims, ScimAsyncStates.Accepted(intent), cancellationToken);
+
+        // Act
+        var claimed = await claims.Store.ClaimAsync(
+            [ScimAsyncStates.Accepted(intent)],
+            DateTimeOffset.MaxValue,
+            cancellationToken);
+
+        // Assert
+        Assert.False(claimed);
+        Assert.Equal(0, (await FindAsync(claims.Store, intent, cancellationToken)).Attempts);
     }
 }

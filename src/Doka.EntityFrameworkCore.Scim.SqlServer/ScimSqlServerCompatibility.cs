@@ -4,7 +4,9 @@ namespace Doka.EntityFrameworkCore.Scim.SqlServer;
 /// <param name="ServerVersion">Product version reported by the connected server.</param>
 /// <param name="EngineEdition">Engine edition reported by SERVERPROPERTY.</param>
 /// <param name="DatabaseLevel">Compatibility level of the current database.</param>
-/// <param name="EfLevel">SQL generation compatibility level reported by the configured EF provider.</param>
+/// <param name="EfLevel">
+///     SQL generation compatibility level reported by the configured EF provider, or null when unknown.
+/// </param>
 [PublicAPI]
 public sealed record ScimSqlServerCompatibility(
     Version? ServerVersion,
@@ -13,7 +15,10 @@ public sealed record ScimSqlServerCompatibility(
     int? EfLevel
 )
 {
-    /// <summary>Gets the error that ended the reading, or null when the server answered.</summary>
+    /// <summary>
+    ///     Gets the error that ended the reading, or null when the server answered. The SCIM model refuses an EF level
+    ///     that is unknown or differs from the one passed to the adapter; that refusal is reported here as well.
+    /// </summary>
     public Exception? Failure { get; init; }
 
     /// <summary>

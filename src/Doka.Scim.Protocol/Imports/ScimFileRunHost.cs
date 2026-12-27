@@ -71,6 +71,12 @@ public sealed class ScimFileRunHost
         .NewGuid()
         .ToString("N");
 
+    /// <summary>
+    ///     Gets the release of the field removals an earlier run of the same file planned and reported as blocked, or
+    ///     null.
+    /// </summary>
+    public ScimFieldRemovalRelease? FieldRemovalRelease { get; init; }
+
     /// <summary>Gets the largest JSON depth of a record and of the SCIM bodies the run builds from it.</summary>
     public int MaximumJsonDepth
     {

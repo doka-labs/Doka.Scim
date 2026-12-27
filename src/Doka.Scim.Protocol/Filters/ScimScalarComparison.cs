@@ -166,6 +166,11 @@ internal sealed class ScimScalarComparison
             _textOrder);
     }
 
+    /// <summary>Gets whether an attribute is the <c>userName</c> of the core User schema.</summary>
+    internal static bool IsUserName(
+        ScimAttributeDefinition attribute
+    ) => IsIdentityAttribute(attribute, ScimAttributeNames.UserName);
+
     private static bool IsIdentityAttribute(
         ScimAttributeDefinition attribute,
         string name

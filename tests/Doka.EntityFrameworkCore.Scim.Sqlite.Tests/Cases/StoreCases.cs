@@ -135,6 +135,13 @@ public sealed class SqliteScimRestOperationTests : ScimRestOperationSpecificatio
     ) : base(server) { }
 }
 
+public sealed class SqliteScimChannelEqualValueTests : ScimChannelEqualValueSpecification<SqliteServer>
+{
+    public SqliteScimChannelEqualValueTests(
+        SqliteServer server
+    ) : base(server) { }
+}
+
 public sealed class SqliteScimChannelRankTests : ScimChannelRankSpecification<SqliteServer>
 {
     public SqliteScimChannelRankTests(

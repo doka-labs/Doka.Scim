@@ -71,7 +71,9 @@ public sealed partial class EfScimStore<TContext>
             cancellationToken)
         .ConfigureAwait(false);
 
-    /// <summary>Runs a unit again after a conflict that rolled it back, unless the host strategy already does.</summary>
+    /// <summary>
+    ///     Runs a unit again after a conflict that rolled it back, unless the host strategy already does.
+    /// </summary>
     private async Task<TResult> RepeatRolledBackUnitAsync<TResult>(
         string kind,
         Func<CancellationToken, Task<TResult>> unitAsync,
@@ -194,7 +196,15 @@ public sealed partial class EfScimStore<TContext>
                 || IsGroup(type)
                 || type.BaseSchema.Id == ScimDeviceSchemas.Device.Id);
 
-        var locks = new UnitLocks(lockCompatibility, accountKeys, catalog, membershipLock, inventory, target);
+        var locks = new UnitLocks(
+            lockCompatibility,
+            accountKeys,
+            catalog,
+            membershipLock,
+            inventory,
+            target,
+            KeyLocksOf(scope));
+
         var started = false;
         using var activity = ScimTelemetry.StartUnit(type);
         try
@@ -523,7 +533,8 @@ public sealed partial class EfScimStore<TContext>
         ScimCreateTypeBindings? Catalog,
         MembershipWriteLock? Membership,
         InventoryLock Inventory,
-        string? Target
+        string? Target,
+        string[]? Keys
     )
     {
         /// <summary>Reports whether the unit takes any lock before its stage runs.</summary>
@@ -532,7 +543,8 @@ public sealed partial class EfScimStore<TContext>
             || Catalog?.HasWitnesses == true
             || Membership is not null
             || Inventory != InventoryLock.None
-            || Target is not null;
+            || Target is not null
+            || Keys is not null;
     }
 
     /// <summary>The exclusive lock a unit takes on the inventory rows before its first ordinary read.</summary>

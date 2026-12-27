@@ -67,6 +67,8 @@ internal sealed partial class ScimAsyncExecutor
             || entries.Any(entry
                 => entry.Slot.ExecutionOrder < component[0].Slot.ExecutionOrder && entry.Failed is null))
         {
+            AwaitEarlierPart(intent);
+
             return;
         }
 
@@ -92,7 +94,7 @@ internal sealed partial class ScimAsyncExecutor
         if (stages.All(stage => stage.Create is not null)
             && stages.Count == component.Length
             && store is IScimAsyncCycleStore cycles
-            && await TryCommitCycleAsync(services, store, cycles, stages, record.Accepted, cancellationToken)
+            && await TryCommitCycleAsync(services, cycles, stages, record.Accepted, cancellationToken)
                 .ConfigureAwait(false))
         {
             return;
@@ -106,8 +108,12 @@ internal sealed partial class ScimAsyncExecutor
             var reject = stage.Reject
                 ?? throw new InvalidOperationException("A prepared cycle part carries its rejection.");
 
-            await reject(stage.Error ?? otherFailure, cancellationToken)
-                .ConfigureAwait(false);
+            // WHY: Another attempt decides the component when this one is no longer current for a part of it.
+            if (!await reject(stage.Error ?? otherFailure, cancellationToken)
+                .ConfigureAwait(false))
+            {
+                return;
+            }
         }
     }
 
@@ -168,6 +174,11 @@ internal sealed partial class ScimAsyncExecutor
                 return null;
             }
 
+            if (member.Slot != slot)
+            {
+                Track(child);
+            }
+
             var content = member.Slot == slot
                 ? data
                 : ReadRequest(services, child.Intent);
@@ -209,7 +220,6 @@ internal sealed partial class ScimAsyncExecutor
     /// </summary>
     private async Task<bool> TryCommitCycleAsync(
         IServiceProvider services,
-        IScimAsyncStore store,
         IScimAsyncCycleStore cycles,
         List<CyclePart> stages,
         DateTimeOffset accepted,
@@ -223,13 +233,15 @@ internal sealed partial class ScimAsyncExecutor
                     ?? throw new InvalidOperationException("A committed cycle part carries its creation."))
                 .ToArray();
 
-            foreach (var create in creates)
+            if (!await ClaimAsync(
+                    services,
+                    creates
+                        .Select(create => create.Intent)
+                        .ToArray(),
+                    cancellationToken)
+                .ConfigureAwait(false))
             {
-                if (!await ClaimAsync(store, create.Intent, cancellationToken)
-                    .ConfigureAwait(false))
-                {
-                    return true;
-                }
+                return true;
             }
 
             await ScimOperationBudget
@@ -303,6 +315,6 @@ internal sealed partial class ScimAsyncExecutor
         internal int FirstExecutionOrder { get; }
         internal ScimAsyncCycleCreate? Create { get; set; }
         internal ScimProtocolException? Error { get; set; }
-        internal Func<ScimProtocolException, CancellationToken, Task>? Reject { get; set; }
+        internal Func<ScimProtocolException, CancellationToken, Task<bool>>? Reject { get; set; }
     }
 }

@@ -105,7 +105,12 @@ public sealed partial class EfScimAdmissionCoordinator<TContext> : IScimAdmissio
     /// </remarks>
     public Task<ScimAdmissionSnapshot> GetSnapshotAsync(
         CancellationToken cancellationToken
-    ) => MutateAsync(state => (Describe(state), false), cancellationToken);
+    )
+    {
+        var unreturned = _unreturned.Keys.ToArray();
+
+        return MutateAsync(state => (Describe(state, unreturned), false), cancellationToken);
+    }
 
     /// <summary>
     ///     Releases one orphan only after the trusted application confirms completion, rollback, and cleanup of its
@@ -236,6 +241,7 @@ public sealed partial class EfScimAdmissionCoordinator<TContext> : IScimAdmissio
             }
 
             cancellationToken.ThrowIfCancellationRequested();
+            var processed = ReadProcessedRevision();
             var row = await rows
                 .AsNoTracking()
                 .SingleAsync(s => s.Id == 1, cancellationToken)
@@ -244,6 +250,8 @@ public sealed partial class EfScimAdmissionCoordinator<TContext> : IScimAdmissio
             var ledger = JsonSerializer.Deserialize<Ledger>(row.State)
                 ?? throw new InvalidOperationException("Invalid shared SCIM admission state.");
 
+            ledger.Revision = row.Revision;
+            ledger.ProcessedBeforeRead = processed;
             var (result, changed) = update(ledger);
             if (!changed)
             {
@@ -279,6 +287,14 @@ public sealed partial class EfScimAdmissionCoordinator<TContext> : IScimAdmissio
         public Dictionary<Guid, ScimOutstandingPermit> Active { get; set; } = [];
         public List<Waiter> Pending { get; set; } = [];
         public Dictionary<Guid, Mark> Marks { get; set; } = [];
+
+        /// <summary>Gets or sets the revision of the row this state was read from.</summary>
+        [JsonIgnore]
+        public long Revision { get; set; }
+
+        /// <summary>Gets or sets the revision this instance had processed when the read began.</summary>
+        [JsonIgnore]
+        public long ProcessedBeforeRead { get; set; }
     }
 
     /// <summary>

@@ -5,12 +5,11 @@ namespace Doka.Scim.Protocol.Async;
 ///     executes each under the restored authorization of its original caller and records its terminal result.
 /// </summary>
 /// <remarks>
-///     WHY: The scan position and the open claims carry over between passes, so the host keeps one instance for the
-///     lifetime of its worker and runs the passes one at a time.
+///     WHY: The scan position carries over between passes and the open attempts belong to one operation at a time, so
+///     the host keeps one instance for the lifetime of its worker and runs the passes one at a time.
 /// </remarks>
 internal sealed partial class ScimAsyncExecutor
 {
-    private readonly List<(ScimAsyncIntent Intent, DateTimeOffset Claimed)> _claims = [];
     private readonly TimeProvider _clock;
     private readonly IServiceScopeFactory _factory;
     private readonly ScimAsyncExecutionHost _host;
@@ -41,7 +40,7 @@ internal sealed partial class ScimAsyncExecutor
     }
 
     /// <summary>
-    ///     Runs one pass: purges expired sensitive input, executes up to 32 pending operations in acceptance order and
+    ///     Runs one pass: purges expired sensitive input, executes up to 32 due operations in acceptance order and
     ///     purges results and evidence past their lifetime.
     /// </summary>
     internal async Task RunPassAsync(
@@ -60,10 +59,13 @@ internal sealed partial class ScimAsyncExecutor
         var admission = _host.Admission(scan.ServiceProvider);
         for (var attempted = 0; attempted < 32; attempted++)
         {
-            // WHY: The end of the pending keys names no request data, so it is read before the permit. A scan that
+            // WHY: The end of the due keys names no request data, so it is read before the permit. A scan that
             // finds nothing then occupies no capacity and never shows as active work.
             _passEnd ??= await ScimOperationBudget
-                .ReadAsync(scan.ServiceProvider, store.FindPendingEndAsync, cancellationToken)
+                .ReadAsync(
+                    scan.ServiceProvider,
+                    budgetCancellationToken => store.FindPendingEndAsync(DueNow(), budgetCancellationToken),
+                    cancellationToken)
                 .ConfigureAwait(false);
 
             if (_passEnd is null)
@@ -85,6 +87,7 @@ internal sealed partial class ScimAsyncExecutor
                     scan.ServiceProvider,
                     budgetCancellationToken => store.ReadPendingWindowAsync(
                         1,
+                        DueNow(),
                         _position,
                         _passEnd,
                         budgetCancellationToken),
@@ -100,6 +103,7 @@ internal sealed partial class ScimAsyncExecutor
 
             var record = pending[0];
             _position = new ScimAsyncPosition(record.Accepted, record.Intent.TransactionId);
+            Track(record);
             try
             {
                 await using var work = _factory.CreateAsyncScope();
@@ -127,7 +131,7 @@ internal sealed partial class ScimAsyncExecutor
             }
             finally
             {
-                await ReleaseClaimsAsync(store, cancellationToken)
+                await ScheduleAsync(store, cancellationToken)
                     .ConfigureAwait(false);
             }
         }
@@ -139,71 +143,6 @@ internal sealed partial class ScimAsyncExecutor
         await store
             .PurgeEvidenceAsync(_clock.GetUtcNow() - _options.HistoryLifetime, 32, cancellationToken)
             .ConfigureAwait(false);
-    }
-
-    // WHY: The claim is recorded where the execution is certain to start, after the caller and its access were
-    // restored. An operation that cannot be executed in this scan therefore costs no write and keeps reading as
-    // waiting.
-    /// <summary>Marks the operation as executing, unless another attempt completed it meanwhile.</summary>
-    private async Task<bool> ClaimAsync(
-        IScimAsyncStore store,
-        ScimAsyncIntent intent,
-        CancellationToken cancellationToken
-    )
-    {
-        if (await store
-                .ClaimAsync(intent, cancellationToken)
-                .ConfigureAwait(false) is not { } claimed)
-        {
-            return false;
-        }
-
-        _claims.Add((intent, claimed));
-
-        return true;
-    }
-
-    // WHY: The terminal state replaces the claim with the start of its execution in the same commit, so a settled
-    // operation needs no statement of its own to stop reading as active.
-    private void Settle(
-        ScimAsyncIntent intent
-    ) => _claims.RemoveAll(claim => claim.Intent.TransactionId == intent.TransactionId);
-
-    // WHY: An attempt that ends without a terminal state leaves the operation waiting for the next scan. Withdrawing
-    // the claim keeps such an operation from reading as active. A worker that stops before this point leaves the
-    // claim behind, which then ages into a stale one; the next scan picks the operation up either way.
-    private async Task ReleaseClaimsAsync(
-        IScimAsyncStore store,
-        CancellationToken cancellationToken
-    )
-    {
-        if (_claims.Count == 0)
-        {
-            return;
-        }
-
-        try
-        {
-            // WHY: The indexable collection is walked by index; the body leaves it unchanged.
-            // ReSharper disable once ForCanBeConvertedToForeach
-            for (var i = 0; i < _claims.Count; i++)
-            {
-                var (intent, claimed) = _claims[i];
-                await store
-                    .ReleaseClaimAsync(intent, claimed, cancellationToken)
-                    .ConfigureAwait(false);
-            }
-        }
-        catch when (!cancellationToken.IsCancellationRequested)
-        {
-            // WHY: A claim that cannot be withdrawn ages into a stale one, and the next scan picks the operation up
-            // either way. The exception stays out of the log because store exceptions can carry protected request data.
-            OperationFailure(_logger);
-        }
-        finally
-        {
-            _claims.Clear();
-        }
     }
 
     private async Task ProcessOneAsync(
@@ -377,7 +316,7 @@ internal sealed partial class ScimAsyncExecutor
         }
 
         var store = services.GetRequiredService<IScimAsyncStore>();
-        if (!await ClaimAsync(store, intent, cancellationToken)
+        if (!await ClaimAsync(services, [intent], cancellationToken)
             .ConfigureAwait(false))
         {
             return;

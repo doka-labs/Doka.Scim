@@ -70,7 +70,7 @@ public sealed partial class EfScimDeliveryDispatcher<TContext> : IScimDeliveryDi
         _targetLock = profile.TargetLockKey();
         Subject = new ScimDeliverySubject(profile.Target, profile.Mapping);
         _fingerprint = Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(options)));
-        _pipeline = ScimIdentityReservation.KeyFor(_destination, profile.Mapping, profile.Kind);
+        _pipeline = profile.PipelineKey();
     }
 
     /// <summary>Gets the recovery host of a repair, which runs only when a recovery host is configured.</summary>

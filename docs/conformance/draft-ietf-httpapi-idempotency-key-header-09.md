@@ -166,7 +166,7 @@ Lines 173-198, normative.
 Lines 200-204, normative.
 
 - `draft-ietf-httpapi-idempotency-key-header-09-2.3-01` SHOULD, provider: A resource may require time-based keys so that it can purge a key upon expiry; it defines its expiration policy and publishes it in its documentation.
-  - Proven, reviewed 2026-12-24.
+  - Proven, reviewed 2026-12-26.
   - [`ScimRestOperationSpecification.ReserveAsync_KeyPastItsExpiry_ReservesItAgain`](../../tests/Doka.EntityFrameworkCore.Scim.Specification/Cases/Store/ScimRestOperationSpecification.cs) (every database adapter)
   - [`ScimRestOperationSpecification.ReserveAsync_KeyBeforeItsExpiry_ReturnsTheHolderWithoutAnAnswer`](../../tests/Doka.EntityFrameworkCore.Scim.Specification/Cases/Store/ScimRestOperationSpecification.cs) (every database adapter)
   - [`ScimRestConfigurationTests.Channel_RetentionOfZero_Throws`](../../tests/Doka.Scim.Protocol.Tests/Rest/ScimRestConfigurationTests.cs)
@@ -224,7 +224,7 @@ Lines 256-270, normative.
 Lines 272-292, normative.
 
 - `draft-ietf-httpapi-idempotency-key-header-09-2.5.2-01` SHOULD, provider: A resource documents its idempotency-related behavior, including any expiration policy, and manages the lifecycle of the key.
-  - Proven, reviewed 2026-12-24.
+  - Proven, reviewed 2026-12-26.
   - [`ScimRestProblemTests.Guide_IdempotencyPolicy_PublishesTheKeyFormatExpiryAndFingerprint`](../../tests/Doka.Scim.Protocol.Tests/Rest/ScimRestProblemTests.cs)
   - [`ScimRestProblemTests.Guide_IdempotencyProblem_DocumentsItsTypeTitleAndStatus`](../../tests/Doka.Scim.Protocol.Tests/Rest/ScimRestProblemTests.cs)
   - [`ScimRestOperationSpecification.ReserveAsync_KeyPastItsExpiry_ReservesItAgain`](../../tests/Doka.EntityFrameworkCore.Scim.Specification/Cases/Store/ScimRestOperationSpecification.cs) (every database adapter)

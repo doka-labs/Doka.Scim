@@ -70,10 +70,21 @@ public abstract partial class ScimChannelFeedSpecification<TServer>
         private IScimChannelFields Fields { get; }
 
         /// <summary>Gets the scope of channel all, which writes every field.</summary>
-        private ScimProvisioningScope Writer => _inventory.WithChannel("all", Fields);
+        internal ScimProvisioningScope Writer => _inventory.WithChannel("all", Fields);
 
         /// <summary>Gets the scope of channel narrow, which reads neither the title nor the activation.</summary>
         internal ScimProvisioningScope Narrow => _inventory.WithChannel("narrow", Fields);
+
+        /// <summary>Gets the scope of channel lead, whose values outrank those of every other channel.</summary>
+        internal ScimProvisioningScope Lead => _inventory.WithChannel("lead", Fields);
+
+        /// <summary>
+        ///     Gets the scope of channel guarded, which reads every field and writes only the nickname and the value
+        ///     and type of an email.
+        /// </summary>
+        internal ScimProvisioningScope Guarded => _inventory
+            .WithWritePolicy((schema, path) => Fields.CanWrite("guarded", User, schema, path))
+            .WithChannel("guarded", Fields);
 
         public async ValueTask DisposeAsync()
         {
@@ -120,6 +131,12 @@ public abstract partial class ScimChannelFeedSpecification<TServer>
                             "narrow",
                             ScimTestChannels.Except(User, path => path is "title" or "active", _ => true)))
                     .Add(Channel("work", WorkEmails()))
+                    .Add(Channel("lead", Leading()))
+                    .Add(
+                        Channel(
+                            "guarded",
+                            Guards(),
+                            operations: ScimChannelOperations.Read | ScimChannelOperations.Patch))
                     .AddFeed(AllFeed, "all")
                     .AddFeed(NarrowFeed, "narrow")
                     .AddFeed(WorkFeed, "work"));
@@ -160,7 +177,12 @@ public abstract partial class ScimChannelFeedSpecification<TServer>
             return new FeedLab(host, interceptor, cancellationToken);
         }
 
+        internal Task<string> CreateAsync(
+            string body
+        ) => CreateAsync(Writer, body);
+
         internal async Task<string> CreateAsync(
+            ScimProvisioningScope writer,
             string body
         )
         {
@@ -169,7 +191,7 @@ public abstract partial class ScimChannelFeedSpecification<TServer>
                 .ServiceProvider
                 .GetRequiredService<IScimResourceService>()
                 .CreateAsync(
-                    Writer,
+                    writer,
                     User,
                     ScimResourceInputValidator.Parse(Encoding.UTF8.GetBytes(body), User),
                     _cancellationToken);
@@ -177,7 +199,13 @@ public abstract partial class ScimChannelFeedSpecification<TServer>
             return ScimChannelHarness.Id(created);
         }
 
+        internal Task PatchAsync(
+            string id,
+            string patch
+        ) => PatchAsync(Writer, id, patch);
+
         internal async Task PatchAsync(
+            ScimProvisioningScope writer,
             string id,
             string patch
         )
@@ -187,10 +215,29 @@ public abstract partial class ScimChannelFeedSpecification<TServer>
                 .ServiceProvider
                 .GetRequiredService<IScimResourceService>()
                 .PatchAsync(
-                    Writer,
+                    writer,
                     User,
                     id,
                     ScimPatchParser.Parse(Encoding.UTF8.GetBytes(patch), User),
+                    null,
+                    _cancellationToken);
+        }
+
+        internal async Task ReplaceAsync(
+            ScimProvisioningScope writer,
+            string id,
+            string body
+        )
+        {
+            await using var scope = _provider.CreateAsyncScope();
+            await scope
+                .ServiceProvider
+                .GetRequiredService<IScimResourceService>()
+                .ReplaceAsync(
+                    writer,
+                    User,
+                    id,
+                    ScimResourceInputValidator.Parse(Encoding.UTF8.GetBytes(body), User),
                     null,
                     _cancellationToken);
         }
@@ -431,6 +478,29 @@ public abstract partial class ScimChannelFeedSpecification<TServer>
                 .Add("emails[type eq \"work\"]");
 
             return new ScimChannelResourceGrant(User.Name, read, []);
+        }
+
+        private static ScimChannelResourceGrant Leading()
+        {
+            var full = ScimTestChannels.Full(User);
+
+            return new ScimChannelResourceGrant(
+                User.Name,
+                full.Read,
+                full.Write,
+                full.Write.ToDictionary(path => path, _ => 1, StringComparer.Ordinal));
+        }
+
+        private static ScimChannelResourceGrant Guards()
+        {
+            string[] write = ["nickName", "emails.value", "emails.type"];
+
+            return new ScimChannelResourceGrant(
+                User.Name,
+                ScimTestChannels.Full(User)
+                    .Read,
+                write,
+                write.ToDictionary(path => path, _ => 0, StringComparer.Ordinal));
         }
 
         private static ScimChannel Channel(

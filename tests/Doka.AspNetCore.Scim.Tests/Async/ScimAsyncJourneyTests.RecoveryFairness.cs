@@ -71,7 +71,8 @@ public sealed partial class ScimAsyncJourneyTests
         // Assert
         await using var di = App.Services.CreateAsyncScope();
         var store = di.ServiceProvider.GetRequiredService<IScimAsyncStore>();
-        Assert.Equal(33, (await store.FindPendingAsync(34, null, cancellationToken)).Count);
+        var pending = await store.ReadPendingWindowAsync(34, ScimAsyncStates.Any, null, null, cancellationToken);
+        Assert.Equal(33, pending.Count);
     }
 
     [Fact]

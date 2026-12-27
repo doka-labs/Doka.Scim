@@ -36,7 +36,9 @@ internal static partial class ScimResourceOperation
         internal Func<string?, DateTimeOffset?, int?>? TimedCondition { get; init; }
         internal string? MeSubjectKey { get; init; }
         internal string? CreationClaim { get; init; }
+        internal ScimKeyBinding? KeyBinding { get; init; }
         internal ScimKeptValues? KeptValues { get; init; }
+        internal ScimOwnFields? OwnFields { get; init; }
         internal ScimFileWrite? FileWrite { get; init; }
         internal Func<string?, bool>? AllowConfirmation { get; init; }
         internal int MaximumPatchOperations { get; init; } = ScimPatchParser.DefaultMaximumOperations;
@@ -61,9 +63,12 @@ internal static partial class ScimResourceOperation
         )
         {
             ScimOperationCapabilities.CheckMethod(Access, Method);
-            var writeScope = (evidence is null
-                ? Access.Scope
-                : Access.Scope.WithTransactionEvidence(evidence)).WithWriteConfirmation(null);
+            var transaction = evidence ?? Access.Scope.TransactionEvidence ?? new ScimTransactionEvidence();
+            transaction.BeginWrite();
+            var writeScope = Access
+                .Scope
+                .WithTransactionEvidence(transaction)
+                .WithWriteConfirmation(null);
 
             if (validateSubject is not null)
             {
@@ -80,9 +85,19 @@ internal static partial class ScimResourceOperation
                 writeScope = writeScope.WithFileWrite(FileWrite);
             }
 
+            if (KeyBinding is not null)
+            {
+                writeScope = writeScope.WithKeyBinding(KeyBinding);
+            }
+
             if (KeptValues is not null)
             {
                 writeScope = writeScope.WithKeptValues(KeptValues);
+            }
+
+            if (OwnFields is not null)
+            {
+                writeScope = writeScope.WithOwnFields(OwnFields);
             }
 
             ScimResourceSnapshot snapshot;
@@ -168,19 +183,27 @@ internal static partial class ScimResourceOperation
                 .CarriersAsync(Service as IScimMemberCarrierStore, Access, Type, snapshot, cancellationToken)
                 .ConfigureAwait(false);
 
-            return Committed(snapshot, supplied, responseProjection, ScimMemberView.Response(carriers));
+            return Committed(
+                snapshot,
+                supplied,
+                responseProjection,
+                ScimMemberView.Response(carriers),
+                transaction.Changed);
         }
 
-        private ImmutableArray<ScimPatchOperation> ParsePatch() => ParsedPatch.IsDefault
-            ? ScimPatchParser.ParseRewritten(
-                Bytes,
-                Type,
-                Access.CompatibilityProfile,
-                MaximumPatchOperations,
-                PatchPathLimits,
-                MaximumJsonDepth,
-                MemberAgreementApplied)
-            : ParsedPatch;
+        // WHY: A record that only loses fields assigns nothing; the store adds the removals of its own fields.
+        private ImmutableArray<ScimPatchOperation> ParsePatch() => OwnFields is not null && Bytes.IsEmpty
+            ? []
+            : ParsedPatch.IsDefault
+                ? ScimPatchParser.ParseRewritten(
+                    Bytes,
+                    Type,
+                    Access.CompatibilityProfile,
+                    MaximumPatchOperations,
+                    PatchPathLimits,
+                    MaximumJsonDepth,
+                    MemberAgreementApplied)
+                : ParsedPatch;
 
         private IScimSubjectCreationStore SubjectStore() => Service as IScimSubjectCreationStore
             ?? throw new ScimProtocolException(
@@ -222,7 +245,8 @@ internal static partial class ScimResourceOperation
             ScimResourceSnapshot snapshot,
             IReadOnlyCollection<string> supplied,
             ScimResourceProjection? responseProjection,
-            ScimMemberView view
+            ScimMemberView view,
+            bool? changed
         )
         {
             responseProjection ??= new ScimResourceProjection(
@@ -252,7 +276,9 @@ internal static partial class ScimResourceOperation
                 selected.Location,
                 selected.Document,
                 selected.Representation,
-                _beforeRevision == snapshot.Revision,
+                changed is { } stored
+                    ? !stored
+                    : _beforeRevision == snapshot.Revision,
                 Access.RepresentationLastModified?.Invoke(snapshot, selected.Representation.EntityTag));
         }
 

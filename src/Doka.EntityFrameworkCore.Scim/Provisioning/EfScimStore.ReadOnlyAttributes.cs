@@ -11,6 +11,9 @@ public sealed partial class EfScimStore<TContext>
         ? null
         : new AttributeGeneration(this, scope, type, resourceId, draft);
 
+    // WHY: Measured with benchmarks/Doka.Scim.Benchmarks (AwaitAllocationBenchmarks): this result allocates 96 B as
+    // Task and none as ValueTask when it completes synchronously, and 230 B against 301 B after a suspension. Every
+    // write calls this method, and without a configured generator it completes synchronously.
     private static async ValueTask<(JsonElement Fields, ImmutableArray<ScimWriteOnlyInput> Private, bool Generated)>
         AssignReadOnlyAttributesAsync(
             ScimResourceTypeDefinition type,

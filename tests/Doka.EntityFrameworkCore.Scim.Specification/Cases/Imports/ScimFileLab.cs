@@ -1,6 +1,7 @@
 using Doka.Scim.Protocol.Admission;
 using Doka.Scim.Protocol.Auditing;
 using Doka.Scim.Protocol.Importing;
+using Doka.Scim.Protocol.Patch;
 using Microsoft.Extensions.Options;
 
 namespace Doka.EntityFrameworkCore.Scim.Specification;
@@ -9,7 +10,7 @@ namespace Doka.EntityFrameworkCore.Scim.Specification;
 ///     A host inventory with a main file channel, an extra file channel and the access of their identity, run
 ///     through the transport-free SCIM operations on one test database.
 /// </summary>
-internal sealed class ScimFileLab : IAsyncDisposable
+internal sealed partial class ScimFileLab : IAsyncDisposable
 {
     internal const string MainChannel = "hr-file";
     internal const string ExtraChannel = "finance-file";
@@ -34,6 +35,8 @@ internal sealed class ScimFileLab : IAsyncDisposable
     // channel and the default source.
     private static readonly ScimProvisioningScope s_hostScope = new(Tenant, "inventory", "importer");
     private static readonly ScimProvisioningScope s_channelScope = new(Tenant, "default", "importer");
+
+    private static readonly string[] s_patchSchemas = [ScimMessageUris.PatchOp];
 
     private static readonly string[] s_userFields = ["externalId", "userName", "name.givenName", "active"];
 
@@ -221,7 +224,8 @@ internal sealed class ScimFileLab : IAsyncDisposable
         IInterceptor? interceptor = null,
         bool hostResolver = true,
         Action<IServiceCollection>? configureServices = null,
-        ScimDeliveryProfile? delivery = null
+        ScimDeliveryProfile? delivery = null,
+        bool sharedWriters = false
     )
     {
         var audit = new ScimAccessRecorder();
@@ -246,7 +250,13 @@ internal sealed class ScimFileLab : IAsyncDisposable
                 }
             });
 
-        return new ScimFileLab(host, hostResolver, s_channelServices.Value, audit);
+        return new ScimFileLab(
+            host,
+            hostResolver,
+            sharedWriters
+                ? ChannelServices(SharedWriters)
+                : s_channelServices.Value,
+            audit);
     }
 
     /// <summary>
@@ -321,7 +331,8 @@ internal sealed class ScimFileLab : IAsyncDisposable
         ScimSourceSnapshot snapshot,
         ScimSourceSyncMode mode,
         CancellationToken cancellationToken,
-        string? runId = null
+        string? runId = null,
+        ScimFieldRemovalRelease? release = null
     )
     {
         await using var scope = _host.Provider.CreateAsyncScope();
@@ -332,6 +343,7 @@ internal sealed class ScimFileLab : IAsyncDisposable
                 ?? Guid
                     .NewGuid()
                     .ToString("N"),
+            FieldRemovalRelease = release,
         };
 
         using var run = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, _stop.Token);
@@ -399,6 +411,65 @@ internal sealed class ScimFileLab : IAsyncDisposable
                 .GetProperty("id")
                 .GetString()
             ?? throw new InvalidOperationException("The arranged user has no id.");
+    }
+
+    /// <summary>Gives a Group another name and key and keeps its members, as a SCIM client would.</summary>
+    internal async Task RenameGroupAsync(
+        string id,
+        string displayName,
+        string externalId,
+        CancellationToken cancellationToken
+    )
+    {
+        await using var scope = _host.Provider.CreateAsyncScope();
+        var body = JsonSerializer.SerializeToUtf8Bytes(
+            new
+            {
+                schemas = s_patchSchemas,
+                Operations = new[]
+                {
+                    new
+                    {
+                        op = "replace",
+                        value = new
+                        {
+                            displayName,
+                            externalId,
+                        },
+                    },
+                },
+            });
+
+        await scope
+            .ServiceProvider
+            .GetRequiredService<IScimResourceService>()
+            .PatchAsync(
+                _scope.WithServiceBase(s_service),
+                ScimIdentityResourceTypes.Group,
+                id,
+                ScimPatchParser.Parse(body, ScimIdentityResourceTypes.Group),
+                null,
+                cancellationToken);
+    }
+
+    /// <summary>Replaces a User through the store, as a SCIM client of the inventory would.</summary>
+    internal async Task ReplaceUserAsync(
+        string id,
+        string json,
+        CancellationToken cancellationToken
+    )
+    {
+        await using var scope = _host.Provider.CreateAsyncScope();
+        await scope
+            .ServiceProvider
+            .GetRequiredService<IScimResourceService>()
+            .ReplaceAsync(
+                _scope.WithServiceBase(s_service),
+                UserType,
+                id,
+                ScimResourceInputValidator.Parse(Encoding.UTF8.GetBytes(json), UserType),
+                null,
+                cancellationToken);
     }
 
     /// <summary>Deletes a User through the store, as another writer of the inventory would.</summary>

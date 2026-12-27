@@ -22,8 +22,11 @@ public static class ScimSqliteOptionsBuilderExtensions
             optionsBuilder.UseGraphs();
             ScimEngineRegistration.Register(
                 ((IRelationalDbContextOptionsBuilderInfrastructure)optionsBuilder).OptionsBuilder,
-                null,
-                SqliteScimLibrary.Check);
+                new ScimEngineOptions
+                {
+                    Interceptor = typeof(SqliteScimDigestFunction),
+                    ServerCheck = SqliteScimLibrary.Check,
+                });
 
             return optionsBuilder;
         }

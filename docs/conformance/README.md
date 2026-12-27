@@ -25,6 +25,6 @@ from other projects and why some of their checks do not pass.
 | [RFC 9457](rfc9457.md) | [Problem Details for HTTP APIs](https://www.rfc-editor.org/rfc/rfc9457.html) | 30 | 48 | 32 | 16 | 0 |
 | [RFC 9651](rfc9651.md) | [Structured Field Values for HTTP](https://www.rfc-editor.org/rfc/rfc9651.html) | 72 | 88 | 55 | 33 | 0 |
 | [RFC 9865](rfc9865.md) | [Cursor-Based Pagination of System of Cross-domain Identity Management (SCIM) Resources](https://www.rfc-editor.org/rfc/rfc9865.html) | 27 | 91 | 30 | 61 | 0 |
-| [RFC 9944](rfc9944.md) | [Device Schema Extensions to the System for Cross-Domain Identity Management (SCIM) Model](https://www.rfc-editor.org/rfc/rfc9944.html) | 76 | 181 | 47 | 134 | 0 |
+| [RFC 9944](rfc9944.md) | [Device Schema Extensions to the System for Cross-Domain Identity Management (SCIM) Model](https://www.rfc-editor.org/rfc/rfc9944.html) | 76 | 182 | 48 | 134 | 0 |
 | [RFC 9967](rfc9967.md) | [System for Cross-Domain Identity Management (SCIM) Profile for Security Event Tokens (SETs)](https://www.rfc-editor.org/rfc/rfc9967.html) | 44 | 142 | 37 | 105 | 0 |
 | [draft-ietf-httpapi-idempotency-key-header-09](draft-ietf-httpapi-idempotency-key-header-09.md) | [The Idempotency-Key HTTP Header Field (Internet-Draft, not an RFC)](https://datatracker.ietf.org/doc/html/draft-ietf-httpapi-idempotency-key-header-09) | 30 | 46 | 27 | 19 | 0 |
