@@ -30,25 +30,31 @@ A release starts only when:
 Qualification, candidate, tag, approval and publication are separate stages with
 separate identities. The release workflow qualifies and builds the candidate
 without any right to publish. It checks it before the tag. A maintainer checks
-the release line before the run, and signs, verifies and pushes the tag on their
-own machine. A reviewer of the `nuget` environment approves the publication.
-Only the publish job obtains a short-lived nuget.org credential. No single stage
-can publish a package that the others did not check.
+the release line before the run and again before the tag, for the same commit.
+The maintainer signs, verifies and pushes the tag on their own machine. A
+reviewer of the `nuget` environment approves the publication. Only the publish
+job obtains a short-lived nuget.org credential. No single stage can publish a
+package that the others did not check.
 
 ## Required evidence
 
-Every release has:
+Evidence that exists before the tag:
 
 - the TRX results of every test project and database target of the run;
 - the coverage evidence of the run, measured against
   `.github/coverage-policy.json`;
-- the reports of the external SCIM testers for every profile of the reference
-  host;
+- the results of the external SCIM testers for the profiles `standard`,
+  `extended` and `entra` of the reference host. The two HTML reports of
+  `standard` and of `extended` and the report of the expected deviations are
+  assets of the release;
 - the release qualification and release line snapshot attestations of the
   qualified commit;
 - the build provenance attestation of every package, symbol package and the
   candidate manifest;
-- an SPDX 2.2 SBOM per package with its attestation;
+- an SPDX 2.2 SBOM per package with its attestation.
+
+Evidence that is added after the candidate was built and checked:
+
 - the SSH-signed annotated tag of the version with a key in
   `.github/allowed_signers`;
 - the release admission attestation of the publish job;

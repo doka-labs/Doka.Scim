@@ -277,8 +277,24 @@ receives the actual collection name in the delivery operation and can use it in
 its own authorization check.
 
 A voucher copy waits for its owner for 24 hours from the original write;
-`transferLifetime` changes this. After that the store erases the copy and the
-transfer is blocked. The transfer row stays 90 days after its end without the
+`transferLifetime` changes this. After that no import starts with the copy. The
+delivery worker erases expired copies in passes of at most 100 for each route,
+so many of them take several passes.
+
+The message of an expired transfer names the reason `transfer-expired`. Its state
+decides what to do:
+
+- `Blocked`: no import with an unknown outcome came before. Write the voucher
+  again.
+- `Unknown`: an earlier import had an unknown outcome. Ask the owner whether it
+  took over the voucher and resolve the delivery with that evidence before you
+  write a new one.
+
+Several collections may use the same tenant, source, owner and mapping. Each
+route handles only the transfers it staged and applies its own
+`transferLifetime` and `completedRetention`.
+
+The transfer row stays 90 days after its end without the
 voucher; `completedRetention` changes this. The row of a transfer that did not
 end stays until an operator resolves its delivery. [Device and EndpointApp
 services](../architecture/device-services.md#fdo-voucher-transfer) lists the

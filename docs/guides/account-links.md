@@ -118,7 +118,8 @@ the account keeps its desired status; the lost-leader default does not apply. A
 status override set from a linked tenant expires in the inventory that set it.
 The application keeps its account id; no user id has to be exchanged in
 application data. The ended link stays detached and does not link again
-automatically. The [account
+automatically, unless the host sets `AutomaticallyRelink`; see [Detach, delete
+and resume](#detach-delete-and-resume). The [account
 sample](../../samples/Doka.Scim.Accounts/README.md#hand-an-account-to-another-tenant)
 configures a takeover between two tenants.
 

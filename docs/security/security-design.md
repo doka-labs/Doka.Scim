@@ -282,10 +282,12 @@ file removes most accounts.
 JSON file with invalid UTF-8 or duplicate properties is rejected. A complete run
 that would remove or clear too much writes nothing ([Limit removals with
 safeguards](../guides/file-channel.md#limit-removals-with-safeguards)). The
-limit is more than 20 percent of a kind with at least 100 resources.
+limit is more than 20 percent of a kind with at least 100 resources. The same
+limit applies to each field that an extra source would clear. A release for such
+a field applies to one reviewed plan only.
 
 **Residual risk.** Below these numbers a faulty complete file does remove
-resources, and the size of a file is not limited.
+resources and clear fields, and the size of a file is not limited.
 
 ### Tampered packages
 

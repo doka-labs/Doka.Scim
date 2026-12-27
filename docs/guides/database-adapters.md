@@ -51,8 +51,8 @@ for example `latin1`. The tables take the collation the server uses for
 `utf8mb4`. Host tables keep the default of the database. A host table with a
 string foreign key to a SCIM table needs the character set and collation of the
 column it references. Declare `HasCharSet("utf8mb4")` on that entity. The two
-tables that `ConfigureScimFencedTarget` adds to a receiver context are SCIM
-tables and get the same character set there.
+tables that `AddScimTargetReceipts` adds to a receiver context are SCIM tables
+and get the same character set there.
 
 ### Supply an existing MySQL connection
 
@@ -206,7 +206,16 @@ matrix](../support-and-qualification.md#platform-matrix). The adapter never
 changes the level of a database.
 
 New configurations default to EF SQL compatibility level 150. An existing host
-level of 150, 160 or 170 is preserved when the level argument is omitted.
+level of 150, 160 or 170 is preserved when the level argument is omitted. The
+adapter refuses to guess when EF does not report a level.
+
+The SCIM model is bound to the level EF generates SQL for. EF fails to build or
+load the model with an `InvalidOperationException` in two cases:
+
+- EF does not report the level, for example after an EF Core update that
+  describes its options differently.
+- A later `UseSqlServer` call sets another level than the one
+  `UseScimSqlServer` recorded. Pass the new level to `UseScimSqlServer`.
 
 ```csharp
 static void ConfigureSqlServer(DbContextOptionsBuilder options, string connectionString)
@@ -228,7 +237,9 @@ connected server's product version and engine edition, the current database's
 compatibility level, and the effective EF generator level. `IsWithinMatrix` is
 true for a supported combination, false for a known mismatch, and null for
 insufficient evidence. If the server does not answer, `Failure` holds the error
-and the server values are null. The probe performs a read on demand. Database level
+and the server values are null. `Failure` also holds the error when the SCIM
+model refuses the EF level; the probe then does not ask the server, and
+`EfLevel` is null if EF does not report a level. The probe performs a read on demand. Database level
 changes remain under host administration. See the [Microsoft SQL Server database
 catalog](https://learn.microsoft.com/en-us/sql/relational-databases/system-catalog-views/sys-databases-transact-sql).
 
@@ -243,7 +254,9 @@ changes, dependent resource revisions and journal entries.
 Hosts supplying EF's internal service provider can call
 `services.AddScimStoreServicesFromOptions(builder.Options)` with the same
 configured options before building that provider. This registers the
-database adapter, graph services and SCIM model with the configured prefix.
+database adapter, graph services and SCIM model with the configured prefix. It
+includes the services the adapter needs on a connection, such as the digest
+function on SQLite. A provider without them fails when the context is used.
 
 ### Keep the membership delta to one save
 
@@ -316,10 +329,86 @@ nested group membership through the same model the application uses. Pass
 changes without opening a database. This also works for the SQL Server adapter
 on a machine without a SQL Server instance.
 
+## Fill the new required columns
+
+A migration that adds one of these columns to a table with rows has to give the
+existing rows a value:
+
+| Table | Column | Value for existing rows |
+| --- | --- | --- |
+| `ScimDeliveryMessages` | `PayloadState` | 1 where `Payload` holds a value, otherwise 0 |
+| `ScimIdempotencyKeys` | `Claim` | empty text |
+| `ScimAsyncOperations` | `Attempts` and `NextAttempt` | 0, so accepted requests are due at once |
+
+1. Stop all instances of the host.
+2. Set `defaultValue` in each generated `AddColumn` call to `""` or `0`. EF Core
+   scaffolds these values for some databases; the MariaDB and MySQL provider
+   leaves the choice to you and generates no SQL without it.
+3. Add the statement below after the `AddColumn` calls. Without it, the cleanup
+   treats the stored values of every existing message as already removed.
+4. Remove the defaults again with `AlterColumn` where your database supports it.
+   An instance of an earlier build then fails on its first insert instead of
+   storing a wrong state.
+
+```sql
+UPDATE Directory_ScimDeliveryMessages
+SET PayloadState = 1
+WHERE Payload IS NOT NULL;
+```
+
+The migration `ScheduleAsyncWorkAndIndexCleanup` of the [reference
+host](../../samples/Doka.Scim.ReferenceHost/Migrations/) contains all of these
+steps for MariaDB, including the voucher transfers below.
+
+## Assign stored voucher transfers to their route
+
+The voucher transfer table has the nullable column `Pipeline`. It names the route
+that staged a transfer, including the collection of the Device. No route changes
+a transfer without this value. A migration that adds the column to a table with
+rows has to fill it.
+
+1. Stop all instances of the host. A worker of the earlier build does not write
+   the column.
+2. Add the statements below to the migration, after the statement that adds the
+   column. Use the table names of your migration in place of
+   `Directory_ScimFdoTransfers` and `Directory_ScimDeliveryMessages`. PostgreSQL
+   needs double quotes around every name with uppercase letters.
+3. Apply the migration and start the instances.
+
+```sql
+UPDATE Directory_ScimFdoTransfers
+SET Pipeline = (
+    SELECT CASE WHEN COUNT(DISTINCT message.Pipeline) = 1 THEN MIN(message.Pipeline) END
+    FROM Directory_ScimDeliveryMessages message
+    WHERE message.OperationId = Directory_ScimFdoTransfers.OperationId
+        AND message.Tenant = Directory_ScimFdoTransfers.Tenant
+        AND message.Source = Directory_ScimFdoTransfers.Source
+        AND message.Target = Directory_ScimFdoTransfers.Owner
+        AND message.Mapping = Directory_ScimFdoTransfers.Mapping
+        AND message.Generation = Directory_ScimFdoTransfers.Generation
+        AND message.ResourceId = Directory_ScimFdoTransfers.ResourceId
+)
+WHERE Pipeline IS NULL;
+
+UPDATE Directory_ScimFdoTransfers
+SET Envelope = NULL, ErasureReason = 'transfer-unassigned', Revision = Revision + 1
+WHERE Pipeline IS NULL AND Envelope IS NOT NULL;
+```
+
+The first statement copies the route from the delivery message of the same
+transfer, if exactly one route matches. The second statement erases the voucher
+copy of every other transfer, because no route may use it. An open delivery of
+such a transfer is blocked with the reason `transfer-unassigned`. [Device and
+EndpointApp
+services](../architecture/device-services.md#fdo-voucher-transfer) describes how
+to resolve it. No worker removes these rows; delete them after the review.
+
 ## Change the table prefix
 
-The prefix is part of every table, index and key name. A new prefix therefore
-needs a migration that renames them and keeps the rows.
+The prefix is part of every table name and of the index and key names that EF
+Core derives from it, such as `IX_` and `FK_` names. Names that start with
+`DGIX_` or `DGFK_` belong to the membership graph and do not carry it. A new
+prefix therefore needs a migration that renames the tables and keeps the rows.
 
 1. Stop all instances of the host. An instance with the old prefix no longer
    finds its tables after the migration.

@@ -1,7 +1,7 @@
 ---
 id: D-052
 status: implemented
-date: 2026-12-24
+date: 2026-12-26
 decision-makers: ["Dominic Kalkbrenner"]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
@@ -80,11 +80,12 @@ The provisions of this decision are:
 - The locking order, the isolation of each engine and the output format of
   membership writes stay as they were.
 - On MariaDB and MySQL, concurrent first memberships of different inventories
-  can deadlock in Graph's write path; this is repeated like every other
-  deadlock. [Transactions and
+  can deadlock in Graph's write path. A retrying execution strategy of the host
+  repeats the losing write. Without one the write returns HTTP 503 and stores
+  nothing; the provider does not repeat it. [Transactions and
   retries](../reference/transactions.md#deadlocks-on-empty-inventories-of-mariadb-and-mysql)
-  recommends a retrying execution strategy for hosts that create many
-  inventories at the same time.
+  recommends such a strategy for hosts that create many inventories at the same
+  time.
 
 ### Consequences
 
@@ -96,7 +97,8 @@ The provisions of this decision are:
   12.3, and 1.09 s instead of 96.0 s on SQLite. A small membership cycle took 67
   ms instead of 153 ms on MariaDB and 19 ms instead of 86 ms on SQLite.
 - Bad, because first memberships of different inventories can now abort each
-  other on MariaDB and MySQL and are only completed by a repetition.
+  other on MariaDB and MySQL. The host strategy or the client has to repeat the
+  losing write.
 - Bad, because a defect in Graph's write path affects SCIM memberships, and
   Graph releases have to be verified against the SCIM suites.
 
@@ -110,6 +112,10 @@ Checks already performed by the test suites:
 - `MySqlFirstMembershipRaceTests` holds the first membership write of one new
   inventory before it saves and lets the second one wait on it. It requires both
   groups and their members to be saved under `EnableRetryOnFailure`.
+- `MySqlMembershipDeadlockTests` ends the membership insert of a new group with
+  the deadlock error of the server. Without a retrying strategy the creation
+  returns HTTP 503 after one attempt and stores no group. With one the second
+  attempt stores it.
 - `ScimMembershipSpecification` rejects a directly edited tracked edge and
   keeps the stored edge.
 - `ScimMembershipSpecification.SaveDelta` requires that a group write sends no
@@ -161,6 +167,9 @@ executor is replaced while such a hook is registered.
   unchanged.
 - 2026-12-24: The trigger names the measured cost. A commit id, a former
   guide and an estimate without a source are removed.
+- 2026-12-26: The record states that only the host strategy repeats a deadlock
+  of first memberships. The earlier text said it was repeated like every other
+  deadlock. Behavior is unchanged.
 
 ### Implementation References
 
@@ -171,6 +180,7 @@ executor is replaced while such a hook is registered.
 - [src/Doka.EntityFrameworkCore.Scim/Provisioning/ScimCreateSession.Validation.cs](../../src/Doka.EntityFrameworkCore.Scim/Provisioning/ScimCreateSession.Validation.cs)
 - [Database adapter guide: membership delta](../guides/database-adapters.md#keep-the-membership-delta-to-one-save)
 - [tests/Doka.EntityFrameworkCore.Scim.MySql.Tests/MySqlFirstMembershipRaceTests.cs](../../tests/Doka.EntityFrameworkCore.Scim.MySql.Tests/MySqlFirstMembershipRaceTests.cs)
+- [tests/Doka.EntityFrameworkCore.Scim.MySql.Tests/MySqlMembershipDeadlockTests.cs](../../tests/Doka.EntityFrameworkCore.Scim.MySql.Tests/MySqlMembershipDeadlockTests.cs)
 - [Retrying execution strategies](../reference/transactions.md#retrying-execution-strategies)
 
 ### Sources

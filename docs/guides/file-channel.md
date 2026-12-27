@@ -16,9 +16,9 @@ mapping for every channel.
 | --- | --- |
 | Channel | A configured channel of kind `File`. Its operations decide what the file may do; its field grants decide which fields it reads and writes. |
 | Main source | A channel that may create. It is the source of a customer without SCIM. It creates, replaces and removes Users and Groups. The key of a record becomes the `externalId` of its resource. |
-| Extra source | A channel that may only patch. It runs next to SCIM: it patches the fields of its map on the Users its keys select and never sets `externalId`. |
+| Extra source | A channel that may only patch. It runs next to SCIM: it patches the fields of its map on the Users and Groups its keys select and never sets `externalId`. |
 | Key | Each record carries a key. It resolves through the normal SCIM search with `eq` on the key attribute. One match selects that resource. No match creates it when the channel may create and is an error for the record otherwise. Several matches are an error. |
-| Complete run | The file is the complete state of the channel. A main source removes what the file no longer lists. An extra source clears the fields it wrote on the Users the file no longer lists. |
+| Complete run | The file is the complete state of the channel. A main source removes what the file no longer lists. An extra source clears the values it wrote that the file no longer names, on listed and on unlisted Users and Groups. |
 | Change run | The file lists only changed records. Nothing is removed or cleared. |
 
 ## Configure the channel
@@ -28,40 +28,58 @@ Declare the channel with the other channels of the tenant. A main source needs
 a User needs `Patch`. An extra source has `Patch` without `Create`. Both need
 `Read`, because every key resolves through a search.
 
+Set `ServiceBase`, the public base address of the SCIM service. A host that
+registers its own `IScimProvisioningAccessResolver` supplies the address there
+and can leave it out. Without either, every operation of the run fails with 503.
+
+This example feeds Users only:
+
 ```csharp
-services.AddScimChannels(catalog, channels => channels
-    .Add(new ScimChannel(
-        "hr-file",
-        ScimChannelKind.File,
-        ScimChannelOperations.Read | ScimChannelOperations.Create | ScimChannelOperations.Replace
-            | ScimChannelOperations.Patch | ScimChannelOperations.Delete,
-        [ScimChannelCallerMatch.ByScheme("scheduler", "job", "hr-file")],
-        [new ScimChannelResourceGrant(
-            "User",
-            ["externalId", "userName", "name.givenName", "active"],
-            ["externalId", "userName", "name.givenName", "active"])]))
-    .Add(new ScimChannel(
-        "finance-file",
-        ScimChannelKind.File,
-        ScimChannelOperations.Read | ScimChannelOperations.Patch,
-        [ScimChannelCallerMatch.ByScheme("scheduler", "job", "finance-file")],
-        [new ScimChannelResourceGrant(
-            "User",
-            ["urn:ietf:params:scim:schemas:extension:enterprise:2.0:User:employeeNumber"],
-            ["urn:ietf:params:scim:schemas:extension:enterprise:2.0:User:costCenter"])])));
+services.AddScimChannels(catalog, channels =>
+{
+    channels.ServiceBase = new Uri("https://scim.example/scim/v2/");
+    channels
+        .Add(new ScimChannel(
+            "hr-file",
+            ScimChannelKind.File,
+            ScimChannelOperations.Read | ScimChannelOperations.Create | ScimChannelOperations.Replace
+                | ScimChannelOperations.Patch,
+            [],
+            [new ScimChannelResourceGrant(
+                "User",
+                [
+                    "externalId", "userName", "name.givenName", "active",
+                    "urn:ietf:params:scim:schemas:extension:enterprise:2.0:User:employeeNumber",
+                ],
+                [
+                    "externalId", "userName", "name.givenName", "active",
+                    "urn:ietf:params:scim:schemas:extension:enterprise:2.0:User:employeeNumber",
+                ])]))
+        .Add(new ScimChannel(
+            "finance-file",
+            ScimChannelKind.File,
+            ScimChannelOperations.Read | ScimChannelOperations.Patch,
+            [],
+            [new ScimChannelResourceGrant(
+                "User",
+                [],
+                ["urn:ietf:params:scim:schemas:extension:enterprise:2.0:User:costCenter"])]));
+});
 ```
+
+The two channels write different fields, so neither needs a rank. The empty list
+holds the caller matches. A file run does not use them, because
+`ScimFileChannel` names its channel.
 
 ## Define the file
 
 `ScimFileChannel` names the channel and holds the formats of the records, the
-removal rule and the safeguard. `ScimFileResource` binds a `ScimImportMap` to
+removal rule and the safeguards. `ScimFileResource` binds a `ScimImportMap` to
 the key field of the record and the SCIM attribute the key resolves through. A
 map cannot map `externalId`: a main source sets it from the key, and an extra
 source never sets it. A main source keys its records by `externalId`, which is
 the default. An extra source may name any writable single-valued text attribute,
-also of an extension or a custom schema. A Group format cannot map `members`;
-the channel resolves the members from the member keys of the record. It uses the
-key of the Users first, and then the key of the Groups.
+also of an extension or a custom schema.
 
 ```csharp
 var hr = new ScimFileChannel(
@@ -73,15 +91,12 @@ var hr = new ScimFileChannel(
                 new ScimImportField(["login"], new ScimFilterPath(null, "userName", null)),
                 new ScimImportField(["given"], new ScimFilterPath(null, "name", "givenName")),
                 new ScimImportField(["active"], new ScimFilterPath(null, "active", null)),
+                new ScimImportField(
+                    ["personnelNumber"],
+                    new ScimFilterPath(ScimIdentitySchemas.EnterpriseUser.Id, "employeeNumber", null)),
             ]),
         ["personnelNumber"]),
-    ScimSourceRemoval.Deactivate,
-    new ScimFileResource(
-        new ScimImportMap(
-            ScimIdentityResourceTypes.Group,
-            [new ScimImportField(["name"], new ScimFilterPath(null, "displayName", null))]),
-        ["groupId"],
-        memberKeysField: ["memberKeys"]));
+    ScimSourceRemoval.Deactivate);
 
 var finance = new ScimFileChannel(
     "finance-file",
@@ -96,6 +111,75 @@ var finance = new ScimFileChannel(
     ScimSourceRemoval.Deactivate);
 ```
 
+The personnel number of the first file becomes the `externalId` and the
+`employeeNumber` of a User. The second file finds its Users by that
+`employeeNumber`.
+
+A main source describes the whole inventory of the kinds it has a format for.
+Its complete run also removes resources that another channel created. A channel
+without a Group format touches no Group.
+
+## Add Groups to a file
+
+A file that feeds Groups needs three things: a grant for the type `Group`, a
+Group format and the records of the Groups. A complete file must list every
+Group that shall stay, with its members. A complete run of a main source
+deletes every other Group, so the channel then needs `Delete`.
+
+A Group format cannot map `members`. The channel resolves the members from the
+member keys of the record. It uses the key of the Users first, and then the key
+of the Groups.
+
+```csharp
+channels.Add(new ScimChannel(
+    "directory-file",
+    ScimChannelKind.File,
+    ScimChannelOperations.Read | ScimChannelOperations.Create | ScimChannelOperations.Replace
+        | ScimChannelOperations.Patch | ScimChannelOperations.Delete,
+    [],
+    [
+        new ScimChannelResourceGrant(
+            "User",
+            ["externalId", "userName", "active"],
+            ["externalId", "userName", "active"]),
+        new ScimChannelResourceGrant(
+            "Group",
+            ["externalId", "displayName", "members"],
+            ["externalId", "displayName", "members"]),
+    ]));
+```
+
+```csharp
+var directory = new ScimFileChannel(
+    "directory-file",
+    new ScimFileResource(
+        new ScimImportMap(
+            ScimIdentityResourceTypes.User,
+            [new ScimImportField(["login"], new ScimFilterPath(null, "userName", null))]),
+        ["number"]),
+    ScimSourceRemoval.Deactivate,
+    new ScimFileResource(
+        new ScimImportMap(
+            ScimIdentityResourceTypes.Group,
+            [new ScimImportField(["name"], new ScimFilterPath(null, "displayName", null))]),
+        ["groupId"],
+        memberKeysField: ["memberKeys"]));
+
+var users = ScimSourceRow.ReadJsonArray("""
+    [{"number":"1001","login":"anna"},{"number":"1002","login":"ben"}]
+    """u8.ToArray());
+
+var groups = ScimSourceRow.ReadJsonArray("""
+    [{"groupId":"staff","name":"Staff","memberKeys":["1001","1002"]},
+    {"groupId":"all","name":"Everyone","memberKeys":["staff"]}]
+    """u8.ToArray());
+
+var snapshot = new ScimSourceSnapshot(users, groups);
+```
+
+When a reader could not read a Group record, name it in `UnreadGroups`. The run
+then removes no Group.
+
 ### Set the member keys of a Group
 
 A main source replaces the resource of a record: a field the record leaves out
@@ -108,6 +192,9 @@ change run, because a change file often lists a Group only to rename it.
 | `[]` | The Group has no members. | The Group has no members. |
 | `["1001", "1002"]` | The Group has exactly these members. | The Group has exactly these members. |
 
+The table needs a `memberKeysField`. A Group format without one never changes
+members, in either mode.
+
 To keep the members of a stored Group, the run reads the Group and replaces it
 with `If-Match` on the version it read. When another writer changed the Group in
 between, the record reports `Conflict` and the Group keeps that writer's state.
@@ -115,11 +202,22 @@ A later run applies the record again. Members the channel may write but not read
 are kept as well. A change to them causes no `Conflict`, because the version the
 channel reads does not cover them.
 
-An extra source patches only the fields of its map. In a complete run the record
-is the state of the channel's own fields. A field the record leaves out or sets
-to `null` is removed, but only where this channel wrote the current value. In a
-change run a field the record leaves out stays unchanged, as with a SCIM PATCH;
-a field set to `null` is removed.
+### Patch the fields of an extra source
+
+An extra source patches only the fields of its map.
+
+| Value of the record | Complete run | Change run |
+| --- | --- | --- |
+| Absent | The values this channel wrote are cleared. | Unchanged. |
+| `null` or `[]` | The values this channel wrote are cleared. | The field is removed, as with a SCIM PATCH. |
+| A list with types, such as only a `work` email | The listed types are set. Other types are cleared where this channel wrote them. | The list of the record replaces the stored list. |
+| Part of a complex value, such as only `givenName` | The named parts are set. Other parts are cleared where this channel wrote them. | The named parts are set. |
+
+The store decides at the time of the write which channel wrote the stored value.
+A value that another channel wrote or sent again since then stays, also when it
+is the same value. The result counts such fields in `KeptFields`. The same rule
+holds for the members of a Group: members of one type, such as `User`, count as
+one field.
 
 The map of an extra source may name the `value` of a reference without its
 `$ref`, such as only the id of a manager. When a run changes or clears that
@@ -155,9 +253,14 @@ var snapshot = new ScimSourceSnapshot(users.Rows, []) { UnreadUsers = users.Unre
 
 ## Run the file
 
-Run the file in the job's service scope with the identity of its channel. The
-caller match of the channel maps that identity to the channel and the inventory
-of its tenant, as it does for any caller.
+Run the file in the service scope of the job. The channel id of
+`ScimFileChannel` selects the channel, whoever the caller is. A caller match or
+an `IScimChannelResolver` plays no part. The host therefore decides itself which
+job may run which file.
+
+The principal is the caller of every operation. A registered
+`IScimProvisioningAccessResolver` receives it and can refuse the operation or
+narrow its rights.
 
 ```csharp
 var host = new ScimFileRunHost(jobPrincipal, scope.ServiceProvider, catalog, admission);
@@ -171,14 +274,16 @@ use the id of the job instead.
 The run resolves the key of every record first. In a complete run it then lists
 the removals. A main source searches every resource of a kind and removes those
 whose `externalId` the file does not list. An extra source asks the store which
-Users carry fields it wrote. It clears those fields on the Users the file does
-not list. Then it writes the Users, then the Groups, then removes or clears the
-Groups and finally the Users. Each operation commits on its own, so a failed
+Users and Groups carry values it wrote. It plans to clear those the file no
+longer names. The run checks the [safeguards](#limit-removals-with-safeguards)
+on this plan. Then it writes the Users, then the Groups, then removes or clears
+the Groups and finally the Users. Each operation commits on its own, so a failed
 record rolls back only its own write. A member can be a Group of the same file
 that does not exist yet. The Group receives that member in a second pass, so
 nested and cyclic Groups resolve. When the member Group could not be created,
-the second pass reports `MissingMember` for the Group and the committed first
-state stays.
+the second pass reports `MissingMember` for the Group. The first write stays
+stored, and `CommittedOutcome` of the result names what it did. The same holds
+when the second write fails.
 
 A second run with the same file writes nothing. A write with unchanged input
 keeps the version, and the report says `Unchanged`.
@@ -195,12 +300,57 @@ the resource ids.
 
 | Situation | Behavior |
 | --- | --- |
-| A complete run would remove or clear more than the maximum share of a kind | Nothing is written. The report is `Blocked` and counts the planned removals. The default share is 0.2 and applies from 100 resources of the kind, as the import safeguards of Okta do. For an extra source the kind counts the Users that carry fields of the channel. Pass `null` to disable it. |
+| A complete run would remove or clear more than the maximum share of a kind | Nothing is written. The report is `Blocked` and counts the planned removals. The default share is 0.2 and applies from 100 resources of the kind, as the import safeguards of Okta do. For an extra source the kind counts the resources that carry values of the channel. Pass `null` to disable it. |
+| A complete run of an extra source would clear more than the maximum share of one field | Nothing is written, neither a record nor a removal. The report is `Blocked`. See [Clear a field for many resources](#clear-a-field-for-many-resources). |
+| A CSV file lacks an agreed column | The reader reports each record with `tabular.schema.missingColumn`. The records count as unread, so nothing is cleared. |
 | A record of a kind has no readable key, the snapshot lists unread records, or a key search failed | A complete run removes and clears nothing of that kind and reports `UserRemovalsWithheld` or `GroupRemovalsWithheld`. |
 | Two records of the file have the same key | Both report `DuplicateKey` and neither is written. Their key counts as listed, so its resource is not removed. |
-| Several resources have the key | The record reports `AmbiguousTarget` and none of them is written. An extra source then withholds its clearing, because it cannot tell which of them the file lists. |
+| Several resources have the key, at the start or at the write of the record | The record reports `AmbiguousTarget` and none of them is written. An extra source then withholds its clearing, because it cannot tell which of them the file lists. |
 | No resource has the key | A main source creates it; an extra source reports `MissingTarget`. |
 | A member key matches no User or Group | The Group reports `MissingMember` and is not written. |
+
+### Clear a field for many resources
+
+A JSON file can lose a property in every record, and the file still looks
+complete. A complete run of an extra source therefore counts per field before
+its first write:
+
+- `Planned` is the number of resources whose value of the field would be
+  cleared, on listed and on unlisted resources. Each resource counts once.
+- `Carriers` is the number of resources whose value of the field this channel
+  wrote before the run.
+- All types of a list count as one field, such as `emails`.
+
+The run is blocked when a field has at least 100 carriers and more than 20
+percent of them would lose it. At 100 carriers, 20 pass and 21 block. Set
+`maximumFieldRemovalShare` and `fieldSafeguardMinimum` to change the limits. The
+share cannot be disabled.
+
+A field with fewer carriers than the minimum is not protected: a faulty file can
+clear it completely. Lower `fieldSafeguardMinimum` for a small customer, or send
+a change run, which clears nothing that a record leaves out.
+
+The report lists the counts in `FieldRemovals` and names the plan in
+`PlanDigest`. Both contain no value and no resource id. When the removal is
+intended, run the same file with a release:
+
+```csharp
+var host = new ScimFileRunHost(job, scope.ServiceProvider, catalog, admission)
+{
+    FieldRemovalRelease = new ScimFieldRemovalRelease(
+        blocked.PlanDigest,
+        blocked.FieldRemovals.Where(removal => removal.Field == "locale")),
+};
+```
+
+The release applies only to the plan somebody reviewed. The digest covers the
+tenant, the inventory, the channel, the resources and the fields to clear. When
+one of them differs in the next run, the release has no effect and that run is
+blocked again. An exceeded field that the release does not name keeps the run
+blocked. A release does not lift the limit for removed resources.
+
+A run that passed the check is not atomic. Each record still commits on its own,
+and a failed record leaves the others stored.
 
 Microsoft Entra's inbound provisioning works on changes: a CSV becomes SCIM bulk
 payloads, and a leaver is sent as a disabled record
@@ -224,20 +374,20 @@ SCIM error keyword such as `invalidValue` or `uniqueness`. It is null where the
 outcome already says everything. `OperationId` names the operation of the last
 write of the record.
 
-A blocked run executes nothing: its report has `Blocked` set, the planned
-removal counts `PlannedUserRemovals` and `PlannedGroupRemovals`, and results
-only for records that failed planning.
+A blocked run executes nothing. Its report has `Blocked` set and holds the
+planned counts `PlannedUserRemovals`, `PlannedGroupRemovals` and
+`FieldRemovals`. It has results only for records that failed planning.
 
 | Outcome | Meaning |
 | --- | --- |
-| `Created`, `Updated`, `Unchanged` | The record created, replaced or patched its resource, or matched it. |
+| `Created`, `Updated`, `Unchanged` | The record created, replaced or patched its resource, or matched it. A Group written in two passes reports the stronger outcome of both. |
 | `Deactivated`, `Deleted` | A complete run of a main source removed a resource the file no longer lists. |
-| `Cleared` | A complete run of an extra source cleared its fields on a User the file no longer lists. |
+| `Cleared` | A complete run of an extra source cleared values on a resource the file no longer lists. It reports `Unchanged` when other channels took over all of them. |
 | `Unreadable` | The reader could not read the record. A complete run then withholds the removals of its kind. |
 | `InvalidRow`, `MissingKey` | The record is not an object, a field failed its mapping or validation, or the key is missing. |
 | `DuplicateKey`, `AmbiguousTarget`, `MissingTarget`, `MissingMember` | See [Limit removals with safeguards](#limit-removals-with-safeguards). |
 | `Denied` | The channel may not write the field or the resource, or a channel of a higher rank holds the field ([D-055](../decisions/D-055-resolve-concurrent-writers-by-a-configured-rank-per-field.md)). |
-| `Conflict` | The write conflicted with another identity or a concurrent write. A later run retries it. |
+| `Conflict` | The write conflicted with another identity or a concurrent write, or a key selects another resource than at the start of the run. A later run retries it. |
 
 A 5xx answer of a search or a write, such as an unavailable store or a
 configuration fault, would fail every later record alike. It ends the run:
@@ -250,10 +400,14 @@ A journal entry of a file run carries `RunId` and `RunPosition`, the id of the
 run and the number of the record. The entry of a removal has no position. The
 `OperationId` of the entry equals the one in the report.
 
-To find the record that set a field, read the
+To find the record that last changed a value, read the
 [journal](../reference/change-journal.md) of the resource and take the latest
 entry whose changed paths name the field. The journal needs a policy that
 grants the reader access. It keeps the entries for its retention period.
+
+That entry does not prove which channel holds the field now. A channel of the
+same rank that sends the stored value again takes over the field without a
+change and without a journal entry.
 
 ## Repeat a run
 
@@ -272,13 +426,40 @@ the channel. After a restart without the channel:
   clears only its own fields;
 - a run or a request that names the removed channel fails.
 
-To remove the resources as well, run a complete file without records before you
-remove the channel. Disable the safeguard for that run, because it blocks a
-removal of that size. A new id makes a channel another writer. An extra source
-under a new id does not clear the fields it wrote under the old one.
+To retire a channel, remove its registration. This changes no resource.
+
+Do not run a complete file without records to retire a channel. A main source
+describes the whole inventory of its resource types. Such a run therefore
+removes every User and Group the channel can see, including those that SCIM, a
+REST channel or another file created and those without a key. The removal rule
+decides whether a User is deleted or deactivated. Use such a run only when you
+intend to clear the inventory of the configured types completely, and only then
+disable the safeguard for it. When other channels use the same inventory, first
+check which resources belong to the retired channel, and remove those one by one.
+
+An extra source never removes a resource. A complete file without records clears
+the values that the source still holds. Run it before you remove the
+registration if those values must not stay. Both safeguards stop this run on a
+larger inventory: pass `null` as `maximumRemovalShare` for it, and release the
+fields it reports. A new id makes a channel another writer, so an extra
+source under a new id does not clear the fields it wrote under the old one.
 
 ## Run files concurrently
 
-A creation claims the key of its record in the store, as the REST channel
-does. When two runs create the same new key at once, one creation wins; the
-other finds the winner's resource and replaces it with its record.
+Other writers can change a resource between the key search of a run and its
+write. Each write therefore resolves its keys again inside its transaction, as
+[on the REST channel](rest-channel.md#resolve-record-keys):
+
+- When two runs create the same new key at once, one creation wins. The other
+  finds the winner's resource and replaces it with its record. The same happens
+  when a SCIM client stored the key first.
+- A record whose key selects another resource by then, or none, reports
+  `Conflict`. When its key selects several resources, it reports
+  `AmbiguousTarget`. The keys of the members of a Group count as well. Nothing
+  is written for that record.
+- A removal of a main source compares the key with the one it planned the
+  removal for. When the key changed, was added or was removed, the resource
+  stays and the removal reports `Conflict`. An extra source clears nothing on a
+  User whose new key the file lists.
+
+Run the file again to plan such a record anew.

@@ -39,6 +39,14 @@ Entra compatibility profile keeps them as sent, for the same reason as email
 values. [RFC 7643 section
 4.1.2](https://www.rfc-editor.org/rfc/rfc7643.html#section-4.1.2)
 
+A phone number that starts with `+` is stored and returned as its RFC 3966 `tel`
+URI without separators, so `+1 (201) 555-0123` becomes `tel:+12015550123`. A
+number without `+` stays as sent, because its form depends on a country the
+provider does not know. The Entra compatibility profile keeps every number as
+sent. [RFC 7643 section
+4.1.2](https://www.rfc-editor.org/rfc/rfc7643.html#section-4.1.2), [RFC 3966
+section 3](https://www.rfc-editor.org/rfc/rfc3966.html#section-3)
+
 A `type` value that matches a declared canonical value in another case is stored
 and returned in the declared spelling. Thus `WORK` becomes `work`. A type
 outside the canonical values stays as sent.
@@ -68,8 +76,10 @@ section 3.1](https://www.rfc-editor.org/rfc/rfc8141.html#section-3.1)
 value that is absent from the IANA registries is accepted when its form is
 valid, so new registry entries need no library update. A registered time zone
 name is stored in its registered spelling; language values are stored as
-received. A language tag that repeats a variant or a singleton subtag, such as
-`de-1901-1901`, returns `invalidValue`. An unregistered time zone name follows
+received. A `locale` that repeats a variant or a singleton subtag, such as
+`de-1901-1901`, returns `invalidValue`. `preferredLanguage` holds an
+`Accept-Language` list, whose form allows such a tag, and accepts it. An
+unregistered time zone name follows
 the naming rules of the time zone database; a single component such as `Newzone`
 is valid there. [RFC 5646 sections 2.2.5 and
 2.2.6](https://www.rfc-editor.org/rfc/rfc5646.html#section-2.2.5), [RFC 7643

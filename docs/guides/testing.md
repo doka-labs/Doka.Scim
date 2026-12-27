@@ -109,8 +109,10 @@ The Okta spec test is the SCIM 2.0 test file Okta publishes for the BlazeMeter
 Runscope service. The run downloads the file at build time, checks its SHA-256
 and sends its 12 requests with
 `eng/external-testers/testers/okta-spec-test/okta_spec_test.py`, so it needs no
-account. Its client uses the Okta compatibility profile, because the test looks
-users up by email address through GET; the other testers use no profile. The
+account. Its client uses the Okta compatibility profile in every run, because
+the test looks users up by email address through GET. The other testers use no
+compatibility profile in the `standard` and `extended` runs, and the Entra
+profile in the `entra` run. The
 script creates the one user Okta asks for and leaves out the pauses between the
 requests. It does not run the JavaScript of the Groups request, which only logs.
 A passing run shows that the published test passes; it does not replace a test

@@ -53,13 +53,14 @@ The stages run in this order:
 5. **Check before the tag** (`Tag check` job of the same workflow): checks the
    changelog section, the unused tag and version again. It also checks that the
    draft holds this run's candidate and passes the publish verification. Started
-   after the SBOM attestations. Before the run, the maintainer has checked the
-   release line with `./eng/pre-tag-check.sh`. The script runs the same checks
-   without the draft, plus the pull request qualification and the local signing
-   setup.
+   after the SBOM attestations. The maintainer runs `./eng/pre-tag-check.sh`
+   twice for the same commit: before the run starts, and again right before the
+   tag. The script runs the same checks without the draft, plus the pull request
+   qualification and the local signing setup.
 6. **Tag**: the maintainer creates the SSH-signed annotated tag of the version
    on the candidate commit in the checkout of the line. The maintainer verifies
-   it with `git tag -v` and pushes only that tag.
+   it with `git tag -v` and, after reading the result, pushes only that tag in a
+   separate step.
 7. **Approval**: a reviewer of the `nuget` environment approves the publish job.
    The job then rechecks candidate, authority, environment, release workflow and
    the signed tag and attests the admission.
@@ -70,6 +71,9 @@ The stages run in this order:
    Afterwards `api-reference.yml` publishes the API reference site.
 
 ## Attestation
+
+The first three rows exist before the tag. The release admission follows after
+the tag and the approval.
 
 | Subject | Attestation | Created by |
 | --- | --- | --- |

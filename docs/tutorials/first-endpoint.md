@@ -105,7 +105,10 @@ the channel `hr`. The channel lists the operations the client may run and, per
 resource type, the fields it may read and write. A field the channel does not
 list does not exist for this client. `ServiceBase` is the public address of the
 mounted endpoints, and `Capabilities` names the authentication scheme that
-`/ServiceProviderConfig` publishes to this client. The host start fails for an
+`/ServiceProviderConfig` publishes to this client. An anonymous caller has no
+channel. Without an `IScimDiscoveryAccessResolver`, which this host does not
+register, it receives HTTP 404 there; see
+[Discovery](../reference/discovery.md#access). The host start fails for an
 unknown resource type or field path; see
 [Configuration](../reference/configuration.md#channels) and
 [D-054](../decisions/D-054-route-every-input-channel-through-scim-as-a-configured-client.md).

@@ -1,7 +1,7 @@
 ---
 id: D-041
 status: implemented
-date: 2026-12-24
+date: 2026-12-26
 decision-makers: ["Dominic Kalkbrenner"]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
@@ -49,8 +49,8 @@ The provisions of this decision are:
 
 - The MariaDB and MySQL adapter declares `utf8mb4` as the character set of
   every SCIM table; the tables take the server's collation for `utf8mb4`.
-- The proof and fence tables that `ConfigureScimFencedTarget` adds to a
-  receiver context are SCIM tables under this rule.
+- The proof and fence tables that `AddScimTargetReceipts` adds to a receiver
+  context are SCIM tables under this rule.
 - Host tables keep the database default. A host table with a string foreign
   key to a SCIM table declares `utf8mb4` on that entity.
 
@@ -102,6 +102,8 @@ The setting is described in
 - 2026-12-17: Implementation confirmed by the checks under Confirmation in the test suites run on 2026-12-17.
 - 2026-12-24: The rule names the tables of a receiver context. They took the
   database default before; the adapter now declares `utf8mb4` on them.
+- 2026-12-26: The rule names the method `AddScimTargetReceipts`. It named a
+  method that does not exist.
 
 ### Implementation References
 

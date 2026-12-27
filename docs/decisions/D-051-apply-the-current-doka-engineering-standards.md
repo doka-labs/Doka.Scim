@@ -1,7 +1,7 @@
 ---
 id: D-051
 status: implemented
-date: 2026-12-24
+date: 2026-12-26
 decision-makers: ["Dominic Kalkbrenner"]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
@@ -99,7 +99,8 @@ The provisions of this decision are:
 
 - Every change is verified with the repository's cleanup and inspection profiles
   and the file layout check. It must leave no findings, as the quality part of
-  the standards requires.
+  the standards requires. The [contributing
+  guide](../../CONTRIBUTING.md#clean-up-and-inspect-the-code) lists the commands.
 - Every change to the ADR corpus in this folder is checked against the Doka
   MADR profile before it is committed.
 
@@ -125,7 +126,9 @@ The provisions of this decision are:
 ## More Information
 
 The catalog records its own history and the reasons for each extension in its
-origin notes, outside this repository.
+origin notes, outside this repository. The binding areas above are a summary of
+that catalog. The date of this record is no claim that the summary was compared
+with the current version of the catalog.
 
 ### Re-evaluation Triggers
 
@@ -145,6 +148,8 @@ origin notes, outside this repository.
   the decision is unchanged.
 - 2026-12-24: The provisions name the maintainer of the standards. The context
   and the rejected option no longer name the date of the earlier snapshot.
+- 2026-12-26: The record says that the binding areas summarize the catalog. The
+  confirmation points to the commands of the contributing guide.
 
 ### Implementation References
 

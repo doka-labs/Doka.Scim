@@ -60,6 +60,8 @@ points while an `IScimAsyncAuthority` is registered. Guides:
 | `MaximumWait` | `TimeSpan` | 30 seconds | more than zero | Longest requested synchronous wait after acceptance. |
 | `SensitiveInputLifetime` | `TimeSpan` | 24 hours | more than zero | Lifetime of a separately protected sensitive request body. |
 | `RetryLifetime` | `TimeSpan` | 24 hours | more than zero | Time from acceptance in which the worker repeats an attempt that failed with HTTP 500 or 503, or waits for the original reference catalog. Later parts of a Bulk request wait at most this long for a part without a grant. |
+| `RetryDelay` | `TimeSpan` | 5 seconds | more than zero | Window for the wait after the first attempt without a result. Each further attempt doubles it; the wait is a random time between half of the window and the whole window. |
+| `MaximumRetryDelay` | `TimeSpan` | 5 minutes | at least `RetryDelay` | Longest window for the wait between two attempts. |
 | `ResultLifetime` | `TimeSpan` | 7 days | more than zero | Retention of completed results from their completion. |
 | `HistoryLifetime` | `TimeSpan` | 90 days | more than zero | Retention of data-minimized terminal evidence. |
 | `UseResourceLocation` | `bool` | false | - | Uses the permanent resource URI as the acceptance `Location` when allowed. |
@@ -154,7 +156,7 @@ Namespace `Doka.AspNetCore.Scim.Conditions`. Guide:
 
 | Property | Type | Default | Allowed range | Checked | Effect |
 | --- | --- | --- | --- | --- | --- |
-| `Rule` | `ScimPutValidatorRule` | `Rfc7644EntityTagHeader` | a defined value | on assignment | `Rfc7644EntityTagHeader` sends `ETag` and `Last-Modified` after every successful PUT, as RFC 7644 section 3.14 requires; `Rfc9110UntransformedOnly` omits both after a PUT whose stored representation differs from the received bytes, as RFC 9110 section 9.3.4 requires. The two RFCs contradict each other here; see D-037. |
+| `Rule` | `ScimPutValidatorRule` | `Rfc7644EntityTagHeader` | a defined value | on assignment | `Rfc7644EntityTagHeader` sends `ETag` after every successful PUT, as RFC 7644 section 3.14 requires; `Rfc9110UntransformedOnly` sends it only with proof that the stored representation equals the received bytes, as RFC 9110 section 9.3.4 requires. The two RFCs contradict each other here; see D-037. `Last-Modified` needs that proof under both values. |
 
 ## ScimRequestBodyOptions
 
@@ -407,14 +409,22 @@ publishes the RFC 9865 pagination details; a null detail is omitted.
 registers the channels. Every SCIM, REST and file operation runs as exactly one
 channel. The host start fails with an `OptionsValidationException` in these
 cases. Names and values: an unknown resource type or field path, a duplicate
-channel id, or an undefined value of `Kind`, `Operations` or
+channel id, a blank `TenantId`, or an undefined value of `Kind`, `Operations` or
 `CompatibilityProfile`. Grants: a write grant on a `readOnly` attribute, or a
 grant per type value on an attribute without a `type` sub-attribute. Channels:
 an identical caller match of two channels, or a channel without operations. A
 channel with `Create` also fails when its write grants cover the required
 attributes of none of its resource types. Fields: a field several channels write
 without a rank for each. Feeds: a SET feed bound to an unknown channel or to two
-channels of one tenant. Guides:
+channels of one tenant.
+
+A host whose `AddScimChannels` calls add no channel starts, but no caller maps
+to a channel and a file run fails before its first record.
+`ScimProviderDiagnostics.Inspect` reports the missing or empty registration
+under `channels`. An `IScimChannelResolver` only selects a configured channel.
+The `ScimChannel` constructor rejects a blank `Id` with an `ArgumentException`.
+
+Guides:
 [D-054](../decisions/D-054-route-every-input-channel-through-scim-as-a-configured-client.md),
 [D-055](../decisions/D-055-resolve-concurrent-writers-by-a-configured-rank-per-field.md),
 [D-056](../decisions/D-056-version-each-resource-per-channel.md).
@@ -432,12 +442,12 @@ channels of one tenant. Guides:
 
 | Member | Type | Default | Allowed range | Effect |
 | --- | --- | --- | --- | --- |
-| `Id` | `string` | required | not empty, unique | Channel id; also the actor of an operation without a host resolver. |
+| `Id` | `string` | required | not blank, unique | Channel id; also the actor of an operation without a host resolver. |
 | `Kind` | `ScimChannelKind` | required | `Scim`, `Rest`, `File` | Transport the channel serves; a request of another kind receives HTTP 403. |
 | `Operations` | `ScimChannelOperations` | required | not `None`; flags `Read`, `Create`, `Replace`, `Patch`, `Delete`, `Bulk` | Allowed operations; another operation receives HTTP 403. |
 | `CallerMatches` | `ImmutableArray<ScimChannelCallerMatch>` | required | unique across channels | Maps a caller to the channel. |
 | `Grants` | `ImmutableArray<ScimChannelResourceGrant>` | required | known types and paths | Field grants per resource type. |
-| `TenantId` | `string?` | null (default tenant) | - | Inventory the channel works on. |
+| `TenantId` | `string?` | null (default tenant) | null or not blank | Inventory the channel works on. |
 | `RequireIfMatch` | `bool` | false | - | Requires `If-Match` on PUT, PATCH and DELETE; a missing one receives HTTP 428. |
 | `RejectUnknownMembers` | `bool` | false | - | Rejects members no schema defines instead of ignoring them. |
 | `CompatibilityProfile` | `ScimCompatibilityProfile` | `Default` | `Default`, `Entra`, `Okta` | Client profile; see [Activate the Entra profile of a connection](../guides/entra-profile.md). |
@@ -458,8 +468,9 @@ field or one written by an equal or lower rank.
 ### File channels
 
 `ScimFileChannel(channelId, users, removal, groups, maximumRemovalShare,
-safeguardMinimum)` (namespace `Doka.Scim.Protocol.Importing`) defines a file
-channel run; the constructor checks it. Guide:
+safeguardMinimum, maximumFieldRemovalShare, fieldSafeguardMinimum)` (namespace
+`Doka.Scim.Protocol.Importing`) defines a file channel run; the constructor
+checks it. Guide:
 [Feed users and groups from CSV or JSON files](../guides/file-channel.md).
 
 | Parameter | Type | Default | Allowed range | Effect |
@@ -470,6 +481,12 @@ channel run; the constructor checks it. Guide:
 | `groups` | `ScimFileResource?` | null | Group base schema | Group record format, key and member keys. |
 | `maximumRemovalShare` | `double?` | 0.2 | more than 0 and at most 1, or null | Share of a kind a complete run may remove or clear; null disables the safeguard. |
 | `safeguardMinimum` | `int` | 100 | zero or more | Size of a kind from which the share applies. |
+| `maximumFieldRemovalShare` | `double` | 0.2 | more than 0 and less than 1 | Share of the values of one field a complete run of an extra source may clear. |
+| `fieldSafeguardMinimum` | `int` | 100 | zero or more | Number of resources with a value of the field from which that share applies. |
+
+`ScimFileRunHost.FieldRemovalRelease` allows the field removals of one blocked
+plan ([Clear a field for many
+resources](../guides/file-channel.md#clear-a-field-for-many-resources)).
 
 `ScimFileResource(map, keyField, keyAttribute, memberKeysField)` names the
 record format, the key field, the SCIM attribute the key resolves through
@@ -487,7 +504,7 @@ per operation. Besides the scope and the grants, it can set:
 | `PreferNoContentForPatch` | `bool` | false | Answers a successful PATCH with HTTP 204 when the projection permits it. |
 | `LogicalWrite` | `ScimLogicalWriteIdentity?` | null | Retry identity that lets a proven repeat of a conditional write return its original success; see [Repeats of a conditional write](conditional-requests.md#repeats-of-a-conditional-write). |
 | `StrictWritePreconditions` | `bool` | false | Answers HTTP 412 even when the evidence proves the same write. |
-| `RepresentationLastModified` | `Func<...>?` | null | Trusted modification time for date preconditions. |
+| `RepresentationLastModified` | `Func<...>?` | null | Trusted modification time for date preconditions and for `Last-Modified`, which a PUT response does not carry. |
 | `PrivateResponseCache` | `ScimPrivateResponseCache?` | null | Field agreement for private revalidation; see [Allow private caching of resource responses](../guides/private-caching.md). |
 | `ProtectedWriteCommitment` | `Func<...>?` | null | Keyed commitment for comparisons involving protected data; see [Protected values](conditional-requests.md#protected-values). |
 | `AllowDirectBulkCredentials` | `bool` | false | Lets synchronous Bulk return native credentials directly to this recipient. |
@@ -553,7 +570,7 @@ members, defaults and checks.
 | `ScimDeliveryProfile` | `Doka.EntityFrameworkCore.Scim` | Fields a target recipient receives and its mapping generation. | [Events and deliveries](../architecture/events-and-deliveries.md) |
 | `ScimPasswordProfile` | `Doka.EntityFrameworkCore.Scim` | Argon2id parameters of new verifiers and accepted historical profiles. | [Password verifiers](password-verifiers.md) |
 | `ScimDeviceDeleteTarget` | `Doka.EntityFrameworkCore.Scim` | Service mapping of a Device deletion policy. | [Decide network access when a Device is deleted](../guides/device-deletion.md) |
-| `ScimFdoOwnerRoute` | `Doka.EntityFrameworkCore.Scim` | Assignment of an FDO owner to a source inventory. `TransferLifetime` keeps an unconfirmed voucher for 24 hours by default, `CompletedRetention` the record of a confirmed transfer for 90 days. | [Route FDO vouchers](../guides/endpoint-services.md#route-fdo-vouchers-from-custom-device-collections) |
+| `ScimFdoOwnerRoute` | `Doka.EntityFrameworkCore.Scim` | Assignment of an FDO owner to a source inventory. `TransferLifetime` limits the use of an unconfirmed voucher copy to 24 hours by default. `CompletedRetention` keeps the row of an ended transfer without the voucher for 90 days. | [Route FDO vouchers](../guides/endpoint-services.md#route-fdo-vouchers-from-custom-device-collections) |
 | `ScimEndpointCertificate` | `Doka.EntityFrameworkCore.Scim` | Anchors, peer name, revocation and name matching of a certificate enrollment. | [Admit EndpointApps at control and telemetry services](../guides/endpoint-services.md) |
 | `ScimPushPolicy`, `ScimSetFeedGrant`, `ScimPublicationTarget` | `Doka.Scim.Protocol.Events` | Push installation binding, feed keys and authorization, and publication recipients. | [Publish Security Event Tokens](../guides/set-push.md) |
 | `ScimAsyncGrant` | `Doka.Scim.Protocol.Async` | Feed keys and disclosure revision of asynchronous completions. [ScimSetEventPolicy](#scimseteventpolicy) holds the event agreement. | [Bulk and asynchronous requests](../architecture/bulk-and-async.md) |

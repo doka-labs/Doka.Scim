@@ -1,7 +1,7 @@
 ---
 id: D-027
 status: accepted
-date: 2026-12-24
+date: 2026-12-26
 decision-makers: ["Dominic Kalkbrenner"]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
@@ -65,7 +65,9 @@ Chosen option: "General conventions where harmless, profile-bound conventions
 where meanings differ, and a guard against ambiguous removals", because this
 limits each convention to where it is safe. Conventions that cannot change a
 meaning are accepted for every client. Conventions that do change a meaning
-apply only to the connection the host bound to that profile.
+apply only to the connection the host bound to that profile. The inventory rules
+of the Entra profile are no request convention. After their activation they
+apply to every writer of the inventory.
 
 The conventions of the Entra and Okta profiles are compatibilities for clients
 that deviate from the RFCs, one of the cases
@@ -115,7 +117,15 @@ The provisions of this decision are:
   authorized inventory finds no conflict with its rules. A conflict refuses
   the activation and names the conflicts the administrator may see; there is
   no automatic merge, rename, deletion or winner. Activation happens per
-  inventory.
+  inventory, which is one tenant and one source.
+- An active inventory has two rules: group names are unique, and a user has at
+  most one work email with an address. They bind every writer of the inventory,
+  whatever its profile, because the profile relies on them for all resources it
+  sees. A group name in use receives 409 `uniqueness`, as RFC 7644 sections 3.3
+  and 3.12 define. A second work email receives 400 `invalidValue`. This is an
+  additional validation of the provider, because the core schema allows several.
+  Without a registered conflict policy such a conflict receives 503. A client
+  that needs other data uses a source of its own.
 - A selector over a primitive multi-valued attribute, such as
   `[value eq "x"]` on a string list, is accepted for every client. RFC 7644
   section 3.5.2.2 describes such a filter comparing a `value`. The former
@@ -139,6 +149,8 @@ The provisions of this decision are:
   a group with a removal that lists members.
 - Bad, because the Entra profile cannot be activated until existing conflicts
   are corrected.
+- Bad, because another client of an activated inventory can receive 409 or 400
+  for a write that succeeded before the activation.
 - Bad, because an Okta channel that does sync real passwords must set them
   after creation, since the creation value is ignored under the profile.
 
@@ -166,6 +178,9 @@ Checks already performed by the test suites:
   refuse activation of a conflicting inventory without a new revision. They
   report the conflicts the administrator may read. They accept activation after
   repair, and reject a conflicting write that races the activation.
+  `ScimEntraCompatibilitySpecification.Deactivation` refuses the group name of
+  another writer while any binding is active. `ScimEntraUniquenessSpecification`
+  accepts equal names in another source.
 - `ScimBulkTests.Selectors` and `ScimPrimitivePatchSelectorHttpTests` apply a
   primitive selector for a client without any agreement.
 - `ScimIdentityJourneyTests.OktaPassword` ignores the creation `password` on
@@ -245,6 +260,8 @@ an Entra channel stores as sent are recorded in
   unchanged.
 - 2026-12-24: The definition of personal data in a GET filter moved from
   D-040 to D-061. Behavior is unchanged.
+- 2026-12-26: The record names both inventory rules, their errors and their
+  reach over every writer of the inventory. Behavior is unchanged.
 
 ### Implementation References
 

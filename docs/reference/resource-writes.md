@@ -59,7 +59,9 @@ Two PATCH, PUT or DELETE requests that change the same resource at the same time
 are never merged from one loaded state. The second waits until the first has
 committed and then works on the committed state: a PATCH that selects by value
 selects from that state. A request whose `If-Match` carries the state before the
-first change returns HTTP 412 and stores nothing.
+first change returns HTTP 412 and stores nothing, unless it is a [proven
+repetition](conditional-requests.md#repeats-of-a-conditional-write) of a write
+that already committed.
 
 ## Response to a PATCH
 

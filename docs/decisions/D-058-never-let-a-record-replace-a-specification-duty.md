@@ -1,7 +1,7 @@
 ---
 id: D-058
 status: implemented
-date: 2026-12-24
+date: 2026-12-26
 decision-makers: ["Dominic Kalkbrenner"]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
@@ -63,6 +63,8 @@ The provisions of this decision are:
   - The record defines a compatibility for a named client that deviates from
     the RFC. It applies only by explicit opt-in per connection, and every
     other connection keeps the RFC behavior.
+    [D-027](D-027-limit-client-conventions-to-named-profiles-and-agreements.md)
+    defines the inventory rules that also bind other writers once activated.
 - In every case tests prove the chosen behavior.
 - An erratum is no case of its own.
   [D-049](D-049-apply-verified-errata-and-adopt-others-only-by-explicit-decision.md)
@@ -87,15 +89,20 @@ Checks performed by the test suites:
   applicable MUST, SHALL and SHOULD in the catalog has a proving test, as
   [D-059](D-059-count-a-statement-as-covered-only-when-a-test-proves-it.md)
   defines.
-- `ScimPutValidatorTests` shows the SCIM default and the host option of the
-  case of two contradicting RFCs that
-  [D-037](D-037-confirm-proven-repeats-of-conditional-writes.md) records.
+- `ScimUserPutValidatorTests` shows, on the SCIM resource route, the SCIM
+  default for `ETag` and the host option of the case of two contradicting RFCs
+  that [D-037](D-037-confirm-proven-repeats-of-conditional-writes.md) records.
+  `Last-Modified` is no such case and follows RFC 9110 under both rules.
 - [D-023](D-023-validate-references-lists-and-language-values-by-their-own-rules.md)
   and
   [D-027](D-027-limit-client-conventions-to-named-profiles-and-agreements.md)
   name each deviation of the profiles that
   [D-004](D-004-select-client-conventions-per-connection.md) lets a
   channel select. Their tests show that other channels keep the RFC behavior.
+  `ScimEntraCompatibilitySpecification.Deactivation` shows that an activated
+  inventory rule answers a writer without the profile with 409, and that the
+  same write succeeds after the last deactivation.
+  `ScimEntraUniquenessSpecification` shows that another source is not affected.
 - The tests of [D-053](D-053-map-undefined-client-members-through-named-agreements.md)
   show that a client without the agreement keeps the RFC behavior on PUT and
   for `noTarget`.
@@ -149,6 +156,10 @@ an explicit choice for anonymous requests.
   client deviations, because D-004 keeps only the selection of a profile.
 - 2026-12-24: The errata rule stands only in D-049 and the refusal of anonymous
   requests only in D-060. The options count the five listed cases.
+- 2026-12-26: The case of a named client refers to D-027 for the activated
+  inventory rules, which bind every writer. The behavior did not change.
+  `Last-Modified` after a PUT is no longer part of the case of two contradicting
+  RFCs.
 
 ### Implementation References
 

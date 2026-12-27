@@ -53,6 +53,7 @@ installation and a first integration.
 | Document | Purpose |
 | --- | --- |
 | [Configuration](reference/configuration.md) | Lists every option type, the service capabilities, the channel configuration and the sample configuration keys with defaults, ranges and checks. |
+| [API reference](https://doka-labs.github.io/Doka.Scim/) | Lists every public type and member of the packages, among them the error codes with their cause and the reaction to them. |
 | [Feature matrix](reference/features.md) | Shows what is on by default, how each capability is switched on or off and what it needs. |
 | [Extension points](reference/extension-points.md) | Lists every public `IScim*` interface by feature, who implements it and the behavior without it. |
 | [Startup checks](reference/startup-checks.md) | Lists what the entry points check before the host starts and which error they raise. |

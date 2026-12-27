@@ -90,10 +90,29 @@ provider or the compatibility level changed.
 2. Check with [Generate the migration](guides/database-adapters.md#generate-the-migration)
    whether the change also needs a migration.
 
+## The SQL Server compatibility level is unknown or differs
+
+**Symptom.** An `InvalidOperationException` states that EF does not report which
+SQL Server compatibility level it generates SQL for, or that the SCIM adapter
+was configured for another level than EF uses.
+
+**Cause.** The context uses an EF Core version the adapter does not support, or
+a later `UseSqlServer` call changed the level.
+
+**Fix.**
+
+1. For an unknown level, use the EF Core version the adapter package depends on.
+2. For a different level, pass the level EF shall use to `UseScimSqlServer`, as
+   [Configure SQL Server](guides/database-adapters.md#configure-sql-server)
+   describes.
+
 ## Every request answers that TLS is required
 
 **Symptom.** Every SCIM request answers HTTP 403 with the detail
 `This service requires a connection secured with TLS.`
+
+The push and poll routes of security events answer HTTP 404 instead, unless
+`UseScimTransportSecurity()` runs before them and answers HTTP 403.
 
 **Cause.** The connection to the host is not secured with TLS 1.2 or 1.3. This
 is usual behind a proxy that ends TLS.
@@ -114,11 +133,13 @@ kind of input. The log contains event 4040, 4041 or 4042.
 
 **Cause.** The authenticated caller matches several channels (4040), no channel
 (4041) or a channel of another kind (4042). An example is a REST channel on a
-SCIM endpoint.
+SCIM endpoint. When `AddScimChannels` adds no channel, every authenticated SCIM
+or REST operation is refused with event 4041.
 
 **Fix.**
 
 1. Compare the claims of the caller with the channel configuration.
+   `ScimProviderDiagnostics.Inspect` reports `channels` when none is configured.
 2. Change the matches so that the caller fits exactly one channel of the right
    kind. [ScimChannel](reference/configuration.md#scimchannel) lists the
    settings.
@@ -295,7 +316,9 @@ options.
 ## Asynchronous requests or events are never processed
 
 **Symptom.** A worker does nothing. The log contains event 4020 once, with a
-reason and a remedy, or event 4013 when discovery is read.
+reason and a remedy, or event 4013 when discovery is read. The retention of
+stored events logs no event while it is idle;
+[Workers](reference/async-and-events.md#workers) lists what it needs.
 
 **Cause.** The worker misses a contract of the host, or its option is disabled.
 Event 4013 means that discovery announces asynchronous requests that the host

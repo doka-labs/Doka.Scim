@@ -280,6 +280,12 @@ section 2.4](https://www.rfc-editor.org/rfc/rfc9967.html#section-2.4)
 The provider stores the default `false` when a PATCH leaves the Bluetooth
 extension without `isRandom`. The Full PATCH event carries this default.
 
+A client can send a value that equals the stored one in another spelling, such
+as `ALICE` for the `userName` `alice`. If the client may not replace the value,
+the provider keeps the stored spelling. The Full PATCH event then ends with a
+`replace` operation that carries the stored value. For a list it carries the
+whole list.
+
 A PATCH or PUT can also make the provider assign a read-only value. Assigning
 `applications` to a Device, for example, adds `$ref` and
 `deviceControlEnterpriseEndpoint`. No Full event is available for such a
@@ -383,8 +389,25 @@ A receiver has to expect two things:
   effect and acknowledges a known one again.
 - **A missing predecessor.** The provider holds later events of a subject until
   the earlier one is acknowledged. After an operator ended an event or applied
-  an order proof, the receiver gets the later event without the earlier one. It
-  reads the resource, or it reports the event in `setErrs`.
+  an order proof, the receiver gets the later event without the earlier one.
+  That event is still a valid SET. The receiver stores it durably, acknowledges
+  it, and then reads the resource to reconcile its state.
+
+The answer to the transmitter covers only the receipt of the token:
+
+| Case | Push | Poll |
+| --- | --- | --- |
+| The SET is valid and stored durably | 202 with an empty body | `jti` in `ack` |
+| The SET is valid, but an earlier event is missing | 202 with an empty body | `jti` in `ack`; reconcile separately |
+| The SET cannot be parsed, validated or authenticated | 400 with `err` and `description` | `jti` in `setErrs` with `err` and `description` |
+
+`setErrs` must not report a missing predecessor or another failure of the
+application: [RFC 8936 section
+2](https://www.rfc-editor.org/rfc/rfc8936.html#section-2) limits it to errors
+from parsing and validating the SET. An acknowledgment does not state that the
+application applied the event. [RFC 8935 section
+2.2](https://www.rfc-editor.org/rfc/rfc8935.html#section-2.2) requires the empty
+202 answer.
 
 `txn` ties the events of one change together. The provider always sends it. A
 received `asyncresp` event always needs it ([RFC 9967 section

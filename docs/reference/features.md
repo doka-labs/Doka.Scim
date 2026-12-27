@@ -6,8 +6,10 @@ and channels report their state through
 `ScimProviderDiagnostics.Inspect(app.Services)`. It returns one
 `ScimFeatureDiagnostic` per entry with the feature ID, the state, the reason and
 the remedy. The state is `Active`, `ExplicitlyDisabled` or
-`MissingPrerequisite`. `Inspect` resolves no host contract. An idle worker logs
-event 4020 once with the same reason and remedy.
+`MissingPrerequisite`. `Inspect` resolves no host contract. The asynchronous,
+push, recovery and delivery workers log event 4020 once with the same reason and
+remedy while they are idle. The retention of stored events logs none; see
+[Workers](async-and-events.md#workers).
 
 The state `ApprovalRequired` comes from `ScimSearchHosting.InspectAsync`. It
 marks an Entra connection whose activation is still outstanding.
@@ -59,7 +61,7 @@ Call it after the `Map...` entry points, because they decide the access to
 | `discovery.serviceProviderConfig` | Whether an authenticated caller gets `/ServiceProviderConfig` | without an `IScimDiscoveryAccessResolver`: the channels, `ServiceBase` or `Capabilities` are missing, so the endpoint answers HTTP 404 |
 | `discovery.serviceProviderConfig.anonymous` | Whether an anonymous caller gets `/ServiceProviderConfig` | `IScimDiscoveryAccessResolver` is not registered, so the endpoint answers HTTP 404 |
 | `discovery.schemas`, `discovery.resourceTypes` | Whether the endpoint requires authentication | the endpoint is not mapped, or it is open to anonymous callers without an `IScimDiscoveryAccessResolver` |
-| `channels` | Reported only without any channel | `AddScimChannels` was not called |
+| `channels` | Reported only without any channel | `AddScimChannels` was not called, or no call added a channel |
 | `channel.<id>` | Kind, tenant and effective compatibility profile of the channel, and the resource types it writes but cannot create | an `Entra` channel has no `IScimEntraProfileVerifier` |
 
 `ScimProviderDiagnostics.InspectPublication(app.Services, target, type)` checks

@@ -1,7 +1,7 @@
 ---
 id: D-018
 status: implemented
-date: 2026-12-24
+date: 2026-12-26
 decision-makers: ["Dominic Kalkbrenner"]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
@@ -111,11 +111,11 @@ Checks already performed by the test suites:
 - `ScimAsyncJourneyTests.BulkDirectory` shows how the directory behaves. It
   lists every visible index. It lists only the visible child under a new
   validator when one child is hidden. It returns an empty linkset when no child
-  is visible. It answers HTTP 304 to a HEAD with unchanged visibility. It
-  answers HTTP 404 to another actor and for a hidden child. It lists every
-  operation of a deferred Bulk request. A child answers HTTP 202 before the
-  worker runs. Afterwards it carries its original index, method, status and
-  `bulkId`.
+  is visible. It answers HTTP 304 to a HEAD with `If-None-Match` and the
+  current validator while the visible set is unchanged. It answers HTTP 404 to
+  another actor and for a hidden child. It lists every operation of a deferred
+  Bulk request. A child answers HTTP 202 before the worker runs. Afterwards it
+  carries its original index, method, status and `bulkId`.
 
 - `ScimAsyncJourneyTests.BulkLocation` shows the `Location` of an accepted
   asynchronous Bulk request naming the completion of operation 0. It also
@@ -207,6 +207,8 @@ Reading the directory without the HTTP provider is described in
   leaves open. Behavior is unchanged.
 - 2026-12-24: The record separates the right to navigate to an operation from
   the right to read its result, as the code does. Behavior is unchanged.
+- 2026-12-26: Confirmation names the `If-None-Match` header of the conditional
+  HEAD. Behavior is unchanged.
 
 ### Implementation References
 

@@ -1,7 +1,7 @@
 ---
 id: D-055
 status: implemented
-date: 2026-12-24
+date: 2026-12-26
 decision-makers: ["Dominic Kalkbrenner"]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
@@ -54,7 +54,14 @@ The provisions of this decision are:
   from an equal or lower rank.
 - Within one rank the last writer wins.
 - A refused write of a lower rank receives 403 over SCIM, 409 over REST and a
-  report entry in a file run. An equal value is accepted.
+  report entry in a file run. An equal value of a lower rank is accepted and
+  changes neither the stored value nor its origin. Equality is defined in
+  [D-054](D-054-route-every-input-channel-through-scim-as-a-configured-client.md).
+- A channel of an equal or higher rank that sends a field becomes its origin,
+  also with an equal value. A PATCH sends only the type values and
+  sub-attributes its operations address. The addresses follow the state each
+  operation finds. A PUT sends every field of its body.
+- A write that runs as no channel ends the origin of each field it changes.
 - When a higher rank clears a field, the field stays empty until a channel
   writes it again.
 - A field is defined as in
@@ -86,6 +93,12 @@ Checks performed by the test suites:
   field.
 - The same class refuses a lower rank on PATCH and PUT with 403. It accepts
   an equal value and lets the last writer win within one rank.
+- `ScimChannelEqualValueSpecification` keeps the value and origin of a higher
+  rank against an equal value in another spelling.
+- `ScimChannelTypeValueSpecification.Submission` and `ScimChannelSubmissionTests`
+  move the origin of exactly the type values that a PATCH addresses.
+- `ScimFileChannelSpecification.Origins` ends the origin of a field after a write
+  without a channel.
 - `ScimChannelRankSpecification.Clearing` keeps a field empty after a higher
   rank cleared it and accepts a later write of a lower rank.
 - `ScimChannelRankSpecification.Fields` covers sub-attributes, extension
@@ -141,6 +154,10 @@ ones.
   test suites run on 2026-12-21.
 - 2026-12-24: The granularity of ranks stands among the provisions, and D-054
   alone defines a field.
+- 2026-12-26: The record states that an accepted equal value of a lower rank
+  changes neither the stored value nor its origin.
+- 2026-12-26: The record states when a sent value moves the origin. A PATCH of
+  one type value moved the origin of the whole list before.
 
 ### Implementation References
 

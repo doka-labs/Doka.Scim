@@ -97,7 +97,7 @@ described in [Events and deliveries](events-and-deliveries.md).
 ```mermaid
 sequenceDiagram
     accTitle: FDO voucher transfer
-    accDescr: A Device write stages the voucher transfer in its commit. The delivery worker checks it and imports it at the FDO owner. A matching receipt confirms the transfer; any other result is a failure or an unknown outcome.
+    accDescr: A Device write stages the voucher transfer in its commit. The delivery worker checks it and imports it at the FDO owner. A matching receipt confirms the transfer; any other result is a failure or an unknown outcome. A transfer that cannot run is blocked, or stays unknown after an earlier import with an unknown outcome.
     autonumber
     participant C as SCIM client
     participant U as Store unit
@@ -108,9 +108,9 @@ sequenceDiagram
     U->>U: owner route configured? otherwise 503
     U->>U: stage protected transfer record and delivery in the same commit
     U-->>C: 200 or 201
-    W->>W: expired, withdrawn, missing, unreadable or owner not authorized?
+    W->>W: expired, withdrawn, missing, unreadable, unassigned or owner not authorized?
     alt any of these
-        W->>U: permanent failure with its reason, blocked
+        W->>U: reason stored, blocked, or unknown after an uncertain import
     else ready
         W->>O: import the voucher
         alt owner confirms with a receipt
@@ -133,21 +133,38 @@ operator knows what to repair:
 
 | Reason | Meaning | What helps |
 | --- | --- | --- |
-| `transfer-expired` | The lifetime of the voucher copy ended before the owner accepted it. | Write the voucher again. |
+| `transfer-expired`, message `Blocked` | The lifetime of the voucher copy ended, and no import with an unknown outcome came before. | Write the voucher again. |
+| `transfer-expired`, message `Unknown` | The lifetime ended after an import with an unknown outcome. The owner may hold the voucher. | Ask the owner first whether it took over the voucher, and resolve the delivery with that evidence. Write the voucher again only if the owner does not hold it. |
 | `transfer-unreadable` | The copy cannot be opened, for example because its protection key is lost or revoked. | Restore the key ring and recover the delivery, or write the voucher again. |
 | `transfer-missing` | The copy is absent although its lifetime has not ended. | Write the voucher again. |
 | `voucher-withdrawn` | The Device no longer holds this voucher. | Nothing; the next pass ends this delivery, and a replaced voucher has its own. |
+| `transfer-unassigned` | The transfer was stored without the route it belongs to. | Clarify with the owner whether it holds the voucher, resolve the delivery, and write the voucher again if it does not. |
 | `authorization` | The owner may no longer receive the voucher. | Correct the authorization and recover the delivery. |
 
 The lifetime counts once from the write and is 24 hours unless the route sets
-`transferLifetime`. The protected copy is erased when the owner confirms or the
-lifetime ends. It is also erased when the voucher is replaced or removed, or
-when the Device is deleted. Replacing or removing a voucher also ends its open
-delivery, so a new voucher does not wait behind it. If an earlier attempt has an
-unknown outcome, the new voucher waits until an operator resolves that attempt.
-The transfer row stays without the copy. It records the time of the acceptance,
-the policy revision and the reason of the erasure. It is removed after
-`completedRetention`, which is 90 days by default.
+`transferLifetime`. When it ends, the copy can no longer be used: no import
+starts with it. The protected copy is erased when the owner confirms, when the
+voucher is replaced or removed, or when the Device is deleted. An expired copy
+is erased by the next passes of the delivery worker for its route.
+
+Each pass erases at most 100 expired copies, ends at most 100 transfers whose
+delivery is closed, and removes at most 100 rows past their retention. The next
+pass continues with the rest, also after a restart. After an outage with many
+expired transfers, encrypted copies can therefore stay in the database for some
+passes after their lifetime. If no worker runs, or the route is no longer
+registered, the copies stay until a worker runs with that route.
+
+A transfer belongs to the route that staged it, which includes the collection of
+the Device. Two collections may share a tenant, source, owner and mapping. The
+passes of one never change a transfer of the other, and each applies its own
+lifetime and retention.
+
+Replacing or removing a voucher also ends its open delivery, so a new voucher
+does not wait behind it. If an earlier attempt has an unknown outcome, the new
+voucher waits until that attempt is resolved. The transfer row stays without the
+copy. It records the time of the acceptance, the policy revision and the reason
+of the erasure. It is removed after `completedRetention`, which is 90 days by
+default.
 
 ### Who checks the voucher
 

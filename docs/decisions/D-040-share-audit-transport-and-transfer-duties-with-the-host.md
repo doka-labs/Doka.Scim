@@ -80,9 +80,13 @@ The provisions of this decision are:
 - Every endpoint that `MapScimProvider` maps requires a qualified secure
   transport by default, without a further host step. A qualified transport is
   a direct TLS connection or a proxy that the scoped proxy authority of the
-  host positively verified. A request over any other transport receives
-  HTTP 403 with a SCIM error before authentication and SCIM processing. No
-  option turns this requirement off.
+  host positively verified. No option turns this requirement off.
+- The provider refuses a request over any other transport before SCIM
+  processing. `UseScimTransportSecurity()`, placed before the authentication of
+  the host, refuses it with HTTP 403 and a SCIM error on every SCIM route before
+  any credential is read. Without it, each route checks the transport itself,
+  after the authentication of the host. The push and poll routes of security
+  events then answer HTTP 404, all other routes HTTP 403.
 - Both direct TLS termination and operation behind a proxy are supported. The
   actual TLS endpoint is responsible for its server configuration. Each TLS
   client verifies the server identity. The host qualifies the backend path and
@@ -105,7 +109,8 @@ The provisions of this decision are:
   unauthorized parties, including administrators and parties with access to
   backups. It leaves the mechanism open. The provider protects passwords as
   [D-033](D-033-store-structured-argon2id-verifiers-with-an-optional-host-pepper.md)
-  decides and the journal of Device and EndpointApp resources as
+  decides, and the changed paths and released values of Device and EndpointApp
+  resources in the journal as
   [D-045](D-045-trigger-host-network-policy-on-device-deletion-and-keep-device-logs-minimal.md)
   decides. It keeps values that require protected storage encrypted. Temporary
   sensitive input uses the protector of
@@ -163,6 +168,8 @@ contains none.
 - `ScimTransportSecurityTests` returns HTTP 403 with a SCIM error and no
   effect for plain HTTP to each mapped entry point, without any opt-in call.
   A request through a verified proxy succeeds.
+- `ScimSetDeliveryTests.Transport` returns HTTP 404 for an unqualified
+  connection to a push or poll route without the middleware.
 - `ScimProxyTransportTests.DirectPeers` serves a direct TLS peer.
 
 ## Pros and Cons of the Options

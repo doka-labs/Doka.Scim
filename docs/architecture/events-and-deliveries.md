@@ -256,7 +256,10 @@ A message gets at most `Attempts` started attempts in total, including the
 first (default 5), within `Budget` (default 2 minutes from the first attempt).
 Whichever limit is reached first, or a permanent rejection, ends the attempts
 earlier. An expired claim is sent again only when the receiver
-declares that repeating an unknown outcome is safe.
+declares that repeating an unknown outcome is safe. The dispatcher that lost the
+claim can no longer record its outcome, but its request may already have changed
+the target. Every such receiver therefore deduplicates each operation by its
+message ID, separately for each effect.
 
 A timeout inside host code, for example of the `HttpClient` of a receiver, is an
 outcome like any other error. A delivery that times out ends as unknown. An
@@ -275,6 +278,10 @@ delivery step of a pass, and its failure neither changes the result of that pass
 nor stops the next claim. The log then contains event 1121 with the failed part
 and the target. `ReadCleanupBacklogAsync` counts the payloads and records that are
 due and still stored, so a repeated failure stays visible.
+
+A pass without due rows costs one indexed read for the messages and one for the
+recoveries, however long the history is. `PayloadState` records whether a message
+still stores its values, because the index cannot hold the payload itself.
 
 ### Profile values that waited during a detach
 

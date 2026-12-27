@@ -66,12 +66,16 @@ Check these points before you choose:
 
 ### Behavior that a profile changes
 
-Without a profile, the provider follows the RFCs. A profile changes only the
-behavior below, and only for its channel:
+Without a profile, the provider follows the RFCs. A profile changes two kinds of
+behavior with a different reach.
+
+The first kind is the format of requests and stored values. It applies only to
+the channel that selects the profile:
 
 | Behavior | `Default` | `Entra` | `Okta` |
 | --- | --- | --- | --- |
 | Email, `ims`, `type` and reference values | [normal form](../reference/attribute-values.md) | stored as sent | normal form |
+| Global phone number, such as `+1 (201) 555-0123` | stored as [`tel:+12015550123`](../reference/attribute-values.md#normalized-values) | stored as sent | stored as `tel:+12015550123` |
 | `password` in a create request | stored under the password rules | stored under the password rules | [ignored](../reference/attribute-values.md#password-in-an-okta-create-request) |
 | `"True"` or `"False"` for `active` in a PATCH | 400 `invalidValue` | read as a boolean | 400 `invalidValue` |
 | `manager` in a PATCH as a plain identifier, a list or without the schema URN | 400 | accepted | 400 |
@@ -79,7 +83,29 @@ behavior below, and only for its channel:
 | Filter `emails[type eq "work"].value eq "..."` | 400 `invalidFilter` | accepted | 400 `invalidFilter` |
 | GET filter that compares `userName` or an email with `eq` | [403 `sensitive`](../reference/search.md) | accepted | accepted |
 | HTTP Basic through `AcceptBasicAuthentication` | the host start fails | the host start fails | accepted |
-| Unique group names, one work email per user | not checked | [checked after the activation](entra-profile.md#check-the-enforced-rules) | not checked |
+
+The second kind is the pair of inventory rules of the Entra profile. Selecting
+the profile does not switch them on. A successful
+[activation](entra-profile.md) does. The rules then apply to **every writer of
+the same inventory**, which is one tenant and one provisioning source. This
+includes other SCIM channels with the `Default` or `Okta` profile, the REST
+channel, file runs and direct store calls:
+
+| Rule while an activation holds | Write that breaks it | Answer |
+| --- | --- | --- |
+| Group names are unique | A second group named `Team` or `TEAM` | 409 `uniqueness` |
+| A user has at most one work email with an address | A user with two addresses of the type `work` | 400 `invalidValue` |
+| Either rule, on a host without a registered `IScimEntraProfileAuthority` | Either conflict above | 503 without `scimType` |
+
+For example, channel `entra` is activated on the source `hr` and has created the
+group `Team`. Channel `okta` writes to the same source. Its POST of a second
+group `Team` receives 409. A channel on another source `partner` of the same
+tenant creates a group `Team` without an error, because its inventory has no
+activation.
+
+A client that needs several work emails per user or equal group names cannot
+share an activated inventory. Give it a source of its own. Without an activation
+the RFC rules apply unchanged.
 
 [D-004](../decisions/D-004-select-client-conventions-per-connection.md) and
 [D-027](../decisions/D-027-limit-client-conventions-to-named-profiles-and-agreements.md)

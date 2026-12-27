@@ -1,7 +1,7 @@
 ---
 id: D-026
 status: implemented
-date: 2026-12-24
+date: 2026-12-26
 decision-makers: ["Dominic Kalkbrenner"]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
@@ -88,7 +88,9 @@ The provisions of this decision are:
   collection has no route, or an ambiguous one, returns HTTP 503. The
   protected voucher copy has a lifetime that starts with the write. A transfer
   that cannot run records whether the copy expired, is missing, cannot be
-  opened or was withdrawn. The copy is erased when the transfer ends, and its
+  opened or was withdrawn, or whether its route is not proven. A transfer
+  belongs to the route that staged it, including the Device collection; no other
+  route delivers, ends or removes it. The copy is erased when the transfer ends, and its
   row stays without the voucher for a retention period.
 - The SCIM client that creates a Device or EndpointApp is its creator within
   its tenant and source. Reads, changes and deletions require current host
@@ -230,6 +232,8 @@ and [Delegate device access and map device identifiers](../guides/device-delegat
   alternative, as the provisions do since 2026-12-20. Behavior is unchanged.
 - 2026-12-24: A failed voucher transfer records its reason, and ended voucher
   copies are erased in every case.
+- 2026-12-26: A voucher transfer is bound to its route including the collection.
+  `ScimFdoDeliverySpecification` proves it with two collections of one owner.
 
 ### Implementation References
 

@@ -442,6 +442,8 @@ with Docker alone, for trying an external SCIM client.
   reference and explanation.
 - [Configuration](docs/reference/configuration.md) lists every option with its
   default and range.
+- The [API reference](https://doka-labs.github.io/Doka.Scim/) lists every public
+  type and member.
 - The [samples](samples/README.md) are runnable projects for the common tasks.
 - The [changelog](CHANGELOG.md) lists the changes of every version.
 
