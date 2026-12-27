@@ -46,6 +46,54 @@ public sealed partial class ScimRestEndpointTests
                 .GetString());
     }
 
+    [Theory]
+    [InlineData(null, false, HttpStatusCode.Conflict)]
+    [InlineData("\"k-1\"", false, HttpStatusCode.Conflict)]
+    [InlineData(null, true, HttpStatusCode.PreconditionFailed)]
+    public async Task Patch_EmptyMergePatchWhileTheKeyMovesToAnotherUser_ConfirmsNeitherUser(
+        string? idempotencyKey,
+        bool conditional,
+        HttpStatusCode expected
+    )
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var policy = new ScimProviderTestPolicy();
+        await using var host = await ScimRestTestHost.StartAsync(cancellationToken, policy);
+        var alice = await host.CreateScimUserAsync("alice", cancellationToken, AliceUser);
+        var bob = await host.CreateScimUserAsync("bob", cancellationToken, ""","externalId":"P-2" """);
+        var tag = (await host.SendAsync(HttpMethod.Get, "/users/P-1", cancellationToken)).EntityTag;
+        var scim = host.Scim;
+        var arrivals = 0;
+        policy.BeforeResolve = async (operation, token) =>
+        {
+            // WHY: The channel authorizes the PATCH once the key is resolved and before it reads the body.
+            if (operation != ScimProvisioningOperation.Patch
+                || Interlocked.Increment(ref arrivals) != 1)
+            {
+                return;
+            }
+
+            await SetKeyAsync(scim, alice, "P-3", token);
+            await SetKeyAsync(scim, bob, "P-1", token);
+        };
+
+        // Act
+        var answer = await host.SendAsync(
+            HttpMethod.Patch,
+            "/users/P-1",
+            cancellationToken,
+            EmptyPatch,
+            idempotencyKey: idempotencyKey,
+            ifMatch: conditional
+                ? tag
+                : null);
+
+        // Assert
+        Assert.Equal(expected, answer.Status);
+        Assert.False(answer.Body.TryGetProperty("login", out _));
+    }
+
     [Fact]
     public async Task Put_WhileAnUnmappedAttributeChangesWithoutAPrecondition_Returns409AndKeepsTheChange()
     {
@@ -140,4 +188,21 @@ public sealed partial class ScimRestEndpointTests
                     .GetProperty("value")
                     .GetString()));
     }
+
+    private static Task<JsonElement> SetKeyAsync(
+        ScimProviderTestHost scim,
+        string id,
+        string key,
+        CancellationToken cancellationToken
+    ) => scim.ReadAsync(
+        HttpMethod.Patch,
+        "/Users/" + id,
+        HttpStatusCode.OK,
+        cancellationToken,
+        """
+        {"schemas":["urn:ietf:params:scim:api:messages:2.0:PatchOp"],
+        "Operations":[{"op":"replace","path":"externalId","value":"
+        """.TrimEnd()
+        + key
+        + "\"}]}");
 }

@@ -11,7 +11,7 @@ public abstract partial class ScimFileChannelSpecification<TServer>
 {
     [Theory]
     [DatabaseLines]
-    public async Task RunAsync_CompleteFileWithoutAFieldAndWithOneFaultyRecord_WritesNothingAndReportsBlocked(
+    public async Task RunAsync_CompleteFileWithoutAFieldAndWithOneFaultyRecord_ClearsNothingAndReportsWithheld(
         int databaseLevel,
         int efLevel
     )
@@ -35,11 +35,8 @@ public abstract partial class ScimFileChannelSpecification<TServer>
         var report = await CompleteAsync(lab, cancellationToken, records);
 
         // Assert
-        Assert.True(report.Blocked);
-        Assert.Equal(
-            [new ScimFieldRemoval(ScimSourceSyncKind.User, "locale", 100, 100) { Exceeded = true }],
-            report.FieldRemovals);
-
+        Assert.True(report.UserRemovalsWithheld);
+        Assert.Empty(report.FieldRemovals);
         Assert.Equal(before, await StateAsync(lab, cancellationToken));
     }
 

@@ -66,7 +66,10 @@ public sealed class CustomerImportCommandTests
         var repeated = await RunAsync(database, ["import-csv", "complete"], PersonnelFile, cancellationToken);
 
         // Assert
-        Assert.Equal((0, "User 1: Unchanged\nUser -: Cleared"), (complete.ExitCode, Lines(complete.Output)));
+        Assert.Equal(
+            (0, "User 1: Unchanged\nUser -: Cleared\nUser locale: 1 of 2 values to clear"),
+            (complete.ExitCode, Lines(complete.Output)));
+
         Assert.Equal((0, "User 1: Unchanged"), (repeated.ExitCode, Lines(repeated.Output)));
     }
 

@@ -46,6 +46,9 @@ public sealed partial class ScimFileChannel
         /// <summary>Gets whether the file is the complete state of the channel.</summary>
         internal bool Complete { get; }
 
+        /// <summary>Gets the ids of the operations the run committed so far.</summary>
+        private HashSet<string> Operations { get; } = new(StringComparer.Ordinal);
+
         /// <summary>Gets the outcome of every record and of every removed or cleared resource so far.</summary>
         internal List<ScimSourceSyncResult> Results { get; } = [];
 
@@ -139,6 +142,10 @@ public sealed partial class ScimFileChannel
                 if (outcome.Write?.Unchanged == false)
                 {
                     written = Write?.OperationId;
+                    if (written is not null)
+                    {
+                        Operations.Add(written);
+                    }
                 }
 
                 return outcome;

@@ -54,6 +54,9 @@ internal sealed partial class ScimAsyncExecutor
                 return true;
             }
 
+            error = await FinalErrorAsync(error, cancellationToken)
+                .ConfigureAwait(false);
+
             if (!await _store
                 .FailAsync(
                     _worker.AttemptOf(_intent)

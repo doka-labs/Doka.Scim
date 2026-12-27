@@ -329,13 +329,18 @@ public sealed partial class ScimFileChannel
             var listed = new ScimListedKeys(format.Key, plan.Keys);
             foreach (var resource in plan.Removals)
             {
-                // WHY: A main source removes what has the planned key. An extra source clears what the file does not
-                // list, also when the key changed to another one the file does not list either.
+                // WHY: A main source removes what has the planned key and what nobody else changed since the plan. An
+                // extra source clears what the file does not list, also when the key changed to another one the file
+                // does not list either.
                 var keyBinding = new ScimKeyBinding(
                     [],
                     RunRole == Role.Extra
                         ? ScimRemovalBasis.Unlisted(format.Type, format.Key, listed)
-                        : ScimRemovalBasis.Unchanged(format.Type, format.Key, resource.Key));
+                        : ScimRemovalBasis.Unchanged(
+                            format.Type,
+                            format.Key,
+                            resource.Key,
+                            new ScimPlannedRevision(resource.Revision, Operations)));
 
                 ScimSourceSyncOutcome outcome;
                 string? code = null;

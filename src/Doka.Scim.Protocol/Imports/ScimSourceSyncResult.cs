@@ -8,7 +8,10 @@ namespace Doka.Scim.Protocol.Importing;
 ///     The one-based position of the row in the file, or null for a removal and for unreadable records whose position
 ///     the reader cannot name.
 /// </param>
-/// <param name="ResourceId">The SCIM id of the affected resource, or null when no resource was identified.</param>
+/// <param name="ResourceId">
+///     The SCIM id of the affected resource, or null when no resource was identified and in the report of a blocked
+///     run.
+/// </param>
 /// <param name="Outcome">The outcome.</param>
 [PublicAPI]
 public sealed record ScimSourceSyncResult(

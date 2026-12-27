@@ -31,9 +31,12 @@ public sealed partial class EfScimDeliveryDispatcher<TContext>
                 cancellationToken)
             .ConfigureAwait(false);
 
-        if (_receiverCleanup is not null)
+        if (_receiverCleanup is { } receiver)
         {
-            await RunCleanupAsync("receiver", _receiverCleanup, cancellationToken)
+            await RunCleanupAsync(
+                    "receiver",
+                    token => RunPolicyCleanupAsync(scope, receiver.Due, receiver.CleanAsync, token),
+                    cancellationToken)
                 .ConfigureAwait(false);
         }
     }

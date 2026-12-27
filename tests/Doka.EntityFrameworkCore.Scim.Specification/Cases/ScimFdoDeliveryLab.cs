@@ -211,52 +211,6 @@ internal sealed partial class ScimFdoDeliveryLab : IAsyncDisposable
         ];
     }
 
-    /// <summary>Adds unconfirmed transfers of the same route that carry an envelope until the deadline.</summary>
-    internal async Task AddTransfersAsync(
-        int count,
-        DateTimeOffset expires
-    )
-    {
-        await using var scope = _host.CreateAsyncScope();
-        var store = scope.ServiceProvider.GetRequiredService<EfScimStore<Host>>();
-        await store.RunMutationAsync(
-            Scope,
-            (session, _) =>
-            {
-                for (var index = 0; index < count; index++)
-                {
-                    session.Approve(
-                        store.Context.Add(
-                            new ScimFdoTransferRecord
-                            {
-                                OperationId = Guid
-                                    .NewGuid()
-                                    .ToString(),
-                                Tenant = Scope.TenantId,
-                                Source = Scope.SourceId,
-                                Actor = Scope.ActorId,
-                                ResourceId = "device-" + index.ToString(CultureInfo.InvariantCulture),
-                                Owner = "fdo-owner",
-                                Mapping = "voucher",
-                                Pipeline = Route(Settings)
-                                    .Pipeline,
-                                Generation = 2,
-                                AcceptedTicks = expires.UtcTicks,
-                                PolicyRevision = "1",
-
-                                // WHY: Distinct deadlines give every cleanup query the same order.
-                                ExpiresTicks = expires.UtcTicks - index,
-                                Envelope = [1],
-                                Revision = 1,
-                            }));
-                }
-
-                return Task.FromResult(true);
-            },
-            null,
-            _cancellationToken);
-    }
-
     internal async Task<int> CountEnvelopesAsync()
     {
         await using var check = _host.CreateAsyncScope();

@@ -22,6 +22,9 @@ internal sealed record ScimFdoLabSettings
 
     internal TimeSpan? Retention { get; init; }
 
+    /// <summary>Gets the mapping generation of the Device route; the owner accepts only the default.</summary>
+    internal long Generation { get; init; } = 2;
+
     /// <summary>Gets a second collection of the same source with the same owner and mapping; null registers only the
     /// Device collection.</summary>
     internal ScimFdoLabCollection? Second { get; init; }

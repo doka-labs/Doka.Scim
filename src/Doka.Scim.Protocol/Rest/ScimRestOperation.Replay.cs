@@ -2,22 +2,28 @@ namespace Doka.Scim.Protocol.Rest;
 
 internal static partial class ScimRestOperation
 {
-    /// <summary>Gets the inventory of the caller, which its idempotency keys belong to.</summary>
-    /// <remarks>
-    ///     WHY: A write of an existing record is authorized for its id, which is unknown before the key resolves and
-    ///     gone after a DELETE. The search grant, which every key resolution needs, names the same inventory.
-    /// </remarks>
-    internal static async Task<ScimProvisioningScope> ScopeAsync(
+    /// <summary>Requires the grant of a creation and gets the inventory its idempotency key belongs to.</summary>
+    private static async Task<ScimProvisioningScope> CreationScopeAsync(
         ScimRestRequest request,
         CancellationToken cancellationToken
     )
     {
-        if (request.Method == ScimHttpMethods.Post)
-        {
-            return (await AuthorizeAsync(request, ScimHttpMethods.Post, null, cancellationToken)
-                .ConfigureAwait(false)).Scope;
-        }
+        var access = await AuthorizeAsync(request, ScimHttpMethods.Post, null, cancellationToken)
+            .ConfigureAwait(false);
 
+        return access.Scope;
+    }
+
+    /// <summary>Gets the inventory that the idempotency key of a write on an addressed record belongs to.</summary>
+    /// <remarks>
+    ///     WHY: A write of an existing record is authorized for its id, which is unknown before the key resolves and
+    ///     gone after a DELETE. The search grant, which every key resolution needs, names the same inventory.
+    /// </remarks>
+    private static async Task<ScimProvisioningScope> AddressedScopeAsync(
+        ScimRestRequest request,
+        CancellationToken cancellationToken
+    )
+    {
         var context = request.Context(ScimHttpMethods.Get);
         var access = await ScimChannelAccessResolver
             .For(context.Services, context.ChannelId, ScimChannelKind.Rest)
@@ -46,20 +52,17 @@ internal static partial class ScimRestOperation
         CancellationToken cancellationToken
     )
     {
-        if (request.Method != ScimHttpMethods.Post)
-        {
-            var created = receipt.Status == ScimHttpStatusCodes.Created;
-            await AuthorizeAsync(
-                    request,
-                    created
-                        ? ScimHttpMethods.Post
-                        : request.Method,
-                    created
-                        ? null
-                        : receipt.ResourceId,
-                    cancellationToken)
-                .ConfigureAwait(false);
-        }
+        var created = receipt.Status == ScimHttpStatusCodes.Created;
+        await AuthorizeAsync(
+                request,
+                created
+                    ? ScimHttpMethods.Post
+                    : request.Method,
+                created
+                    ? null
+                    : receipt.ResourceId,
+                cancellationToken)
+            .ConfigureAwait(false);
 
         var recorded = new ScimRestOutcome { Status = receipt.Status };
         if (receipt.Status == ScimHttpStatusCodes.NoContent)

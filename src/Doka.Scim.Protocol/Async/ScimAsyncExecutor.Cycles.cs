@@ -62,6 +62,12 @@ internal sealed partial class ScimAsyncExecutor
             component = ReadComponent(entries, members, slot);
         }
 
+        // WHY: A picked part without a grant waits for the host and not for its turn, so its waits keep growing.
+        if (component.Any(entry => entry.Slot.OriginalIndex == slot.OriginalIndex && entry.Failed is not null))
+        {
+            return;
+        }
+
         var first = component.FirstOrDefault(entry => entry.Failed is null);
         if (first?.Slot.OriginalIndex != slot.OriginalIndex
             || entries.Any(entry

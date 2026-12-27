@@ -111,6 +111,33 @@ public sealed class ScimPutValidatorTests
         Assert.Equal(s_modified, response.Content.Headers.LastModified);
     }
 
+    [Theory]
+    [InlineData("/put-unchanged-preset", false)]
+    [InlineData("/put-unchanged-preset-passed", true)]
+    public async Task Put_ProvenUnchangedStorageWithAnEarlierTimeInTheHeaders_ReturnsOnlyThePassedTime(
+        string path,
+        bool passed
+    )
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var app = await StartAsync(null, cancellationToken);
+        var address = new Uri(app.Urls.Single());
+        using var content = new ByteArrayContent(
+            await s_client.GetByteArrayAsync(new Uri(address, "/selected"), cancellationToken));
+
+        // Act
+        using var response = await s_client.PutAsync(new Uri(address, path), content, cancellationToken);
+
+        // Assert
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal(
+            passed
+                ? s_modified
+                : null,
+            response.Content.Headers.LastModified);
+    }
+
     [Fact]
     public void Rule_UndefinedValue_ThrowsArgumentOutOfRange()
     {
@@ -160,16 +187,11 @@ public sealed class ScimPutValidatorTests
             http => Selected()
                 .WritePutAsync(http, "{}"u8.ToArray(), "{ }"u8.ToArray(), s_modified));
 
+        app.MapPut("/put-unchanged", http => WriteUnchangedAsync(http, null, s_modified));
+        app.MapPut("/put-unchanged-preset", http => WriteUnchangedAsync(http, s_modified.AddDays(-1), null));
         app.MapPut(
-            "/put-unchanged",
-            async http =>
-            {
-                using var buffer = new MemoryStream();
-                await http.Request.Body.CopyToAsync(buffer, http.RequestAborted);
-                var stored = buffer.ToArray();
-                await Selected()
-                    .WritePutAsync(http, stored, stored, s_modified);
-            });
+            "/put-unchanged-preset-passed",
+            http => WriteUnchangedAsync(http, s_modified.AddDays(-1), s_modified));
 
         app.MapGet(
             "/selected",
@@ -179,6 +201,25 @@ public sealed class ScimPutValidatorTests
         await app.StartAsync(cancellationToken);
 
         return app;
+    }
+
+    /// <summary>Answers a PUT whose body is stored unchanged, with an optional time already in the headers.</summary>
+    private static async Task WriteUnchangedAsync(
+        HttpContext http,
+        DateTimeOffset? preset,
+        DateTimeOffset? lastModified
+    )
+    {
+        if (preset is { } earlier)
+        {
+            http.Response.Headers.LastModified = earlier.ToString("R", CultureInfo.InvariantCulture);
+        }
+
+        using var buffer = new MemoryStream();
+        await http.Request.Body.CopyToAsync(buffer, http.RequestAborted);
+        var stored = buffer.ToArray();
+        await Selected()
+            .WritePutAsync(http, stored, stored, lastModified);
     }
 
     private static async Task<HttpResponseMessage> PutAsync(

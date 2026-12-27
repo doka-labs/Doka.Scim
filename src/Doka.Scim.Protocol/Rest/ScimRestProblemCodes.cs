@@ -89,11 +89,13 @@ public static class ScimRestProblemCodes
     /// </remarks>
     public const string IdempotencyKeyReused = "idempotency-key-reused";
 
-    /// <summary>The first request with the Idempotency-Key still runs (409).</summary>
+    /// <summary>The first request with the Idempotency-Key has no recorded answer (409).</summary>
     /// <remarks>
-    ///     The first request has no recorded answer yet. The client waits and repeats the request with the same key.
-    ///     It must not switch to a new key on its own, because the first write may be stored and the record may have
-    ///     changed since.
+    ///     The first request still runs, or it ended and its answer could not be recorded. The code does not tell
+    ///     which, nor whether the first write is stored. The client may repeat the request with the same key for as
+    ///     long as the key is valid. When the code persists, it must not repeat the write, neither with a new key nor
+    ///     after the key expired, before the owner of the record compared the current record, because that write could
+    ///     undo a later change.
     /// </remarks>
     public const string IdempotencyKeyOutstanding = "idempotency-key-outstanding";
 

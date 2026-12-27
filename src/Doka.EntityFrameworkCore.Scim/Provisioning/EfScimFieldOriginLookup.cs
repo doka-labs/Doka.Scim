@@ -13,7 +13,7 @@ internal sealed class EfScimFieldOriginLookup<TContext> : IScimFieldOriginLookup
         _context = context;
     }
 
-    public async Task<IReadOnlyList<ScimFieldOrigins>> ListAsync(
+    public Task<IReadOnlyList<ScimFieldOrigins>> ListAsync(
         ScimProvisioningScope scope,
         ScimResourceTypeDefinition type,
         string channelId,
@@ -24,6 +24,19 @@ internal sealed class EfScimFieldOriginLookup<TContext> : IScimFieldOriginLookup
         ArgumentNullException.ThrowIfNull(type);
         ArgumentException.ThrowIfNullOrEmpty(channelId);
 
+        return ScimStoreExecution.RepeatReadAsync(
+            _context,
+            readCancellationToken => ReadAsync(scope, type, channelId, readCancellationToken),
+            cancellationToken);
+    }
+
+    private async Task<IReadOnlyList<ScimFieldOrigins>> ReadAsync(
+        ScimProvisioningScope scope,
+        ScimResourceTypeDefinition type,
+        string channelId,
+        CancellationToken cancellationToken
+    )
+    {
         // WHY: The resources of one type are the indexed side; their origins are read by the start of the key.
         var typeKey = ScimIdentityReservation.KeyFor(scope.TenantId, scope.SourceId, type.Name);
         var rows = await _context

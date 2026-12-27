@@ -67,7 +67,7 @@ internal sealed partial class ScimAsyncRetryLab
                     ?.Resource
                     .GetProperty("userName")
                     .GetString()
-                ?? throw new InvalidOperationException("The lab only creates users.");
+                ?? throw new InvalidOperationException("The lab never deletes users.");
 
             Attempts.Enqueue(name);
             await OnWrite(name);
@@ -214,6 +214,9 @@ internal sealed partial class ScimAsyncRetryLab
         /// <summary>Whether the host confirms that a caller it cannot restore is gone for good.</summary>
         internal bool ConfirmsDenial { get; set; }
 
+        /// <summary>The method whose operations the host grants nobody at the moment.</summary>
+        internal string? WithheldMethod { get; set; }
+
         /// <summary>The actors whose restoration the worker asked for.</summary>
         internal ConcurrentQueue<string> Restorations { get; } = new();
 
@@ -255,7 +258,10 @@ internal sealed partial class ScimAsyncRetryLab
             string? resourceId,
             bool historicalResult,
             CancellationToken cancellationToken
-        ) => Task.FromResult<ScimAsyncGrant?>(Grant(ScopeOf(caller), resourceType));
+        ) => Task.FromResult(
+            method == WithheldMethod
+                ? null
+                : Grant(ScopeOf(caller), resourceType));
 
         public ValueTask<ScimDiscoveryAccess?> ResolveAsync(
             ClaimsPrincipal caller,

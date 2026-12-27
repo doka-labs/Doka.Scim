@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace Doka.EntityFrameworkCore.Scim.MySql.Tests;
 
 /// <summary>The migrations of the sample hosts on an empty database and on one with rows of the first build.</summary>
-public sealed class SampleMigrationTests
+public sealed partial class SampleMigrationTests
 {
     // WHY: The first build does not know the columns the migration adds. The empty SQL mode of the caller fills the
     // columns that do not matter here with their implicit default.

@@ -69,7 +69,7 @@ public sealed partial class ScimFileChannel
 
             foreach (var group in deferred)
             {
-                await CompleteAsync(groups, group, cancellationToken)
+                await CompleteAsync(groups, users, group, cancellationToken)
                     .ConfigureAwait(false);
             }
         }
@@ -77,6 +77,7 @@ public sealed partial class ScimFileChannel
         /// <summary>Adds the members that were Groups of the file not created at the first pass.</summary>
         private async Task CompleteAsync(
             Plan groups,
+            Plan users,
             Deferred group,
             CancellationToken cancellationToken
         )
@@ -100,6 +101,7 @@ public sealed partial class ScimFileChannel
 
                 members.Add(Member(id));
                 keys.Add(new ScimKeyExpectation(groups.Format.Type, groups.Format.Key, key, id));
+                keys.Add(NoUser(users, key));
             }
 
             var second = await WriteRowAsync(groups, group.Row, members, null, keys, cancellationToken)
@@ -139,8 +141,9 @@ public sealed partial class ScimFileChannel
                 || !ScimImportPath.TryRead(row.Fields, field, out var keys)
                 || keys.ValueKind == JsonValueKind.Null)
             {
-                // WHY: A change file often lists a Group only to rename it, so absent member keys keep the members.
-                return Complete && !field.IsEmpty
+                // WHY: A change file often lists a Group only to rename it, so absent member keys keep the members. A
+                // file whose removals are withheld may have lost them, so it empties no Group either.
+                return Complete && !groups.Withheld && !field.IsEmpty
                     ? new Members([], [], [], null)
                     : new Members(null, [], [], null);
             }
@@ -173,6 +176,10 @@ public sealed partial class ScimFileChannel
                 {
                     resolved.Add(Member(id));
                     selected.Add(match);
+                    if (match.Type == groups.Format.Type)
+                    {
+                        selected.Add(NoUser(users, key));
+                    }
                 }
                 else
                 {
@@ -274,6 +281,13 @@ public sealed partial class ScimFileChannel
                 members,
                 new ScimConditionFields([read.Representation?.EntityTag], null, null, null));
         }
+
+        /// <summary>Expects that no User has the key of a member that was resolved to a Group.</summary>
+        /// <remarks>WHY: A User with the key comes first, so the key would select that User now.</remarks>
+        private static ScimKeyExpectation NoUser(
+            Plan users,
+            string key
+        ) => new(users.Format.Type, users.Format.Key, key, null) { IsAbsent = true };
 
         private static JsonObject Member(
             string id

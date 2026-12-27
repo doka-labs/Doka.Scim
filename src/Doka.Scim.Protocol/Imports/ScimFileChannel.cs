@@ -144,8 +144,8 @@ public sealed partial class ScimFileChannel
     /// </exception>
     /// <exception cref="InvalidOperationException">
     ///     No channel with the id is configured, it may neither create nor patch, a main source keys its records
-    ///     by another attribute than <c>externalId</c>, or the store records no field origins for the complete run of
-    ///     an extra source.
+    ///     by another attribute than <c>externalId</c>, the store records no field origins for the complete run of
+    ///     an extra source, or it lists no revisions for the complete run of a main source.
     /// </exception>
     public async Task<ScimSourceSyncReport> RunAsync(
         ScimFileRunHost host,
@@ -200,9 +200,14 @@ public sealed partial class ScimFileChannel
         {
             return report with
             {
-                // WHY: The fluent chain stays an explicit materialization instead of a spread.
-                // ReSharper disable once UseCollectionExpression
-                Results = run.Results.ToImmutableArray(),
+                // WHY: A blocked report is made to be shown for a release, so it names no resource.
+                Results = run
+                    .Results
+                    .Select(result => result with { ResourceId = null })
+
+                    // WHY: The fluent chain stays an explicit materialization instead of a spread.
+                    // ReSharper disable once UseCollectionExpression
+                    .ToImmutableArray(),
                 Blocked = true,
             };
         }

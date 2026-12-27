@@ -19,6 +19,16 @@ public sealed class ScimPatchEntryIndexTests
             new ScimAttributeDefinition("stamp", ScimAttributeType.Text, mutability: ScimMutability.ReadOnly),
         ]);
 
+    private static readonly ScimAttributeDefinition s_tagged = new(
+        "tagged",
+        ScimAttributeType.Complex,
+        multiValued: true,
+        subAttributes:
+        [
+            new ScimAttributeDefinition("name", ScimAttributeType.Text),
+            new ScimAttributeDefinition("tags", ScimAttributeType.Text, multiValued: true),
+        ]);
+
     [Theory]
     [InlineData(100)]
     [InlineData(1000)]
@@ -44,6 +54,57 @@ public sealed class ScimPatchEntryIndexTests
 
         // Assert
         Assert.InRange(candidates, 0, count);
+    }
+
+    // WHY: The full comparison reads the values of a sub-attribute in their order, so every order is another entry.
+    [Fact]
+    public void Candidates_EntriesThatDifferOnlyInTheOrderOfASubAttribute_StayWithinOnePerEntry()
+    {
+        // Arrange
+        var entries = Orders(["a", "b", "c", "d", "e"])
+            .Select(Tagged)
+            .ToList();
+
+        var index = Index(s_tagged);
+        var candidates = 0;
+
+        // Act
+        foreach (var entry in entries)
+        {
+            candidates += index
+                .Candidates(Element(entry))
+                .Count();
+
+            index.Add(JsonNode.Parse(entry));
+        }
+
+        // Assert
+        Assert.Equal(120, entries.Count);
+        Assert.InRange(candidates, 0, entries.Count);
+    }
+
+    [Theory]
+    [InlineData("""{"name":"a","tags":["x","y"]}""", 0)]
+    [InlineData("""{"TAGS":["X","Y"],"name":"A"}""", 0)]
+    [InlineData("""{"name":"a","tags":["y","x"]}""", 1)]
+    [InlineData("""{"name":"a","tags":[]}""", 2)]
+    public void Candidates_EntryWithAMultiValuedSubAttribute_ContainItsPosition(
+        string input,
+        int position
+    )
+    {
+        // Arrange
+        var index = Index(
+            s_tagged,
+            """{"name":"a","tags":["x","y"]}""",
+            """{"name":"a","tags":["y","x"]}""",
+            """{"name":"a"}""");
+
+        // Act
+        var candidates = index.Candidates(Element(input));
+
+        // Assert
+        Assert.Contains(position, candidates);
     }
 
     [Theory]
@@ -137,6 +198,30 @@ public sealed class ScimPatchEntryIndexTests
             entries
                 .Select(entry => JsonNode.Parse(entry))
                 .ToArray()));
+
+    /// <summary>Lists the values in every possible order.</summary>
+    private static List<string[]> Orders(
+        string[] values
+    ) => values.Length < 2
+        ? [values]
+        : values
+            .SelectMany(first => Orders(
+                    values
+                        .Where(value => value != first)
+                        .ToArray())
+                .Select(rest => rest
+                    .Prepend(first)
+                    .ToArray()))
+            .ToList();
+
+    private static string Tagged(
+        string[] tags
+    ) => JsonSerializer.Serialize(
+        new
+        {
+            name = "a",
+            tags,
+        });
 
     private static string Email(
         string type,

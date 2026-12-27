@@ -65,4 +65,14 @@ public sealed class ScimFileResource
 
     /// <summary>Gets the key attribute as resolved against the resource type.</summary>
     internal ScimChannelKey Key { get; }
+
+    /// <summary>
+    ///     Gets whether a record of the format can name the field, through its map or through its member keys.
+    /// </summary>
+    internal bool Names(
+        ScimChannelField field
+    ) => Map.Covers(field)
+        || (!MemberKeysField.IsEmpty
+            && field.SchemaId == Type.BaseSchema.Id
+            && ScimChannelElements.AttributePath(field.Path) == ScimAttributeNames.Members);
 }

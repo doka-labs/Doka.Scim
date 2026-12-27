@@ -98,6 +98,11 @@ public sealed partial class ScimImportMap
             ? binding.Parent.Name
             : binding.Parent.Name + "." + binding.Target.Name));
 
+    /// <summary>Gets whether a mapped attribute covers the field.</summary>
+    internal bool Covers(
+        ScimChannelField field
+    ) => _fields.Any(binding => Covers(binding, field));
+
     /// <summary>
     ///     Gets the single-valued references whose identifier the map names without their <c>$ref</c>, by schema URI
     ///     and attribute name.

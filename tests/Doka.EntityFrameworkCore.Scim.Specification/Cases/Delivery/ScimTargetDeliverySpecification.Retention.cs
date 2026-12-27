@@ -165,6 +165,54 @@ public abstract partial class ScimTargetDeliverySpecification<TServer>
     }
 
     [Theory]
+    [DatabaseLines(false)]
+    [DatabaseLines(true)]
+    public async Task DispatchAsync_MaximumAgeReachedAfterAnAttempt_KeepsAnUncertainOutcomeUnknown(
+        int databaseLevel,
+        int efLevel,
+        bool uncertain
+    )
+    {
+        // Arrange
+        await using var line = await DeliveryLine.StartAsync(
+            Server,
+            databaseLevel,
+            efLevel,
+            new ScimDeliveryOptions
+            {
+                AutomaticRecovery = false,
+                MaximumAge = TimeSpan.FromMinutes(1),
+            });
+
+        await line.CreateUserAsync("alice");
+        line.Receiver.Outcome = new ScimTargetResult(
+            uncertain
+                ? ScimTargetOutcome.Unknown
+                : ScimTargetOutcome.Transient);
+
+        await line
+            .Worker()
+            .DispatchAsync(TestCancellationToken);
+
+        var waiting = (await line.ReadMessageAsync()).State;
+        line.Clock.Advance(TimeSpan.FromMinutes(1));
+
+        // Act
+        await line
+            .Worker()
+            .DispatchAsync(TestCancellationToken);
+
+        // Assert
+        var message = await line.ReadMessageAsync();
+        Assert.Equal(ScimDeliveryState.Pending, waiting);
+        Assert.Equal(
+            (uncertain
+                ? ScimDeliveryState.Unknown
+                : ScimDeliveryState.Blocked, "maximum-age", 1),
+            (message.State, message.OutcomeReason, line.Receiver.Calls.Count));
+    }
+
+    [Theory]
     [DatabaseLines]
     public async Task InspectAsync_RetriedMessage_ReturnsEveryTransitionInOrder(
         int databaseLevel,

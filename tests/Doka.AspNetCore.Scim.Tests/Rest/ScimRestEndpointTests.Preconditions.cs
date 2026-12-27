@@ -105,6 +105,7 @@ public sealed partial class ScimRestEndpointTests
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var host = await ScimRestTestHost.StartAsync(cancellationToken, Dated(s_changed));
         await host.CreateScimUserAsync("alice", cancellationToken, AliceUser);
+        var current = await host.SendAsync(HttpMethod.Get, "/users/P-1", cancellationToken);
 
         // Act
         var answer = await host.SendAsync(
@@ -115,6 +116,11 @@ public sealed partial class ScimRestEndpointTests
 
         // Assert
         Assert.Equal(HttpStatusCode.NotModified, answer.Status);
+        Assert.Empty(answer.Text);
+        Assert.Null(answer.MediaType);
+        Assert.Equal(
+            (current.EntityTag, current.Headers["Cache-Control"], false),
+            (answer.EntityTag, answer.Headers["Cache-Control"], answer.Headers.ContainsKey(LastModifiedField)));
     }
 
     [Fact]

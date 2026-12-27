@@ -47,7 +47,7 @@ internal static class ScimChannelRankRule
         where one.Type.Name == other.Type.Name
         from left in one.Writes
         from right in other.Writes
-        let field = Overlap(left, right)
+        let field = Overlap(one, left, right)
         where field is { } shared
             && (one.Rank(shared.Schema, shared.Path, shared.TypeValue) is null
                 || other.Rank(shared.Schema, shared.Path, shared.TypeValue) is null)
@@ -56,6 +56,7 @@ internal static class ScimChannelRankRule
 
     /// <summary>Returns the finer of two write grants when they cover a common field, or null.</summary>
     private static (string Schema, string Path, string? TypeValue)? Overlap(
+        ScimChannelResourcePolicy policy,
         (string Schema, string Path, string? TypeValue) left,
         (string Schema, string Path, string? TypeValue) right
     )
@@ -70,7 +71,7 @@ internal static class ScimChannelRankRule
             return left.TypeValue is null
                 ? right
                 : right.TypeValue is null
-                || string.Equals(left.TypeValue, right.TypeValue, StringComparison.OrdinalIgnoreCase)
+                || policy.IsSameType(left.Schema, left.Path, left.TypeValue, right.TypeValue)
                     ? left
                     : null;
         }

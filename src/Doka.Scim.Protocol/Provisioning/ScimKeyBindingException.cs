@@ -24,6 +24,12 @@ internal sealed class ScimKeyBindingException : ScimProtocolException
         "The key no longer selects the resource it was resolved to.",
         false);
 
+    /// <summary>The resource changed after a complete run planned its removal.</summary>
+    internal static ScimKeyBindingException Changed() => new(
+        null,
+        "The resource changed since its removal was planned.",
+        false);
+
     /// <summary>The key selects several resources.</summary>
     internal static ScimKeyBindingException Several() => new(null, "The key matches several resources.", true);
 

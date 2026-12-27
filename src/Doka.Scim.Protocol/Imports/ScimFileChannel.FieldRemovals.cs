@@ -105,6 +105,7 @@ public sealed partial class ScimFileChannel
 
             var named = members
                 .Keys
+                .Where(key => !key.IsAbsent)
                 .Select(key => key.Type.Name)
                 .Concat(members.Pending.Select(_ => groups.Format.Type.Name))
                 .Select(type => ScimChannelElements.FieldPath(attribute, ScimChannelElements.Key(attribute, type)))

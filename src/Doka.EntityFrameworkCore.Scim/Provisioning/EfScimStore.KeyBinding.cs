@@ -35,14 +35,14 @@ public sealed partial class EfScimStore<TContext>
 
     /// <summary>
     ///     Requires every customer key of a channel write to still select the resource the channel resolved it to, and
-    ///     a resource of a removal to still be one the complete file does not list.
+    ///     a resource of a removal to still be the one the run planned to remove.
     /// </summary>
     /// <param name="scope">The scope of the write, with its key binding.</param>
     /// <param name="current">The stored resource the write changes, or null for a creation.</param>
     /// <param name="cancellationToken">Cancels the searches.</param>
     private async Task RequireKeysAsync(
         ScimProvisioningScope scope,
-        ScimResourceSnapshot? current,
+        (ScimResourceRecord Row, ScimResourceSnapshot Snapshot)? current,
         CancellationToken cancellationToken
     )
     {
@@ -51,17 +51,25 @@ public sealed partial class EfScimStore<TContext>
             return;
         }
 
-        if (current is not null
-            && binding.Removal is { } removal
-            && !removal.Holds(current.Resource, _names))
+        if (current is { } stored
+            && binding.Removal is { } removal)
         {
-            throw ScimKeyBindingException.Moved();
+            if (!removal.Holds(stored.Snapshot.Resource, _names))
+            {
+                throw ScimKeyBindingException.Moved();
+            }
+
+            if (removal.Revision is { } planned)
+            {
+                await RequireOwnChangesAsync(stored.Row, planned, cancellationToken)
+                    .ConfigureAwait(false);
+            }
         }
 
         foreach (var group in binding
             .Keys
             .Distinct()
-            .GroupBy(item => (item.Type.Name, Creates: item.Id is null))
+            .GroupBy(item => (item.Type.Name, Creates: item is { Id: null, IsAbsent: false }, item.IsAbsent))
             .OrderByDescending(group => group.Key.Creates))
         {
             var (type, key, _, _) = group.First();
@@ -77,6 +85,46 @@ public sealed partial class EfScimStore<TContext>
                 await RequireKeysAsync(binding.ViewOf(type), block, cancellationToken)
                     .ConfigureAwait(false);
             }
+        }
+    }
+
+    /// <summary>
+    ///     Requires every revision of the resource since the plan to come from an operation of the run itself.
+    /// </summary>
+    /// <remarks>
+    ///     WHY: Every advance of a revision has a journal entry with that revision, so a gap means that the entry was
+    ///     removed by its retention or is not visible yet. Neither proves who changed the resource.
+    /// </remarks>
+    private async Task RequireOwnChangesAsync(
+        ScimResourceRecord row,
+        ScimPlannedRevision planned,
+        CancellationToken cancellationToken
+    )
+    {
+        if (planned.Revision is not { } revision)
+        {
+            throw ScimKeyBindingException.Changed();
+        }
+
+        if (row.Revision == revision)
+        {
+            return;
+        }
+
+        var operations = await _context
+            .Set<ScimJournalEntry>()
+            .AsNoTracking()
+            .Where(entry => entry.StorageKey == row.StorageKey
+                && entry.Revision > revision
+                && entry.Revision <= row.Revision)
+            .Select(entry => entry.OperationId)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
+        if (operations.Count != row.Revision - revision
+            || !operations.TrueForAll(planned.OwnOperations.Contains))
+        {
+            throw ScimKeyBindingException.Changed();
         }
     }
 
@@ -108,7 +156,7 @@ public sealed partial class EfScimStore<TContext>
                 cancellationToken)
             .ConfigureAwait(false);
 
-        if (block[0].Id is null)
+        if (block[0] is { Id: null, IsAbsent: false })
         {
             if (page.Resources.Count > 0)
             {
@@ -118,7 +166,8 @@ public sealed partial class EfScimStore<TContext>
             return;
         }
 
-        if (page.Resources.Count > expected.Count)
+        if (!block[0].IsAbsent
+            && page.Resources.Count > expected.Count)
         {
             throw ScimKeyBindingException.Several();
         }
@@ -130,6 +179,18 @@ public sealed partial class EfScimStore<TContext>
             .Resources
             .Zip(snapshots, (resource, snapshot) => (resource.Id, Key: StoredKey(key, type, snapshot)))
             .ToLookup(match => match.Key, match => match.Id, StringComparer.Ordinal);
+
+        if (block[0].IsAbsent)
+        {
+            if (page.Resources.Count > 0)
+            {
+                throw found.Any(match => match.Count() > 1)
+                    ? ScimKeyBindingException.Several()
+                    : ScimKeyBindingException.Moved();
+            }
+
+            return;
+        }
 
         foreach (var item in expected)
         {

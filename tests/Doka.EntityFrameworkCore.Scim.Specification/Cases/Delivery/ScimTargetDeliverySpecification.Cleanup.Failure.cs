@@ -63,7 +63,9 @@ public abstract partial class ScimTargetDeliverySpecification<TServer>
             line.Receiver,
             line.Clock,
             line.Options,
-            receiverCleanup: _ => throw new InvalidOperationException(FailingCleanup.Text));
+            receiverCleanup: new ScimReceiverCleanup(
+                _ => throw new InvalidOperationException(FailingCleanup.Text),
+                (_, _, _) => Task.CompletedTask));
 
         // Act
         var progress = await worker.DispatchAsync(TestCancellationToken);

@@ -18,16 +18,17 @@ public abstract partial class ScimIdentitySearchSpecification<TServer>
 
         private MeasuredSearch(
             ScimTestDatabase database,
-            DbConnection connection
+            DbConnection connection,
+            Action<DbContextOptionsBuilder<ScimSearchContext>>? configure
         )
         {
             _database = database;
             _connection = connection;
-            _db = new ScimSearchContext(
-                HostBuilder<ScimSearchContext>(database, connection)
-                    .UseScimStore("Metrics_")
-                    .Options);
+            var builder = HostBuilder<ScimSearchContext>(database, connection)
+                .UseScimStore("Metrics_");
 
+            configure?.Invoke(builder);
+            _db = new ScimSearchContext(builder.Options);
             _search = new EfScimIdentitySearch<ScimSearchContext>(_db, new ScimUserNamePreparation());
             _listener.InstrumentPublished = (instrument, observer) =>
             {
@@ -106,13 +107,14 @@ public abstract partial class ScimIdentitySearchSpecification<TServer>
             TServer server,
             int databaseLevel,
             int efLevel,
-            CancellationToken cancellationToken
+            CancellationToken cancellationToken,
+            Action<DbContextOptionsBuilder<ScimSearchContext>>? configure = null
         )
         {
             var database = await server.CreateAsync(databaseLevel, efLevel, cancellationToken);
             var connection = database.CreateScimConnection();
             await connection.OpenAsync(cancellationToken);
-            var measured = new MeasuredSearch(database, connection);
+            var measured = new MeasuredSearch(database, connection, configure);
             await measured._db.Database.EnsureCreatedAsync(cancellationToken);
             measured._listener.Start();
 

@@ -129,7 +129,18 @@ public sealed partial class ScimRestEndpointTests
         Assert.Equal("application/json", answer.MediaType);
         Assert.Equal(read.EntityTag, answer.EntityTag);
         Assert.NotEmpty(read.Text);
-        Assert.Equal(read.Headers["Content-Length"], answer.Headers["Content-Length"]);
+        Assert.Equal(
+            read
+                .Headers
+                .Where(field => field.Key != "Date")
+                .OrderBy(field => field.Key, StringComparer.Ordinal)
+                .ToArray(),
+            answer
+                .Headers
+                .Where(field => field.Key != "Date")
+                .OrderBy(field => field.Key, StringComparer.Ordinal)
+                .ToArray());
+
         Assert.Equal(before, written.Bytes);
     }
 

@@ -127,10 +127,15 @@ internal sealed partial class ScimAsyncRetryLab : IAsyncDisposable
         return lab;
     }
 
-    /// <summary>Creates the executor of one more host on the same store, as a start or a restart does.</summary>
-    internal ScimAsyncExecutor Worker() => new(
+    /// <summary>
+    ///     Creates the executor of one more host on the same store, as a start or a restart does. It runs on the lab's
+    ///     clock unless the case gives it one of its own.
+    /// </summary>
+    internal ScimAsyncExecutor Worker(
+        TimeProvider? clock = null
+    ) => new(
         _app.Services.GetRequiredService<IServiceScopeFactory>(),
-        Clock,
+        clock ?? Clock,
         Options,
         new ScimAsyncExecutionHost(
             services => services.GetRequiredService<IScimAdmissionCoordinator>(),
@@ -149,13 +154,34 @@ internal sealed partial class ScimAsyncRetryLab : IAsyncDisposable
     /// <summary>Accepts a Bulk request of the given operations and returns the transaction of its directory.</summary>
     internal Task<string> AcceptBulkAsync(
         IEnumerable<string> operations,
-        CancellationToken cancellationToken
+        CancellationToken cancellationToken,
+        int? failOnErrors = null
     ) => AcceptAsync(
         "Bulk",
-        """{"schemas":["urn:ietf:params:scim:api:messages:2.0:BulkRequest"],"Operations":["""
+        """{"schemas":["urn:ietf:params:scim:api:messages:2.0:BulkRequest"],"""
+        + (failOnErrors is { } errors
+            ? FormattableString.Invariant($"\"failOnErrors\":{errors},")
+            : string.Empty)
+        + "\"Operations\":["
         + string.Join(',', operations)
         + "]}",
         cancellationToken);
+
+    /// <summary>Builds the Bulk replacement of a stored user.</summary>
+    internal static string BulkReplacement(
+        string id,
+        string userName
+    ) => $$$"""{"method":"PUT","path":"/Users/{{{id}}}","data":{{{UserBody(userName)}}}}""";
+
+    /// <summary>Builds the Bulk change of the name of a stored user.</summary>
+    internal static string BulkRename(
+        string id,
+        string userName
+    ) => $$$"""
+        {"method":"PATCH","path":"/Users/{{{id}}}","data":{
+        "schemas":["urn:ietf:params:scim:api:messages:2.0:PatchOp"],
+        "Operations":[{"op":"replace","path":"userName","value":"{{{userName}}}"}]}}
+        """;
 
     /// <summary>Builds the Bulk creation of a user, optionally with the manager another part creates.</summary>
     internal static string BulkUser(

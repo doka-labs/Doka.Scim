@@ -126,11 +126,14 @@ public static class ScimRepresentationWriter
             headers.Remove(ScimHttpHeaders.ETag);
         }
 
-        if (!describesStoredContent)
+        // WHY: After a PUT, a time that is already in the headers can describe the representation before the write, and
+        // equal bytes do not show otherwise. Only the time the caller passes for this representation is sent.
+        if (http.Request.Method == ScimHttpMethods.Put)
         {
             headers.Remove(ScimHttpHeaders.LastModified);
         }
-        else if (lastModified is { } date)
+
+        if (describesStoredContent && lastModified is { } date)
         {
             // WHY: Last-Modified must not be later than the Date of the message; the transport caches its own Date per
             // second, so the answer sends a Date from the same reading of the clock.

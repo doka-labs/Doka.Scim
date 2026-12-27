@@ -103,7 +103,7 @@ internal static partial class ScimRestOperation
         return outcome;
     }
 
-    /// <summary>Answers a write whose key selects another record or none by the time it is stored.</summary>
+    /// <summary>Answers a change whose key selects another record or none by the time it takes effect.</summary>
     /// <remarks>
     ///     WHY: The key addresses the record, so the record the client named in If-Match is no longer the one at this
     ///     address and that condition is false. Without it the write lost to a concurrent change.

@@ -5,6 +5,8 @@ namespace Doka.AspNetCore.Scim.Tests.Rest;
 
 public sealed partial class ScimRestEndpointTests
 {
+    private const string StoreText = "grace.hopper@example.com";
+
     [Fact]
     public async Task Post_ReceiptCannotBeStoredAfterTheCommit_ReturnsTheCreatedRecord()
     {
@@ -31,6 +33,7 @@ public sealed partial class ScimRestEndpointTests
         // Assert
         Assert.Equal(HttpStatusCode.Created, answer.Status);
         Assert.Equal([4032], SettlementEvents(log));
+        AssertNoStoreText(log);
     }
 
     [Fact]
@@ -59,6 +62,7 @@ public sealed partial class ScimRestEndpointTests
         // Assert
         Assert.Equal(HttpStatusCode.UnprocessableContent, answer.Status);
         Assert.Equal([4033], SettlementEvents(log));
+        AssertNoStoreText(log);
     }
 
     [Fact]
@@ -126,6 +130,24 @@ public sealed partial class ScimRestEndpointTests
         Assert.Equal(HttpStatusCode.Conflict, sameKey.Status);
         Assert.Equal(HttpStatusCode.PreconditionFailed, newKey.Status);
         Assert.Equal("Later", Text(read.Body, "display"));
+    }
+
+    private static void AssertNoStoreText(
+        ScimTestLog log
+    )
+    {
+        var entry = Assert.Single(log.Entries, item => item.EventId is 4032 or 4033);
+        Assert.Contains(typeof(TimeoutException).FullName ?? string.Empty, entry.Message, StringComparison.Ordinal);
+        Assert.DoesNotContain(StoreText, entry.Message + entry.Details, StringComparison.Ordinal);
+    }
+
+    /// <summary>A failure that carries the same text in its message, its data and its inner exception.</summary>
+    private static TimeoutException StoreFailure()
+    {
+        return new TimeoutException(StoreText, new InvalidOperationException(StoreText))
+        {
+            Data = { ["key"] = StoreText },
+        };
     }
 
     private static int[] SettlementEvents(
@@ -223,12 +245,12 @@ public sealed partial class ScimRestEndpointTests
             Guid claim,
             ScimIdempotencyReceipt receipt,
             CancellationToken cancellationToken
-        ) => throw new TimeoutException("The store does not answer.");
+        ) => throw StoreFailure();
 
         public Task<bool> ReleaseAsync(
             string key,
             Guid claim,
             CancellationToken cancellationToken
-        ) => throw new TimeoutException("The store does not answer.");
+        ) => throw StoreFailure();
     }
 }

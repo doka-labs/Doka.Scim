@@ -38,6 +38,9 @@ internal sealed class ScimRestRequest
     /// <summary>Gets the request conditions, which the channel evaluates against the customer record.</summary>
     internal ScimConditionFields Conditions { get; init; } = ScimConditionFields.None;
 
+    /// <summary>Gets the id under which the host logs and audits the request.</summary>
+    internal required Guid CorrelationId { get; init; }
+
     /// <summary>Gets the raw values of the Idempotency-Key field, or null when the request has none.</summary>
     internal required IReadOnlyList<string>? IdempotencyKey { get; init; }
 

@@ -81,26 +81,28 @@ internal sealed partial class ScimFdoDeliveryLab
     {
         var message = await ReadSingleAsync<ScimDeliveryMessage>(row => row.State == ScimDeliveryState.Unknown);
         await using var reconcile = _host.CreateAsyncScope();
-        var writer = reconcile.ServiceProvider.GetRequiredService<EfScimStore<Host>>();
-        var dispatcher = new EfScimDeliveryDispatcher<Host>(
-            writer,
-            Route(Settings)
-                .Profile,
-            new NoReceiver(),
-            Settings.Clock,
-            Settings.Delivery);
-
-        var resolved = await dispatcher.ReconcileAppliedAsync(
-            Administrator,
-            message.Id,
-            new Administration(DeliveryOwner.Proof),
-            _cancellationToken);
+        var resolved = await AdministrationDispatcher(reconcile.ServiceProvider)
+            .ReconcileAppliedAsync(
+                Administrator,
+                message.Id,
+                new Administration(DeliveryOwner.Proof),
+                _cancellationToken);
 
         if (!resolved)
         {
             throw new InvalidOperationException("The unknown import was not reconciled.");
         }
     }
+
+    private EfScimDeliveryDispatcher<Host> AdministrationDispatcher(
+        IServiceProvider services
+    ) => new(
+        services.GetRequiredService<EfScimStore<Host>>(),
+        Route(Settings)
+            .Profile,
+        new NoReceiver(),
+        Settings.Clock,
+        Settings.Delivery);
 
     /// <summary>Takes the copy out of the only transfer and records no reason, as a partial restore does.</summary>
     internal async Task ArrangeCopyGoneAsync()
@@ -201,7 +203,7 @@ internal sealed partial class ScimFdoDeliveryLab
         Scope.SourceId,
         "fdo-owner",
         "voucher",
-        2,
+        settings.Generation,
         settings.Lifetime,
         settings.Retention);
 

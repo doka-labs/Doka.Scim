@@ -161,6 +161,26 @@ public sealed class ScimRepresentationTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Get_Resource_SendsEveryFieldInOneLine()
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+
+        // Act
+        using var get = await GetAsync("/resource", cancellationToken);
+
+        // Assert
+        var fields = get
+            .Headers
+            .NonValidated
+            .Concat(get.Content.Headers.NonValidated)
+            .ToArray();
+
+        Assert.Contains(fields, field => field.Key == "ETag");
+        Assert.All(fields, field => Assert.Single(field.Value));
+    }
+
+    [Fact]
     public async Task Put_IfMatchCurrentTag_Returns200WithoutValidatorHeaders()
     {
         // Arrange

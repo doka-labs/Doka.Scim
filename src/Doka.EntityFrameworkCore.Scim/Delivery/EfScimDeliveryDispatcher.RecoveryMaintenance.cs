@@ -112,7 +112,12 @@ public sealed partial class EfScimDeliveryDispatcher<TContext>
 
         if (indirect is not null)
         {
-            indirect.State = ScimDeliveryState.Blocked;
+            // WHY: An attempt without a known outcome may have reached the target. Only the unknown state lets the host
+            // verify that.
+            indirect.State = indirect.Uncertain
+                ? ScimDeliveryState.Unknown
+                : ScimDeliveryState.Blocked;
+
             indirect.OutcomeReason = indirect.Created <= expiredBefore
                 ? "maximum-age"
                 : "prerequisite-blocked";

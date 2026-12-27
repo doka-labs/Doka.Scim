@@ -104,13 +104,35 @@ public sealed class ScimAsyncOptions
         var window = RetryDelay;
         for (var doubled = 1; doubled < attempt && window < MaximumRetryDelay; doubled++)
         {
-            // WHY: The comparison with half of the maximum keeps the doubling from leaving the range of the type.
-            window = window > MaximumRetryDelay / 2
+            // WHY: The comparison with the rest up to the maximum keeps the doubling inside the range of the type. A
+            // division of the maximum would round and let an odd one be exceeded.
+            window = window > MaximumRetryDelay - window
                 ? MaximumRetryDelay
-                : window * 2;
+                : window + window;
         }
 
         return window;
+    }
+
+    /// <summary>
+    ///     Gets the wait after the given attempt, counted from one: between half of its window and the whole window.
+    /// </summary>
+    /// <param name="attempt">The number of the attempt that ended without a result.</param>
+    /// <param name="jitter">A random value from 0 up to 1.</param>
+    internal TimeSpan RetryWait(
+        int attempt,
+        double jitter
+    )
+    {
+        // WHY: The division of ticks rounds down, so the fixed part holds the odd tick and is never shorter than half
+        // of the window. A window has at least one tick, so the wait has one as well.
+        var window = RetryWindow(attempt)
+            .Ticks;
+
+        var random = window / 2;
+
+        // WHY: The product rounds to the precision of a double, which can exceed the random part of a very long window.
+        return TimeSpan.FromTicks(window - random + Math.Min(random, (long)(random * jitter)));
     }
 
     internal ScimAsyncMode EffectiveMode(

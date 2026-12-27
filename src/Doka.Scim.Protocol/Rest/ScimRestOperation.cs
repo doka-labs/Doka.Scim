@@ -44,7 +44,7 @@ internal static partial class ScimRestOperation
                     ScimHttpMethods.Options => await OptionsAsync(request, cancellationToken)
                         .ConfigureAwait(false),
                     ScimHttpMethods.Post => await ScimRestIdempotency
-                        .RunAsync(request, CreateAsync, cancellationToken)
+                        .RunAsync(request, CreationScopeAsync, CreateAsync, cancellationToken)
                         .ConfigureAwait(false),
                     _ => await NotAllowedAsync(request, cancellationToken)
                         .ConfigureAwait(false),
@@ -68,7 +68,7 @@ internal static partial class ScimRestOperation
         CancellationToken cancellationToken
     ) => request.IdempotencyKey is null
         ? write(request, cancellationToken)
-        : ScimRestIdempotency.RunAsync(request, write, cancellationToken);
+        : ScimRestIdempotency.RunAsync(request, AddressedScopeAsync, write, cancellationToken);
 
     private static async Task<ScimRestOutcome> ReadAsync(
         ScimRestRequest request,
@@ -304,7 +304,12 @@ internal static partial class ScimRestOperation
             var current = await ReadCurrentAsync(request, id, cancellationToken)
                 .ConfigureAwait(false);
 
-            return current.Answer;
+            // WHY: No write checks the key here, so it is resolved again after the read. The key may have moved while
+            // the body arrived, and the answer must not confirm a record it no longer addresses.
+            return await ResolveAsync(request, resource, request.Key, cancellationToken)
+                .ConfigureAwait(false) == id
+                    ? current.Answer
+                    : throw Moved(request);
         }
 
         var write = replaced

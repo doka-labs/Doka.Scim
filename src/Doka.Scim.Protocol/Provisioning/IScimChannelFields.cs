@@ -43,7 +43,10 @@ internal interface IScimChannelFields
     ///     Gets the type values whose elements of a multi-valued attribute with a <c>type</c> sub-attribute a channel
     ///     may read, or write when <paramref name="write" /> is set, or null when it may access every element.
     /// </summary>
-    /// <remarks>An element without a type is covered only by null.</remarks>
+    /// <remarks>
+    ///     An element without a type is covered only by null. The set holds the spellings of the configuration and
+    ///     finds a type value in every spelling that <see cref="ScimTypeValueComparer" /> takes for the same.
+    /// </remarks>
     IReadOnlySet<string>? ElementTypes(
         string channelId,
         ScimResourceTypeDefinition resourceType,

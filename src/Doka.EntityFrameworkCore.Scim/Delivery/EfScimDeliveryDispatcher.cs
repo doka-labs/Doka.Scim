@@ -14,7 +14,7 @@ public sealed partial class EfScimDeliveryDispatcher<TContext> : IScimDeliveryDi
     private readonly string _pipeline;
     private readonly ScimDeliveryRoute _profile;
     private readonly IScimTargetReceiver _receiver;
-    private readonly Func<CancellationToken, Task>? _receiverCleanup;
+    private readonly ScimReceiverCleanup? _receiverCleanup;
     private readonly IScimTargetRecovery? _recovery;
     private readonly string _targetLock;
     private readonly IQueryable<string>? _withdrawnOperations;
@@ -47,7 +47,7 @@ public sealed partial class EfScimDeliveryDispatcher<TContext> : IScimDeliveryDi
         ScimDeliveryOptions options,
         IScimTargetRecovery? recovery = null,
         IScimIncidentSink? notices = null,
-        Func<CancellationToken, Task>? receiverCleanup = null,
+        ScimReceiverCleanup? receiverCleanup = null,
         IQueryable<string>? withdrawnOperations = null
     )
     {

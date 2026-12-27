@@ -2,12 +2,16 @@ namespace Doka.Scim.Protocol.Async;
 
 internal sealed partial class ScimAsyncExecutor
 {
-    private static readonly TimeSpan s_shortestDelay = TimeSpan.FromTicks(1);
-
     // WHY: The first entry is the operation the scan picked; the others are the parts of its dependency component.
     private readonly List<OpenAttempt> _attempts = [];
 
-    private ScimAsyncDueFilter DueNow()
+    /// <summary>Selects the due operations that wait for no earlier part of their Bulk request.</summary>
+    private ScimAsyncDueFilter InTurn() => new(_clock.GetUtcNow(), DateTimeOffset.MinValue);
+
+    /// <summary>
+    ///     Selects the due Bulk parts past their retry lifetime that an earlier part without a grant may still hold.
+    /// </summary>
+    private ScimAsyncDueFilter Overdue()
     {
         var now = _clock.GetUtcNow();
 
@@ -15,7 +19,8 @@ internal sealed partial class ScimAsyncExecutor
             now,
             now - DateTimeOffset.MinValue > _options.RetryLifetime
                 ? now - _options.RetryLifetime
-                : DateTimeOffset.MinValue);
+                : DateTimeOffset.MinValue,
+            OnlyWaiting: true);
     }
 
     private void Track(
@@ -131,21 +136,17 @@ internal sealed partial class ScimAsyncExecutor
     )
     {
         var picked = _attempts[0];
-        var window = _options.RetryWindow(
-            picked.AwaitsEarlierPart
-                ? 1
-                : picked.AttemptsBefore + 1);
+        var from = Later(_clock.GetUtcNow(), occupied);
 
         // WHY: Random waits in the upper half of the window keep hosts and operations that failed together apart, and
         // still leave the provider at least half of the window to recover.
-        var half = window / 2;
-        var delay = half + half * _host.Jitter();
-        var from = Later(_clock.GetUtcNow(), occupied);
         var next = Later(
             from,
-            delay > s_shortestDelay
-                ? delay
-                : s_shortestDelay);
+            _options.RetryWait(
+                picked.AwaitsEarlierPart
+                    ? 1
+                    : picked.AttemptsBefore + 1,
+                _host.Jitter()));
 
         // WHY: A deadline changes what the next attempt does, so the attempt is not left waiting past it. A deadline
         // that has passed changes nothing any more and must not pull the attempt forward again and again.

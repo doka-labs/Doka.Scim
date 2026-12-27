@@ -4042,13 +4042,15 @@ Doka.Scim.Protocol.Async.ScimAsyncAttempt.Number.init -> void
 Doka.Scim.Protocol.Async.ScimAsyncAttempt.ScimAsyncAttempt(Doka.Scim.Protocol.Async.ScimAsyncIntent! Intent, int Number, System.DateTimeOffset Due) -> void
 Doka.Scim.Protocol.Async.ScimAsyncDueFilter
 Doka.Scim.Protocol.Async.ScimAsyncDueFilter.<Clone>$() -> Doka.Scim.Protocol.Async.ScimAsyncDueFilter!
-Doka.Scim.Protocol.Async.ScimAsyncDueFilter.Deconstruct(out System.DateTimeOffset DueBy, out System.DateTimeOffset OrderedAfter) -> void
+Doka.Scim.Protocol.Async.ScimAsyncDueFilter.Deconstruct(out System.DateTimeOffset DueBy, out System.DateTimeOffset OrderedAfter, out bool OnlyWaiting) -> void
 Doka.Scim.Protocol.Async.ScimAsyncDueFilter.DueBy.get -> System.DateTimeOffset
 Doka.Scim.Protocol.Async.ScimAsyncDueFilter.DueBy.init -> void
 Doka.Scim.Protocol.Async.ScimAsyncDueFilter.Equals(Doka.Scim.Protocol.Async.ScimAsyncDueFilter? other) -> bool
+Doka.Scim.Protocol.Async.ScimAsyncDueFilter.OnlyWaiting.get -> bool
+Doka.Scim.Protocol.Async.ScimAsyncDueFilter.OnlyWaiting.init -> void
 Doka.Scim.Protocol.Async.ScimAsyncDueFilter.OrderedAfter.get -> System.DateTimeOffset
 Doka.Scim.Protocol.Async.ScimAsyncDueFilter.OrderedAfter.init -> void
-Doka.Scim.Protocol.Async.ScimAsyncDueFilter.ScimAsyncDueFilter(System.DateTimeOffset DueBy, System.DateTimeOffset OrderedAfter) -> void
+Doka.Scim.Protocol.Async.ScimAsyncDueFilter.ScimAsyncDueFilter(System.DateTimeOffset DueBy, System.DateTimeOffset OrderedAfter, bool OnlyWaiting = false) -> void
 Doka.Scim.Protocol.Async.ScimAsyncOptions.MaximumRetryDelay.get -> System.TimeSpan
 Doka.Scim.Protocol.Async.ScimAsyncOptions.MaximumRetryDelay.init -> void
 Doka.Scim.Protocol.Async.ScimAsyncOptions.RetryDelay.get -> System.TimeSpan

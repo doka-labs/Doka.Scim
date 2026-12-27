@@ -176,6 +176,7 @@ public static class ScimStoreExtensions
             => provider.GetRequiredService<EfScimStore<TContext>>());
 
         services.TryAddScoped<IScimFieldOriginLookup, EfScimFieldOriginLookup<TContext>>();
+        services.TryAddScoped<IScimResourceRevisionLookup, EfScimResourceRevisionLookup<TContext>>();
 
         return services;
     }

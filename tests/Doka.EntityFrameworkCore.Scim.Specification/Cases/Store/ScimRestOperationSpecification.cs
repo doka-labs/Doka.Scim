@@ -228,6 +228,7 @@ public abstract partial class ScimRestOperationSpecification<TServer> : ScimData
             Resource = resource ?? ScimRestOperationValues.Users,
             Key = key,
             Method = method,
+            CorrelationId = Guid.NewGuid(),
             Conditions = conditions ?? ScimConditionFields.None,
             IdempotencyKey = idempotencyKey is null
                 ? null

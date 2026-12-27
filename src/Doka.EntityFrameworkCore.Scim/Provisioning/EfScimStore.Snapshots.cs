@@ -17,7 +17,7 @@ public sealed partial class EfScimStore<TContext>
 
         // WHY: The key is the address of the record, so a write to another address fails before its conditions are
         // evaluated against a resource it does not address.
-        await RequireKeysAsync(scope, current.Snapshot, cancellationToken)
+        await RequireKeysAsync(scope, current, cancellationToken)
             .ConfigureAwait(false);
 
         if (guard is not null)

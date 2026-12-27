@@ -405,8 +405,8 @@ internal static class ScimChannelElements
 
     /// <summary>Groups list elements by type value; the empty key holds the elements without a text type.</summary>
     /// <remarks>
-    ///     WHY: The keys follow caseExact of the <c>type</c> sub-attribute, as the grants per type value do, so that
-    ///     another case of the same type value is no other group.
+    ///     WHY: The keys follow <see cref="ScimTypeValueComparer" />, as the grants per type value do, so that another
+    ///     spelling of the same type value is no other group.
     /// </remarks>
     internal static Dictionary<string, List<JsonElement>> GroupByType(
         ScimAttributeDefinition attribute,
@@ -486,17 +486,11 @@ internal static class ScimChannelElements
     internal static string Key(
         ScimAttributeDefinition attribute,
         string? typeValue
-    )
-    {
-        if (typeValue is null)
-        {
-            return string.Empty;
-        }
-
-        return attribute.TryGetSubAttribute(ScimAttributeNames.Type, out var type) && type.CaseExact == true
-            ? "=" + typeValue
-            : "=" + typeValue.ToLowerInvariant();
-    }
+    ) => typeValue is null
+        ? string.Empty
+        : "=" + ScimTypeValueComparer
+            .Of(attribute)
+            .Key(typeValue);
 
     private static string? TypeOf(
         JsonNode? element

@@ -83,7 +83,7 @@ internal sealed class ScimRestProblemException : ScimProtocolException
         ScimRestProblemCodes.IdempotencyKeyReused,
         "Idempotency Key must not be reused across different payloads of this operation.");
 
-    /// <summary>The request with the key is still running (draft section 2.7: 409).</summary>
+    /// <summary>The request with the key has no recorded answer (draft section 2.7: 409).</summary>
     internal static ScimRestProblemException IdempotencyKeyOutstanding() => new(
         ScimHttpStatusCodes.Conflict,
         ScimRestProblemCodes.IdempotencyKeyOutstanding,

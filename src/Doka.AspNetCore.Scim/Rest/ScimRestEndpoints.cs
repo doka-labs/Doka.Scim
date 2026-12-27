@@ -137,6 +137,9 @@ public static class ScimRestEndpoints
             ReadCursorBudget =
                 (limit, maximumCursorBytes) => ScimSearchTarget.CursorBudget(http.Request, limit, maximumCursorBytes),
             Method = method,
+            CorrelationId = ScimRequestCorrelation
+                .For(http)
+                .Id,
             Conditions = ScimRequestConditions.Fields(http.Request.Headers),
             IdempotencyKey = http.Request.Headers.TryGetValue("Idempotency-Key", out var keys)
                 ? keys

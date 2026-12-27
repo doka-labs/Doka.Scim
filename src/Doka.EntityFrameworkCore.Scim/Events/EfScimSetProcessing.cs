@@ -97,7 +97,7 @@ internal sealed class EfScimSetProcessing<TContext> : IScimSetProcessingStore, I
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(evidence);
 
-        return _owner.RunMutationAsync(
+        return _owner.RunReplayableMutationAsync(
             feed.Scope,
             async (session, unitCancellationToken) =>
             {
@@ -122,7 +122,6 @@ internal sealed class EfScimSetProcessing<TContext> : IScimSetProcessingStore, I
 
                 return true;
             },
-            null,
             cancellationToken);
     }
 
@@ -301,7 +300,7 @@ internal sealed class EfScimSetProcessing<TContext> : IScimSetProcessingStore, I
         var scope = EfScimSetStore<TContext>.FeedKey(feed, false);
         var key = ScimIdentityReservation.KeyFor(scope, feed.Issuer, decision.EventId);
 
-        return _owner.RunMutationAsync(
+        return _owner.RunReplayableMutationAsync(
             feed.Scope,
             async (session, unitCancellationToken) =>
             {
@@ -333,7 +332,6 @@ internal sealed class EfScimSetProcessing<TContext> : IScimSetProcessingStore, I
 
                 return true;
             },
-            null,
             cancellationToken);
     }
 

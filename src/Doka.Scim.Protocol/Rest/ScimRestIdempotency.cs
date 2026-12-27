@@ -2,20 +2,25 @@ namespace Doka.Scim.Protocol.Rest;
 
 /// <summary>
 ///     Enforces the Idempotency-Key of a REST write (draft-ietf-httpapi-idempotency-key-header-09): a missing key of
-///     a POST is 400, a key reused for a different request is 422, a retry while the first request runs is 409, and a
-///     retry after it answered receives the recorded status with the current representation.
+///     a POST is 400, a key reused for a different request is 422, a retry while the first request has no receipt
+///     is 409, and a retry after it answered receives the recorded status with the current representation.
 /// </summary>
 internal static partial class ScimRestIdempotency
 {
     private const int MaximumKeyLength = 255;
 
     /// <summary>Runs a write under its idempotency key and answers its retries from the receipt.</summary>
+    /// <param name="request">The write.</param>
+    /// <param name="authorize">Requires the grant of the write and names the inventory its key belongs to.</param>
+    /// <param name="write">Performs the write.</param>
+    /// <param name="cancellationToken">Aborts the request.</param>
     /// <remarks>
     ///     An expired key counts as unseen, so a request that outlives its key can run next to the one that reserved
     ///     the key again. Each settles only its own reservation.
     /// </remarks>
     internal static async Task<ScimRestOutcome> RunAsync(
         ScimRestRequest request,
+        Func<ScimRestRequest, CancellationToken, Task<ScimProvisioningScope>> authorize,
         Func<ScimRestRequest, CancellationToken, Task<ScimRestOutcome>> write,
         CancellationToken cancellationToken
     )
@@ -24,8 +29,7 @@ internal static partial class ScimRestIdempotency
 
         // WHY: The key belongs to the caller's tenant, source and client, and a caller that lost the grant receives
         // no recorded answer.
-        var scope = await ScimRestOperation
-            .ScopeAsync(request, cancellationToken)
+        var scope = await authorize(request, cancellationToken)
             .ConfigureAwait(false);
 
         var services = request.Context(request.Method)
@@ -44,7 +48,7 @@ internal static partial class ScimRestIdempotency
             .ConfigureAwait(false);
 
         var clock = services.GetService<TimeProvider>() ?? TimeProvider.System;
-        var reservation = new Reservation(services, store, storageKey, Guid.NewGuid());
+        var reservation = new Reservation(services, store, storageKey, Guid.NewGuid(), request.CorrelationId);
         var held = await store
             .ReserveAsync(
                 storageKey,
@@ -152,7 +156,7 @@ internal static partial class ScimRestIdempotency
         ScimIdempotencyReceipt? receipt
     )
     {
-        var (services, store, key, claim) = reservation;
+        var (services, store, key, claim, correlationId) = reservation;
         try
         {
             var settled = await (receipt is null
@@ -161,20 +165,24 @@ internal static partial class ScimRestIdempotency
 
             if (!settled)
             {
-                ReservationLost(Logger(services));
+                ReservationLost(Logger(services), correlationId);
             }
         }
         catch (Exception error)
         {
             // WHY: The request is finished and its answer is known. A store that fails now must not turn a committed
-            // write into a failure, nor hide the failure that ended the request.
+            // write into a failure, nor hide the failure that ended the request. The store belongs to the host, so its
+            // message and its data can carry personal values; only the type of the failure is logged.
+            var errorType = error.GetType()
+                .ToString();
+
             if (receipt is null)
             {
-                ReleaseFailed(Logger(services), error);
+                ReleaseFailed(Logger(services), errorType, correlationId);
             }
             else
             {
-                ReceiptFailed(Logger(services), error);
+                ReceiptFailed(Logger(services), errorType, correlationId);
             }
         }
     }
@@ -188,29 +196,33 @@ internal static partial class ScimRestIdempotency
     [LoggerMessage(
         4032,
         LogLevel.Warning,
-        "The receipt of an answered REST request could not be confirmed as stored. "
-        + "Its idempotency key may stay held until it expires.")]
+        "The receipt of an answered REST request could not be confirmed as stored: {ErrorType} under correlation "
+        + "{CorrelationId}. Its idempotency key may stay held until it expires.")]
     private static partial void ReceiptFailed(
         ILogger logger,
-        Exception error
+        string errorType,
+        Guid correlationId
     );
 
     [LoggerMessage(
         4033,
         LogLevel.Warning,
-        "The idempotency key of a REST request without a receipt could not be released. "
-        + "It may stay held until it expires.")]
+        "The idempotency key of a REST request without a receipt could not be released: {ErrorType} under "
+        + "correlation {CorrelationId}. It may stay held until it expires.")]
     private static partial void ReleaseFailed(
         ILogger logger,
-        Exception error
+        string errorType,
+        Guid correlationId
     );
 
     [LoggerMessage(
         4034,
         LogLevel.Warning,
-        "A REST request ended after its idempotency key was no longer reserved for it. Its receipt was not stored.")]
+        "A REST request ended after its idempotency key was no longer reserved for it. Its receipt was not stored. "
+        + "Correlation: {CorrelationId}.")]
     private static partial void ReservationLost(
-        ILogger logger
+        ILogger logger,
+        Guid correlationId
     );
 
     /// <summary>Gets the receipt of a finished request, or null when a retry must run the request again.</summary>
@@ -291,6 +303,7 @@ internal static partial class ScimRestIdempotency
         IServiceProvider Services,
         IScimIdempotencyStore Store,
         string Key,
-        Guid Claim
+        Guid Claim,
+        Guid CorrelationId
     );
 }

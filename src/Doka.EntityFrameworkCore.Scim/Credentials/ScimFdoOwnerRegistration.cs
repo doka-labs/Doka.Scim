@@ -288,7 +288,7 @@ public static class ScimFdoOwnerRegistration
                 _delivery,
                 owner as IScimTargetRecovery,
                 services.GetService<IScimIncidentSink>(),
-                receiver.CleanAsync,
+                receiver.Cleanup,
                 receiver.WithdrawnOperations);
         }
     }

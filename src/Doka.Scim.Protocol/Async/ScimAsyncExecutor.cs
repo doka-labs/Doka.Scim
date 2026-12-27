@@ -13,10 +13,10 @@ internal sealed partial class ScimAsyncExecutor
     private readonly TimeProvider _clock;
     private readonly IServiceScopeFactory _factory;
     private readonly ScimAsyncExecutionHost _host;
+    private readonly Scan _inTurn;
     private readonly ILogger _logger;
     private readonly ScimAsyncOptions _options;
-    private ScimAsyncPosition? _passEnd;
-    private ScimAsyncPosition? _position;
+    private readonly Scan _overdue;
 
     /// <summary>Creates the executor of one host's worker.</summary>
     /// <param name="factory">Creates the scope of each scan and of each operation.</param>
@@ -37,11 +37,14 @@ internal sealed partial class ScimAsyncExecutor
         _options = options;
         _host = host;
         _logger = logger;
+        _inTurn = new Scan(InTurn);
+        _overdue = new Scan(Overdue);
     }
 
     /// <summary>
-    ///     Runs one pass: purges expired sensitive input, executes up to 32 due operations in acceptance order and
-    ///     purges results and evidence past their lifetime.
+    ///     Runs one pass: purges expired sensitive input, executes up to 32 due operations in acceptance order, looks
+    ///     at up to 32 Bulk parts that outlived the wait for an earlier one, and purges results and evidence past
+    ///     their lifetime.
     /// </summary>
     internal async Task RunPassAsync(
         CancellationToken cancellationToken
@@ -50,25 +53,52 @@ internal sealed partial class ScimAsyncExecutor
         // WHY: The access audit observed the request that the provider accepted. The journal records what its later
         // execution changed.
         ScimAccessTrail.MarkObserved();
-        await using var scan = _factory.CreateAsyncScope();
-        var store = scan.ServiceProvider.GetRequiredService<IScimAsyncStore>();
+        await using var pass = _factory.CreateAsyncScope();
+        var store = pass.ServiceProvider.GetRequiredService<IScimAsyncStore>();
         await store
             .PurgeSensitiveAsync(32, cancellationToken)
             .ConfigureAwait(false);
 
-        var admission = _host.Admission(scan.ServiceProvider);
+        // WHY: Only an attempt tells whether an overdue part still has to wait. A budget of its own keeps many of them
+        // from holding independent work up, and keeps a backlog of other work from putting their end off.
+        await RunScanAsync(pass.ServiceProvider, store, _inTurn, cancellationToken)
+            .ConfigureAwait(false);
+
+        await RunScanAsync(pass.ServiceProvider, store, _overdue, cancellationToken)
+            .ConfigureAwait(false);
+
+        await store
+            .PurgeAsync(_clock.GetUtcNow() - _options.ResultLifetime, 32, cancellationToken)
+            .ConfigureAwait(false);
+
+        await store
+            .PurgeEvidenceAsync(_clock.GetUtcNow() - _options.HistoryLifetime, 32, cancellationToken)
+            .ConfigureAwait(false);
+    }
+
+    /// <summary>
+    ///     Attempts up to 32 operations of the scan in acceptance order, from where its last run stopped.
+    /// </summary>
+    private async Task RunScanAsync(
+        IServiceProvider services,
+        IScimAsyncStore store,
+        Scan scan,
+        CancellationToken cancellationToken
+    )
+    {
+        var admission = _host.Admission(services);
         for (var attempted = 0; attempted < 32; attempted++)
         {
             // WHY: The end of the due keys names no request data, so it is read before the permit. A scan that
             // finds nothing then occupies no capacity and never shows as active work.
-            _passEnd ??= await ScimOperationBudget
+            scan.End ??= await ScimOperationBudget
                 .ReadAsync(
-                    scan.ServiceProvider,
-                    budgetCancellationToken => store.FindPendingEndAsync(DueNow(), budgetCancellationToken),
+                    services,
+                    budgetCancellationToken => store.FindPendingEndAsync(scan.Filter(), budgetCancellationToken),
                     cancellationToken)
                 .ConfigureAwait(false);
 
-            if (_passEnd is null)
+            if (scan.End is null)
             {
                 break;
             }
@@ -84,25 +114,25 @@ internal sealed partial class ScimAsyncExecutor
 
             var pending = await ScimOperationBudget
                 .ReadAsync(
-                    scan.ServiceProvider,
+                    services,
                     budgetCancellationToken => store.ReadPendingWindowAsync(
                         1,
-                        DueNow(),
-                        _position,
-                        _passEnd,
+                        scan.Filter(),
+                        scan.Position,
+                        scan.End,
                         budgetCancellationToken),
                     cancellationToken)
                 .ConfigureAwait(false);
 
             if (pending.Count == 0)
             {
-                _position = null;
-                _passEnd = null;
+                scan.Position = null;
+                scan.End = null;
                 break;
             }
 
             var record = pending[0];
-            _position = new ScimAsyncPosition(record.Accepted, record.Intent.TransactionId);
+            scan.Position = new ScimAsyncPosition(record.Accepted, record.Intent.TransactionId);
             Track(record);
             try
             {
@@ -135,14 +165,6 @@ internal sealed partial class ScimAsyncExecutor
                     .ConfigureAwait(false);
             }
         }
-
-        await store
-            .PurgeAsync(_clock.GetUtcNow() - _options.ResultLifetime, 32, cancellationToken)
-            .ConfigureAwait(false);
-
-        await store
-            .PurgeEvidenceAsync(_clock.GetUtcNow() - _options.HistoryLifetime, 32, cancellationToken)
-            .ConfigureAwait(false);
     }
 
     private async Task ProcessOneAsync(
@@ -333,4 +355,21 @@ internal sealed partial class ScimAsyncExecutor
     private static partial void OperationFailure(
         ILogger logger
     );
+
+    /// <summary>The operations one scan looks for and how far it has come, which carries over between passes.</summary>
+    private sealed class Scan
+    {
+        internal Scan(
+            Func<ScimAsyncDueFilter> filter
+        )
+        {
+            Filter = filter;
+        }
+
+        internal Func<ScimAsyncDueFilter> Filter { get; }
+
+        internal ScimAsyncPosition? End { get; set; }
+
+        internal ScimAsyncPosition? Position { get; set; }
+    }
 }

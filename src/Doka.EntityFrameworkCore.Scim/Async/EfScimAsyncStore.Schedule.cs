@@ -224,7 +224,10 @@ internal sealed partial class EfScimAsyncStore<TContext>
         return operations.Where(row => row.Revision == 0 && row.NextAttempt <= now);
     }
 
-    /// <summary>Selects the due operations that wait for no earlier part of their Bulk request.</summary>
+    /// <summary>
+    ///     Selects the due operations that wait for no earlier part of their Bulk request, or on demand only those that
+    ///     still do beyond the order.
+    /// </summary>
     private IQueryable<ScimAsyncOperation> Ready(
         IQueryable<ScimAsyncOperation> operations,
         ScimAsyncDueFilter filter
@@ -232,6 +235,16 @@ internal sealed partial class EfScimAsyncStore<TContext>
     {
         var ordered = filter.OrderedAfter.UtcTicks;
         var parts = _context.Set<ScimAsyncOperation>();
+
+        if (filter.OnlyWaiting)
+        {
+            return Due(operations, filter)
+                .Where(row => row.Directory != null
+                    && row.Accepted <= ordered
+                    && parts.Any(part => part.Directory == row.Directory
+                        && part.Revision == 0
+                        && part.ExecutionOrder < row.ExecutionOrder));
+        }
 
         return Due(operations, filter)
             .Where(row => row.Directory == null

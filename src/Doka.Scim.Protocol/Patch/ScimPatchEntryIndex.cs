@@ -8,6 +8,7 @@ namespace Doka.Scim.Protocol.Patch;
 ///     WHY: An entry and an input that the full comparison accepts always share a key, so no equal entry is missed.
 ///     Unlike entries can share a key as well. The key is the sum over the assigned sub-attributes a client writes
 ///     in public form: a read-only one never takes part in the comparison, and a protected one never enters a key.
+///     The values of a multi-valued sub-attribute count in their order, because the comparison reads them so.
 /// </remarks>
 internal sealed class ScimPatchEntryIndex
 {
@@ -100,20 +101,21 @@ internal sealed class ScimPatchEntryIndex
                 continue;
             }
 
-            var part = 0;
+            var part = new HashCode();
+            part.Add(child.Name);
             if (member.Value.ValueKind == JsonValueKind.Array)
             {
                 foreach (var item in member.Value.EnumerateArray())
                 {
-                    part = unchecked(part + Key(child, item, ref valid));
+                    part.Add(Key(child, item, ref valid));
                 }
             }
             else
             {
-                part = Key(child, member.Value, ref valid);
+                part.Add(Key(child, member.Value, ref valid));
             }
 
-            key = unchecked(key + HashCode.Combine(child.Name, part));
+            key = unchecked(key + part.ToHashCode());
         }
 
         return key;
