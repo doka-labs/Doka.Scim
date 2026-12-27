@@ -136,6 +136,45 @@ public sealed class SqliteScimDigestFunctionTests
         Assert.True(matched);
     }
 
+    [Fact]
+    public async Task SqlQuery_DigestOnATypedBuilderWithAHostConnection_FindsTheFunction()
+    {
+        // Arrange
+        const string digest = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad";
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var connection = new SqliteConnection("Data Source=:memory:");
+        await connection.OpenAsync(cancellationToken);
+        var builder = new DbContextOptionsBuilder<DbContext>();
+        var configured = builder.UseScimSqliteConnection(connection);
+        await using var db = new DbContext(configured.Options);
+
+        // Act
+        var matched = await db
+            .Database
+            .SqlQuery<string>($"SELECT 'abc' AS Value")
+            .Where(value => ScimRelationalHash.Sha256Ascii(value) == digest)
+            .AnyAsync(cancellationToken);
+
+        // Assert
+        Assert.Same(builder, configured);
+        Assert.Same(connection, db.Database.GetDbConnection());
+        Assert.True(matched);
+    }
+
+    [Fact]
+    public void CommandInitialized_CommandWithoutASqliteConnection_ReturnsItUnchanged()
+    {
+        // Arrange
+        using var command = new SqliteCommand("SELECT 1");
+
+        // Act
+        var result = new SqliteScimDigestFunction().CommandInitialized(null!, command);
+
+        // Assert
+        Assert.Same(command, result);
+        Assert.Null(result.Connection);
+    }
+
     /// <summary>Compares the digest in several thread pool workers at once.</summary>
     private static Task<bool[]> MatchInWorkersAsync(
         PooledFile file,

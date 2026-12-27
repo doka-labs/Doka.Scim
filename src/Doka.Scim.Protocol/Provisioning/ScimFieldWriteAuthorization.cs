@@ -15,23 +15,9 @@ public static class ScimFieldWriteAuthorization
         ArgumentNullException.ThrowIfNull(scope);
         ArgumentNullException.ThrowIfNull(type);
 
-        ValidateChanges(scope, type, before, after, null, null);
-    }
-
-    internal static void ValidateChanges(
-        ScimProvisioningScope scope,
-        ScimResourceTypeDefinition type,
-        JsonElement before,
-        JsonElement after,
-        ScimPatchResult? patch,
-        ScimFilterEvaluator? evaluator
-    )
-    {
-        ArgumentNullException.ThrowIfNull(scope);
-        ArgumentNullException.ThrowIfNull(type);
-        evaluator ??= new ScimFilterEvaluator(null, scope.ServiceBase, scope.MembershipTypes);
+        var evaluator = new ScimFilterEvaluator(null, scope.ServiceBase, scope.MembershipTypes);
         ScimChannelElements.Authorize(scope, type, before, after, evaluator);
-        ValidateFieldChanges(scope, type, before, after, patch, evaluator);
+        ValidateFieldChanges(scope, type, before, after, null, evaluator);
     }
 
     /// <summary>
@@ -44,7 +30,7 @@ public static class ScimFieldWriteAuthorization
         JsonElement before,
         JsonElement after,
         ScimPatchResult? patch,
-        ScimFilterEvaluator? evaluator
+        ScimFilterEvaluator evaluator
     )
     {
         CheckObject(
@@ -76,7 +62,7 @@ public static class ScimFieldWriteAuthorization
         JsonElement after,
         ScimResourceTypeDefinition? baseType,
         ScimPatchResult? patch,
-        ScimFilterEvaluator? evaluator
+        ScimFilterEvaluator evaluator
     )
     {
         var prefix = baseType is null
@@ -147,11 +133,10 @@ public static class ScimFieldWriteAuthorization
         ScimResourceTypeDefinition type,
         JsonObject previous,
         JsonObject desired,
-        ScimFilterEvaluator? evaluator,
+        ScimFilterEvaluator evaluator,
         ScimRestoredFields restored
     )
     {
-        evaluator ??= new ScimFilterEvaluator(null, scope.ServiceBase, scope.MembershipTypes);
         KeepEqualValues(
             scope,
             type.BaseSchema.Id,
@@ -395,15 +380,13 @@ public static class ScimFieldWriteAuthorization
         JsonElement after,
         string prefix,
         ScimPatchResult? patch,
-        ScimFilterEvaluator? evaluator
+        ScimFilterEvaluator evaluator
     )
     {
         if (field.Mutability == ScimMutability.ReadOnly)
         {
             return;
         }
-
-        evaluator ??= new ScimFilterEvaluator(null, scope.ServiceBase, scope.MembershipTypes);
 
         // WHY: A field the caller may only read accepts the value it already has, so equality follows the attribute
         // characteristics such as caseExact instead of the exact JSON text.
