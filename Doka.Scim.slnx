@@ -10,6 +10,7 @@
     <File Path="dotnet-tools.json" />
     <File Path="global.json" />
     <File Path="NuGet.config" />
+    <File Path="pyproject.toml" />
   </Folder>
 
   <Folder Name="/config/docker/">
@@ -18,6 +19,7 @@
 
   <Folder Name="/config/src/">
     <File Path="src/Directory.Build.props" />
+    <File Path="src/Directory.Build.targets" />
   </Folder>
 
   <Folder Name="/config/tests/">
