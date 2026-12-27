@@ -97,13 +97,13 @@ public sealed class CustomerImportCommandTests
         var run = await RunAsync(
             "Server=127.0.0.1;Port=1;Database=private-db;Connection Timeout=1;Pooling=False",
             ["import-json", "changes"],
-            DirectoryFile,
+            DirectoryFile.Replace("4711", "employee-4711", StringComparison.Ordinal),
             TestContext.Current.CancellationToken);
 
         // Assert
         Assert.Equal((1, string.Empty), (run.ExitCode, run.Output.Trim()));
         Assert.StartsWith("The import store did not confirm completion.", run.Error.Trim(), StringComparison.Ordinal);
-        Assert.DoesNotContain("4711", run.Output + run.Error, StringComparison.Ordinal);
+        Assert.DoesNotContain("employee-4711", run.Output + run.Error, StringComparison.Ordinal);
         Assert.DoesNotContain("sample-user", run.Output + run.Error, StringComparison.Ordinal);
     }
 
