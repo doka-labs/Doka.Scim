@@ -147,7 +147,7 @@ def mysql_command(engine: str, sql: str) -> list[str]:
 
 
 def mysql_setup(engine: str, password: str) -> ServerSetup:
-    """Return the setup of a MariaDB or MySQL server."""
+    """Return the setup of a MariaDB or MySQL server whose databases use the character set that the store requires."""
     prefix = engine.upper()
 
     return ServerSetup(
@@ -158,7 +158,10 @@ def mysql_setup(engine: str, password: str) -> ServerSetup:
             f"{prefix}_ROOT_HOST": "%",
         },
         ready=mysql_command(engine, "SELECT 1"),
-        preparation=[mysql_command(engine, f"CREATE DATABASE {TARGET_DATABASE}")],
+        preparation=[
+            mysql_command(engine, f"ALTER DATABASE {CONSUMER_DATABASE} CHARACTER SET utf8mb4"),
+            mysql_command(engine, f"CREATE DATABASE {TARGET_DATABASE} CHARACTER SET utf8mb4"),
+        ],
         address="Server=127.0.0.1;Port=",
         credentials=f"User Id=root;Password={password};AllowPublicKeyRetrieval=true",
     )

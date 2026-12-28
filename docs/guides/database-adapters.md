@@ -43,16 +43,20 @@ A newer server is accepted. The SQL Server adapter reports its evidence on
 demand instead, see [Check the compatibility
 level](#check-the-compatibility-level).
 
-### Keep the utf8mb4 character set
+### Create the database with utf8mb4
 
-The adapter declares `utf8mb4` as the character set of every SCIM table. The
-store therefore works in a database whose default character set is another one,
-for example `latin1`. The tables take the collation the server uses for
-`utf8mb4`. Host tables keep the default of the database. A host table with a
-string foreign key to a SCIM table needs the character set and collation of the
-column it references. Declare `HasCharSet("utf8mb4")` on that entity. The two
-tables that `AddScimTargetReceipts` adds to a receiver context are SCIM tables
-and get the same character set there.
+The store requires a database whose default character set is `utf8mb4`. The
+SCIM tables take the character set and collation of the database, like every
+table of the host. A receiver database with the two tables that
+`AddScimTargetReceipts` adds has the same requirement.
+
+`utf8mb4` is the default of MariaDB 11.8 and 12.3 and of MySQL 8.4 and 9.7.
+MariaDB 10.11 and 11.4 have another default. Name the character set there when
+you create the database, unless the server is configured with it:
+
+```sql
+CREATE DATABASE app CHARACTER SET utf8mb4;
+```
 
 ### Supply an existing MySQL connection
 
@@ -75,8 +79,8 @@ attribute reads the rows of that attribute in the inventory.
 
 With the default ID ordering, a cursor page uses an index on the inventory and
 the first 128 bytes of the ID sort key. It then compares complete keys to
-resolve ties. The prefix is a virtual generated column, so every row
-carries it without a database plugin or server configuration change. Pages
+resolve ties. The store writes this prefix with every resource in the
+`IdOrderPrefix` column, which only MariaDB and MySQL have. Pages
 sorted by `meta.created` or `meta.lastModified` read from an index on the
 inventory and that time.
 
@@ -328,6 +332,32 @@ nested group membership through the same model the application uses. Pass
 `--model-only` to check the three generated type identities and pending model
 changes without opening a database. This also works for the SQL Server adapter
 on a machine without a SQL Server instance.
+
+### Generate the migration with SafeMigrations
+
+The optional `Doka.EntityFrameworkCore.SafeMigrations` packages check each
+migration step against the present schema before they run it. The SCIM packages
+do not depend on them. The tests cover the SCIM model with SafeMigrations
+10.8.1 on MariaDB, MySQL, PostgreSQL, SQLite and SQL Server.
+
+Register the adapter of the database after the SCIM adapter, and reference
+`Microsoft.EntityFrameworkCore.Design` in the project that holds the
+migrations:
+
+```csharp
+options.UseScimPostgreSql(connectionString, tablePrefix: "MyApp_");
+options.UsePostgreSqlSafeMigrations();
+```
+
+The other adapters provide `UseMySqlSafeMigrations`, `UseSqliteSafeMigrations`
+and `UseSqlServerSafeMigrations`.
+
+If a table with the name of a SCIM table and another shape already exists,
+SafeMigrations rejects the migration and does not record it as applied. MariaDB
+and MySQL cannot roll back a `CREATE TABLE`, so the tables created before the
+conflict stay there. Remove or rename the foreign table and apply the same
+migration again. It keeps the SCIM tables that already match and creates the
+missing ones.
 
 ## Change the table prefix
 

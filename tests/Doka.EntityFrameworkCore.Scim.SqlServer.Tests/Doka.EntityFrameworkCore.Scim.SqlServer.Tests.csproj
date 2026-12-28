@@ -19,4 +19,10 @@
     <EmbeddedResource Include="../../docker/compose.yml" LogicalName="Scim.TestImages" />
   </ItemGroup>
 
+  <ItemGroup Label="Optional SafeMigrations adapter">
+    <!-- WHY: Its build assets register the design-time services in this assembly, as in an application. -->
+    <PackageReference Include="Doka.EntityFrameworkCore.SafeMigrations.SqlServer" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />
+  </ItemGroup>
+
 </Project>

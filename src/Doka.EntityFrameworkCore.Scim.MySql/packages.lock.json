@@ -15,9 +15,9 @@
       },
       "Doka.EntityFrameworkCore.MySql": {
         "type": "Direct",
-        "requested": "[10.7.2, )",
-        "resolved": "10.7.2",
-        "contentHash": "uvJFhSNCOSWWjsEgqOAtj6FkTsuJQp7oTToiF2XU+B3iCoUGUeJkcKepwwaksUP2RR3fTc69CGeZqzF6CcpD6g==",
+        "requested": "[10.7.3, )",
+        "resolved": "10.7.3",
+        "contentHash": "/v9hrWIRLGenQj6VPBudMs3L/4d5ippX4j30lGNS9KoMJxxC3/8YBQ+gl3ryzVP4xwcGo4ph/tDeHJAkkQMdFA==",
         "dependencies": {
           "Microsoft.EntityFrameworkCore.Relational": "[10.0.8, 10.1.0)",
           "MySqlConnector": "[2.6.1, 4.0.0)",

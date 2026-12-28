@@ -298,6 +298,7 @@ internal sealed class ScimTextOrderLab : IAsyncDisposable
                     row.StorageKey,
                     row.IdSort,
                     row.IdBucket,
+                    row.IdOrderPrefix,
                     row.ExternalSort,
                     row.ExternalBucket,
                     row.MembershipPathBucket,

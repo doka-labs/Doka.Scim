@@ -7,7 +7,7 @@ Doka.EntityFrameworkCore.Scim.MySql configures a host-owned MariaDB or MySQL dat
 - One call that configures MariaDB or MySQL, the SCIM model and the membership graph on the application context.
 - A host-owned connection through `UseScimMySqlConnection`.
 - The same prefixed SCIM model at runtime and at design time for migrations.
-- SCIM tables with the `utf8mb4` character set in a database with another default.
+- Unicode text in a database with the `utf8mb4` character set.
 
 ## Compatibility
 

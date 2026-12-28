@@ -2,7 +2,7 @@
 using System;
 using System.Collections.Generic;
 using Doka.EntityFrameworkCore.MySql;
-using Doka.Scim.ReferenceHost;
+using Doka.Scim.Accounts;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
@@ -10,11 +10,11 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
 #nullable disable
 
-namespace Doka.Scim.ReferenceHost.Migrations
+namespace Doka.Scim.Accounts.Migrations
 {
-    [DbContext(typeof(ReferenceContext))]
-    [Migration("20261227113300_InitialScimStore")]
-    partial class InitialScimStore
+    [DbContext(typeof(AccountContext))]
+    [Migration("20261228150959_InitialAccounts")]
+    partial class InitialAccounts
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -23,7 +23,7 @@ namespace Doka.Scim.ReferenceHost.Migrations
             modelBuilder
                 .HasAnnotation("Doka:Graph:KnownAccessTypes", 1)
                 .HasAnnotation("Doka:Graph:KnownAccessTypes:0", "Doka.EntityFrameworkCore.Scim:Doka.EntityFrameworkCore.Scim.ScimMembershipGraph")
-                .HasAnnotation("Doka:Graph:Manifest", "[5,[[\"Doka.EntityFrameworkCore.Scim:Doka.EntityFrameworkCore.Scim.ScimMembershipGraph\",\"scim.membership\",0,false,true,\"System.Private.CoreLib:System.String\",\"System.Private.CoreLib:System.String\",\"G|RG9rYS5HcmFwaDpEb2thLkdyYXBoLlNpbXBsZUVkZ2VLZXlgMQ==|U3lzdGVtLlByaXZhdGUuQ29yZUxpYjpTeXN0ZW0uU3RyaW5n\",null,null,[\"Doka.EntityFrameworkCore.MySql\",1,[[\"Doka.EntityFrameworkCore.Scim.ScimJournalInventory\",\"Id\",\"Reference_ScimJournalInventories\",null,\"Id\",\"char(64)\",null,\"System.Private.CoreLib:System.String\",false,64,null,null,false,[\"Doka:MySql:CharSet\",\"utf8mb4\"],null],[\"Doka.EntityFrameworkCore.Scim.ScimResourceRecord\",\"StorageKey\",\"Reference_ScimResources\",null,\"StorageKey\",\"char(64)\",null,\"System.Private.CoreLib:System.String\",false,64,null,null,false,[\"Doka:MySql:CharSet\",\"utf8mb4\"],null],[\"Doka.EntityFrameworkCore.Scim.ScimResourceRecord\",\"CreatedUtcTicks\",\"Reference_ScimResources\",null,\"CreatedUtcTicks\",\"bigint\",null,\"System.Private.CoreLib:System.Int64\",false,null,null,null,false,null,null],[\"Doka.EntityFrameworkCore.Scim.ScimResourceRecord\",\"DisplayBucket\",\"Reference_ScimResources\",null,\"DisplayBucket\",\"bigint\",null,\"System.Private.CoreLib:System.Int64\",false,null,null,null,false,null,null],[\"Doka.EntityFrameworkCore.Scim.ScimResourceRecord\",\"ExternalBucket\",\"Reference_ScimResources\",null,\"ExternalBucket\",\"bigint\",null,\"System.Private.CoreLib:System.Int64\",false,null,null,null,false,null,null],[\"Doka.EntityFrameworkCore.Scim.ScimResourceRecord\",\"IdBucket\",\"Reference_ScimResources\",null,\"IdBucket\",\"bigint\",null,\"System.Private.CoreLib:System.Int64\",false,null,null,null,false,null,null],[\"Doka.EntityFrameworkCore.Scim.ScimResourceRecord\",\"IdOrderPrefix\",\"Reference_ScimResources\",null,\"IdOrderPrefix\",\"varbinary(128)\",null,\"A1|U3lzdGVtLlByaXZhdGUuQ29yZUxpYjpTeXN0ZW0uQnl0ZQ==\",true,128,null,null,false,null,null],[\"Doka.EntityFrameworkCore.Scim.ScimResourceRecord\",\"InventoryDigest\",\"Reference_ScimResources\",null,\"InventoryDigest\",\"char(64)\",null,\"System.Private.CoreLib:System.String\",false,64,null,null,false,[\"Doka:MySql:CharSet\",\"utf8mb4\"],null],[\"Doka.EntityFrameworkCore.Scim.ScimResourceRecord\",\"ModifiedUtcTicks\",\"Reference_ScimResources\",null,\"ModifiedUtcTicks\",\"bigint\",null,\"System.Private.CoreLib:System.Int64\",false,null,null,null,false,null,null],[\"Doka.EntityFrameworkCore.Scim.ScimResourceRecord\",\"VersionToken\",\"Reference_ScimResources\",null,\"VersionToken\",\"char(64)\",null,\"System.Private.CoreLib:System.String\",false,64,null,null,false,[\"Doka:MySql:CharSet\",\"utf8mb4\"],null],[\"Doka.EntityFrameworkCore.Scim.ScimGroupMemberRecord\",\"InventoryDigest\",\"Reference_ScimGroupMembers\",null,\"InventoryDigest\",\"char(64)\",null,\"System.Private.CoreLib:System.String\",false,64,null,null,false,[\"Doka:MySql:CharSet\",\"utf8mb4\"],null],[\"Doka.EntityFrameworkCore.Scim.ScimGroupMemberRecord\",\"GroupKey\",\"Reference_ScimGroupMembers\",null,\"GroupKey\",\"char(64)\",null,\"System.Private.CoreLib:System.String\",false,64,null,null,false,[\"Doka:MySql:CharSet\",\"utf8mb4\"],null],[\"Doka.EntityFrameworkCore.Scim.ScimGroupMemberRecord\",\"MemberKey\",\"Reference_ScimGroupMembers\",null,\"MemberKey\",\"char(64)\",null,\"System.Private.CoreLib:System.String\",false,64,null,null,false,[\"Doka:MySql:CharSet\",\"utf8mb4\"],null],[\"Doka.EntityFrameworkCore.Scim.ScimGroupMemberRecord\",\"ExactTypeBucket\",\"Reference_ScimGroupMembers\",null,\"ExactTypeBucket\",\"bigint\",null,\"System.Private.CoreLib:System.Int64\",false,null,null,null,false,null,null]],[[\"Doka.EntityFrameworkCore.Scim.ScimJournalInventory\",\"PK_Reference_ScimJournalInventories\",false,false,false,\"The native engine and complete finite key width do not establish B-tree ordered access.\",true,[\"Id\"],null,null,null,true,false,false,false],[\"Doka.EntityFrameworkCore.Scim.ScimResourceRecord\",\"IX_Reference_ScimResources_InventoryDigest_CreatedUtcTicks\",false,false,false,\"The native engine and complete finite key width do not establish B-tree ordered access.\",false,[\"InventoryDigest\",\"CreatedUtcTicks\"],null,null,null,false,false,false,false],[\"Doka.EntityFrameworkCore.Scim.ScimResourceRecord\",\"IX_Reference_ScimResources_InventoryDigest_DisplayBucket\",false,false,false,\"The native engine and complete finite key width do not establish B-tree ordered access.\",false,[\"InventoryDigest\",\"DisplayBucket\"],null,null,null,false,false,false,false],[\"Doka.EntityFrameworkCore.Scim.ScimResourceRecord\",\"IX_Reference_ScimResources_InventoryDigest_ExternalBucket\",false,false,false,\"The native engine and complete finite key width do not establish B-tree ordered access.\",false,[\"InventoryDigest\",\"ExternalBucket\"],null,null,null,false,false,false,false],[\"Doka.EntityFrameworkCore.Scim.ScimResourceRecord\",\"IX_Reference_ScimResources_InventoryDigest_IdBucket\",false,false,false,\"The native engine and complete finite key width do not establish B-tree ordered access.\",false,[\"InventoryDigest\",\"IdBucket\"],null,null,null,false,false,false,false],[\"Doka.EntityFrameworkCore.Scim.ScimResourceRecord\",\"IX_Reference_ScimResources_InventoryDigest_IdOrderPrefix\",false,false,false,\"The native engine and complete finite key width do not establish B-tree ordered access.\",false,[\"InventoryDigest\",\"IdOrderPrefix\"],null,null,null,false,false,false,false],[\"Doka.EntityFrameworkCore.Scim.ScimResourceRecord\",\"IX_Reference_ScimResources_InventoryDigest_ModifiedUtcTicks\",false,false,false,\"The native engine and complete finite key width do not establish B-tree ordered access.\",false,[\"InventoryDigest\",\"ModifiedUtcTicks\"],null,null,null,false,false,false,false],[\"Doka.EntityFrameworkCore.Scim.ScimResourceRecord\",\"IX_Reference_ScimResources_InventoryDigest_VersionToken\",false,false,false,\"The native engine and complete finite key width do not establish B-tree ordered access.\",false,[\"InventoryDigest\",\"VersionToken\"],null,null,null,false,false,false,false],[\"Doka.EntityFrameworkCore.Scim.ScimResourceRecord\",\"DGIX_2A5AA4C338D84CECF2C42AFF_L\",false,false,false,\"The native engine and complete finite key width do not establish B-tree ordered access.\",false,[\"InventoryDigest\",\"StorageKey\"],null,null,null,false,false,false,false],[\"Doka.EntityFrameworkCore.Scim.ScimResourceRecord\",\"PK_Reference_ScimResources\",false,false,false,\"The native engine and complete finite key width do not establish B-tree ordered access.\",true,[\"StorageKey\"],null,null,null,true,false,false,false],[\"Doka.EntityFrameworkCore.Scim.ScimResourceRecord\",\"AK_Reference_ScimResources_InventoryDigest_StorageKey\",false,false,false,\"The native engine and complete finite key width do not establish B-tree ordered access.\",true,[\"InventoryDigest\",\"StorageKey\"],null,null,null,true,false,false,false],[\"Doka.EntityFrameworkCore.Scim.ScimGroupMemberRecord\",\"IX_Reference_ScimGroupMembers_InventoryDigest_ExactTypeBucket\",false,false,false,\"The native engine and complete finite key width do not establish B-tree ordered access.\",false,[\"InventoryDigest\",\"ExactTypeBucket\"],null,null,null,false,false,false,false],[\"Doka.EntityFrameworkCore.Scim.ScimGroupMemberRecord\",\"DGIX_A5CF6381653951319617EF26_L\",false,false,false,\"The native engine and complete finite key width do not establish B-tree ordered access.\",false,[\"InventoryDigest\",\"GroupKey\",\"MemberKey\"],null,null,null,false,false,false,false],[\"Doka.EntityFrameworkCore.Scim.ScimGroupMemberRecord\",\"DGIX_D8BAC29406859C3ED92850E2_L\",false,false,false,\"The native engine and complete finite key width do not establish B-tree ordered access.\",false,[\"InventoryDigest\",\"MemberKey\",\"GroupKey\"],null,null,null,false,false,false,false],[\"Doka.EntityFrameworkCore.Scim.ScimGroupMemberRecord\",\"PK_Reference_ScimGroupMembers\",false,false,false,\"The native engine and complete finite key width do not establish B-tree ordered access.\",true,[\"InventoryDigest\",\"GroupKey\",\"MemberKey\"],null,null,null,true,false,false,false]],null,true],null,[[\"Instance:Doka.EntityFrameworkCore.Scim.ScimJournalInventory\",\"Doka.EntityFrameworkCore.Scim.ScimJournalInventory\",0,false,null,[3,[\"System.Private.CoreLib:System.String\",[[\"Doka.EntityFrameworkCore.Scim.ScimJournalInventory\",\"Id\"]],[\"lambda\",[[0,\"Doka.EntityFrameworkCore.Scim:Doka.EntityFrameworkCore.Scim.ScimJournalInventory\",\"row\"]],[\"call\",[\"Microsoft.EntityFrameworkCore:Microsoft.EntityFrameworkCore.EF\",\"Property\",true,[\"System.Private.CoreLib:System.String\"],[\"System.Private.CoreLib:System.Object\",\"System.Private.CoreLib:System.String\"]],null,[[\"parameter\",0],[\"constant\",[\"System.Private.CoreLib:System.String\",\"string\",\"Id\"]]]]],null,null,null,null,0,[],[],[],null,[[]]],[[0,[],\"System.Private.CoreLib:System.String\",\"p\",[\"Doka.EntityFrameworkCore.Scim.ScimJournalInventory\",\"Id\"],null,null,null]]],null,null,null,null,[],[],null,[[[\"Doka.EntityFrameworkCore.Scim.ScimJournalInventory\",\"Id\"],0,[false,false,false,false,0]],[[\"Doka.EntityFrameworkCore.Scim.ScimJournalInventory\",\"ExpiredRemoved\"],5,[false,false,false,false,0]],[[\"Doka.EntityFrameworkCore.Scim.ScimJournalInventory\",\"LastRemovalTicks\"],3,[false,false,false,false,0]],[[\"Doka.EntityFrameworkCore.Scim.ScimJournalInventory\",\"PrivacyRemoved\"],5,[false,false,false,false,0]],[[\"Doka.EntityFrameworkCore.Scim.ScimJournalInventory\",\"RetentionTicks\"],5,[false,false,false,false,0]],[[\"Doka.EntityFrameworkCore.Scim.ScimJournalInventory\",\"Revision\"],5,[false,false,false,false,0]],[[\"Doka.EntityFrameworkCore.Scim.ScimJournalInventory\",\"SourceId\"],5,[false,false,false,false,0]],[[\"Doka.EntityFrameworkCore.Scim.ScimJournalInventory\",\"TenantId\"],5,[false,false,false,false,0]]]],[\"HostNode:Doka.EntityFrameworkCore.Scim.ScimResourceRecord\",\"Doka.EntityFrameworkCore.Scim.ScimResourceRecord\",2,false,null,[3,[\"System.Private.CoreLib:System.String\",[[\"Doka.EntityFrameworkCore.Scim.ScimResourceRecord\",\"InventoryDigest\"]],[\"lambda\",[[1,\"Doka.EntityFrameworkCore.Scim:Doka.EntityFrameworkCore.Scim.ScimResourceRecord\",\"row\"]],[\"call\",[\"Microsoft.EntityFrameworkCore:Microsoft.EntityFrameworkCore.EF\",\"Property\",true,[\"System.Private.CoreLib:System.String\"],[\"System.Private.CoreLib:System.Object\",\"System.Private.CoreLib:System.String\"]],null,[[\"parameter\",1],[\"constant\",[\"System.Private.CoreLib:System.String\",\"string\",\"InventoryDigest\"]]]]],null,null,null,null,0,[],[],[],null,[[]]],[[0,[],\"System.Private.CoreLib:System.String\",\"p\",[\"Doka.EntityFrameworkCore.Scim.ScimResourceRecord\",\"InventoryDigest\"],null,null,null]]],[3,[\"System.Private.CoreLib:System.String\",[[\"Doka.EntityFrameworkCore.Scim.ScimResourceRecord\",\"StorageKey\"]],[\"lambda\",[[2,\"Doka.EntityFrameworkCore.Scim:Doka.EntityFrameworkCore.Scim.ScimResourceRecord\",\"resource\"]],[\"member\",\"Doka.EntityFrameworkCore.Scim:Doka.EntityFrameworkCore.Scim.ScimResourceRecord\",\"StorageKey\",false,[\"parameter\",2]]],null,null,null,null,0,[],[],[],null,[[]]],[[0,[],\"System.Private.CoreLib:System.String\",\"p\",[\"Doka.EntityFrameworkCore.Scim.ScimResourceRecord\",\"StorageKey\"],null,null,null]]],null,null,null,[[[\"Doka.EntityFrameworkCore.Scim.ScimResourceRecord\",\"StorageKey\"],false]],[[1,[],\"Doka.EntityFrameworkCore.Scim.ScimResourceRecord\",[\"lambda\",[[3,\"Doka.EntityFrameworkCore.Scim:Doka.EntityFrameworkCore.Scim.ScimResourceRecord\",\"resource\"]],[\"parameter\",3]],null,\"Doka.EntityFrameworkCore.Scim:Doka.EntityFrameworkCore.Scim.ScimResourceRecord\",null,0,null,null],[2,[[\"Doka.EntityFrameworkCore.Scim.ScimResourceRecord\",\"StorageKey\"]],null,null,null,null,null,0,null,null]],null,[[[\"Doka.EntityFrameworkCore.Scim.ScimResourceRecord\",\"StorageKey\"],0,[false,false,false,false,0]],[[\"Doka.EntityFrameworkCore.Scim.ScimResourceRecord\",\"BaseSchemaId\"],5,[false,false,false,false,0]],[[\"Doka.EntityFrameworkCore.Scim.ScimResourceRecord\",\"ChannelBaseModifiedUtcTicks\"],5,[false,false,false,false,0]],[[\"Doka.EntityFrameworkCore.Scim.ScimResourceRecord\",\"ChannelBaseRevision\"],5,[false,false,false,false,0]],[[\"Doka.EntityFrameworkCore.Scim.ScimResourceRecord\",\"ChannelBaseVersionToken\"],5,[false,false,false,false,0]],[[\"Doka.EntityFrameworkCore.Scim.ScimResourceRecord\",\"CreatedUtcTicks\"],5,[false,false,false,false,0]],[[\"Doka.EntityFrameworkCore.Scim.ScimResourceRecord\",\"DisplayBucket\"],5,[false,false,false,false,0]],[[\"Doka.EntityFrameworkCore.Scim.ScimResourceRecord\",\"DisplayKey\"],3,[false,false,false,false,0]],[[\"Doka.EntityFrameworkCore.Scim.ScimResourceRecord\",\"DisplayMatch\"],3,[false,false,false,false,0]],[[\"Doka.EntityFrameworkCore.Scim.ScimResourceRecord\",\"DisplayName\"],3,[false,false,false,false,0]],[[\"Doka.EntityFrameworkCore.Scim.ScimResourceRecord\",\"DisplaySort\"],3,[false,false,false,false,0]],[[\"Doka.EntityFrameworkCore.Scim.ScimResourceRecord\",\"EndpointKey\"],5,[false,false,false,false,0]],[[\"Doka.EntityFrameworkCore.Scim.ScimResourceRecord\",\"ExternalBucket\"],5,[false,false,false,false,0]],[[\"Doka.EntityFrameworkCore.Scim.ScimResourceRecord\",\"ExternalId\"],3,[false,false,false,false,0]],[[\"Doka.EntityFrameworkCore.Scim.ScimResourceRecord\",\"ExternalKey\"],3,[false,false,false,false,0]],[[\"Doka.EntityFrameworkCore.Scim.ScimResourceRecord\",\"ExternalMatch\"],3,[false,false,false,false,0]],[[\"Doka.EntityFrameworkCore.Scim.ScimResourceRecord\",\"ExternalSort\"],3,[false,false,false,false,0]],[[\"Doka.EntityFrameworkCore.Scim.ScimResourceRecord\",\"Id\"],5,[false,false,false,false,0]],[[\"Doka.EntityFrameworkCore.Scim.ScimResourceRecord\",\"IdBucket\"],5,[false,false,false,false,0]],[[\"Doka.EntityFrameworkCore.Scim.ScimResourceRecord\",\"IdMatch\"],5,[false,false,false,false,0]],[[\"Doka.EntityFrameworkCore.Scim.ScimResourceRecord\",\"IdOrderPrefix\"],4,[false,true,false,false,1]],[[\"Doka.EntityFrameworkCore.Scim.ScimResourceRecord\",\"IdSort\"],5,[false,false,false,false,0]],[[\"Doka.EntityFrameworkCore.Scim.ScimResourceRecord\",\"InventoryDigest\"],0,[false,false,false,false,0]],[[\"Doka.EntityFrameworkCore.Scim.ScimResourceRecord\",\"InventoryKey\"],5,[false,false,false,false,0]],[[\"Doka.EntityFrameworkCore.Scim.ScimResourceRecord\",\"ManagerDisplayJsonSuffix\"],3,[false,false,false,false,0]],[[\"Doka.EntityFrameworkCore.Scim.ScimResourceRecord\",\"MembershipPathBucket\"],5,[false,false,false,false,0]],[[\"Doka.EntityFrameworkCore.Scim.ScimResourceRecord\",\"MembershipPathMatch\"],3,[false,false,false,false,0]],[[\"Doka.EntityFrameworkCore.Scim.ScimResourceRecord\",\"MembershipPathPrimary\"],3,[false,false,false,false,0]],[[\"Doka.EntityFrameworkCore.Scim.ScimResourceRecord\",\"MembershipPathScalars\"],3,[false,false,false,false,0]],[[\"Doka.EntityFrameworkCore.Scim.ScimResourceRecord\",\"MembershipPathSecondary\"],3,[false,false,false,false,0]],[[\"Doka.EntityFrameworkCore.Scim.ScimResourceRecord\",\"MembershipPathTertiary\"],3,[false,false,false,false,0]],[[\"Doka.EntityFrameworkCore.Scim.ScimResourceRecord\",\"MembershipValueBucket\"],5,[false,false,false,false,0]],[[\"Doka.EntityFrameworkCore.Scim.ScimResourceRecord\",\"MembershipValueMatch\"],3,[false,false,false,false,0]],[[\"Doka.EntityFrameworkCore.Scim.ScimResourceRecord\",\"MembershipValueSort\"],3,[false,false,false,false,0]],[[\"Doka.EntityFrameworkCore.Scim.ScimResourceRecord\",\"ModifiedUtcTicks\"],5,[false,false,false,false,0]],[[\"Doka.EntityFrameworkCore.Scim.ScimResourceRecord\",\"ResourceEndpoint\"],5,[false,false,false,false,0]],[[\"Doka.EntityFrameworkCore.Scim.ScimResourceRecord\",\"ResourceType\"],5,[false,false,false,false,0]],[[\"Doka.EntityFrameworkCore.Scim.ScimResourceRecord\",\"Revision\"],5,[false,false,false,false,0]],[[\"Doka.EntityFrameworkCore.Scim.ScimResourceRecord\",\"ScopeTypeKey\"],5,[false,false,false,false,0]],[[\"Doka.EntityFrameworkCore.Scim.ScimResourceRecord\",\"SourceId\"],5,[false,false,false,false,0]],[[\"Doka.EntityFrameworkCore.Scim.ScimResourceRecord\",\"TenantId\"],5,[false,false,false,false,0]],[[\"Doka.EntityFrameworkCore.Scim.ScimResourceRecord\",\"VersionSuffixMatch\"],5,[false,false,false,false,0]],[[\"Doka.EntityFrameworkCore.Scim.ScimResourceRecord\",\"VersionSuffixPrimary\"],5,[false,false,false,false,0]],[[\"Doka.EntityFrameworkCore.Scim.ScimResourceRecord\",\"VersionSuffixScalars\"],5,[false,false,false,false,0]],[[\"Doka.EntityFrameworkCore.Scim.ScimResourceRecord\",\"VersionSuffixSecondary\"],5,[false,false,false,false,0]],[[\"Doka.EntityFrameworkCore.Scim.ScimResourceRecord\",\"VersionSuffixTertiary\"],5,[false,false,false,false,0]],[[\"Doka.EntityFrameworkCore.Scim.ScimResourceRecord\",\"VersionToken\"],5,[false,false,false,false,0]]]],[\"Edge:Doka.EntityFrameworkCore.Scim.ScimGroupMemberRecord\",\"Doka.EntityFrameworkCore.Scim.ScimGroupMemberRecord\",3,false,null,[3,[\"System.Private.CoreLib:System.String\",[[\"Doka.EntityFrameworkCore.Scim.ScimGroupMemberRecord\",\"InventoryDigest\"]],[\"lambda\",[[4,\"Doka.EntityFrameworkCore.Scim:Doka.EntityFrameworkCore.Scim.ScimGroupMemberRecord\",\"row\"]],[\"call\",[\"Microsoft.EntityFrameworkCore:Microsoft.EntityFrameworkCore.EF\",\"Property\",true,[\"System.Private.CoreLib:System.String\"],[\"System.Private.CoreLib:System.Object\",\"System.Private.CoreLib:System.String\"]],null,[[\"parameter\",4],[\"constant\",[\"System.Private.CoreLib:System.String\",\"string\",\"InventoryDigest\"]]]]],null,null,null,null,0,[],[],[],null,[[]]],[[0,[],\"System.Private.CoreLib:System.String\",\"p\",[\"Doka.EntityFrameworkCore.Scim.ScimGroupMemberRecord\",\"InventoryDigest\"],null,null,null]]],null,[3,[\"System.Private.CoreLib:System.String\",[[\"Doka.EntityFrameworkCore.Scim.ScimGroupMemberRecord\",\"GroupKey\"]],[\"lambda\",[[5,\"Doka.EntityFrameworkCore.Scim:Doka.EntityFrameworkCore.Scim.ScimGroupMemberRecord\",\"row\"]],[\"call\",[\"Microsoft.EntityFrameworkCore:Microsoft.EntityFrameworkCore.EF\",\"Property\",true,[\"System.Private.CoreLib:System.String\"],[\"System.Private.CoreLib:System.Object\",\"System.Private.CoreLib:System.String\"]],null,[[\"parameter\",5],[\"constant\",[\"System.Private.CoreLib:System.String\",\"string\",\"GroupKey\"]]]]],null,null,null,null,0,[],[],[],null,[[]]],[[0,[],\"System.Private.CoreLib:System.String\",\"p\",[\"Doka.EntityFrameworkCore.Scim.ScimGroupMemberRecord\",\"GroupKey\"],null,null,null]]],[3,[\"System.Private.CoreLib:System.String\",[[\"Doka.EntityFrameworkCore.Scim.ScimGroupMemberRecord\",\"MemberKey\"]],[\"lambda\",[[6,\"Doka.EntityFrameworkCore.Scim:Doka.EntityFrameworkCore.Scim.ScimGroupMemberRecord\",\"row\"]],[\"call\",[\"Microsoft.EntityFrameworkCore:Microsoft.EntityFrameworkCore.EF\",\"Property\",true,[\"System.Private.CoreLib:System.String\"],[\"System.Private.CoreLib:System.Object\",\"System.Private.CoreLib:System.String\"]],null,[[\"parameter\",6],[\"constant\",[\"System.Private.CoreLib:System.String\",\"string\",\"MemberKey\"]]]]],null,null,null,null,0,[],[],[],null,[[]]],[[0,[],\"System.Private.CoreLib:System.String\",\"p\",[\"Doka.EntityFrameworkCore.Scim.ScimGroupMemberRecord\",\"MemberKey\"],null,null,null]]],null,[],[],null,[[[\"Doka.EntityFrameworkCore.Scim.ScimGroupMemberRecord\",\"InventoryDigest\"],0,[false,false,false,false,0]],[[\"Doka.EntityFrameworkCore.Scim.ScimGroupMemberRecord\",\"GroupKey\"],0,[false,false,false,false,0]],[[\"Doka.EntityFrameworkCore.Scim.ScimGroupMemberRecord\",\"MemberKey\"],0,[false,false,false,false,0]],[[\"Doka.EntityFrameworkCore.Scim.ScimGroupMemberRecord\",\"Display\"],3,[false,false,false,false,0]],[[\"Doka.EntityFrameworkCore.Scim.ScimGroupMemberRecord\",\"DisplayBucket\"],5,[false,false,false,false,0]],[[\"Doka.EntityFrameworkCore.Scim.ScimGroupMemberRecord\",\"DisplayMatch\"],3,[false,false,false,false,0]],[[\"Doka.EntityFrameworkCore.Scim.ScimGroupMemberRecord\",\"DisplaySort\"],3,[false,false,false,false,0]],[[\"Doka.EntityFrameworkCore.Scim.ScimGroupMemberRecord\",\"ExactTypeBucket\"],5,[false,false,false,false,0]],[[\"Doka.EntityFrameworkCore.Scim.ScimGroupMemberRecord\",\"ExactTypeMatch\"],3,[false,false,false,false,0]],[[\"Doka.EntityFrameworkCore.Scim.ScimGroupMemberRecord\",\"ExactTypeSort\"],3,[false,false,false,false,0]],[[\"Doka.EntityFrameworkCore.Scim.ScimGroupMemberRecord\",\"Position\"],5,[false,false,false,false,0]],[[\"Doka.EntityFrameworkCore.Scim.ScimGroupMemberRecord\",\"Reference\"],3,[false,false,false,false,0]],[[\"Doka.EntityFrameworkCore.Scim.ScimGroupMemberRecord\",\"ReferenceFragment\"],3,[false,false,false,false,0]],[[\"Doka.EntityFrameworkCore.Scim.ScimGroupMemberRecord\",\"Type\"],3,[false,false,false,false,0]],[[\"Doka.EntityFrameworkCore.Scim.ScimGroupMemberRecord\",\"TypeBucket\"],5,[false,false,false,false,0]],[[\"Doka.EntityFrameworkCore.Scim.ScimGroupMemberRecord\",\"TypeMatch\"],3,[false,false,false,false,0]],[[\"Doka.EntityFrameworkCore.Scim.ScimGroupMemberRecord\",\"TypeSort\"],3,[false,false,false,false,0]],[[\"Doka.EntityFrameworkCore.Scim.ScimGroupMemberRecord\",\"Value\"],3,[false,false,false,false,0]]]]],[6],null,null,null,[4,\"[4,\\u0022scim.membership\\u0022,0,false,true,\\u0022System.Private.CoreLib:System.String\\u0022,\\u0022System.Private.CoreLib:System.String\\u0022,\\u0022G|RG9rYS5HcmFwaDpEb2thLkdyYXBoLlNpbXBsZUVkZ2VLZXlgMQ==|U3lzdGVtLlByaXZhdGUuQ29yZUxpYjpTeXN0ZW0uU3RyaW5n\\u0022,[[\\u0022Instance:Doka.EntityFrameworkCore.Scim.ScimJournalInventory\\u0022,\\u0022Doka.EntityFrameworkCore.Scim.ScimJournalInventory\\u0022,0,false,null,[2,[\\u0022System.Private.CoreLib:System.String\\u0022,[[\\u0022Doka.EntityFrameworkCore.Scim.ScimJournalInventory\\u0022,\\u0022Id\\u0022]],[\\u0022lambda\\u0022,[[0,\\u0022Doka.EntityFrameworkCore.Scim:Doka.EntityFrameworkCore.Scim.ScimJournalInventory\\u0022,\\u0022row\\u0022]],[\\u0022call\\u0022,[\\u0022Microsoft.EntityFrameworkCore:Microsoft.EntityFrameworkCore.EF\\u0022,\\u0022Property\\u0022,true,[\\u0022System.Private.CoreLib:System.String\\u0022],[\\u0022System.Private.CoreLib:System.Object\\u0022,\\u0022System.Private.CoreLib:System.String\\u0022]],null,[[\\u0022parameter\\u0022,0],[\\u0022constant\\u0022,[\\u0022System.Private.CoreLib:System.String\\u0022,\\u0022string\\u0022,\\u0022Id\\u0022]]]]],null,null,null,null,0,[],[],[],null,[[]]],[[0,[],\\u0022System.Private.CoreLib:System.String\\u0022,\\u0022p\\u0022,[\\u0022Doka.EntityFrameworkCore.Scim.ScimJournalInventory\\u0022,\\u0022Id\\u0022],null,null]]],null,null,null,null,[],[],null,[[[\\u0022Doka.EntityFrameworkCore.Scim.ScimJournalInventory\\u0022,\\u0022Id\\u0022],0,[false,false,false,false,0]],[[\\u0022Doka.EntityFrameworkCore.Scim.ScimJournalInventory\\u0022,\\u0022ExpiredRemoved\\u0022],5,[false,false,false,false,0]],[[\\u0022Doka.EntityFrameworkCore.Scim.ScimJournalInventory\\u0022,\\u0022PrivacyRemoved\\u0022],5,[false,false,false,false,0]],[[\\u0022Doka.EntityFrameworkCore.Scim.ScimJournalInventory\\u0022,\\u0022RetentionTicks\\u0022],5,[false,false,false,false,0]],[[\\u0022Doka.EntityFrameworkCore.Scim.ScimJournalInventory\\u0022,\\u0022Revision\\u0022],5,[false,false,false,false,0]],[[\\u0022Doka.EntityFrameworkCore.Scim.ScimJournalInventory\\u0022,\\u0022SourceId\\u0022],5,[false,false,false,false,0]],[[\\u0022Doka.EntityFrameworkCore.Scim.ScimJournalInventory\\u0022,\\u0022TenantId\\u0022],5,[false,false,false,false,0]]]],[\\u0022HostNode:Doka.EntityFrameworkCore.Scim.ScimResourceRecord\\u0022,\\u0022Doka.EntityFrameworkCore.Scim.ScimResourceRecord\\u0022,2,false,null,[2,[\\u0022System.Private.CoreLib:System.String\\u0022,[[\\u0022Doka.EntityFrameworkCore.Scim.ScimResourceRecord\\u0022,\\u0022InventoryDigest\\u0022]],[\\u0022lambda\\u0022,[[0,\\u0022Doka.EntityFrameworkCore.Scim:Doka.EntityFrameworkCore.Scim.ScimResourceRecord\\u0022,\\u0022row\\u0022]],[\\u0022call\\u0022,[\\u0022Microsoft.EntityFrameworkCore:Microsoft.EntityFrameworkCore.EF\\u0022,\\u0022Property\\u0022,true,[\\u0022System.Private.CoreLib:System.String\\u0022],[\\u0022System.Private.CoreLib:System.Object\\u0022,\\u0022System.Private.CoreLib:System.String\\u0022]],null,[[\\u0022parameter\\u0022,0],[\\u0022constant\\u0022,[\\u0022System.Private.CoreLib:System.String\\u0022,\\u0022string\\u0022,\\u0022InventoryDigest\\u0022]]]]],null,null,null,null,0,[],[],[],null,[[]]],[[0,[],\\u0022System.Private.CoreLib:System.String\\u0022,\\u0022p\\u0022,[\\u0022Doka.EntityFrameworkCore.Scim.ScimResourceRecord\\u0022,\\u0022InventoryDigest\\u0022],null,null]]],[2,[\\u0022System.Private.CoreLib:System.String\\u0022,[[\\u0022Doka.EntityFrameworkCore.Scim.ScimResourceRecord\\u0022,\\u0022StorageKey\\u0022]],[\\u0022lambda\\u0022,[[0,\\u0022Doka.EntityFrameworkCore.Scim:Doka.EntityFrameworkCore.Scim.ScimResourceRecord\\u0022,\\u0022resource\\u0022]],[\\u0022member\\u0022,\\u0022Doka.EntityFrameworkCore.Scim:Doka.EntityFrameworkCore.Scim.ScimResourceRecord\\u0022,\\u0022StorageKey\\u0022,false,[\\u0022parameter\\u0022,0]]],null,null,null,null,0,[],[],[],null,[[]]],[[0,[],\\u0022System.Private.CoreLib:System.String\\u0022,\\u0022p\\u0022,[\\u0022Doka.EntityFrameworkCore.Scim.ScimResourceRecord\\u0022,\\u0022StorageKey\\u0022],null,null]]],null,null,null,[[[\\u0022Doka.EntityFrameworkCore.Scim.ScimResourceRecord\\u0022,\\u0022StorageKey\\u0022],false]],[[1,[],\\u0022Doka.EntityFrameworkCore.Scim.ScimResourceRecord\\u0022,[\\u0022lambda\\u0022,[[0,\\u0022Doka.EntityFrameworkCore.Scim:Doka.EntityFrameworkCore.Scim.ScimResourceRecord\\u0022,\\u0022resource\\u0022]],[\\u0022parameter\\u0022,0]],null,\\u0022Doka.EntityFrameworkCore.Scim:Doka.EntityFrameworkCore.Scim.ScimResourceRecord\\u0022,null,0,null,null],[2,[[\\u0022Doka.EntityFrameworkCore.Scim.ScimResourceRecord\\u0022,\\u0022StorageKey\\u0022]],null,null,null,null,null,0,null,null]],null,[[[\\u0022Doka.EntityFrameworkCore.Scim.ScimResourceRecord\\u0022,\\u0022StorageKey\\u0022],0,[false,false,false,false,0]],[[\\u0022Doka.EntityFrameworkCore.Scim.ScimResourceRecord\\u0022,\\u0022BaseSchemaId\\u0022],5,[false,false,false,false,0]],[[\\u0022Doka.EntityFrameworkCore.Scim.ScimResourceRecord\\u0022,\\u0022ChannelBaseModifiedUtcTicks\\u0022],5,[false,false,false,false,0]],[[\\u0022Doka.EntityFrameworkCore.Scim.ScimResourceRecord\\u0022,\\u0022ChannelBaseRevision\\u0022],5,[false,false,false,false,0]],[[\\u0022Doka.EntityFrameworkCore.Scim.ScimResourceRecord\\u0022,\\u0022ChannelBaseVersionToken\\u0022],5,[false,false,false,false,0]],[[\\u0022Doka.EntityFrameworkCore.Scim.ScimResourceRecord\\u0022,\\u0022CreatedUtcTicks\\u0022],5,[false,false,false,false,0]],[[\\u0022Doka.EntityFrameworkCore.Scim.ScimResourceRecord\\u0022,\\u0022DisplayBucket\\u0022],5,[false,false,false,false,0]],[[\\u0022Doka.EntityFrameworkCore.Scim.ScimResourceRecord\\u0022,\\u0022EndpointKey\\u0022],5,[false,false,false,false,0]],[[\\u0022Doka.EntityFrameworkCore.Scim.ScimResourceRecord\\u0022,\\u0022ExternalBucket\\u0022],5,[false,false,false,false,0]],[[\\u0022Doka.EntityFrameworkCore.Scim.ScimResourceRecord\\u0022,\\u0022Id\\u0022],5,[false,false,false,false,0]],[[\\u0022Doka.EntityFrameworkCore.Scim.ScimResourceRecord\\u0022,\\u0022IdBucket\\u0022],5,[false,false,false,false,0]],[[\\u0022Doka.EntityFrameworkCore.Scim.ScimResourceRecord\\u0022,\\u0022IdMatch\\u0022],5,[false,false,false,false,0]],[[\\u0022Doka.EntityFrameworkCore.Scim.ScimResourceRecord\\u0022,\\u0022IdOrderPrefix\\u0022],4,[false,true,false,false,1]],[[\\u0022Doka.EntityFrameworkCore.Scim.ScimResourceRecord\\u0022,\\u0022IdSort\\u0022],5,[false,false,false,false,0]],[[\\u0022Doka.EntityFrameworkCore.Scim.ScimResourceRecord\\u0022,\\u0022InventoryDigest\\u0022],0,[false,false,false,false,0]],[[\\u0022Doka.EntityFrameworkCore.Scim.ScimResourceRecord\\u0022,\\u0022InventoryKey\\u0022],5,[false,false,false,false,0]],[[\\u0022Doka.EntityFrameworkCore.Scim.ScimResourceRecord\\u0022,\\u0022MembershipPathBucket\\u0022],5,[false,false,false,false,0]],[[\\u0022Doka.EntityFrameworkCore.Scim.ScimResourceRecord\\u0022,\\u0022MembershipValueBucket\\u0022],5,[false,false,false,false,0]],[[\\u0022Doka.EntityFrameworkCore.Scim.ScimResourceRecord\\u0022,\\u0022ModifiedUtcTicks\\u0022],5,[false,false,false,false,0]],[[\\u0022Doka.EntityFrameworkCore.Scim.ScimResourceRecord\\u0022,\\u0022ResourceEndpoint\\u0022],5,[false,false,false,false,0]],[[\\u0022Doka.EntityFrameworkCore.Scim.ScimResourceRecord\\u0022,\\u0022ResourceType\\u0022],5,[false,false,false,false,0]],[[\\u0022Doka.EntityFrameworkCore.Scim.ScimResourceRecord\\u0022,\\u0022Revision\\u0022],5,[false,false,false,false,0]],[[\\u0022Doka.EntityFrameworkCore.Scim.ScimResourceRecord\\u0022,\\u0022ScopeTypeKey\\u0022],5,[false,false,false,false,0]],[[\\u0022Doka.EntityFrameworkCore.Scim.ScimResourceRecord\\u0022,\\u0022SourceId\\u0022],5,[false,false,false,false,0]],[[\\u0022Doka.EntityFrameworkCore.Scim.ScimResourceRecord\\u0022,\\u0022TenantId\\u0022],5,[false,false,false,false,0]],[[\\u0022Doka.EntityFrameworkCore.Scim.ScimResourceRecord\\u0022,\\u0022VersionSuffixMatch\\u0022],5,[false,false,false,false,0]],[[\\u0022Doka.EntityFrameworkCore.Scim.ScimResourceRecord\\u0022,\\u0022VersionSuffixPrimary\\u0022],5,[false,false,false,false,0]],[[\\u0022Doka.EntityFrameworkCore.Scim.ScimResourceRecord\\u0022,\\u0022VersionSuffixScalars\\u0022],5,[false,false,false,false,0]],[[\\u0022Doka.EntityFrameworkCore.Scim.ScimResourceRecord\\u0022,\\u0022VersionSuffixSecondary\\u0022],5,[false,false,false,false,0]],[[\\u0022Doka.EntityFrameworkCore.Scim.ScimResourceRecord\\u0022,\\u0022VersionSuffixTertiary\\u0022],5,[false,false,false,false,0]],[[\\u0022Doka.EntityFrameworkCore.Scim.ScimResourceRecord\\u0022,\\u0022VersionToken\\u0022],5,[false,false,false,false,0]]]],[\\u0022Edge:Doka.EntityFrameworkCore.Scim.ScimGroupMemberRecord\\u0022,\\u0022Doka.EntityFrameworkCore.Scim.ScimGroupMemberRecord\\u0022,3,false,null,[2,[\\u0022System.Private.CoreLib:System.String\\u0022,[[\\u0022Doka.EntityFrameworkCore.Scim.ScimGroupMemberRecord\\u0022,\\u0022InventoryDigest\\u0022]],[\\u0022lambda\\u0022,[[0,\\u0022Doka.EntityFrameworkCore.Scim:Doka.EntityFrameworkCore.Scim.ScimGroupMemberRecord\\u0022,\\u0022row\\u0022]],[\\u0022call\\u0022,[\\u0022Microsoft.EntityFrameworkCore:Microsoft.EntityFrameworkCore.EF\\u0022,\\u0022Property\\u0022,true,[\\u0022System.Private.CoreLib:System.String\\u0022],[\\u0022System.Private.CoreLib:System.Object\\u0022,\\u0022System.Private.CoreLib:System.String\\u0022]],null,[[\\u0022parameter\\u0022,0],[\\u0022constant\\u0022,[\\u0022System.Private.CoreLib:System.String\\u0022,\\u0022string\\u0022,\\u0022InventoryDigest\\u0022]]]]],null,null,null,null,0,[],[],[],null,[[]]],[[0,[],\\u0022System.Private.CoreLib:System.String\\u0022,\\u0022p\\u0022,[\\u0022Doka.EntityFrameworkCore.Scim.ScimGroupMemberRecord\\u0022,\\u0022InventoryDigest\\u0022],null,null]]],null,[2,[\\u0022System.Private.CoreLib:System.String\\u0022,[[\\u0022Doka.EntityFrameworkCore.Scim.ScimGroupMemberRecord\\u0022,\\u0022GroupKey\\u0022]],[\\u0022lambda\\u0022,[[0,\\u0022Doka.EntityFrameworkCore.Scim:Doka.EntityFrameworkCore.Scim.ScimGroupMemberRecord\\u0022,\\u0022row\\u0022]],[\\u0022call\\u0022,[\\u0022Microsoft.EntityFrameworkCore:Microsoft.EntityFrameworkCore.EF\\u0022,\\u0022Property\\u0022,true,[\\u0022System.Private.CoreLib:System.String\\u0022],[\\u0022System.Private.CoreLib:System.Object\\u0022,\\u0022System.Private.CoreLib:System.String\\u0022]],null,[[\\u0022parameter\\u0022,0],[\\u0022constant\\u0022,[\\u0022System.Private.CoreLib:System.String\\u0022,\\u0022string\\u0022,\\u0022GroupKey\\u0022]]]]],null,null,null,null,0,[],[],[],null,[[]]],[[0,[],\\u0022System.Private.CoreLib:System.String\\u0022,\\u0022p\\u0022,[\\u0022Doka.EntityFrameworkCore.Scim.ScimGroupMemberRecord\\u0022,\\u0022GroupKey\\u0022],null,null]]],[2,[\\u0022System.Private.CoreLib:System.String\\u0022,[[\\u0022Doka.EntityFrameworkCore.Scim.ScimGroupMemberRecord\\u0022,\\u0022MemberKey\\u0022]],[\\u0022lambda\\u0022,[[0,\\u0022Doka.EntityFrameworkCore.Scim:Doka.EntityFrameworkCore.Scim.ScimGroupMemberRecord\\u0022,\\u0022row\\u0022]],[\\u0022call\\u0022,[\\u0022Microsoft.EntityFrameworkCore:Microsoft.EntityFrameworkCore.EF\\u0022,\\u0022Property\\u0022,true,[\\u0022System.Private.CoreLib:System.String\\u0022],[\\u0022System.Private.CoreLib:System.Object\\u0022,\\u0022System.Private.CoreLib:System.String\\u0022]],null,[[\\u0022parameter\\u0022,0],[\\u0022constant\\u0022,[\\u0022System.Private.CoreLib:System.String\\u0022,\\u0022string\\u0022,\\u0022MemberKey\\u0022]]]]],null,null,null,null,0,[],[],[],null,[[]]],[[0,[],\\u0022System.Private.CoreLib:System.String\\u0022,\\u0022p\\u0022,[\\u0022Doka.EntityFrameworkCore.Scim.ScimGroupMemberRecord\\u0022,\\u0022MemberKey\\u0022],null,null]]],null,[],[],null,[[[\\u0022Doka.EntityFrameworkCore.Scim.ScimGroupMemberRecord\\u0022,\\u0022InventoryDigest\\u0022],0,[false,false,false,false,0]],[[\\u0022Doka.EntityFrameworkCore.Scim.ScimGroupMemberRecord\\u0022,\\u0022GroupKey\\u0022],0,[false,false,false,false,0]],[[\\u0022Doka.EntityFrameworkCore.Scim.ScimGroupMemberRecord\\u0022,\\u0022MemberKey\\u0022],0,[false,false,false,false,0]],[[\\u0022Doka.EntityFrameworkCore.Scim.ScimGroupMemberRecord\\u0022,\\u0022DisplayBucket\\u0022],5,[false,false,false,false,0]],[[\\u0022Doka.EntityFrameworkCore.Scim.ScimGroupMemberRecord\\u0022,\\u0022ExactTypeBucket\\u0022],5,[false,false,false,false,0]],[[\\u0022Doka.EntityFrameworkCore.Scim.ScimGroupMemberRecord\\u0022,\\u0022Position\\u0022],5,[false,false,false,false,0]],[[\\u0022Doka.EntityFrameworkCore.Scim.ScimGroupMemberRecord\\u0022,\\u0022TypeBucket\\u0022],5,[false,false,false,false,0]]]]],null,null,null,false,[[\\u0022Doka.EntityFrameworkCore.Scim.ScimGroupMemberRecord\\u0022,null,\\u0022Reference_ScimGroupMembers\\u0022,[[\\u0022GroupKey\\u0022,\\u0022System.Private.CoreLib:System.String\\u0022,\\u0022GroupKey\\u0022,false,0,\\u0022char(64)\\u0022,64,null,null,null,false,true,null,null,null,null,null],[\\u0022InventoryDigest\\u0022,\\u0022System.Private.CoreLib:System.String\\u0022,\\u0022InventoryDigest\\u0022,false,0,\\u0022char(64)\\u0022,64,null,null,null,false,true,null,null,null,null,null],[\\u0022MemberKey\\u0022,\\u0022System.Private.CoreLib:System.String\\u0022,\\u0022MemberKey\\u0022,false,0,\\u0022char(64)\\u0022,64,null,null,null,false,true,null,null,null,null,null]],[[true,[\\u0022InventoryDigest\\u0022,\\u0022GroupKey\\u0022,\\u0022MemberKey\\u0022]]],[[[\\u0022InventoryDigest\\u0022],\\u0022Doka.EntityFrameworkCore.Scim.ScimJournalInventory\\u0022,[\\u0022Id\\u0022],1],[[\\u0022InventoryDigest\\u0022,\\u0022GroupKey\\u0022],\\u0022Doka.EntityFrameworkCore.Scim.ScimResourceRecord\\u0022,[\\u0022InventoryDigest\\u0022,\\u0022StorageKey\\u0022],1],[[\\u0022InventoryDigest\\u0022,\\u0022MemberKey\\u0022],\\u0022Doka.EntityFrameworkCore.Scim.ScimResourceRecord\\u0022,[\\u0022InventoryDigest\\u0022,\\u0022StorageKey\\u0022],1]],[],[],[[[\\u0022InventoryDigest\\u0022,\\u0022ExactTypeBucket\\u0022],false],[[\\u0022InventoryDigest\\u0022,\\u0022GroupKey\\u0022,\\u0022MemberKey\\u0022],false],[[\\u0022InventoryDigest\\u0022,\\u0022MemberKey\\u0022,\\u0022GroupKey\\u0022],false]]],[\\u0022Doka.EntityFrameworkCore.Scim.ScimJournalInventory\\u0022,null,\\u0022Reference_ScimJournalInventories\\u0022,[[\\u0022Id\\u0022,\\u0022System.Private.CoreLib:System.String\\u0022,\\u0022Id\\u0022,false,0,\\u0022char(64)\\u0022,64,null,null,null,false,true,null,null,null,null,null]],[[true,[\\u0022Id\\u0022]]],[],[],[],[]],[\\u0022Doka.EntityFrameworkCore.Scim.ScimResourceRecord\\u0022,null,\\u0022Reference_ScimResources\\u0022,[[\\u0022InventoryDigest\\u0022,\\u0022System.Private.CoreLib:System.String\\u0022,\\u0022InventoryDigest\\u0022,false,0,\\u0022char(64)\\u0022,64,null,null,null,false,true,null,null,null,null,null],[\\u0022StorageKey\\u0022,\\u0022System.Private.CoreLib:System.String\\u0022,\\u0022StorageKey\\u0022,false,0,\\u0022char(64)\\u0022,64,null,null,null,false,true,null,null,null,null,null]],[[false,[\\u0022InventoryDigest\\u0022,\\u0022StorageKey\\u0022]],[true,[\\u0022StorageKey\\u0022]]],[[[\\u0022InventoryDigest\\u0022],\\u0022Doka.EntityFrameworkCore.Scim.ScimJournalInventory\\u0022,[\\u0022Id\\u0022],1],[[\\u0022StorageKey\\u0022],\\u0022Doka.EntityFrameworkCore.Scim.ScimIdentityReservation\\u0022,[\\u0022ReservationKey\\u0022],1]],[],[],[[[\\u0022InventoryDigest\\u0022,\\u0022CreatedUtcTicks\\u0022],false],[[\\u0022InventoryDigest\\u0022,\\u0022DisplayBucket\\u0022],false],[[\\u0022InventoryDigest\\u0022,\\u0022ExternalBucket\\u0022],false],[[\\u0022InventoryDigest\\u0022,\\u0022IdBucket\\u0022],false],[[\\u0022InventoryDigest\\u0022,\\u0022IdOrderPrefix\\u0022],false],[[\\u0022InventoryDigest\\u0022,\\u0022ModifiedUtcTicks\\u0022],false],[[\\u0022InventoryDigest\\u0022,\\u0022StorageKey\\u0022],false],[[\\u0022InventoryDigest\\u0022,\\u0022VersionToken\\u0022],false]]]],[[\\u0022Doka.EntityFrameworkCore.Scim.ScimGroupMemberRecord\\u0022,\\u0022ExactTypeBucket\\u0022,null,\\u0022Reference_ScimGroupMembers\\u0022,\\u0022ExactTypeBucket\\u0022,\\u0022bigint\\u0022,\\u0022System.Private.CoreLib:System.Int64\\u0022,null,null,null,null,null,false,false,null],[\\u0022Doka.EntityFrameworkCore.Scim.ScimGroupMemberRecord\\u0022,\\u0022GroupKey\\u0022,null,\\u0022Reference_ScimGroupMembers\\u0022,\\u0022GroupKey\\u0022,\\u0022char(64)\\u0022,\\u0022System.Private.CoreLib:System.String\\u0022,null,[\\u0022Doka:MySql:CharSet\\u0022,\\u0022utf8mb4\\u0022],64,null,null,false,false,null],[\\u0022Doka.EntityFrameworkCore.Scim.ScimGroupMemberRecord\\u0022,\\u0022InventoryDigest\\u0022,null,\\u0022Reference_ScimGroupMembers\\u0022,\\u0022InventoryDigest\\u0022,\\u0022char(64)\\u0022,\\u0022System.Private.CoreLib:System.String\\u0022,null,[\\u0022Doka:MySql:CharSet\\u0022,\\u0022utf8mb4\\u0022],64,null,null,false,false,null],[\\u0022Doka.EntityFrameworkCore.Scim.ScimGroupMemberRecord\\u0022,\\u0022MemberKey\\u0022,null,\\u0022Reference_ScimGroupMembers\\u0022,\\u0022MemberKey\\u0022,\\u0022char(64)\\u0022,\\u0022System.Private.CoreLib:System.String\\u0022,null,[\\u0022Doka:MySql:CharSet\\u0022,\\u0022utf8mb4\\u0022],64,null,null,false,false,null],[\\u0022Doka.EntityFrameworkCore.Scim.ScimJournalInventory\\u0022,\\u0022Id\\u0022,null,\\u0022Reference_ScimJournalInventories\\u0022,\\u0022Id\\u0022,\\u0022char(64)\\u0022,\\u0022System.Private.CoreLib:System.String\\u0022,null,[\\u0022Doka:MySql:CharSet\\u0022,\\u0022utf8mb4\\u0022],64,null,null,false,false,null],[\\u0022Doka.EntityFrameworkCore.Scim.ScimResourceRecord\\u0022,\\u0022CreatedUtcTicks\\u0022,null,\\u0022Reference_ScimResources\\u0022,\\u0022CreatedUtcTicks\\u0022,\\u0022bigint\\u0022,\\u0022System.Private.CoreLib:System.Int64\\u0022,null,null,null,null,null,false,false,null],[\\u0022Doka.EntityFrameworkCore.Scim.ScimResourceRecord\\u0022,\\u0022DisplayBucket\\u0022,null,\\u0022Reference_ScimResources\\u0022,\\u0022DisplayBucket\\u0022,\\u0022bigint\\u0022,\\u0022System.Private.CoreLib:System.Int64\\u0022,null,null,null,null,null,false,false,null],[\\u0022Doka.EntityFrameworkCore.Scim.ScimResourceRecord\\u0022,\\u0022ExternalBucket\\u0022,null,\\u0022Reference_ScimResources\\u0022,\\u0022ExternalBucket\\u0022,\\u0022bigint\\u0022,\\u0022System.Private.CoreLib:System.Int64\\u0022,null,null,null,null,null,false,false,null],[\\u0022Doka.EntityFrameworkCore.Scim.ScimResourceRecord\\u0022,\\u0022IdBucket\\u0022,null,\\u0022Reference_ScimResources\\u0022,\\u0022IdBucket\\u0022,\\u0022bigint\\u0022,\\u0022System.Private.CoreLib:System.Int64\\u0022,null,null,null,null,null,false,false,null],[\\u0022Doka.EntityFrameworkCore.Scim.ScimResourceRecord\\u0022,\\u0022IdOrderPrefix\\u0022,null,\\u0022Reference_ScimResources\\u0022,\\u0022IdOrderPrefix\\u0022,\\u0022varbinary(128)\\u0022,\\u0022A1|U3lzdGVtLlByaXZhdGUuQ29yZUxpYjpTeXN0ZW0uQnl0ZQ==\\u0022,null,null,128,null,null,false,true,null],[\\u0022Doka.EntityFrameworkCore.Scim.ScimResourceRecord\\u0022,\\u0022InventoryDigest\\u0022,null,\\u0022Reference_ScimResources\\u0022,\\u0022InventoryDigest\\u0022,\\u0022char(64)\\u0022,\\u0022System.Private.CoreLib:System.String\\u0022,null,[\\u0022Doka:MySql:CharSet\\u0022,\\u0022utf8mb4\\u0022],64,null,null,false,false,null],[\\u0022Doka.EntityFrameworkCore.Scim.ScimResourceRecord\\u0022,\\u0022ModifiedUtcTicks\\u0022,null,\\u0022Reference_ScimResources\\u0022,\\u0022ModifiedUtcTicks\\u0022,\\u0022bigint\\u0022,\\u0022System.Private.CoreLib:System.Int64\\u0022,null,null,null,null,null,false,false,null],[\\u0022Doka.EntityFrameworkCore.Scim.ScimResourceRecord\\u0022,\\u0022StorageKey\\u0022,null,\\u0022Reference_ScimResources\\u0022,\\u0022StorageKey\\u0022,\\u0022char(64)\\u0022,\\u0022System.Private.CoreLib:System.String\\u0022,null,[\\u0022Doka:MySql:CharSet\\u0022,\\u0022utf8mb4\\u0022],64,null,null,false,false,null],[\\u0022Doka.EntityFrameworkCore.Scim.ScimResourceRecord\\u0022,\\u0022VersionToken\\u0022,null,\\u0022Reference_ScimResources\\u0022,\\u0022VersionToken\\u0022,\\u0022char(64)\\u0022,\\u0022System.Private.CoreLib:System.String\\u0022,null,[\\u0022Doka:MySql:CharSet\\u0022,\\u0022utf8mb4\\u0022],64,null,null,false,false,null]],[[\\u0022Doka.EntityFrameworkCore.Scim.ScimGroupMemberRecord\\u0022,[\\u0022InventoryDigest\\u0022,\\u0022ExactTypeBucket\\u0022],false,false,null,null,null,false,false,false,false,false],[\\u0022Doka.EntityFrameworkCore.Scim.ScimGroupMemberRecord\\u0022,[\\u0022InventoryDigest\\u0022,\\u0022GroupKey\\u0022,\\u0022MemberKey\\u0022],false,false,null,null,null,false,false,false,false,false],[\\u0022Doka.EntityFrameworkCore.Scim.ScimGroupMemberRecord\\u0022,[\\u0022InventoryDigest\\u0022,\\u0022GroupKey\\u0022,\\u0022MemberKey\\u0022],true,true,null,null,null,false,false,false,false,false],[\\u0022Doka.EntityFrameworkCore.Scim.ScimGroupMemberRecord\\u0022,[\\u0022InventoryDigest\\u0022,\\u0022MemberKey\\u0022,\\u0022GroupKey\\u0022],false,false,null,null,null,false,false,false,false,false],[\\u0022Doka.EntityFrameworkCore.Scim.ScimJournalInventory\\u0022,[\\u0022Id\\u0022],true,true,null,null,null,false,false,false,false,false],[\\u0022Doka.EntityFrameworkCore.Scim.ScimResourceRecord\\u0022,[\\u0022InventoryDigest\\u0022,\\u0022CreatedUtcTicks\\u0022],false,false,null,null,null,false,false,false,false,false],[\\u0022Doka.EntityFrameworkCore.Scim.ScimResourceRecord\\u0022,[\\u0022InventoryDigest\\u0022,\\u0022DisplayBucket\\u0022],false,false,null,null,null,false,false,false,false,false],[\\u0022Doka.EntityFrameworkCore.Scim.ScimResourceRecord\\u0022,[\\u0022InventoryDigest\\u0022,\\u0022ExternalBucket\\u0022],false,false,null,null,null,false,false,false,false,false],[\\u0022Doka.EntityFrameworkCore.Scim.ScimResourceRecord\\u0022,[\\u0022InventoryDigest\\u0022,\\u0022IdBucket\\u0022],false,false,null,null,null,false,false,false,false,false],[\\u0022Doka.EntityFrameworkCore.Scim.ScimResourceRecord\\u0022,[\\u0022InventoryDigest\\u0022,\\u0022IdOrderPrefix\\u0022],false,false,null,null,null,false,false,false,false,false],[\\u0022Doka.EntityFrameworkCore.Scim.ScimResourceRecord\\u0022,[\\u0022InventoryDigest\\u0022,\\u0022ModifiedUtcTicks\\u0022],false,false,null,null,null,false,false,false,false,false],[\\u0022Doka.EntityFrameworkCore.Scim.ScimResourceRecord\\u0022,[\\u0022InventoryDigest\\u0022,\\u0022StorageKey\\u0022],false,false,null,null,null,false,false,false,false,false],[\\u0022Doka.EntityFrameworkCore.Scim.ScimResourceRecord\\u0022,[\\u0022InventoryDigest\\u0022,\\u0022StorageKey\\u0022],true,true,null,null,null,false,false,false,false,false],[\\u0022Doka.EntityFrameworkCore.Scim.ScimResourceRecord\\u0022,[\\u0022InventoryDigest\\u0022,\\u0022VersionToken\\u0022],false,false,null,null,null,false,false,false,false,false],[\\u0022Doka.EntityFrameworkCore.Scim.ScimResourceRecord\\u0022,[\\u0022StorageKey\\u0022],true,true,null,null,null,false,false,false,false,false]],[\\u0022Doka.EntityFrameworkCore.MySql\\u0022,1,true],null]\",\"CA623E85F38382115ED08AD4DB07C4693DFB6BD4B8F29FD359EC516065B60C3A\",[[\"Doka.EntityFrameworkCore.Scim.ScimGroupMemberRecord\",[]],[\"Doka.EntityFrameworkCore.Scim.ScimJournalInventory\",[]],[\"Doka.EntityFrameworkCore.Scim.ScimResourceRecord\",[]]]]]]]")
+                .HasAnnotation("Doka:Graph:Manifest", "[5,[[\"Doka.EntityFrameworkCore.Scim:Doka.EntityFrameworkCore.Scim.ScimMembershipGraph\",\"scim.membership\",0,false,true,\"System.Private.CoreLib:System.String\",\"System.Private.CoreLib:System.String\",\"G|RG9rYS5HcmFwaDpEb2thLkdyYXBoLlNpbXBsZUVkZ2VLZXlgMQ==|U3lzdGVtLlByaXZhdGUuQ29yZUxpYjpTeXN0ZW0uU3RyaW5n\",null,null,[\"Doka.EntityFrameworkCore.MySql\",1,[[\"Doka.EntityFrameworkCore.Scim.ScimJournalInventory\",\"Id\",\"MyApp_ScimJournalInventories\",null,\"Id\",\"char(64)\",null,\"System.Private.CoreLib:System.String\",false,64,null,null,false,null,null],[\"Doka.EntityFrameworkCore.Scim.ScimResourceRecord\",\"StorageKey\",\"MyApp_ScimResources\",null,\"StorageKey\",\"char(64)\",null,\"System.Private.CoreLib:System.String\",false,64,null,null,false,null,null],[\"Doka.EntityFrameworkCore.Scim.ScimResourceRecord\",\"CreatedUtcTicks\",\"MyApp_ScimResources\",null,\"CreatedUtcTicks\",\"bigint\",null,\"System.Private.CoreLib:System.Int64\",false,null,null,null,false,null,null],[\"Doka.EntityFrameworkCore.Scim.ScimResourceRecord\",\"DisplayBucket\",\"MyApp_ScimResources\",null,\"DisplayBucket\",\"bigint\",null,\"System.Private.CoreLib:System.Int64\",false,null,null,null,false,null,null],[\"Doka.EntityFrameworkCore.Scim.ScimResourceRecord\",\"ExternalBucket\",\"MyApp_ScimResources\",null,\"ExternalBucket\",\"bigint\",null,\"System.Private.CoreLib:System.Int64\",false,null,null,null,false,null,null],[\"Doka.EntityFrameworkCore.Scim.ScimResourceRecord\",\"IdBucket\",\"MyApp_ScimResources\",null,\"IdBucket\",\"bigint\",null,\"System.Private.CoreLib:System.Int64\",false,null,null,null,false,null,null],[\"Doka.EntityFrameworkCore.Scim.ScimResourceRecord\",\"IdOrderPrefix\",\"MyApp_ScimResources\",null,\"IdOrderPrefix\",\"varbinary(128)\",null,\"A1|U3lzdGVtLlByaXZhdGUuQ29yZUxpYjpTeXN0ZW0uQnl0ZQ==\",false,128,null,null,false,null,null],[\"Doka.EntityFrameworkCore.Scim.ScimResourceRecord\",\"InventoryDigest\",\"MyApp_ScimResources\",null,\"InventoryDigest\",\"char(64)\",null,\"System.Private.CoreLib:System.String\",false,64,null,null,false,null,null],[\"Doka.EntityFrameworkCore.Scim.ScimResourceRecord\",\"ModifiedUtcTicks\",\"MyApp_ScimResources\",null,\"ModifiedUtcTicks\",\"bigint\",null,\"System.Private.CoreLib:System.Int64\",false,null,null,null,false,null,null],[\"Doka.EntityFrameworkCore.Scim.ScimResourceRecord\",\"VersionToken\",\"MyApp_ScimResources\",null,\"VersionToken\",\"char(64)\",null,\"System.Private.CoreLib:System.String\",false,64,null,null,false,null,null],[\"Doka.EntityFrameworkCore.Scim.ScimGroupMemberRecord\",\"InventoryDigest\",\"MyApp_ScimGroupMembers\",null,\"InventoryDigest\",\"char(64)\",null,\"System.Private.CoreLib:System.String\",false,64,null,null,false,null,null],[\"Doka.EntityFrameworkCore.Scim.ScimGroupMemberRecord\",\"GroupKey\",\"MyApp_ScimGroupMembers\",null,\"GroupKey\",\"char(64)\",null,\"System.Private.CoreLib:System.String\",false,64,null,null,false,null,null],[\"Doka.EntityFrameworkCore.Scim.ScimGroupMemberRecord\",\"MemberKey\",\"MyApp_ScimGroupMembers\",null,\"MemberKey\",\"char(64)\",null,\"System.Private.CoreLib:System.String\",false,64,null,null,false,null,null],[\"Doka.EntityFrameworkCore.Scim.ScimGroupMemberRecord\",\"ExactTypeBucket\",\"MyApp_ScimGroupMembers\",null,\"ExactTypeBucket\",\"bigint\",null,\"System.Private.CoreLib:System.Int64\",false,null,null,null,false,null,null]],[[\"Doka.EntityFrameworkCore.Scim.ScimJournalInventory\",\"PK_MyApp_ScimJournalInventories\",false,false,false,\"The native engine and complete finite key width do not establish B-tree ordered access.\",true,[\"Id\"],null,null,null,true,false,false,false],[\"Doka.EntityFrameworkCore.Scim.ScimResourceRecord\",\"IX_MyApp_ScimResources_InventoryDigest_CreatedUtcTicks\",false,false,false,\"The native engine and complete finite key width do not establish B-tree ordered access.\",false,[\"InventoryDigest\",\"CreatedUtcTicks\"],null,null,null,false,false,false,false],[\"Doka.EntityFrameworkCore.Scim.ScimResourceRecord\",\"IX_MyApp_ScimResources_InventoryDigest_DisplayBucket\",false,false,false,\"The native engine and complete finite key width do not establish B-tree ordered access.\",false,[\"InventoryDigest\",\"DisplayBucket\"],null,null,null,false,false,false,false],[\"Doka.EntityFrameworkCore.Scim.ScimResourceRecord\",\"IX_MyApp_ScimResources_InventoryDigest_ExternalBucket\",false,false,false,\"The native engine and complete finite key width do not establish B-tree ordered access.\",false,[\"InventoryDigest\",\"ExternalBucket\"],null,null,null,false,false,false,false],[\"Doka.EntityFrameworkCore.Scim.ScimResourceRecord\",\"IX_MyApp_ScimResources_InventoryDigest_IdBucket\",false,false,false,\"The native engine and complete finite key width do not establish B-tree ordered access.\",false,[\"InventoryDigest\",\"IdBucket\"],null,null,null,false,false,false,false],[\"Doka.EntityFrameworkCore.Scim.ScimResourceRecord\",\"IX_MyApp_ScimResources_InventoryDigest_IdOrderPrefix\",false,false,false,\"The native engine and complete finite key width do not establish B-tree ordered access.\",false,[\"InventoryDigest\",\"IdOrderPrefix\"],null,null,null,false,false,false,false],[\"Doka.EntityFrameworkCore.Scim.ScimResourceRecord\",\"IX_MyApp_ScimResources_InventoryDigest_ModifiedUtcTicks\",false,false,false,\"The native engine and complete finite key width do not establish B-tree ordered access.\",false,[\"InventoryDigest\",\"ModifiedUtcTicks\"],null,null,null,false,false,false,false],[\"Doka.EntityFrameworkCore.Scim.ScimResourceRecord\",\"IX_MyApp_ScimResources_InventoryDigest_VersionToken\",false,false,false,\"The native engine and complete finite key width do not establish B-tree ordered access.\",false,[\"InventoryDigest\",\"VersionToken\"],null,null,null,false,false,false,false],[\"Doka.EntityFrameworkCore.Scim.ScimResourceRecord\",\"DGIX_47F1A8AE50348E6B9F69F972_L\",false,false,false,\"The native engine and complete finite key width do not establish B-tree ordered access.\",false,[\"InventoryDigest\",\"StorageKey\"],null,null,null,false,false,false,false],[\"Doka.EntityFrameworkCore.Scim.ScimResourceRecord\",\"PK_MyApp_ScimResources\",false,false,false,\"The native engine and complete finite key width do not establish B-tree ordered access.\",true,[\"StorageKey\"],null,null,null,true,false,false,false],[\"Doka.EntityFrameworkCore.Scim.ScimResourceRecord\",\"AK_MyApp_ScimResources_InventoryDigest_StorageKey\",false,false,false,\"The native engine and complete finite key width do not establish B-tree ordered access.\",true,[\"InventoryDigest\",\"StorageKey\"],null,null,null,true,false,false,false],[\"Doka.EntityFrameworkCore.Scim.ScimGroupMemberRecord\",\"IX_MyApp_ScimGroupMembers_InventoryDigest_ExactTypeBucket\",false,false,false,\"The native engine and complete finite key width do not establish B-tree ordered access.\",false,[\"InventoryDigest\",\"ExactTypeBucket\"],null,null,null,false,false,false,false],[\"Doka.EntityFrameworkCore.Scim.ScimGroupMemberRecord\",\"DGIX_78CD9E5BFE65A815C70488D3_L\",false,false,false,\"The native engine and complete finite key width do not establish B-tree ordered access.\",false,[\"InventoryDigest\",\"MemberKey\",\"GroupKey\"],null,null,null,false,false,false,false],[\"Doka.EntityFrameworkCore.Scim.ScimGroupMemberRecord\",\"DGIX_7D425EFBC0325716EEDEF14C_L\",false,false,false,\"The native engine and complete finite key width do not establish B-tree ordered access.\",false,[\"InventoryDigest\",\"GroupKey\",\"MemberKey\"],null,null,null,false,false,false,false],[\"Doka.EntityFrameworkCore.Scim.ScimGroupMemberRecord\",\"PK_MyApp_ScimGroupMembers\",false,false,false,\"The native engine and complete finite key width do not establish B-tree ordered access.\",true,[\"InventoryDigest\",\"GroupKey\",\"MemberKey\"],null,null,null,true,false,false,false]],null,true],null,[[\"Instance:Doka.EntityFrameworkCore.Scim.ScimJournalInventory\",\"Doka.EntityFrameworkCore.Scim.ScimJournalInventory\",0,false,null,[3,[\"System.Private.CoreLib:System.String\",[[\"Doka.EntityFrameworkCore.Scim.ScimJournalInventory\",\"Id\"]],[\"lambda\",[[0,\"Doka.EntityFrameworkCore.Scim:Doka.EntityFrameworkCore.Scim.ScimJournalInventory\",\"row\"]],[\"call\",[\"Microsoft.EntityFrameworkCore:Microsoft.EntityFrameworkCore.EF\",\"Property\",true,[\"System.Private.CoreLib:System.String\"],[\"System.Private.CoreLib:System.Object\",\"System.Private.CoreLib:System.String\"]],null,[[\"parameter\",0],[\"constant\",[\"System.Private.CoreLib:System.String\",\"string\",\"Id\"]]]]],null,null,null,null,0,[],[],[],null,[[]]],[[0,[],\"System.Private.CoreLib:System.String\",\"p\",[\"Doka.EntityFrameworkCore.Scim.ScimJournalInventory\",\"Id\"],null,null,null]]],null,null,null,null,[],[],null,[[[\"Doka.EntityFrameworkCore.Scim.ScimJournalInventory\",\"Id\"],0,[false,false,false,false,0]],[[\"Doka.EntityFrameworkCore.Scim.ScimJournalInventory\",\"ExpiredRemoved\"],5,[false,false,false,false,0]],[[\"Doka.EntityFrameworkCore.Scim.ScimJournalInventory\",\"LastRemovalTicks\"],3,[false,false,false,false,0]],[[\"Doka.EntityFrameworkCore.Scim.ScimJournalInventory\",\"PrivacyRemoved\"],5,[false,false,false,false,0]],[[\"Doka.EntityFrameworkCore.Scim.ScimJournalInventory\",\"RetentionTicks\"],5,[false,false,false,false,0]],[[\"Doka.EntityFrameworkCore.Scim.ScimJournalInventory\",\"Revision\"],5,[false,false,false,false,0]],[[\"Doka.EntityFrameworkCore.Scim.ScimJournalInventory\",\"SourceId\"],5,[false,false,false,false,0]],[[\"Doka.EntityFrameworkCore.Scim.ScimJournalInventory\",\"TenantId\"],5,[false,false,false,false,0]]]],[\"HostNode:Doka.EntityFrameworkCore.Scim.ScimResourceRecord\",\"Doka.EntityFrameworkCore.Scim.ScimResourceRecord\",2,false,null,[3,[\"System.Private.CoreLib:System.String\",[[\"Doka.EntityFrameworkCore.Scim.ScimResourceRecord\",\"InventoryDigest\"]],[\"lambda\",[[1,\"Doka.EntityFrameworkCore.Scim:Doka.EntityFrameworkCore.Scim.ScimResourceRecord\",\"row\"]],[\"call\",[\"Microsoft.EntityFrameworkCore:Microsoft.EntityFrameworkCore.EF\",\"Property\",true,[\"System.Private.CoreLib:System.String\"],[\"System.Private.CoreLib:System.Object\",\"System.Private.CoreLib:System.String\"]],null,[[\"parameter\",1],[\"constant\",[\"System.Private.CoreLib:System.String\",\"string\",\"InventoryDigest\"]]]]],null,null,null,null,0,[],[],[],null,[[]]],[[0,[],\"System.Private.CoreLib:System.String\",\"p\",[\"Doka.EntityFrameworkCore.Scim.ScimResourceRecord\",\"InventoryDigest\"],null,null,null]]],[3,[\"System.Private.CoreLib:System.String\",[[\"Doka.EntityFrameworkCore.Scim.ScimResourceRecord\",\"StorageKey\"]],[\"lambda\",[[2,\"Doka.EntityFrameworkCore.Scim:Doka.EntityFrameworkCore.Scim.ScimResourceRecord\",\"resource\"]],[\"member\",\"Doka.EntityFrameworkCore.Scim:Doka.EntityFrameworkCore.Scim.ScimResourceRecord\",\"StorageKey\",false,[\"parameter\",2]]],null,null,null,null,0,[],[],[],null,[[]]],[[0,[],\"System.Private.CoreLib:System.String\",\"p\",[\"Doka.EntityFrameworkCore.Scim.ScimResourceRecord\",\"StorageKey\"],null,null,null]]],null,null,null,[[[\"Doka.EntityFrameworkCore.Scim.ScimResourceRecord\",\"StorageKey\"],false]],[[1,[],\"Doka.EntityFrameworkCore.Scim.ScimResourceRecord\",[\"lambda\",[[3,\"Doka.EntityFrameworkCore.Scim:Doka.EntityFrameworkCore.Scim.ScimResourceRecord\",\"resource\"]],[\"parameter\",3]],null,\"Doka.EntityFrameworkCore.Scim:Doka.EntityFrameworkCore.Scim.ScimResourceRecord\",null,0,null,null],[2,[[\"Doka.EntityFrameworkCore.Scim.ScimResourceRecord\",\"StorageKey\"]],null,null,null,null,null,0,null,null]],null,[[[\"Doka.EntityFrameworkCore.Scim.ScimResourceRecord\",\"StorageKey\"],0,[false,false,false,false,0]],[[\"Doka.EntityFrameworkCore.Scim.ScimResourceRecord\",\"BaseSchemaId\"],5,[false,false,false,false,0]],[[\"Doka.EntityFrameworkCore.Scim.ScimResourceRecord\",\"ChannelBaseModifiedUtcTicks\"],5,[false,false,false,false,0]],[[\"Doka.EntityFrameworkCore.Scim.ScimResourceRecord\",\"ChannelBaseRevision\"],5,[false,false,false,false,0]],[[\"Doka.EntityFrameworkCore.Scim.ScimResourceRecord\",\"ChannelBaseVersionToken\"],5,[false,false,false,false,0]],[[\"Doka.EntityFrameworkCore.Scim.ScimResourceRecord\",\"CreatedUtcTicks\"],5,[false,false,false,false,0]],[[\"Doka.EntityFrameworkCore.Scim.ScimResourceRecord\",\"DisplayBucket\"],5,[false,false,false,false,0]],[[\"Doka.EntityFrameworkCore.Scim.ScimResourceRecord\",\"DisplayKey\"],3,[false,false,false,false,0]],[[\"Doka.EntityFrameworkCore.Scim.ScimResourceRecord\",\"DisplayMatch\"],3,[false,false,false,false,0]],[[\"Doka.EntityFrameworkCore.Scim.ScimResourceRecord\",\"DisplayName\"],3,[false,false,false,false,0]],[[\"Doka.EntityFrameworkCore.Scim.ScimResourceRecord\",\"DisplaySort\"],3,[false,false,false,false,0]],[[\"Doka.EntityFrameworkCore.Scim.ScimResourceRecord\",\"EndpointKey\"],5,[false,false,false,false,0]],[[\"Doka.EntityFrameworkCore.Scim.ScimResourceRecord\",\"ExternalBucket\"],5,[false,false,false,false,0]],[[\"Doka.EntityFrameworkCore.Scim.ScimResourceRecord\",\"ExternalId\"],3,[false,false,false,false,0]],[[\"Doka.EntityFrameworkCore.Scim.ScimResourceRecord\",\"ExternalKey\"],3,[false,false,false,false,0]],[[\"Doka.EntityFrameworkCore.Scim.ScimResourceRecord\",\"ExternalMatch\"],3,[false,false,false,false,0]],[[\"Doka.EntityFrameworkCore.Scim.ScimResourceRecord\",\"ExternalSort\"],3,[false,false,false,false,0]],[[\"Doka.EntityFrameworkCore.Scim.ScimResourceRecord\",\"Id\"],5,[false,false,false,false,0]],[[\"Doka.EntityFrameworkCore.Scim.ScimResourceRecord\",\"IdBucket\"],5,[false,false,false,false,0]],[[\"Doka.EntityFrameworkCore.Scim.ScimResourceRecord\",\"IdMatch\"],5,[false,false,false,false,0]],[[\"Doka.EntityFrameworkCore.Scim.ScimResourceRecord\",\"IdOrderPrefix\"],5,[false,false,false,false,0]],[[\"Doka.EntityFrameworkCore.Scim.ScimResourceRecord\",\"IdSort\"],5,[false,false,false,false,0]],[[\"Doka.EntityFrameworkCore.Scim.ScimResourceRecord\",\"InventoryDigest\"],0,[false,false,false,false,0]],[[\"Doka.EntityFrameworkCore.Scim.ScimResourceRecord\",\"InventoryKey\"],5,[false,false,false,false,0]],[[\"Doka.EntityFrameworkCore.Scim.ScimResourceRecord\",\"ManagerDisplayJsonSuffix\"],3,[false,false,false,false,0]],[[\"Doka.EntityFrameworkCore.Scim.ScimResourceRecord\",\"MembershipPathBucket\"],5,[false,false,false,false,0]],[[\"Doka.EntityFrameworkCore.Scim.ScimResourceRecord\",\"MembershipPathMatch\"],3,[false,false,false,false,0]],[[\"Doka.EntityFrameworkCore.Scim.ScimResourceRecord\",\"MembershipPathPrimary\"],3,[false,false,false,false,0]],[[\"Doka.EntityFrameworkCore.Scim.ScimResourceRecord\",\"MembershipPathScalars\"],3,[false,false,false,false,0]],[[\"Doka.EntityFrameworkCore.Scim.ScimResourceRecord\",\"MembershipPathSecondary\"],3,[false,false,false,false,0]],[[\"Doka.EntityFrameworkCore.Scim.ScimResourceRecord\",\"MembershipPathTertiary\"],3,[false,false,false,false,0]],[[\"Doka.EntityFrameworkCore.Scim.ScimResourceRecord\",\"MembershipValueBucket\"],5,[false,false,false,false,0]],[[\"Doka.EntityFrameworkCore.Scim.ScimResourceRecord\",\"MembershipValueMatch\"],3,[false,false,false,false,0]],[[\"Doka.EntityFrameworkCore.Scim.ScimResourceRecord\",\"MembershipValueSort\"],3,[false,false,false,false,0]],[[\"Doka.EntityFrameworkCore.Scim.ScimResourceRecord\",\"ModifiedUtcTicks\"],5,[false,false,false,false,0]],[[\"Doka.EntityFrameworkCore.Scim.ScimResourceRecord\",\"ResourceEndpoint\"],5,[false,false,false,false,0]],[[\"Doka.EntityFrameworkCore.Scim.ScimResourceRecord\",\"ResourceType\"],5,[false,false,false,false,0]],[[\"Doka.EntityFrameworkCore.Scim.ScimResourceRecord\",\"Revision\"],5,[false,false,false,false,0]],[[\"Doka.EntityFrameworkCore.Scim.ScimResourceRecord\",\"ScopeTypeKey\"],5,[false,false,false,false,0]],[[\"Doka.EntityFrameworkCore.Scim.ScimResourceRecord\",\"SourceId\"],5,[false,false,false,false,0]],[[\"Doka.EntityFrameworkCore.Scim.ScimResourceRecord\",\"TenantId\"],5,[false,false,false,false,0]],[[\"Doka.EntityFrameworkCore.Scim.ScimResourceRecord\",\"VersionSuffixMatch\"],5,[false,false,false,false,0]],[[\"Doka.EntityFrameworkCore.Scim.ScimResourceRecord\",\"VersionSuffixPrimary\"],5,[false,false,false,false,0]],[[\"Doka.EntityFrameworkCore.Scim.ScimResourceRecord\",\"VersionSuffixScalars\"],5,[false,false,false,false,0]],[[\"Doka.EntityFrameworkCore.Scim.ScimResourceRecord\",\"VersionSuffixSecondary\"],5,[false,false,false,false,0]],[[\"Doka.EntityFrameworkCore.Scim.ScimResourceRecord\",\"VersionSuffixTertiary\"],5,[false,false,false,false,0]],[[\"Doka.EntityFrameworkCore.Scim.ScimResourceRecord\",\"VersionToken\"],5,[false,false,false,false,0]]]],[\"Edge:Doka.EntityFrameworkCore.Scim.ScimGroupMemberRecord\",\"Doka.EntityFrameworkCore.Scim.ScimGroupMemberRecord\",3,false,null,[3,[\"System.Private.CoreLib:System.String\",[[\"Doka.EntityFrameworkCore.Scim.ScimGroupMemberRecord\",\"InventoryDigest\"]],[\"lambda\",[[4,\"Doka.EntityFrameworkCore.Scim:Doka.EntityFrameworkCore.Scim.ScimGroupMemberRecord\",\"row\"]],[\"call\",[\"Microsoft.EntityFrameworkCore:Microsoft.EntityFrameworkCore.EF\",\"Property\",true,[\"System.Private.CoreLib:System.String\"],[\"System.Private.CoreLib:System.Object\",\"System.Private.CoreLib:System.String\"]],null,[[\"parameter\",4],[\"constant\",[\"System.Private.CoreLib:System.String\",\"string\",\"InventoryDigest\"]]]]],null,null,null,null,0,[],[],[],null,[[]]],[[0,[],\"System.Private.CoreLib:System.String\",\"p\",[\"Doka.EntityFrameworkCore.Scim.ScimGroupMemberRecord\",\"InventoryDigest\"],null,null,null]]],null,[3,[\"System.Private.CoreLib:System.String\",[[\"Doka.EntityFrameworkCore.Scim.ScimGroupMemberRecord\",\"GroupKey\"]],[\"lambda\",[[5,\"Doka.EntityFrameworkCore.Scim:Doka.EntityFrameworkCore.Scim.ScimGroupMemberRecord\",\"row\"]],[\"call\",[\"Microsoft.EntityFrameworkCore:Microsoft.EntityFrameworkCore.EF\",\"Property\",true,[\"System.Private.CoreLib:System.String\"],[\"System.Private.CoreLib:System.Object\",\"System.Private.CoreLib:System.String\"]],null,[[\"parameter\",5],[\"constant\",[\"System.Private.CoreLib:System.String\",\"string\",\"GroupKey\"]]]]],null,null,null,null,0,[],[],[],null,[[]]],[[0,[],\"System.Private.CoreLib:System.String\",\"p\",[\"Doka.EntityFrameworkCore.Scim.ScimGroupMemberRecord\",\"GroupKey\"],null,null,null]]],[3,[\"System.Private.CoreLib:System.String\",[[\"Doka.EntityFrameworkCore.Scim.ScimGroupMemberRecord\",\"MemberKey\"]],[\"lambda\",[[6,\"Doka.EntityFrameworkCore.Scim:Doka.EntityFrameworkCore.Scim.ScimGroupMemberRecord\",\"row\"]],[\"call\",[\"Microsoft.EntityFrameworkCore:Microsoft.EntityFrameworkCore.EF\",\"Property\",true,[\"System.Private.CoreLib:System.String\"],[\"System.Private.CoreLib:System.Object\",\"System.Private.CoreLib:System.String\"]],null,[[\"parameter\",6],[\"constant\",[\"System.Private.CoreLib:System.String\",\"string\",\"MemberKey\"]]]]],null,null,null,null,0,[],[],[],null,[[]]],[[0,[],\"System.Private.CoreLib:System.String\",\"p\",[\"Doka.EntityFrameworkCore.Scim.ScimGroupMemberRecord\",\"MemberKey\"],null,null,null]]],null,[],[],null,[[[\"Doka.EntityFrameworkCore.Scim.ScimGroupMemberRecord\",\"InventoryDigest\"],0,[false,false,false,false,0]],[[\"Doka.EntityFrameworkCore.Scim.ScimGroupMemberRecord\",\"GroupKey\"],0,[false,false,false,false,0]],[[\"Doka.EntityFrameworkCore.Scim.ScimGroupMemberRecord\",\"MemberKey\"],0,[false,false,false,false,0]],[[\"Doka.EntityFrameworkCore.Scim.ScimGroupMemberRecord\",\"Display\"],3,[false,false,false,false,0]],[[\"Doka.EntityFrameworkCore.Scim.ScimGroupMemberRecord\",\"DisplayBucket\"],5,[false,false,false,false,0]],[[\"Doka.EntityFrameworkCore.Scim.ScimGroupMemberRecord\",\"DisplayMatch\"],3,[false,false,false,false,0]],[[\"Doka.EntityFrameworkCore.Scim.ScimGroupMemberRecord\",\"DisplaySort\"],3,[false,false,false,false,0]],[[\"Doka.EntityFrameworkCore.Scim.ScimGroupMemberRecord\",\"ExactTypeBucket\"],5,[false,false,false,false,0]],[[\"Doka.EntityFrameworkCore.Scim.ScimGroupMemberRecord\",\"ExactTypeMatch\"],3,[false,false,false,false,0]],[[\"Doka.EntityFrameworkCore.Scim.ScimGroupMemberRecord\",\"ExactTypeSort\"],3,[false,false,false,false,0]],[[\"Doka.EntityFrameworkCore.Scim.ScimGroupMemberRecord\",\"Position\"],5,[false,false,false,false,0]],[[\"Doka.EntityFrameworkCore.Scim.ScimGroupMemberRecord\",\"Reference\"],3,[false,false,false,false,0]],[[\"Doka.EntityFrameworkCore.Scim.ScimGroupMemberRecord\",\"ReferenceFragment\"],3,[false,false,false,false,0]],[[\"Doka.EntityFrameworkCore.Scim.ScimGroupMemberRecord\",\"Type\"],3,[false,false,false,false,0]],[[\"Doka.EntityFrameworkCore.Scim.ScimGroupMemberRecord\",\"TypeBucket\"],5,[false,false,false,false,0]],[[\"Doka.EntityFrameworkCore.Scim.ScimGroupMemberRecord\",\"TypeMatch\"],3,[false,false,false,false,0]],[[\"Doka.EntityFrameworkCore.Scim.ScimGroupMemberRecord\",\"TypeSort\"],3,[false,false,false,false,0]],[[\"Doka.EntityFrameworkCore.Scim.ScimGroupMemberRecord\",\"Value\"],3,[false,false,false,false,0]]]]],[6],null,null,null,null]]]")
                 .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 64);
 
@@ -87,9 +87,7 @@ namespace Doka.Scim.ReferenceHost.Migrations
 
                     b.HasIndex("UtcTicks");
 
-                    b.ToTable("Reference_ScimAccountEvents");
-
-                    b.HasCharSet("utf8mb4");
+                    b.ToTable("MyApp_ScimAccountEvents");
                 });
 
             modelBuilder.Entity("Doka.EntityFrameworkCore.Scim.ScimAccountLink", b =>
@@ -191,9 +189,7 @@ namespace Doka.Scim.ReferenceHost.Migrations
 
                     b.HasIndex("SubjectKey");
 
-                    b.ToTable("Reference_ScimAccountLinks");
-
-                    b.HasCharSet("utf8mb4");
+                    b.ToTable("MyApp_ScimAccountLinks");
                 });
 
             modelBuilder.Entity("Doka.EntityFrameworkCore.Scim.ScimAccountRecord", b =>
@@ -294,9 +290,7 @@ namespace Doka.Scim.ReferenceHost.Migrations
 
                     b.HasIndex("TargetScopeKey", "OverrideExpires", "Id");
 
-                    b.ToTable("Reference_ScimAccounts");
-
-                    b.HasCharSet("utf8mb4");
+                    b.ToTable("MyApp_ScimAccounts");
                 });
 
             modelBuilder.Entity("Doka.EntityFrameworkCore.Scim.ScimAccountRight", b =>
@@ -354,9 +348,7 @@ namespace Doka.Scim.ReferenceHost.Migrations
 
                     b.HasIndex("LinkId");
 
-                    b.ToTable("Reference_ScimAccountRights");
-
-                    b.HasCharSet("utf8mb4");
+                    b.ToTable("MyApp_ScimAccountRights");
                 });
 
             modelBuilder.Entity("Doka.EntityFrameworkCore.Scim.ScimAdmissionState", b =>
@@ -377,9 +369,7 @@ namespace Doka.Scim.ReferenceHost.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("Reference_ScimAdmissionState");
-
-                    b.HasCharSet("utf8mb4");
+                    b.ToTable("MyApp_ScimAdmissionState");
 
                     b.HasData(
                         new
@@ -527,9 +517,7 @@ namespace Doka.Scim.ReferenceHost.Migrations
 
                     b.HasIndex("Revision", "Accepted", "TransactionId", "NextAttempt");
 
-                    b.ToTable("Reference_ScimAsyncOperations");
-
-                    b.HasCharSet("utf8mb4");
+                    b.ToTable("MyApp_ScimAsyncOperations");
                 });
 
             modelBuilder.Entity("Doka.EntityFrameworkCore.Scim.ScimAttributeClaim", b =>
@@ -553,9 +541,7 @@ namespace Doka.Scim.ReferenceHost.Migrations
 
                     b.HasIndex("StorageKey");
 
-                    b.ToTable("Reference_ScimUniqueAttributes");
-
-                    b.HasCharSet("utf8mb4");
+                    b.ToTable("MyApp_ScimUniqueAttributes");
                 });
 
             modelBuilder.Entity("Doka.EntityFrameworkCore.Scim.ScimAttributeRecord", b =>
@@ -681,9 +667,7 @@ namespace Doka.Scim.ReferenceHost.Migrations
 
                     b.HasIndex("FieldKey", "IsSortOccurrence", "ScalarSortBucket");
 
-                    b.ToTable("Reference_ScimAttributeValues");
-
-                    b.HasCharSet("utf8mb4");
+                    b.ToTable("MyApp_ScimAttributeValues");
                 });
 
             modelBuilder.Entity("Doka.EntityFrameworkCore.Scim.ScimChannelVersionRecord", b =>
@@ -720,9 +704,7 @@ namespace Doka.Scim.ReferenceHost.Migrations
 
                     b.HasIndex("ChannelId", "VersionToken");
 
-                    b.ToTable("Reference_ScimChannelVersions");
-
-                    b.HasCharSet("utf8mb4");
+                    b.ToTable("MyApp_ScimChannelVersions");
                 });
 
             modelBuilder.Entity("Doka.EntityFrameworkCore.Scim.ScimCoordinationLock", b =>
@@ -736,9 +718,7 @@ namespace Doka.Scim.ReferenceHost.Migrations
 
                     b.HasKey("Key");
 
-                    b.ToTable("Reference_ScimCoordinationLocks");
-
-                    b.HasCharSet("utf8mb4");
+                    b.ToTable("MyApp_ScimCoordinationLocks");
                 });
 
             modelBuilder.Entity("Doka.EntityFrameworkCore.Scim.ScimCursorReference", b =>
@@ -763,9 +743,7 @@ namespace Doka.Scim.ReferenceHost.Migrations
 
                     b.HasIndex("ExpiresUtcTicks");
 
-                    b.ToTable("Reference_ScimCursorReferences");
-
-                    b.HasCharSet("utf8mb4");
+                    b.ToTable("MyApp_ScimCursorReferences");
                 });
 
             modelBuilder.Entity("Doka.EntityFrameworkCore.Scim.ScimDeliveryDependency", b =>
@@ -805,9 +783,7 @@ namespace Doka.Scim.ReferenceHost.Migrations
                     b.HasIndex("Message", "Requires")
                         .IsUnique();
 
-                    b.ToTable("Reference_ScimDeliveryDependencies");
-
-                    b.HasCharSet("utf8mb4");
+                    b.ToTable("MyApp_ScimDeliveryDependencies");
                 });
 
             modelBuilder.Entity("Doka.EntityFrameworkCore.Scim.ScimDeliveryMessage", b =>
@@ -1011,9 +987,7 @@ namespace Doka.Scim.ReferenceHost.Migrations
 
                     b.HasIndex("Pipeline", "State", "PayloadState", "Finished");
 
-                    b.ToTable("Reference_ScimDeliveryMessages");
-
-                    b.HasCharSet("utf8mb4");
+                    b.ToTable("MyApp_ScimDeliveryMessages");
                 });
 
             modelBuilder.Entity("Doka.EntityFrameworkCore.Scim.ScimDeliveryPolicyRow", b =>
@@ -1051,9 +1025,7 @@ namespace Doka.Scim.ReferenceHost.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("Reference_ScimDeliveryPolicies");
-
-                    b.HasCharSet("utf8mb4");
+                    b.ToTable("MyApp_ScimDeliveryPolicies");
                 });
 
             modelBuilder.Entity("Doka.EntityFrameworkCore.Scim.ScimDeliveryStreamRecord", b =>
@@ -1087,9 +1059,7 @@ namespace Doka.Scim.ReferenceHost.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("Reference_ScimDeliveryStreams");
-
-                    b.HasCharSet("utf8mb4");
+                    b.ToTable("MyApp_ScimDeliveryStreams");
                 });
 
             modelBuilder.Entity("Doka.EntityFrameworkCore.Scim.ScimDeliveryTransitionRecord", b =>
@@ -1136,9 +1106,7 @@ namespace Doka.Scim.ReferenceHost.Migrations
                     b.HasIndex("Message", "Number")
                         .IsUnique();
 
-                    b.ToTable("Reference_ScimDeliveryTransitions");
-
-                    b.HasCharSet("utf8mb4");
+                    b.ToTable("MyApp_ScimDeliveryTransitions");
                 });
 
             modelBuilder.Entity("Doka.EntityFrameworkCore.Scim.ScimDeviceCreatorHold", b =>
@@ -1185,9 +1153,7 @@ namespace Doka.Scim.ReferenceHost.Migrations
 
                     b.HasKey("ActorKey");
 
-                    b.ToTable("Reference_ScimDeviceCreatorHolds");
-
-                    b.HasCharSet("utf8mb4");
+                    b.ToTable("MyApp_ScimDeviceCreatorHolds");
                 });
 
             modelBuilder.Entity("Doka.EntityFrameworkCore.Scim.ScimDeviceCredentialRecord", b =>
@@ -1235,9 +1201,7 @@ namespace Doka.Scim.ReferenceHost.Migrations
 
                     b.HasIndex("StorageKey");
 
-                    b.ToTable("Reference_ScimDeviceCredentials");
-
-                    b.HasCharSet("utf8mb4");
+                    b.ToTable("MyApp_ScimDeviceCredentials");
                 });
 
             modelBuilder.Entity("Doka.EntityFrameworkCore.Scim.ScimDeviceGrant", b =>
@@ -1284,9 +1248,7 @@ namespace Doka.Scim.ReferenceHost.Migrations
 
                     b.HasIndex("ActorKey", "StorageKey");
 
-                    b.ToTable("Reference_ScimDeviceGrants");
-
-                    b.HasCharSet("utf8mb4");
+                    b.ToTable("MyApp_ScimDeviceGrants");
                 });
 
             modelBuilder.Entity("Doka.EntityFrameworkCore.Scim.ScimDeviceGrantBasis", b =>
@@ -1342,9 +1304,7 @@ namespace Doka.Scim.ReferenceHost.Migrations
 
                     b.HasIndex("BasisKey", "ActorKey");
 
-                    b.ToTable("Reference_ScimDeviceGrantBases");
-
-                    b.HasCharSet("utf8mb4");
+                    b.ToTable("MyApp_ScimDeviceGrantBases");
                 });
 
             modelBuilder.Entity("Doka.EntityFrameworkCore.Scim.ScimDeviceGrantChange", b =>
@@ -1394,9 +1354,7 @@ namespace Doka.Scim.ReferenceHost.Migrations
 
                     b.HasKey("ActorKey", "Revision");
 
-                    b.ToTable("Reference_ScimDeviceGrantChanges");
-
-                    b.HasCharSet("utf8mb4");
+                    b.ToTable("MyApp_ScimDeviceGrantChanges");
                 });
 
             modelBuilder.Entity("Doka.EntityFrameworkCore.Scim.ScimDeviceGrantGeneration", b =>
@@ -1415,9 +1373,7 @@ namespace Doka.Scim.ReferenceHost.Migrations
 
                     b.HasKey("ActorKey");
 
-                    b.ToTable("Reference_ScimDeviceGrantGenerations");
-
-                    b.HasCharSet("utf8mb4");
+                    b.ToTable("MyApp_ScimDeviceGrantGenerations");
                 });
 
             modelBuilder.Entity("Doka.EntityFrameworkCore.Scim.ScimEntraBindingState", b =>
@@ -1445,9 +1401,7 @@ namespace Doka.Scim.ReferenceHost.Migrations
 
                     b.HasKey("StorageKey");
 
-                    b.ToTable("Reference_ScimEntraBindings");
-
-                    b.HasCharSet("utf8mb4");
+                    b.ToTable("MyApp_ScimEntraBindings");
                 });
 
             modelBuilder.Entity("Doka.EntityFrameworkCore.Scim.ScimFdoTransferRecord", b =>
@@ -1547,9 +1501,7 @@ namespace Doka.Scim.ReferenceHost.Migrations
 
                     b.HasIndex("Pipeline", "ExpiresTicks");
 
-                    b.ToTable("Reference_ScimFdoTransfers");
-
-                    b.HasCharSet("utf8mb4");
+                    b.ToTable("MyApp_ScimFdoTransfers");
                 });
 
             modelBuilder.Entity("Doka.EntityFrameworkCore.Scim.ScimFieldOriginRecord", b =>
@@ -1590,9 +1542,7 @@ namespace Doka.Scim.ReferenceHost.Migrations
 
                     b.HasKey("StorageKey", "FieldKey");
 
-                    b.ToTable("Reference_ScimFieldOrigins");
-
-                    b.HasCharSet("utf8mb4");
+                    b.ToTable("MyApp_ScimFieldOrigins");
                 });
 
             modelBuilder.Entity("Doka.EntityFrameworkCore.Scim.ScimGroup", b =>
@@ -1606,9 +1556,7 @@ namespace Doka.Scim.ReferenceHost.Migrations
 
                     b.HasKey("StorageKey");
 
-                    b.ToTable("Reference_ScimGroups");
-
-                    b.HasCharSet("utf8mb4");
+                    b.ToTable("MyApp_ScimGroups");
                 });
 
             modelBuilder.Entity("Doka.EntityFrameworkCore.Scim.ScimGroupAffiliationRecord", b =>
@@ -1642,9 +1590,7 @@ namespace Doka.Scim.ReferenceHost.Migrations
 
                     b.HasIndex("InventoryDigest", "GroupKey", "MemberKey");
 
-                    b.ToTable("Reference_ScimGroupAffiliations");
-
-                    b.HasCharSet("utf8mb4");
+                    b.ToTable("MyApp_ScimGroupAffiliations");
                 });
 
             modelBuilder.Entity("Doka.EntityFrameworkCore.Scim.ScimGroupMemberRecord", b =>
@@ -1734,15 +1680,13 @@ namespace Doka.Scim.ReferenceHost.Migrations
 
                     b.HasIndex("InventoryDigest", "ExactTypeBucket");
 
-                    b.HasIndex(new[] { "InventoryDigest", "GroupKey", "MemberKey" }, "DGIX_A5CF6381653951319617EF26_L")
-                        .HasDatabaseName("DGIX_A5CF6381653951319617EF26_L");
+                    b.HasIndex(new[] { "InventoryDigest", "MemberKey", "GroupKey" }, "DGIX_78CD9E5BFE65A815C70488D3_L")
+                        .HasDatabaseName("DGIX_78CD9E5BFE65A815C70488D3_L");
 
-                    b.HasIndex(new[] { "InventoryDigest", "MemberKey", "GroupKey" }, "DGIX_D8BAC29406859C3ED92850E2_L")
-                        .HasDatabaseName("DGIX_D8BAC29406859C3ED92850E2_L");
+                    b.HasIndex(new[] { "InventoryDigest", "GroupKey", "MemberKey" }, "DGIX_7D425EFBC0325716EEDEF14C_L")
+                        .HasDatabaseName("DGIX_7D425EFBC0325716EEDEF14C_L");
 
-                    b.ToTable("Reference_ScimGroupMembers");
-
-                    b.HasCharSet("utf8mb4");
+                    b.ToTable("MyApp_ScimGroupMembers");
                 });
 
             modelBuilder.Entity("Doka.EntityFrameworkCore.Scim.ScimIdempotencyReservation", b =>
@@ -1790,9 +1734,7 @@ namespace Doka.Scim.ReferenceHost.Migrations
 
                     b.HasIndex("ExpiresUtcTicks");
 
-                    b.ToTable("Reference_ScimIdempotencyKeys");
-
-                    b.HasCharSet("utf8mb4");
+                    b.ToTable("MyApp_ScimIdempotencyKeys");
                 });
 
             modelBuilder.Entity("Doka.EntityFrameworkCore.Scim.ScimIdentityReservation", b =>
@@ -1806,9 +1748,7 @@ namespace Doka.Scim.ReferenceHost.Migrations
 
                     b.HasKey("ReservationKey");
 
-                    b.ToTable("Reference_ScimIdentityReservations");
-
-                    b.HasCharSet("utf8mb4");
+                    b.ToTable("MyApp_ScimIdentityReservations");
                 });
 
             modelBuilder.Entity("Doka.EntityFrameworkCore.Scim.ScimIndexKeyEnvelope", b =>
@@ -1837,9 +1777,7 @@ namespace Doka.Scim.ReferenceHost.Migrations
 
                     b.HasKey("StorageKey");
 
-                    b.ToTable("Reference_ScimIndexKeyEnvelopes");
-
-                    b.HasCharSet("utf8mb4");
+                    b.ToTable("MyApp_ScimIndexKeyEnvelopes");
                 });
 
             modelBuilder.Entity("Doka.EntityFrameworkCore.Scim.ScimJournalEntry", b =>
@@ -1947,9 +1885,7 @@ namespace Doka.Scim.ReferenceHost.Migrations
 
                     b.HasIndex("InventoryDigest", "ChangedUtcTicks");
 
-                    b.ToTable("Reference_ScimJournalEntries");
-
-                    b.HasCharSet("utf8mb4");
+                    b.ToTable("MyApp_ScimJournalEntries");
                 });
 
             modelBuilder.Entity("Doka.EntityFrameworkCore.Scim.ScimJournalInventory", b =>
@@ -1994,9 +1930,7 @@ namespace Doka.Scim.ReferenceHost.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("Reference_ScimJournalInventories");
-
-                    b.HasCharSet("utf8mb4");
+                    b.ToTable("MyApp_ScimJournalInventories");
                 });
 
             modelBuilder.Entity("Doka.EntityFrameworkCore.Scim.ScimLifecycleReceipt", b =>
@@ -2037,9 +1971,7 @@ namespace Doka.Scim.ReferenceHost.Migrations
                     b.HasIndex("Stream", "Sequence")
                         .IsUnique();
 
-                    b.ToTable("Reference_ScimLifecycleReceipts");
-
-                    b.HasCharSet("utf8mb4");
+                    b.ToTable("MyApp_ScimLifecycleReceipts");
                 });
 
             modelBuilder.Entity("Doka.EntityFrameworkCore.Scim.ScimManagedProfileField", b =>
@@ -2114,9 +2046,7 @@ namespace Doka.Scim.ReferenceHost.Migrations
 
                     b.HasIndex("ReleasedUtcTicks");
 
-                    b.ToTable("Reference_ScimManagedProfileFields");
-
-                    b.HasCharSet("utf8mb4");
+                    b.ToTable("MyApp_ScimManagedProfileFields");
                 });
 
             modelBuilder.Entity("Doka.EntityFrameworkCore.Scim.ScimManagedProjectionReceipt", b =>
@@ -2134,9 +2064,7 @@ namespace Doka.Scim.ReferenceHost.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("Reference_ScimManagedProjectionReceipts");
-
-                    b.HasCharSet("utf8mb4");
+                    b.ToTable("MyApp_ScimManagedProjectionReceipts");
                 });
 
             modelBuilder.Entity("Doka.EntityFrameworkCore.Scim.ScimMemberCarrierRecord", b =>
@@ -2155,9 +2083,7 @@ namespace Doka.Scim.ReferenceHost.Migrations
 
                     b.HasKey("StorageKey");
 
-                    b.ToTable("Reference_ScimMemberCarriers");
-
-                    b.HasCharSet("utf8mb4");
+                    b.ToTable("MyApp_ScimMemberCarriers");
                 });
 
             modelBuilder.Entity("Doka.EntityFrameworkCore.Scim.ScimMembershipGeneration", b =>
@@ -2176,9 +2102,7 @@ namespace Doka.Scim.ReferenceHost.Migrations
 
                     b.HasKey("InventoryDigest");
 
-                    b.ToTable("Reference_ScimMembershipGeneration");
-
-                    b.HasCharSet("utf8mb4");
+                    b.ToTable("MyApp_ScimMembershipGeneration");
                 });
 
             modelBuilder.Entity("Doka.EntityFrameworkCore.Scim.ScimNoticeRecord", b =>
@@ -2274,9 +2198,7 @@ namespace Doka.Scim.ReferenceHost.Migrations
 
                     b.HasIndex("Pipeline", "Accepted", "Due");
 
-                    b.ToTable("Reference_ScimDeliveryNotices");
-
-                    b.HasCharSet("utf8mb4");
+                    b.ToTable("MyApp_ScimDeliveryNotices");
                 });
 
             modelBuilder.Entity("Doka.EntityFrameworkCore.Scim.ScimPrivateAttributeRecord", b =>
@@ -2295,9 +2217,7 @@ namespace Doka.Scim.ReferenceHost.Migrations
 
                     b.HasKey("StorageKey");
 
-                    b.ToTable("Reference_ScimPrivateAttributes");
-
-                    b.HasCharSet("utf8mb4");
+                    b.ToTable("MyApp_ScimPrivateAttributes");
                 });
 
             modelBuilder.Entity("Doka.EntityFrameworkCore.Scim.ScimRecoveryRecord", b =>
@@ -2443,9 +2363,7 @@ namespace Doka.Scim.ReferenceHost.Migrations
 
                     b.HasIndex("Pipeline", "Pending", "Due");
 
-                    b.ToTable("Reference_ScimDeliveryRecoveries");
-
-                    b.HasCharSet("utf8mb4");
+                    b.ToTable("MyApp_ScimDeliveryRecoveries");
                 });
 
             modelBuilder.Entity("Doka.EntityFrameworkCore.Scim.ScimReferenceSource", b =>
@@ -2469,9 +2387,7 @@ namespace Doka.Scim.ReferenceHost.Migrations
 
                     b.HasKey("InventoryDigest");
 
-                    b.ToTable("Reference_ScimReferenceSources");
-
-                    b.HasCharSet("utf8mb4");
+                    b.ToTable("MyApp_ScimReferenceSources");
                 });
 
             modelBuilder.Entity("Doka.EntityFrameworkCore.Scim.ScimResourceRecord", b =>
@@ -2577,9 +2493,9 @@ namespace Doka.Scim.ReferenceHost.Migrations
                         .HasMySqlValueGenerationStrategy(MySqlValueGenerationStrategy.None);
 
                     b.Property<byte[]>("IdOrderPrefix")
-                        .ValueGeneratedOnAddOrUpdate()
+                        .IsRequired()
                         .HasColumnType("varbinary(128)")
-                        .HasComputedColumnSql("UNHEX(LEFT(`IdSort`, 256))", false);
+                        .HasMySqlValueGenerationStrategy(MySqlValueGenerationStrategy.None);
 
                     b.Property<string>("IdSort")
                         .IsRequired()
@@ -2732,12 +2648,10 @@ namespace Doka.Scim.ReferenceHost.Migrations
 
                     b.HasIndex("ScopeTypeKey", "EndpointKey");
 
-                    b.HasIndex(new[] { "InventoryDigest", "StorageKey" }, "DGIX_2A5AA4C338D84CECF2C42AFF_L")
-                        .HasDatabaseName("DGIX_2A5AA4C338D84CECF2C42AFF_L");
+                    b.HasIndex(new[] { "InventoryDigest", "StorageKey" }, "DGIX_47F1A8AE50348E6B9F69F972_L")
+                        .HasDatabaseName("DGIX_47F1A8AE50348E6B9F69F972_L");
 
-                    b.ToTable("Reference_ScimResources");
-
-                    b.HasCharSet("utf8mb4");
+                    b.ToTable("MyApp_ScimResources");
                 });
 
             modelBuilder.Entity("Doka.EntityFrameworkCore.Scim.ScimResumeOperation", b =>
@@ -2769,9 +2683,7 @@ namespace Doka.Scim.ReferenceHost.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("Reference_ScimResumeOperations");
-
-                    b.HasCharSet("utf8mb4");
+                    b.ToTable("MyApp_ScimResumeOperations");
                 });
 
             modelBuilder.Entity("Doka.EntityFrameworkCore.Scim.ScimResumePart", b =>
@@ -2824,9 +2736,7 @@ namespace Doka.Scim.ReferenceHost.Migrations
 
                     b.HasIndex("Operation");
 
-                    b.ToTable("Reference_ScimResumeTargets");
-
-                    b.HasCharSet("utf8mb4");
+                    b.ToTable("MyApp_ScimResumeTargets");
                 });
 
             modelBuilder.Entity("Doka.EntityFrameworkCore.Scim.ScimResumeTransition", b =>
@@ -2874,9 +2784,7 @@ namespace Doka.Scim.ReferenceHost.Migrations
                     b.HasIndex("Part", "Revision")
                         .IsUnique();
 
-                    b.ToTable("Reference_ScimResumeChanges");
-
-                    b.HasCharSet("utf8mb4");
+                    b.ToTable("MyApp_ScimResumeChanges");
                 });
 
             modelBuilder.Entity("Doka.EntityFrameworkCore.Scim.ScimSearchRateState", b =>
@@ -2899,9 +2807,7 @@ namespace Doka.Scim.ReferenceHost.Migrations
 
                     b.HasKey("StorageKey");
 
-                    b.ToTable("Reference_ScimSearchRateState");
-
-                    b.HasCharSet("utf8mb4");
+                    b.ToTable("MyApp_ScimSearchRateState");
 
                     b.HasData(
                         new
@@ -2927,9 +2833,7 @@ namespace Doka.Scim.ReferenceHost.Migrations
 
                     b.HasKey("Key");
 
-                    b.ToTable("Reference_ScimSecurityEventDeletions");
-
-                    b.HasCharSet("utf8mb4");
+                    b.ToTable("MyApp_ScimSecurityEventDeletions");
                 });
 
             modelBuilder.Entity("Doka.EntityFrameworkCore.Scim.ScimSetDelivery", b =>
@@ -3184,9 +3088,7 @@ namespace Doka.Scim.ReferenceHost.Migrations
 
                     b.HasIndex("Installation", "Receiver", "Lease");
 
-                    b.ToTable("Reference_ScimSecurityEventDeliveries");
-
-                    b.HasCharSet("utf8mb4");
+                    b.ToTable("MyApp_ScimSecurityEventDeliveries");
                 });
 
             modelBuilder.Entity("Doka.EntityFrameworkCore.Scim.ScimSetDependency", b =>
@@ -3211,9 +3113,7 @@ namespace Doka.Scim.ReferenceHost.Migrations
 
                     b.HasKey("Dependent", "Required");
 
-                    b.ToTable("Reference_ScimSecurityEventPrerequisites");
-
-                    b.HasCharSet("utf8mb4");
+                    b.ToTable("MyApp_ScimSecurityEventPrerequisites");
                 });
 
             modelBuilder.Entity("Doka.EntityFrameworkCore.Scim.ScimSubjectBindingRecord", b =>
@@ -3237,9 +3137,7 @@ namespace Doka.Scim.ReferenceHost.Migrations
 
                     b.HasIndex("StorageKey");
 
-                    b.ToTable("Reference_ScimMeBindings");
-
-                    b.HasCharSet("utf8mb4");
+                    b.ToTable("MyApp_ScimMeBindings");
                 });
 
             modelBuilder.Entity("Doka.EntityFrameworkCore.Scim.ScimTextOrderRecord", b =>
@@ -3254,9 +3152,7 @@ namespace Doka.Scim.ReferenceHost.Migrations
 
                     b.HasKey("Key");
 
-                    b.ToTable("Reference_ScimTextOrders");
-
-                    b.HasCharSet("utf8mb4");
+                    b.ToTable("MyApp_ScimTextOrders");
                 });
 
             modelBuilder.Entity("Doka.EntityFrameworkCore.Scim.ScimUniquePolicy", b =>
@@ -3302,9 +3198,7 @@ namespace Doka.Scim.ReferenceHost.Migrations
 
                     b.HasIndex("SchemaScope");
 
-                    b.ToTable("Reference_ScimUniquePolicies");
-
-                    b.HasCharSet("utf8mb4");
+                    b.ToTable("MyApp_ScimUniquePolicies");
                 });
 
             modelBuilder.Entity("Doka.EntityFrameworkCore.Scim.ScimUser", b =>
@@ -3399,9 +3293,7 @@ namespace Doka.Scim.ReferenceHost.Migrations
 
                     b.HasIndex("UserNameBucket");
 
-                    b.ToTable("Reference_ScimUsers");
-
-                    b.HasCharSet("utf8mb4");
+                    b.ToTable("MyApp_ScimUsers");
                 });
 
             modelBuilder.Entity("Doka.Graph.Workset.CE8BEFD5DC2CE69152ED2A2C64BE9AF70A8AFDFB0E39DE858776166E9855C84E:Address:Doka.Graph.Workset.12A18433F3C82D2BF97F5D316CD4E2B90D7EB95152F72588FE613184ACCE033C", b =>
@@ -3411,8 +3303,7 @@ namespace Doka.Scim.ReferenceHost.Migrations
                         .HasMaxLength(64)
                         .IsUnicode(false)
                         .HasColumnType("char(64)")
-                        .IsFixedLength()
-                        .HasAnnotation("Doka:MySql:CharSet", "utf8mb4");
+                        .IsFixedLength();
 
                     b.Property<bool>("ObservedInputMatch0")
                         .IsUnicode(false)
@@ -3446,24 +3337,21 @@ namespace Doka.Scim.ReferenceHost.Migrations
                         .HasMaxLength(64)
                         .IsUnicode(false)
                         .HasColumnType("char(64)")
-                        .IsFixedLength()
-                        .HasAnnotation("Doka:MySql:CharSet", "utf8mb4");
+                        .IsFixedLength();
 
                     b.Property<string>("L1")
                         .IsRequired()
                         .HasMaxLength(64)
                         .IsUnicode(false)
                         .HasColumnType("char(64)")
-                        .IsFixedLength()
-                        .HasAnnotation("Doka:MySql:CharSet", "utf8mb4");
+                        .IsFixedLength();
 
                     b.Property<string>("L2")
                         .IsRequired()
                         .HasMaxLength(64)
                         .IsUnicode(false)
                         .HasColumnType("char(64)")
-                        .IsFixedLength()
-                        .HasAnnotation("Doka:MySql:CharSet", "utf8mb4");
+                        .IsFixedLength();
 
                     b.Property<bool>("ObservedInputMatch0")
                         .IsUnicode(false)
@@ -3497,8 +3385,7 @@ namespace Doka.Scim.ReferenceHost.Migrations
                         .HasMaxLength(64)
                         .IsUnicode(false)
                         .HasColumnType("char(64)")
-                        .IsFixedLength()
-                        .HasAnnotation("Doka:MySql:CharSet", "utf8mb4");
+                        .IsFixedLength();
 
                     b.Property<bool>("ObservedInputMatch0")
                         .IsUnicode(false)
@@ -3517,8 +3404,7 @@ namespace Doka.Scim.ReferenceHost.Migrations
                         .HasMaxLength(64)
                         .IsUnicode(false)
                         .HasColumnType("char(64)")
-                        .IsFixedLength()
-                        .HasAnnotation("Doka:MySql:CharSet", "utf8mb4");
+                        .IsFixedLength();
 
                     b.Property<long>("Sequence")
                         .IsUnicode(false)
@@ -3579,16 +3465,14 @@ namespace Doka.Scim.ReferenceHost.Migrations
                         .HasMaxLength(64)
                         .IsUnicode(false)
                         .HasColumnType("char(64)")
-                        .IsFixedLength()
-                        .HasAnnotation("Doka:MySql:CharSet", "utf8mb4");
+                        .IsFixedLength();
 
                     b.Property<string>("K0")
                         .IsRequired()
                         .HasMaxLength(64)
                         .IsUnicode(false)
                         .HasColumnType("char(64)")
-                        .IsFixedLength()
-                        .HasAnnotation("Doka:MySql:CharSet", "utf8mb4");
+                        .IsFixedLength();
 
                     b.Property<Guid>("OperationId")
                         .IsUnicode(false)
@@ -3633,15 +3517,13 @@ namespace Doka.Scim.ReferenceHost.Migrations
                         .HasMaxLength(64)
                         .IsUnicode(false)
                         .HasColumnType("char(64)")
-                        .IsFixedLength()
-                        .HasAnnotation("Doka:MySql:CharSet", "utf8mb4");
+                        .IsFixedLength();
 
                     b.Property<string>("K0")
                         .HasMaxLength(64)
                         .IsUnicode(false)
                         .HasColumnType("char(64)")
-                        .IsFixedLength()
-                        .HasAnnotation("Doka:MySql:CharSet", "utf8mb4");
+                        .IsFixedLength();
 
                     b.Property<int>("Kind")
                         .IsUnicode(false)
@@ -3653,15 +3535,13 @@ namespace Doka.Scim.ReferenceHost.Migrations
                         .HasMaxLength(64)
                         .IsUnicode(false)
                         .HasColumnType("char(64)")
-                        .IsFixedLength()
-                        .HasAnnotation("Doka:MySql:CharSet", "utf8mb4");
+                        .IsFixedLength();
 
                     b.Property<string>("S0")
                         .HasMaxLength(64)
                         .IsUnicode(false)
                         .HasColumnType("char(64)")
-                        .IsFixedLength()
-                        .HasAnnotation("Doka:MySql:CharSet", "utf8mb4");
+                        .IsFixedLength();
 
                     b.Property<long>("Sequence")
                         .IsUnicode(false)
@@ -3673,14 +3553,76 @@ namespace Doka.Scim.ReferenceHost.Migrations
                         .HasMaxLength(64)
                         .IsUnicode(false)
                         .HasColumnType("char(64)")
-                        .IsFixedLength()
-                        .HasAnnotation("Doka:MySql:CharSet", "utf8mb4");
+                        .IsFixedLength();
 
                     b.ToTable((string)null);
 
                     b.ToView(null);
 
                     b.HasAnnotation("Doka:Graph:Workset", true);
+                });
+
+            modelBuilder.Entity("Doka.Scim.Accounts.ApplicationAccount", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasMaxLength(32)
+                        .HasColumnType("varchar(32)")
+                        .HasMySqlValueGenerationStrategy(MySqlValueGenerationStrategy.None);
+
+                    b.Property<bool>("AdministrativeActive")
+                        .HasColumnType("tinyint(1)")
+                        .HasMySqlValueGenerationStrategy(MySqlValueGenerationStrategy.None);
+
+                    b.Property<bool>("EffectiveActive")
+                        .HasColumnType("tinyint(1)")
+                        .HasMySqlValueGenerationStrategy(MySqlValueGenerationStrategy.None);
+
+                    b.Property<string>("Incarnation")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("varchar(32)")
+                        .HasMySqlValueGenerationStrategy(MySqlValueGenerationStrategy.None);
+
+                    b.Property<bool>("LocalReader")
+                        .HasColumnType("tinyint(1)")
+                        .HasMySqlValueGenerationStrategy(MySqlValueGenerationStrategy.None);
+
+                    b.Property<string>("Locale")
+                        .HasColumnType("longtext")
+                        .HasMySqlValueGenerationStrategy(MySqlValueGenerationStrategy.None);
+
+                    b.Property<string>("Name")
+                        .HasColumnType("longtext")
+                        .HasMySqlValueGenerationStrategy(MySqlValueGenerationStrategy.None);
+
+                    b.Property<bool>("NameOwnedLocally")
+                        .HasColumnType("tinyint(1)")
+                        .HasMySqlValueGenerationStrategy(MySqlValueGenerationStrategy.None);
+
+                    b.Property<bool>("ProfileLinked")
+                        .HasColumnType("tinyint(1)")
+                        .HasMySqlValueGenerationStrategy(MySqlValueGenerationStrategy.None);
+
+                    b.Property<string>("ScimId")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("varchar(64)")
+                        .HasMySqlValueGenerationStrategy(MySqlValueGenerationStrategy.None);
+
+                    b.Property<bool>("ScimReader")
+                        .HasColumnType("tinyint(1)")
+                        .HasMySqlValueGenerationStrategy(MySqlValueGenerationStrategy.None);
+
+                    b.Property<bool>("SecurityLocked")
+                        .HasColumnType("tinyint(1)")
+                        .HasMySqlValueGenerationStrategy(MySqlValueGenerationStrategy.None);
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ScimId")
+                        .IsUnique();
+
+                    b.ToTable("Accounts");
                 });
 
             modelBuilder.Entity("Doka.EntityFrameworkCore.Scim.ScimAccountEvent", b =>
@@ -3807,7 +3749,7 @@ namespace Doka.Scim.ReferenceHost.Migrations
                         .HasPrincipalKey("InventoryDigest", "StorageKey")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
-                        .HasConstraintName("FK_Reference_ScimGroupAffiliations_Reference_ScimResources_Inv~1");
+                        .HasConstraintName("FK_MyApp_ScimGroupAffiliations_MyApp_ScimResources_InventoryDi~1");
                 });
 
             modelBuilder.Entity("Doka.EntityFrameworkCore.Scim.ScimGroupMemberRecord", b =>
@@ -3817,7 +3759,7 @@ namespace Doka.Scim.ReferenceHost.Migrations
                         .HasForeignKey("InventoryDigest")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
-                        .HasConstraintName("DGFK_3DFCA827405A0F475F97B45B_DC2923A3A526");
+                        .HasConstraintName("DGFK_814C112A8EDE696211BCC7D2_2C4253D833E8");
 
                     b.HasOne("Doka.EntityFrameworkCore.Scim.ScimResourceRecord", null)
                         .WithMany()
@@ -3831,8 +3773,7 @@ namespace Doka.Scim.ReferenceHost.Migrations
                         .HasForeignKey("InventoryDigest", "MemberKey")
                         .HasPrincipalKey("InventoryDigest", "StorageKey")
                         .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired()
-                        .HasConstraintName("FK_Reference_ScimGroupMembers_Reference_ScimResources_Inventor~1");
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Doka.EntityFrameworkCore.Scim.ScimJournalEntry", b =>
@@ -3878,7 +3819,7 @@ namespace Doka.Scim.ReferenceHost.Migrations
                         .HasForeignKey("InventoryDigest")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
-                        .HasConstraintName("DGFK_4BFD775C97211373AA9DF660_DC2923A3A526");
+                        .HasConstraintName("DGFK_150728AE99A8F073071B806A_2C4253D833E8");
 
                     b.HasOne("Doka.EntityFrameworkCore.Scim.ScimIdentityReservation", null)
                         .WithMany()

@@ -151,18 +151,12 @@ internal sealed partial class ScimCreateSession
             var property = value.Property;
             if (!SameValue(value.Current, update.GetCurrentValue(property))
                 || !SameValue(value.Original, update.GetOriginalValue(property))
-                || (value.Modified != update.IsModified(property) && !IsGeneratedPrefixReadback()))
+                || value.Modified != update.IsModified(property))
             {
                 throw new InvalidOperationException(
                     "A tracked SCIM value changed after validation "
                     + $"({entry.Metadata.ClrType.Name}.{property.Name}).");
             }
-
-            // WHY: EF marks the value modified after reading the generated column back during a multi-batch save.
-            bool IsGeneratedPrefixReadback() => !value.Modified
-                && entry.Entity is ScimResourceRecord
-                && property.Name == ScimIdOrderPrefix.Name
-                && update.HasStoreGeneratedValue(property);
         }
 
         return true;

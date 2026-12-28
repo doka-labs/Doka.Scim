@@ -58,6 +58,7 @@ public sealed partial class ScimResourceRecord
     {
         IdSort = ScimIdentitySearchKeys.Sort(Id, true, order);
         IdBucket = ScimIdentitySearchKeys.Bucket(IdSort);
+        IdOrderPrefix = ScimIdOrderPrefix.Of(IdSort);
         ExternalSort = ScimIdentitySearchKeys.Sort(ExternalId, true, order);
         ExternalBucket = ScimIdentitySearchKeys.Bucket(ExternalSort);
         MembershipPathBucket = ScimIdentitySearchKeys.Bucket(

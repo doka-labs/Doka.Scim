@@ -11,7 +11,7 @@
     <PackageVersion Include="Doka.EntityFrameworkCore.Graph.SqlServer" Version="10.1.0" />
     <PackageVersion Include="Doka.EntityFrameworkCore.Graph.Sqlite" Version="10.1.0" />
     <PackageVersion Include="Doka.Tabular" Version="1.2.0" />
-    <PackageVersion Include="Doka.EntityFrameworkCore.MySql" Version="10.7.2" />
+    <PackageVersion Include="Doka.EntityFrameworkCore.MySql" Version="10.7.3" />
     <PackageVersion Include="Microsoft.EntityFrameworkCore.Relational" Version="10.0.16" />
     <PackageVersion Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.4" />
     <PackageVersion Include="Microsoft.EntityFrameworkCore.SqlServer" Version="10.0.16" />
@@ -47,6 +47,14 @@
 
   <ItemGroup Label="IDE annotations">
     <PackageVersion Include="JetBrains.Annotations" Version="2026.2.0" />
+  </ItemGroup>
+
+  <ItemGroup Label="Optional SafeMigrations qualification">
+    <PackageVersion Include="Doka.EntityFrameworkCore.SafeMigrations" Version="10.8.1" />
+    <PackageVersion Include="Doka.EntityFrameworkCore.SafeMigrations.MySql" Version="10.8.1" />
+    <PackageVersion Include="Doka.EntityFrameworkCore.SafeMigrations.PostgreSql" Version="10.8.1" />
+    <PackageVersion Include="Doka.EntityFrameworkCore.SafeMigrations.Sqlite" Version="10.8.1" />
+    <PackageVersion Include="Doka.EntityFrameworkCore.SafeMigrations.SqlServer" Version="10.8.1" />
   </ItemGroup>
 
   <ItemGroup Label="Test tooling">

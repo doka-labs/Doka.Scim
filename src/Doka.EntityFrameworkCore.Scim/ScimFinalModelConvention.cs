@@ -55,11 +55,6 @@ internal sealed class ScimFinalModelConvention : IConventionSetPlugin, IModelFin
             .GetName()
             .Name;
 
-        if (provider == "Doka.EntityFrameworkCore.MySql")
-        {
-            ScimIdOrderPrefix.BindFinalColumn(model);
-        }
-
         ScimPhysicalIdentifiers.Apply(model, provider);
 
         _binding.Validate(model);

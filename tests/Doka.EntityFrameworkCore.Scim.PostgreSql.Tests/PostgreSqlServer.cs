@@ -1,3 +1,4 @@
+using Doka.EntityFrameworkCore.SafeMigrations.PostgreSql;
 using Doka.EntityFrameworkCore.Scim.PostgreSql.Tests;
 
 [assembly: AssemblyFixture(typeof(PostgreSqlServer))]
@@ -159,6 +160,10 @@ internal sealed class PostgreSqlDatabase : ScimTestDatabase
         DbContextOptionsBuilder builder,
         string tablePrefix = ""
     ) => builder.UseScimPostgreSql(_connectionString, tablePrefix, _version);
+
+    public override DbContextOptionsBuilder UseSafeMigrations(
+        DbContextOptionsBuilder builder
+    ) => builder.UsePostgreSqlSafeMigrations();
 
     public override DbConnection CreateScimConnection() => new NpgsqlConnection(_connectionString);
 

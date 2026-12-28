@@ -4,6 +4,23 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+### Added
+
+- The SCIM model works with the optional
+  `Doka.EntityFrameworkCore.SafeMigrations` packages on every supported database
+  ([guide](docs/guides/database-adapters.md#generate-the-migration-with-safemigrations)).
+
+### Changed
+
+- `Doka.EntityFrameworkCore.Scim.MySql` requires
+  `Doka.EntityFrameworkCore.MySql` 10.7.3 or later.
+- On MariaDB and MySQL, the database must have the default character set
+  `utf8mb4`. The SCIM tables no longer declare it themselves
+  ([D-063](docs/decisions/D-063-require-a-utf8mb4-database-on-mariadb-and-mysql.md)).
+- On MariaDB and MySQL, the store writes the `IdOrderPrefix` column itself; it
+  is no longer a generated column. There is no upgrade for a database created
+  with 10.0.0-rc.1 on these servers.
+
 ### Fixed
 
 - An encrypted Security Event Token whose `apu` or `apv` header is `null` is

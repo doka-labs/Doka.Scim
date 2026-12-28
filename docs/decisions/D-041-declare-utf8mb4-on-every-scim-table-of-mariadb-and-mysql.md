@@ -1,13 +1,13 @@
 ---
 id: D-041
-status: implemented
-date: 2026-12-26
+status: superseded
+date: 2026-12-28
 decision-makers: ["Dominic Kalkbrenner"]
 consulted: []
 informed: ["@doka-labs/core-maintainers"]
 scope: "Character set of the SCIM tables on MariaDB and MySQL"
 supersedes: []
-superseded-by: []
+superseded-by: ["D-063"]
 amends: []
 amended-by: []
 madr-version: "4.0.0"
@@ -84,8 +84,8 @@ The provisions of this decision are:
 
 ## More Information
 
-The setting is described in
-[Database adapters, Keep the utf8mb4 character set](../guides/database-adapters.md#keep-the-utf8mb4-character-set).
+[D-063](D-063-require-a-utf8mb4-database-on-mariadb-and-mysql.md) replaces this
+decision.
 
 ### Re-evaluation Triggers
 
@@ -104,12 +104,15 @@ The setting is described in
   database default before; the adapter now declares `utf8mb4` on them.
 - 2026-12-26: The rule names the method `AddScimTargetReceipts`. It named a
   method that does not exist.
+- 2026-12-28: Status changed from implemented to superseded.
+- 2026-12-28: Replaced by
+  [D-063](D-063-require-a-utf8mb4-database-on-mariadb-and-mysql.md). The
+  declaration and its tests were removed.
 
 ### Implementation References
 
-- [src/Doka.EntityFrameworkCore.Scim/ScimMySqlCharacterSet.cs](../../src/Doka.EntityFrameworkCore.Scim/ScimMySqlCharacterSet.cs)
-- [src/Doka.EntityFrameworkCore.Scim/Delivery/ScimFencedTargetModel.cs](../../src/Doka.EntityFrameworkCore.Scim/Delivery/ScimFencedTargetModel.cs)
-- [tests/Doka.EntityFrameworkCore.Scim.MySql.Tests/MySqlLatin1DatabaseTests.cs](../../tests/Doka.EntityFrameworkCore.Scim.MySql.Tests/MySqlLatin1DatabaseTests.cs)
+- Removed with the replacement by
+  [D-063](D-063-require-a-utf8mb4-database-on-mariadb-and-mysql.md).
 
 ### Sources
 

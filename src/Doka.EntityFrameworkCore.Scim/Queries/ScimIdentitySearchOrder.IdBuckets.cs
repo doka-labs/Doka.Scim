@@ -22,11 +22,11 @@ internal static partial class ScimIdentitySearchOrder
         var ordered = (descending
                 ? edges
                     .OrderByDescending(row => row.Resource.InventoryDigest)
-                    .ThenByDescending(row => EF.Property<string>(row.Resource, ScimIdOrderPrefix.Name))
+                    .ThenByDescending(row => row.Resource.IdOrderPrefix)
                 : edges
                     .OrderBy(row => row.Resource.InventoryDigest)
-                    .ThenBy(row => EF.Property<string>(row.Resource, ScimIdOrderPrefix.Name)))
-            .Select(row => EF.Property<string>(row.Resource, ScimIdOrderPrefix.Name));
+                    .ThenBy(row => row.Resource.IdOrderPrefix))
+            .Select(row => row.Resource.IdOrderPrefix);
 
         var threshold = Math.Max(128, count + 1);
         string? edge;
@@ -79,7 +79,7 @@ internal static partial class ScimIdentitySearchOrder
         var bounded = Bounded(rows, descending, edge);
         if (dense is null)
         {
-            var same = bounded.Where(row => EF.Property<string>(row.Resource, ScimIdOrderPrefix.Name) == edge);
+            var same = bounded.Where(row => row.Resource.IdOrderPrefix == edge);
             dense = count <= ScimDenseIdPage.MaximumPointKeys
                 ? (await same
                     .Select(_ => 1)
@@ -110,12 +110,10 @@ internal static partial class ScimIdentitySearchOrder
         var floor = ScimIdOrderPrefix.Of(id);
 
         return descending
-            ? rows.Where(row => EF
-                    .Property<string>(row.Resource, ScimIdOrderPrefix.Name)
+            ? rows.Where(row => row.Resource.IdOrderPrefix
                     .CompareTo(floor)
                 <= 0
-                && (EF
-                        .Property<string>(row.Resource, ScimIdOrderPrefix.Name)
+                && (row.Resource.IdOrderPrefix
                         .CompareTo(floor)
                     < 0
                     || EF
@@ -123,12 +121,10 @@ internal static partial class ScimIdentitySearchOrder
                         .Collate(row.Resource.IdSort, collation)
                         .CompareTo(id)
                     < 0))
-            : rows.Where(row => EF
-                    .Property<string>(row.Resource, ScimIdOrderPrefix.Name)
+            : rows.Where(row => row.Resource.IdOrderPrefix
                     .CompareTo(floor)
                 >= 0
-                && (EF
-                        .Property<string>(row.Resource, ScimIdOrderPrefix.Name)
+                && (row.Resource.IdOrderPrefix
                         .CompareTo(floor)
                     > 0
                     || EF
@@ -164,12 +160,10 @@ internal static partial class ScimIdentitySearchOrder
         bool descending,
         string edge
     ) => descending
-        ? rows.Where(row => EF
-                .Property<string>(row.Resource, ScimIdOrderPrefix.Name)
+        ? rows.Where(row => row.Resource.IdOrderPrefix
                 .CompareTo(edge)
             >= 0)
-        : rows.Where(row => EF
-                .Property<string>(row.Resource, ScimIdOrderPrefix.Name)
+        : rows.Where(row => row.Resource.IdOrderPrefix
                 .CompareTo(edge)
             <= 0);
 }

@@ -6,7 +6,12 @@
   </ItemGroup>
 
   <ItemGroup Label="Package references">
+    <PackageReference Include="Doka.EntityFrameworkCore.SafeMigrations" />
     <PackageReference Include="JetBrains.Annotations" PrivateAssets="all" />
+
+    <!-- WHY: The migration cases call the scaffolder of EF Core and compile its output; the package offers its
+         assemblies for compilation only on request. -->
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" IncludeAssets="all" />
     <PackageReference Include="xunit.v3.assert" />
     <PackageReference Include="xunit.v3.extensibility.core" />
   </ItemGroup>

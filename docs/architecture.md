@@ -1244,7 +1244,7 @@ flowchart LR
 
 | Area | Decisions |
 | --- | --- |
-| `(root)` | [D-002](decisions/D-002-persist-resources-in-the-host-dbcontext.md), [D-041](decisions/D-041-declare-utf8mb4-on-every-scim-table-of-mariadb-and-mysql.md), [D-052](decisions/D-052-write-group-memberships-through-the-graph-write-path.md) |
+| `(root)` | [D-002](decisions/D-002-persist-resources-in-the-host-dbcontext.md), [D-052](decisions/D-052-write-group-memberships-through-the-graph-write-path.md), [D-063](decisions/D-063-require-a-utf8mb4-database-on-mariadb-and-mysql.md) |
 | `Accounts` | [D-019](decisions/D-019-keep-account-status-rights-and-overrides-under-explicit-defaults.md), [D-054](decisions/D-054-route-every-input-channel-through-scim-as-a-configured-client.md) |
 | `Admission` | [D-003](decisions/D-003-admit-work-per-host-with-an-optional-shared-budget.md), [D-005](decisions/D-005-run-bulk-operations-in-request-order-unless-proven-independent.md) |
 | `Async` | - |
@@ -1253,7 +1253,7 @@ flowchart LR
 | `Compatibility` | [D-027](decisions/D-027-limit-client-conventions-to-named-profiles-and-agreements.md) |
 | `Credentials` | [D-014](decisions/D-014-derive-argon2id-password-verifiers-with-bouncycastle.md), [D-029](decisions/D-029-check-new-passwords-against-length-and-an-offline-blocklist.md), [D-033](decisions/D-033-store-structured-argon2id-verifiers-with-an-optional-host-pepper.md) |
 | `Cursors` | [D-034](decisions/D-034-protect-cursor-state-and-temporary-secrets-with-data-protection.md) |
-| `Delivery` | [D-038](decisions/D-038-recover-blocked-security-relevant-deliveries-and-escalate.md), [D-041](decisions/D-041-declare-utf8mb4-on-every-scim-table-of-mariadb-and-mysql.md) |
+| `Delivery` | [D-038](decisions/D-038-recover-blocked-security-relevant-deliveries-and-escalate.md) |
 | `Devices` | - |
 | `EndpointServices` | [D-026](decisions/D-026-bind-device-service-access-to-one-authorized-enrollment.md) |
 | `Engines` | [D-011](decisions/D-011-run-mariadb-and-mysql-units-at-repeatable-read-with-explicit-locks.md) |
