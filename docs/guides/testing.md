@@ -182,6 +182,17 @@ outside the required gate. The release candidate runs them as `product-reports`,
 and the release qualification binds the five reports to the release. The quality
 dashboard shows them under Quality > Reports.
 
+A pull request that changes only the Python files in
+`eng/external-testers/report`, the report titles or their order in
+`.github/quality-dashboard.json`, or documentation next to them skips the
+product tests and packages. `reduced` in `.github/change-scope.json` names these
+files. A change of `known-deviations.json` or `passing-checks.json` runs the
+full checks.
+
+A link in a report opens on the site only when `reportLinkHosts` in
+`.github/quality-dashboard.json` lists its host. Add the host when a reason
+links to a new one.
+
 ### Update the passing checks
 
 `eng/external-testers/report/passing-checks.json` lists the checks that pass,

@@ -13,5 +13,12 @@
      "asset": "scim-compliance-extended.html"},
     {"id": "scim-expected-deviations", "title": "SCIM Checks That Do Not Pass and Why",
      "asset": "scim-expected-deviations.html"}
+  ],
+  "reportLinkHosts": [
+    "developer.okta.com",
+    "github.com",
+    "learn.microsoft.com",
+    "mailarchive.ietf.org",
+    "www.rfc-editor.org"
   ]
 }
