@@ -2,16 +2,16 @@
 
 Usage: python report.py <results directory of one profile>
 
-Inputs are the directories that run-tester.sh writes, one per tester, the results of check_profile.py and the
-gate settings of the run. Outputs under html/ are scim-compliance.html, the interactive report that
-scim2/test-suite generates from its own results, and scim-conformance-checks.html, a self-contained table of
-the profile checks and of every scim-validator, scim2-tester and Okta spec test check with its result and RFC
-reference. scim-expected-deviations.html explains every known deviation of every profile. summary.json lists the
-counts, every non-passing check and every skipped or untested check with its reason; summary.txt, which the job
-prints, holds the counts and names only the deviations that known-deviations.json does not list.
+Inputs are the directories that run-tester.sh writes, one per tester, the results of check_profile.py and
+the gate settings of the run. Outputs under html/ are scim-compliance.html, the interactive report that
+scim2/test-suite generates from its own results, and scim-conformance-checks.html, which groups the checks
+by capability and lists the profile checks and every check of the four testers.
+scim-expected-deviations.html explains every known deviation of every profile. summary.json lists the
+counts, every non-passing check and every skipped or untested check with its reason; summary.txt, which the
+job prints, holds the counts and names only the deviations that known-deviations.json does not list.
 
 known-deviations.json next to this script lists the non-passing results that are expected, each with its reason,
-RFC lines and sources. The two reports of the checks show those rows separately as expected; the summary flags every
+RFC lines and sources. The page of the checks shows the reason of each row; the summary flags every
 non-passing row that the file does not list and every listed row whose check passed or did not run.
 
 The run fails (exit 1) when a tester left no status, a status belongs to another run, an expected result file is
@@ -41,7 +41,7 @@ from typing import NotRequired, TypedDict
 from known_deviations import DeviationFile, Row, known_entries, match_deviations, read_deviation_file
 from passing_checks import read_passing_checks
 from reason_page import render_reason_report
-from report_page import TOOLS, CheckReport, RunInfo, ToolRun, annotate_suite_report, render_check_report
+from report_page import TOOLS, CheckReport, RunInfo, ToolRun, render_check_report
 from tester_results import (
     Check,
     ProfileCheckResult,
@@ -53,6 +53,7 @@ from tester_results import (
     read_profile_checks,
     read_status,
     read_suite_report,
+    suite_checks,
 )
 
 SUITE = "scim2-test-suite"
@@ -96,9 +97,7 @@ class RunResults:
 
 def suite_rows(suite: SuiteReport) -> list[Row]:
     """Return the evaluated requirements of scim2/test-suite."""
-    groups = ((suite.get("passed"), "PASS"), (suite.get("failures"), "FAIL"), (suite.get("warnings"), "WARN"))
-
-    return [Row(SUITE, ident, result) for entries, result in groups for ident in suite_idents(entries)]
+    return [Row(check.tool, check.ident, check.result) for check in suite_checks(suite)]
 
 
 def suite_idents(entries: Iterable[SuiteEntry] | None) -> list[str]:
@@ -123,7 +122,7 @@ def evaluate(root: Path, nonce: str, secrets: Sequence[str]) -> RunResults:
     checks = [redacted(check, secrets) for check in read_checks(root)]
     suite = read_suite_report(root)
 
-    # WHY: scim2/test-suite brings its own HTML report; the check table shows every other tester.
+    # WHY: scim2/test-suite brings its own HTML report and status, so it is no entry of the runs.
     runs = [
         ToolRun(
             tool=tool,
@@ -146,7 +145,8 @@ def evaluate(root: Path, nonce: str, secrets: Sequence[str]) -> RunResults:
     rows = [*(Row(check.tool, check.ident, check.result) for check in checks), *suite_rows(suite)]
     deviations = match_deviations(rows, known_entries(known), read_passing_checks(info.profile), info.profile)
 
-    report = CheckReport(info, runs, checks, profile_checks["checks"], deviations)
+    requirements = [redacted(check, secrets) for check in suite_checks(suite)]
+    report = CheckReport(info, runs, checks, requirements, profile_checks["checks"], deviations)
 
     return RunResults(report, rows, suite, statuses[SUITE], known)
 
@@ -159,9 +159,8 @@ def write_pages(root: Path, results: RunResults, secrets: Sequence[str]) -> None
 
     pages = {
         "scim-conformance-checks.html": render_check_report(results.report),
-        "scim-compliance.html": annotate_suite_report(
-            suite_page.read_text(encoding="utf-8"), results.report.deviations
-        ),
+        # WHY: The page fills the window and lays out its own panels, so anything added to it hides them.
+        "scim-compliance.html": suite_page.read_text(encoding="utf-8"),
         "scim-expected-deviations.html": render_reason_report(results.known, results.report.info),
     }
 

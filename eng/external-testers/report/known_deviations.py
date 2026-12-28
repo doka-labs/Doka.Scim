@@ -15,6 +15,17 @@ from tester_results import RunError
 type Key = tuple[str, str, str]
 type Check = tuple[str, str]
 
+# WHY: The order of the pages: what is wrong on the side of a tester comes before what Doka.Scim chose.
+CATEGORY_TITLES = {
+    "tester-defect": "Defects of a tester",
+    "invalid-test-data": "Invalid test data",
+    "tester-assumption": "Expectations the RFC does not state",
+    "tester-limit": "Limits of a tester",
+    "may-not-used": "Optional features not in use",
+    "adr-decision": "Decisions of Doka.Scim",
+    "environment-tradeoff": "Deliberate settings of the test environment",
+}
+
 
 class Quote(TypedDict):
     """The RFC text an entry relies on."""
@@ -41,6 +52,8 @@ class Entry(TypedDict):
     check: str
     profiles: list[str]
     result: str
+    cause: str
+    title: str
     category: str
     reason: str
     measurement: str
@@ -147,6 +160,8 @@ def known_entries(document: DeviationFile) -> dict[Key, Entry]:
             "check": record["check"],
             "profiles": record["profiles"],
             "result": record["result"],
+            "cause": record["reason"],
+            "title": reason["title"],
             "category": reason["category"],
             "reason": reason["reason"],
             "measurement": reason["measurement"],

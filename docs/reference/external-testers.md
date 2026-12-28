@@ -1,9 +1,10 @@
 # External SCIM testers
 
-Four external SCIM testers check the reference host of Doka.Scim. Not every
-check passes. Each result that does not pass is judged against the RFC text and
-listed here with its reason. A result without an entry counts as a possible
-defect of Doka.Scim until it is judged.
+Four external SCIM testers check the reference host of Doka.Scim. The report of
+the checks shows what they confirm. This page covers the rest: each result that
+does not pass is judged against the RFC text and listed here with its reason. A
+result without an entry counts as a possible defect of Doka.Scim until it is
+judged.
 
 The testers run against three profiles of the host. The standard profile answers
 synchronously. The extended profile also offers asynchronous requests, security
