@@ -14,12 +14,17 @@ internal static class ScimIndependentJwe
 {
     private const string KeyAgreement = "ECDH-ES+A256KW";
 
-    /// <summary>Encrypts a text for the recipient under the given algorithms.</summary>
+    /// <summary>
+    ///     Encrypts a text for the recipient under the given algorithms. A test changes the header before it is
+    ///     authenticated, or takes a content key of another length, so that the token fails for no other reason.
+    /// </summary>
     internal static string Encrypt(
         string text,
         AsymmetricAlgorithm recipient,
         string algorithm,
-        string encryption
+        string encryption,
+        Action<JsonObject>? changeHeader = null,
+        int? contentKeyBytes = null
     )
     {
         var header = new JsonObject
@@ -31,13 +36,15 @@ internal static class ScimIndependentJwe
         };
 
         var contentKey = RandomNumberGenerator.GetBytes(
-            encryption == "A256CBC-HS512"
+            contentKeyBytes
+            ?? (encryption == "A256CBC-HS512"
                 ? 64
-                : 32);
+                : 32));
 
         byte[] encryptedKey;
         if (recipient is RSA rsa)
         {
+            changeHeader?.Invoke(header);
             encryptedKey = rsa.Encrypt(
                 contentKey,
                 algorithm == "RSA-OAEP"
@@ -60,7 +67,10 @@ internal static class ScimIndependentJwe
 
             using var agreed = Agreement((ECDsa)recipient);
             var secret = ephemeral.DeriveRawSecretAgreement(agreed.PublicKey);
-            encryptedKey = WrapKey(DeriveKey(secret, KeyAgreement, [], []), contentKey);
+            changeHeader?.Invoke(header);
+            encryptedKey = WrapKey(
+                DeriveKey(secret, KeyAgreement, PartyOrNone(header, "apu"), PartyOrNone(header, "apv")),
+                contentKey);
         }
 
         var protectedHeader = Encode(Encoding.UTF8.GetBytes(header.ToJsonString()));
@@ -302,6 +312,14 @@ internal static class ScimIndependentJwe
         string name
     ) => header.TryGetProperty(name, out var value)
         ? Decode(value.GetString() ?? string.Empty)
+        : [];
+
+    /// <summary>Reads the party information a header carries as text; any other value counts as absent.</summary>
+    private static byte[] PartyOrNone(
+        JsonObject header,
+        string name
+    ) => header[name] is JsonValue value && value.TryGetValue<string>(out var text)
+        ? Decode(text)
         : [];
 
     private static byte[] BigEndian(

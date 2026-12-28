@@ -4,6 +4,11 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+### Fixed
+
+- An encrypted Security Event Token whose `apu` or `apv` header is `null` is
+  rejected as invalid instead of failing with a `NullReferenceException`.
+
 ## [10.0.0-rc.1] - 2026-12-27
 
 ### Added

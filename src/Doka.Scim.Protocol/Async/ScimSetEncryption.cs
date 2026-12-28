@@ -169,7 +169,7 @@ public sealed class ScimSetEncryption
             }
 
             var inner = _enc == SecurityAlgorithms.Aes256Gcm
-                ? ScimSetGcm.Decrypt(token, _recipient, _alg)
+                ? ScimSetGcm.Decrypt(segments, fields, _recipient, _alg)
                 : _handler.DecryptToken(
                     new JsonWebToken(token),
                     new TokenValidationParameters
