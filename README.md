@@ -109,9 +109,9 @@ These limits matter most when you choose:
 | --- | --- | --- | --- |
 | 10.x | .NET 10 / EF Core 10 | [`main`](https://github.com/doka-labs/Doka.Scim/tree/main) | Only the latest release receives fixes. |
 
-The first version, `10.0.0-rc.1`, is a release candidate. Its public API and
-behavior can change until `10.0.0`, as [Versioning](VERSIONING.md#pre-releases)
-describes.
+Every version before `10.0.0` is a release candidate, for example `10.0.0-rc.2`.
+Its public API and behavior can change until `10.0.0`, as
+[Versioning](VERSIONING.md#pre-releases) describes.
 [Maintenance](docs/support-and-qualification.md#maintenance) states what is
 maintained.
 

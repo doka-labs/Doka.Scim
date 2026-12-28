@@ -4,6 +4,8 @@ All notable changes to this project are documented in this file. The format foll
 
 ## [Unreleased]
 
+## [10.0.0-rc.2] - 2026-12-28
+
 ### Added
 
 - The SCIM model works with the optional
@@ -70,5 +72,6 @@ All notable changes to this project are documented in this file. The format foll
 - Every package carries a build provenance and an SBOM attestation
   ([verify a release](docs/security/release-verification.md)).
 
-[Unreleased]: https://github.com/doka-labs/Doka.Scim/compare/v10.0.0-rc.1...HEAD
+[Unreleased]: https://github.com/doka-labs/Doka.Scim/compare/v10.0.0-rc.2...HEAD
+[10.0.0-rc.2]: https://github.com/doka-labs/Doka.Scim/releases/tag/v10.0.0-rc.2
 [10.0.0-rc.1]: https://github.com/doka-labs/Doka.Scim/releases/tag/v10.0.0-rc.1
