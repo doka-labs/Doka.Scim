@@ -77,7 +77,7 @@ name the tested commit and version in the reports.
 | Report | Content |
 |---|---|
 | `scim-compliance.html` | The interactive report of scim2/test-suite: its requirements of RFC 7642, 7643 and 7644 with the RFC text. |
-| `scim-conformance-checks.html` | The profile checks and every check of scim-validator, scim2-tester and the Okta spec test with its result. Where the tool names one, also its RFC reference. |
+| `scim-conformance-checks.html` | The results of every tester, grouped by capability, with the explanation of each check that does not pass. Then the profile checks and every check with its result and RFC reference. |
 | `scim-expected-deviations.html` | Why checks do not pass: every reason with its RFC text and the checks it explains, for every profile. |
 
 The release publishes the first two reports of the standard and the extended
@@ -144,18 +144,20 @@ test. For scim2/test-suite it is the requirement ID (for example
 | `adr-decision` | The RFC leaves the behavior open and a decision record chooses it. |
 | `environment-tradeoff` | The conformance environment deliberately differs from a production host. |
 
-How to read the reports: `scim-conformance-checks.html` shows a section
-"Expected non-passing results" with the reason, the quoted RFC text and the
-sources of each listed scim-validator and scim2-tester row. It marks those rows
-as "(expected)" in the check table. `scim-compliance.html` gets the same section
-for scim2/test-suite at the end of the page. A red banner at the top names every
-non-passing result that the file does not list. It also names every entry that
-no longer matches the run, because its check passed, returned another result, or
-did not run. `summary.txt` ends with the line `known deviations: <n> non-passing
-rows listed as expected, <n> not listed, <n> stale entries` followed by one
-`UNLISTED` or `STALE` line per finding; `summary.json` carries the same lists
-under `knownDeviations`. An `UNLISTED` row fails the run with exit code 1, after
-the reports are written. A `STALE` entry does not.
+How to read the reports: `scim-conformance-checks.html` shows the results of
+every tester, then the checks by capability: the passed ones first, then the
+others. Each check that did not pass is marked "Explained", with a link to its
+explanation, or "Not explained". `scim-expected-deviations.html` holds the
+reason, the quoted RFC text and the sources of each listed row.
+`scim-compliance.html` is the unchanged report of scim2/test-suite, so it shows
+its listed rows as failed. A red banner in `scim-conformance-checks.html` names
+every non-passing result that the file does not list. It also names every entry
+that no longer matches the run, because its check passed, returned another
+result, or did not run. `summary.txt` ends with the line `known deviations: <n>
+non-passing rows listed as expected, <n> not listed, <n> stale entries` followed
+by one `UNLISTED` or `STALE` line per finding; `summary.json` carries the same
+lists under `knownDeviations`. An `UNLISTED` row fails the run with exit code 1,
+after the reports are written. A `STALE` entry does not.
 
 How to update the file after a run:
 
@@ -179,6 +181,17 @@ CI runs the testers for every pull request that is not documentation-only,
 outside the required gate. The release candidate runs them as `product-reports`,
 and the release qualification binds the five reports to the release. The quality
 dashboard shows them under Quality > Reports.
+
+A pull request that changes only the Python files in
+`eng/external-testers/report`, the report titles or their order in
+`.github/quality-dashboard.json`, or documentation next to them skips the
+product tests and packages. `reduced` in `.github/change-scope.json` names these
+files. A change of `known-deviations.json` or `passing-checks.json` runs the
+full checks.
+
+A link in a report opens on the site only when `reportLinkHosts` in
+`.github/quality-dashboard.json` lists its host. Add the host when a reason
+links to a new one.
 
 ### Update the passing checks
 

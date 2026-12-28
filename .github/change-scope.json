@@ -4,5 +4,8 @@
     "docs/**",
     "README.md",
     "SUPPORT.md"
+  ],
+  "reduced": [
+    "eng/external-testers/report/*.py"
   ]
 }

@@ -4,13 +4,21 @@
   "includePrereleases": true,
   "publishSourceText": false,
   "reports": [
-    {"id": "scim-compliance", "title": "SCIM 2.0 Compliance", "asset": "scim-compliance.html"},
-    {"id": "scim-conformance-checks", "title": "SCIM Conformance Checks", "asset": "scim-conformance-checks.html"},
-    {"id": "scim-compliance-extended", "title": "SCIM 2.0 Compliance (async and security events)",
-     "asset": "scim-compliance-extended.html"},
-    {"id": "scim-conformance-checks-extended", "title": "SCIM Conformance Checks (async and security events)",
+    {"id": "scim-conformance-checks-extended", "title": "SCIM Conformance Checks: All Features",
      "asset": "scim-conformance-checks-extended.html"},
+    {"id": "scim-conformance-checks", "title": "SCIM Conformance Checks: Synchronous Host",
+     "asset": "scim-conformance-checks.html"},
+    {"id": "scim-compliance", "title": "Interactive RFC Report: Synchronous Host", "asset": "scim-compliance.html"},
+    {"id": "scim-compliance-extended", "title": "Interactive RFC Report: All Features",
+     "asset": "scim-compliance-extended.html"},
     {"id": "scim-expected-deviations", "title": "SCIM Checks That Do Not Pass and Why",
      "asset": "scim-expected-deviations.html"}
+  ],
+  "reportLinkHosts": [
+    "developer.okta.com",
+    "github.com",
+    "learn.microsoft.com",
+    "mailarchive.ietf.org",
+    "www.rfc-editor.org"
   ]
 }

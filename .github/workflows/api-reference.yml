@@ -28,6 +28,6 @@ jobs:
       actions: write
       pages: write
       id-token: write
-    uses: doka-labs/workflows/.github/workflows/api-reference.yml@f4f1fb96ad4d0d688ec2d06fcfee6b7b6de8cae9 # v0.14.1
+    uses: doka-labs/workflows/.github/workflows/api-reference.yml@7fd23cdc1cfce83c486b5b6eea1d69ba5e592df1 # v0.15.0
     with:
       tag: ${{ inputs.tag }}

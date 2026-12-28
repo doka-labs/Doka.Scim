@@ -14,7 +14,7 @@ concurrency:
 
 jobs:
   dependency-review:
-    uses: doka-labs/workflows/.github/workflows/dependency-review.yml@f4f1fb96ad4d0d688ec2d06fcfee6b7b6de8cae9 # v0.14.1
+    uses: doka-labs/workflows/.github/workflows/dependency-review.yml@7fd23cdc1cfce83c486b5b6eea1d69ba5e592df1 # v0.15.0
     with:
       # WHY: The external tester scim2-tester pulls in these packages; they never ship with a package of this
       # repository. lark declares MIT without an SPDX expression, typing-extensions declares PSF-2.0, and docutils

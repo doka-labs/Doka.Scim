@@ -54,6 +54,10 @@ class SuiteEntry(TypedDict):
     """A requirement in the JSON report of scim2/test-suite."""
 
     id: str
+    summary: str
+    rfc: int
+    section: str
+    message: NotRequired[str]
 
 
 class SuiteReport(TypedDict, total=False):
@@ -87,7 +91,10 @@ class Check:
 
     @property
     def ident(self) -> str:
-        """The stable ID of the check: the requirement ID for scim-validator, the tool's own name otherwise."""
+        """The stable ID of the check: the requirement ID where the tester has one, the tool's own name otherwise."""
+        if self.tool == "scim2-test-suite":
+            return self.name.partition(": ")[0]
+
         if self.tool == "scim-validator" and (match := REQUIREMENT_ID.match(self.name.split(": ", 1)[-1])):
             return match[1]
 
@@ -127,6 +134,23 @@ def read_suite_report(root: Path) -> SuiteReport:
         raise RunError("scim2/test-suite wrote no JSON report; see its go-test.log")
 
     return json.loads(path.read_text(encoding="utf-8"))
+
+
+def suite_checks(suite: SuiteReport) -> list[Check]:
+    """Return the evaluated requirements of scim2/test-suite."""
+    groups = ((suite.get("passed"), "PASS"), (suite.get("failures"), "FAIL"), (suite.get("warnings"), "WARN"))
+
+    return [
+        Check(
+            tool="scim2-test-suite",
+            name=f"{entry['id']}: {entry['summary']}",
+            result=result,
+            message=short(entry.get("message", "")),
+            references=(Reference(entry["id"], str(entry["rfc"]), entry["section"]),),
+        )
+        for entries, result in groups
+        for entry in entries or []
+    ]
 
 
 def read_checks(root: Path) -> list[Check]:

@@ -15,26 +15,16 @@ from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
-from known_deviations import DeviationFile, EntryRecord, Quote, ReasonRecord, read_deviation_file
-from report_page import STYLE, TOOLS, RunInfo, link, table_head
+from known_deviations import CATEGORY_TITLES, DeviationFile, EntryRecord, Quote, ReasonRecord, read_deviation_file
+from page_style import STYLE
+from report_page import TABLE_END, TOOLS, RunInfo, link, table_head
 
 PROFILES = ("standard", "extended", "entra")
 
-# WHY: The order of the page: what is wrong on the side of a tester comes before what Doka.Scim chose.
-CATEGORY_TITLES = {
-    "tester-defect": "Defects of a tester",
-    "invalid-test-data": "Invalid test data",
-    "tester-assumption": "Expectations the RFC does not state",
-    "tester-limit": "Limits of a tester",
-    "may-not-used": "Optional features not in use",
-    "adr-decision": "Decisions of Doka.Scim",
-    "environment-tradeoff": "Deliberate settings of the test environment",
-}
-
 INTRO = (
-    "Four external SCIM testers check the reference host of Doka.Scim. Not every check passes. Each result that does "
-    "not pass is judged against the RFC text and listed here with its reason. A result without an entry counts as "
-    "a possible defect of Doka.Scim until it is judged."
+    "Four external SCIM testers check the reference host of Doka.Scim. The report of the checks shows what they "
+    "confirm. This page covers the rest: each result that does not pass is judged against the RFC text and listed "
+    "here with its reason. A result without an entry counts as a possible defect of Doka.Scim until it is judged."
 )
 
 PROFILE_NOTE = (
@@ -147,7 +137,7 @@ def render_reason_report(document: DeviationFile, info: RunInfo) -> str:
         '<html lang="en"><head><meta charset="utf-8">',
         '<meta name="viewport" content="width=device-width, initial-scale=1">',
         "<title>SCIM checks that do not pass and why</title>",
-        f"<style>{STYLE}blockquote{{margin:.5rem 0;padding-left:.75rem;border-left:3px solid #d0d7de}}</style>",
+        f"<style>{STYLE}</style>",
         "</head><body><h1>SCIM checks that do not pass and why</h1>",
         f"<p>Doka.Scim {html.escape(info.version)} at commit <code>{html.escape(info.commit)}</code>, generated "
         f"{html.escape(info.generated)}.</p>",
@@ -155,7 +145,7 @@ def render_reason_report(document: DeviationFile, info: RunInfo) -> str:
         '<p class="note">The reports of the individual checks show whether a run matched this list.</p>',
         "<h2>Overview</h2>" + table_head("Reason", "Kind", *(f"Checks, {profile}" for profile in PROFILES)),
         *(row + "</tr>" for row in rows),
-        f"<tr><th>All</th><th></th>{totals}</tr></tbody></table>",
+        f"<tr><th>All</th><th></th>{totals}</tr>{TABLE_END}",
     ]
 
     for category in categories:
