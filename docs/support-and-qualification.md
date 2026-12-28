@@ -111,7 +111,7 @@ implemented standards to its tests.
 | --- | --- | --- |
 | `Doka.Scim` | 93 % | 82 % |
 | `Doka.Scim.Protocol` | 95 % | 86 % |
-| `Doka.Scim.Testing` | 86 % | 66 % |
+| `Doka.Scim.Testing` | 98 % | 98 % |
 | `Doka.AspNetCore.Scim` | 96 % | 88 % |
 | `Doka.EntityFrameworkCore.Scim` | 95 % | 80 % |
 | `Doka.EntityFrameworkCore.Scim.MySql` | 91 % | 75 % |
@@ -129,7 +129,7 @@ Security-relevant and rule-heavy classes have thresholds of their own:
 | `ScimPasswordPreparation` | 98 % | 97 % |
 | `ScimBulkAdmission` | 98 % | 98 % |
 | `ScimSetCodec` | 98 % | 91 % |
-| `ScimSetGcm` | 94 % | 56 % |
+| `ScimSetGcm` | 98 % | 93 % |
 | `ScimBulkReferences` | 96 % | 84 % |
 | `ScimBulkRequest` | 96 % | 96 % |
 | `ScimDiscoveryAccess` | 98 % | 98 % |
@@ -149,7 +149,7 @@ Security-relevant and rule-heavy classes have thresholds of their own:
 | `ScimRequestPath` | 98 % | 84 % |
 | `ScimCredentialProcessor` | 91 % | 84 % |
 | `ScimDeviceCredentialStore` | 94 % | 80 % |
-| `ScimDeviceGrants` | 98 % | 54 % |
+| `ScimDeviceGrants` | 98 % | 89 % |
 | `ScimUniquePolicy` | 98 % | 85 % |
 
 ## Performance evidence

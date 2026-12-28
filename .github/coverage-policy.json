@@ -14,8 +14,8 @@
     },
     {
       "name": "Doka.Scim.Testing",
-      "minimumLinePercent": 86,
-      "minimumBranchPercent": 66
+      "minimumLinePercent": 98,
+      "minimumBranchPercent": 98
     },
     {
       "name": "Doka.AspNetCore.Scim",
@@ -88,8 +88,8 @@
     {
       "assembly": "Doka.Scim.Protocol",
       "name": "Doka.Scim.Protocol.Async.ScimSetGcm",
-      "minimumLinePercent": 94,
-      "minimumBranchPercent": 56
+      "minimumLinePercent": 98,
+      "minimumBranchPercent": 93
     },
     {
       "assembly": "Doka.Scim.Protocol",
@@ -209,7 +209,7 @@
       "assembly": "Doka.EntityFrameworkCore.Scim",
       "name": "Doka.EntityFrameworkCore.Scim.ScimDeviceGrants",
       "minimumLinePercent": 98,
-      "minimumBranchPercent": 54
+      "minimumBranchPercent": 89
     },
     {
       "assembly": "Doka.EntityFrameworkCore.Scim",

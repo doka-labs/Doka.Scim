@@ -64,6 +64,79 @@ public sealed class ScimTestHostTests
     }
 
     [Fact]
+    public async Task StartAsync_FailingPipeline_DisposesTheServicesAndReportsTheFailure()
+    {
+        // Arrange
+        var resource = new DisposalRecorder();
+        var expected = new InvalidOperationException("pipeline");
+
+        // Act
+        var failure = await Record.ExceptionAsync(() => ScimTestHost.StartAsync(
+            services => services.AddSingleton(_ => resource),
+            app =>
+            {
+                _ = app.Services.GetRequiredService<DisposalRecorder>();
+
+                throw expected;
+            },
+            TestContext.Current.CancellationToken));
+
+        // Assert
+        Assert.Same(expected, failure);
+        Assert.True(resource.Disposed);
+    }
+
+    [Fact]
+    public async Task StartAsync_FailingHostedService_DisposesTheServicesAndReportsTheFailure()
+    {
+        // Arrange
+        var service = new FailingService();
+
+        // Act
+        var failure = await Record.ExceptionAsync(() => ScimTestHost.StartAsync(
+            services => services.AddHostedService(_ => service),
+            _ => { },
+            TestContext.Current.CancellationToken));
+
+        // Assert
+        Assert.Same(service.Failure, failure);
+        Assert.True(service.Disposed);
+    }
+
+    [Fact]
+    public void User_GivenUserName_KeepsTheName()
+    {
+        // Arrange
+        // Act
+        var user = ScimTestRequests.User("bjensen");
+
+        // Assert
+        Assert.Equal(
+            "bjensen",
+            Assert
+                .IsType<JsonNode>(user["userName"], exactMatch: false)
+                .GetValue<string>());
+    }
+
+    [Fact]
+    public void Create_WithoutDocument_AcceptsScimAndSendsNoBody()
+    {
+        // Arrange
+        var uri = new Uri("/scim/v2/Users", UriKind.Relative);
+
+        // Act
+        using var request = ScimTestRequests.Create(HttpMethod.Get, uri);
+
+        // Assert
+        Assert.Equal((HttpMethod.Get, uri), (request.Method, request.RequestUri));
+        Assert.Null(request.Content);
+        Assert.Equal(
+            "application/scim+json",
+            Assert.Single(request.Headers.Accept)
+                .MediaType);
+    }
+
+    [Fact]
     public void User_CalledTwice_ReturnsDifferentUserNames()
     {
         // Arrange
@@ -135,6 +208,32 @@ public sealed class ScimTestHostTests
         _ => { },
         app => app.MapPost("/fixture", (JsonElement body) => body),
         cancellationToken);
+
+    /// <summary>Records whether the service provider disposed it.</summary>
+    private sealed class DisposalRecorder : IDisposable
+    {
+        internal bool Disposed { get; private set; }
+
+        public void Dispose() => Disposed = true;
+    }
+
+    /// <summary>Fails the start of the host and records its disposal.</summary>
+    private sealed class FailingService : IHostedService, IDisposable
+    {
+        internal InvalidOperationException Failure { get; } = new("start");
+
+        internal bool Disposed { get; private set; }
+
+        public void Dispose() => Disposed = true;
+
+        public Task StartAsync(
+            CancellationToken cancellationToken
+        ) => Task.FromException(Failure);
+
+        public Task StopAsync(
+            CancellationToken cancellationToken
+        ) => Task.CompletedTask;
+    }
 
     /// <summary>Records whether the host stopped the service.</summary>
     private sealed class StopRecorder : IHostedService
