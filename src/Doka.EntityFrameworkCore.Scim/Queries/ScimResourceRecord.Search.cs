@@ -17,6 +17,11 @@ public sealed partial class ScimResourceRecord
     /// <summary>Leading order bytes of the public ID.</summary>
     public long IdBucket { get; internal set; }
 
+    // WHY: MariaDB and MySQL cannot index the whole sort key and do not sort by an index on its start. Only their
+    // models map this member, as a column with an index of its own.
+    /// <summary>Leading part of the sort key of the public ID.</summary>
+    internal string IdOrderPrefix { get; set; } = string.Empty;
+
     /// <summary>Exact search key of the source identifier.</summary>
     public string? ExternalMatch { get; internal set; }
 

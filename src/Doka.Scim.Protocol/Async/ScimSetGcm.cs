@@ -19,20 +19,7 @@ internal static class ScimSetGcm
         try
         {
             byte[] wrapped;
-            if (alg == ScimJoseValues.RsaOaep256)
-            {
-                var wrap = recipient.CryptoProviderFactory.CreateKeyWrapProvider(recipient, alg);
-                try
-                {
-                    wrapped = wrap.WrapKey(cek);
-                }
-                finally
-                {
-                    recipient.CryptoProviderFactory.ReleaseKeyWrapProvider(wrap);
-                }
-            }
-            else if (alg == SecurityAlgorithms.EcdhEsA256kw
-                && recipient is ECDsaSecurityKey ec)
+            if (recipient is ECDsaSecurityKey ec)
             {
                 using var ephemeral = ECDsa.Create(ECCurve.NamedCurves.nistP256);
                 var ephKey = new ECDsaSecurityKey(ephemeral);
@@ -47,7 +34,7 @@ internal static class ScimSetGcm
                     y = Base64UrlEncoder.Encode(point.Y ?? throw NoPublicPoint()),
                 };
 
-                var kek = Derive(ephKey, ec, header);
+                var kek = Derive(ephKey, ec, apu: null, apv: null);
                 try
                 {
                     var key = new SymmetricSecurityKey(kek);
@@ -68,7 +55,15 @@ internal static class ScimSetGcm
             }
             else
             {
-                throw new NotSupportedException("Unagreed key management.");
+                var wrap = recipient.CryptoProviderFactory.CreateKeyWrapProvider(recipient, alg);
+                try
+                {
+                    wrapped = wrap.WrapKey(cek);
+                }
+                finally
+                {
+                    recipient.CryptoProviderFactory.ReleaseKeyWrapProvider(wrap);
+                }
             }
 
             var protectedHeader = Base64UrlEncoder.Encode(JsonSerializer.Serialize(header));
@@ -100,53 +95,25 @@ internal static class ScimSetGcm
         }
     }
 
+    /// <summary>
+    ///     Decrypts the five segments of a token whose protected header the caller has checked against the agreed
+    ///     profile.
+    /// </summary>
     internal static string Decrypt(
-        string token,
+        string[] segments,
+        JsonElement header,
         SecurityKey recipient,
         string alg
     )
     {
-        var parts = token.Split('.');
-        if (parts.Length != 5)
-        {
-            throw new InvalidOperationException("Not a compact JWE.");
-        }
-
-        using var document = JsonDocument.Parse(Base64UrlEncoder.DecodeBytes(parts[0]));
-        var h = document.RootElement;
-        if (h
-                .GetProperty(JwtHeaderParameterNames.Alg)
-                .GetString()
-            != alg
-            || h
-                .GetProperty(JwtHeaderParameterNames.Enc)
-                .GetString()
-            != SecurityAlgorithms.Aes256Gcm
-            || h.TryGetProperty(JwtHeaderParameterNames.Zip, out _)
-            || h.TryGetProperty(ScimJoseHeaderParameters.Critical, out _))
-        {
-            throw new InvalidOperationException("Unagreed encryption profile.");
-        }
-
-        var wrapped = Base64UrlEncoder.DecodeBytes(parts[1]);
-        byte[] cek;
-        if (alg == ScimJoseValues.RsaOaep256)
-        {
-            cek = UnwrapWithRecipient(recipient, alg, wrapped);
-        }
-        else if (alg == SecurityAlgorithms.EcdhEsA256kw
-            && recipient is ECDsaSecurityKey ec)
-        {
-            cek = UnwrapWithAgreement(ec, h, wrapped);
-        }
-        else
-        {
-            throw new NotSupportedException("Unagreed key management.");
-        }
+        var wrapped = Base64UrlEncoder.DecodeBytes(segments[1]);
+        var cek = recipient is ECDsaSecurityKey ec
+            ? UnwrapWithAgreement(ec, header, wrapped)
+            : UnwrapWithRecipient(recipient, alg, wrapped);
 
         try
         {
-            return DecryptContent(parts, cek);
+            return DecryptContent(segments, cek);
         }
         finally
         {
@@ -173,15 +140,17 @@ internal static class ScimSetGcm
 
     private static byte[] UnwrapWithAgreement(
         ECDsaSecurityKey ec,
-        JsonElement h,
+        JsonElement header,
         byte[] wrapped
     )
     {
-        using var publicEphemeral = EphemeralKey(h.GetProperty(JwtHeaderParameterNames.Epk));
-        var headers = JsonSerializer.Deserialize<Dictionary<string, object>>(h.GetRawText())
-            ?? throw new InvalidOperationException("Unagreed encryption profile.");
+        using var publicEphemeral = EphemeralKey(header.GetProperty(JwtHeaderParameterNames.Epk));
+        var kek = Derive(
+            ec,
+            new ECDsaSecurityKey(publicEphemeral),
+            PartyInformation(header, JwtHeaderParameterNames.Apu),
+            PartyInformation(header, JwtHeaderParameterNames.Apv));
 
-        var kek = Derive(ec, new ECDsaSecurityKey(publicEphemeral), headers);
         try
         {
             var key = new SymmetricSecurityKey(kek);
@@ -200,6 +169,15 @@ internal static class ScimSetGcm
             CryptographicOperations.ZeroMemory(kek);
         }
     }
+
+    /// <summary>Reads optional party information, which a header carries as text or not at all.</summary>
+    /// <remarks>https://www.rfc-editor.org/rfc/rfc7518#section-4.6.1.2</remarks>
+    private static string? PartyInformation(
+        JsonElement header,
+        string name
+    ) => header.TryGetProperty(name, out var value)
+        ? value.GetString() ?? throw new InvalidOperationException("Invalid party information.")
+        : null;
 
     private static string Coordinate(
         JsonElement epk,
@@ -250,13 +228,13 @@ internal static class ScimSetGcm
     }
 
     private static string DecryptContent(
-        string[] parts,
+        string[] segments,
         byte[] cek
     )
     {
-        var iv = Base64UrlEncoder.DecodeBytes(parts[2]);
-        var ciphertext = Base64UrlEncoder.DecodeBytes(parts[3]);
-        var tag = Base64UrlEncoder.DecodeBytes(parts[4]);
+        var iv = Base64UrlEncoder.DecodeBytes(segments[2]);
+        var ciphertext = Base64UrlEncoder.DecodeBytes(segments[3]);
+        var tag = Base64UrlEncoder.DecodeBytes(segments[4]);
         if (cek.Length != 32
             || iv.Length != 12
             || tag.Length != 16)
@@ -268,7 +246,7 @@ internal static class ScimSetGcm
         try
         {
             using var gcm = new AesGcm(cek, 16);
-            gcm.Decrypt(iv, ciphertext, tag, bytes, Encoding.ASCII.GetBytes(parts[0]));
+            gcm.Decrypt(iv, ciphertext, tag, bytes, Encoding.ASCII.GetBytes(segments[0]));
 
             return new UTF8Encoding(false, true).GetString(bytes);
         }
@@ -281,21 +259,11 @@ internal static class ScimSetGcm
     private static byte[] Derive(
         ECDsaSecurityKey privateKey,
         ECDsaSecurityKey publicKey,
-        Dictionary<string, object> header
-    )
-    {
-        var apu = header.TryGetValue(JwtHeaderParameterNames.Apu, out var u)
-            ? u.ToString()
-            : null;
-
-        var apv = header.TryGetValue(JwtHeaderParameterNames.Apv, out var v)
-            ? v.ToString()
-            : null;
-
-        return ((SymmetricSecurityKey)new EcdhKeyExchangeProvider(
-            privateKey,
-            publicKey,
-            SecurityAlgorithms.EcdhEsA256kw,
-            SecurityAlgorithms.Aes256Gcm).GenerateKdf(apu, apv)).Key;
-    }
+        string? apu,
+        string? apv
+    ) => ((SymmetricSecurityKey)new EcdhKeyExchangeProvider(
+        privateKey,
+        publicKey,
+        SecurityAlgorithms.EcdhEsA256kw,
+        SecurityAlgorithms.Aes256Gcm).GenerateKdf(apu, apv)).Key;
 }

@@ -343,6 +343,7 @@
         "type": "Project",
         "dependencies": {
           "Doka.AspNetCore.Scim": "[10.0.0-dev, )",
+          "Doka.EntityFrameworkCore.SafeMigrations": "[10.8.1, )",
           "Doka.EntityFrameworkCore.Scim": "[10.0.0-dev, )",
           "xunit.v3.assert": "[4.0.3, )",
           "xunit.v3.extensibility.core": "[4.0.3, )"
@@ -377,6 +378,15 @@
         "dependencies": {
           "Doka.Graph": "[10.1.0]",
           "Microsoft.EntityFrameworkCore.Relational": "[10.0.16, 11.0.0)"
+        }
+      },
+      "Doka.EntityFrameworkCore.SafeMigrations": {
+        "type": "CentralTransitive",
+        "requested": "[10.8.1, )",
+        "resolved": "10.8.1",
+        "contentHash": "KWrYzVVvbKw6GOvhlOnSjuh0hidHkbrTyUrs5FORqNL+Mfoj1VC2EgKrITHEsPtn6JckU07gi/5Lz1/BBrnFxg==",
+        "dependencies": {
+          "Microsoft.EntityFrameworkCore.Relational": "[10.0.15, 10.1.0)"
         }
       },
       "Doka.Tabular": {

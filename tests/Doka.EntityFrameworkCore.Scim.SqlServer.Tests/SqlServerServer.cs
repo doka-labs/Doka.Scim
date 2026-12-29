@@ -1,3 +1,4 @@
+using Doka.EntityFrameworkCore.SafeMigrations.SqlServer;
 using Doka.EntityFrameworkCore.Scim.SqlServer.Tests;
 using Xunit.Sdk;
 
@@ -352,6 +353,10 @@ internal sealed class SqlServerDatabase : ScimTestDatabase
         DbContextOptionsBuilder builder,
         string tablePrefix = ""
     ) => builder.UseScimSqlServer(_connectionString, tablePrefix, _efLevel);
+
+    public override DbContextOptionsBuilder UseSafeMigrations(
+        DbContextOptionsBuilder builder
+    ) => builder.UseSqlServerSafeMigrations();
 
     public override DbConnection CreateScimConnection() => new SqlConnection(_connectionString);
 

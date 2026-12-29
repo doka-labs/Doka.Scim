@@ -253,13 +253,7 @@ public sealed partial class EfScimStore<TContext>
 
     private ScimResourceRecord TrackCurrent(
         ScimResourceRecord row
-    )
-    {
-        var current = TrackCurrent(row, row.StorageKey);
-        ScimIdOrderPrefix.InitializeTrackedValue(_context.Entry(current));
-
-        return current;
-    }
+    ) => TrackCurrent(row, row.StorageKey);
 
     private T TrackCurrent<T>(
         T row

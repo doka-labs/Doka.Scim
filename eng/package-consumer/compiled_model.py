@@ -80,7 +80,7 @@ def mysql_changes(compiled: Path) -> list[ShapeChange]:
     return [
         ShapeChange(record, '"IdOrderPrefix",\n', '"OldOrderPrefix",\n', "IdOrderPrefix"),
         ShapeChange(record, "inventoryDigest, idOrderPrefix", "idOrderPrefix, inventoryDigest", "IdOrderPrefix"),
-        ShapeChange(record, "UNHEX(LEFT(", "HEX(LEFT(", "IdOrderPrefix"),
+        ShapeChange(record, '"varbinary(128)"', '"varbinary(64)"', "IdOrderPrefix"),
     ]
 
 

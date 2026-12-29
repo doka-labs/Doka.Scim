@@ -119,6 +119,7 @@ public sealed partial class EfScimStore<TContext>
         CancellationToken cancellationToken
     )
     {
+        var prefixed = ScimIdOrderPrefix.IsMapped(_context.Model);
         foreach (var row in page)
         {
             row.PrepareTextOrder(order);
@@ -126,12 +127,20 @@ public sealed partial class EfScimStore<TContext>
                 .Set<ScimResourceRecord>()
                 .Where(target => target.StorageKey == row.StorageKey)
                 .ExecuteUpdateAsync(
-                    setters => setters
-                        .SetProperty(target => target.IdSort, row.IdSort)
-                        .SetProperty(target => target.IdBucket, row.IdBucket)
-                        .SetProperty(target => target.ExternalSort, row.ExternalSort)
-                        .SetProperty(target => target.ExternalBucket, row.ExternalBucket)
-                        .SetProperty(target => target.MembershipPathBucket, row.MembershipPathBucket),
+                    setters =>
+                    {
+                        setters
+                            .SetProperty(target => target.IdSort, row.IdSort)
+                            .SetProperty(target => target.IdBucket, row.IdBucket)
+                            .SetProperty(target => target.ExternalSort, row.ExternalSort)
+                            .SetProperty(target => target.ExternalBucket, row.ExternalBucket)
+                            .SetProperty(target => target.MembershipPathBucket, row.MembershipPathBucket);
+
+                        if (prefixed)
+                        {
+                            setters.SetProperty(target => target.IdOrderPrefix, row.IdOrderPrefix);
+                        }
+                    },
                     cancellationToken)
                 .ConfigureAwait(false);
         }

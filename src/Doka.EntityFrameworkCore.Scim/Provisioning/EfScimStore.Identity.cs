@@ -180,9 +180,7 @@ public sealed partial class EfScimStore<TContext>
         };
 
         ScimIdentitySearchKeys.Apply(identity, scope, ScimTextOrderOptions.Of(_context));
-        var entry = _context.Add(identity);
-        ScimIdOrderPrefix.InitializeTrackedValue(entry);
-        session.Approve(entry);
+        session.Approve(_context.Add(identity));
 
         return identity;
     }

@@ -3,12 +3,12 @@ using Doka.Scim.Protocol.Patch;
 
 namespace Doka.EntityFrameworkCore.Scim.MySql.Tests;
 
-public sealed class MySqlGeneratedPrefixWriteTests
+public sealed class MySqlIdOrderPrefixWriteTests
 {
     private static readonly string[] s_patchSchemas = ["urn:ietf:params:scim:api:messages:2.0:PatchOp"];
     private readonly MySqlServer _server;
 
-    public MySqlGeneratedPrefixWriteTests(
+    public MySqlIdOrderPrefixWriteTests(
         MySqlServer server
     )
     {
@@ -20,7 +20,7 @@ public sealed class MySqlGeneratedPrefixWriteTests
     [Theory]
     [InlineData(false, "ScimResourceRecord.IdOrderPrefix")]
     [InlineData(true, "ScimResourceRecord.Revision")]
-    public async Task PatchAsync_HostChangesAGeneratedPrefixOrTheApprovedRevision_ThrowsNamingTheProperty(
+    public async Task PatchAsync_HostChangesTheIdOrderPrefixOrTheApprovedRevision_ThrowsNamingTheProperty(
         bool originalRevision,
         string property
     )
@@ -71,7 +71,7 @@ public sealed class MySqlGeneratedPrefixWriteTests
     }
 
     [Fact]
-    public async Task PatchAsync_MemberAdditionAcrossSingleRowBatches_KeepsEveryGeneratedIdOrderPrefix()
+    public async Task PatchAsync_MemberAdditionAcrossSingleRowBatches_KeepsEveryIdOrderPrefix()
     {
         // Arrange
         await using var batches = await SingleRowBatches.StartAsync(_server);
@@ -87,12 +87,12 @@ public sealed class MySqlGeneratedPrefixWriteTests
             .Select(row => new
             {
                 row.IdSort,
-                Prefix = EF.Property<string>(row, "IdOrderPrefix"),
+                row.IdOrderPrefix,
             })
             .ToListAsync(TestCancellationToken);
 
         Assert.Equal(2, prefixes.Count);
-        Assert.All(prefixes, row => Assert.Equal(row.IdSort[..Math.Min(row.IdSort.Length, 256)], row.Prefix));
+        Assert.All(prefixes, row => Assert.Equal(row.IdSort[..Math.Min(row.IdSort.Length, 256)], row.IdOrderPrefix));
     }
 
     private static EfScimStore<DbContext> Store(
@@ -132,7 +132,7 @@ public sealed class MySqlGeneratedPrefixWriteTests
             MySqlServer server
         )
         {
-            var container = server.CreateDatabase("prefix_readback");
+            var container = server.CreateDatabase("prefix_write");
             await container.StartAsync(TestCancellationToken);
             var options = new DbContextOptionsBuilder()
                 .UseMySql(
@@ -213,7 +213,7 @@ public sealed class MySqlGeneratedPrefixWriteTests
             }
             else
             {
-                row.Property("IdOrderPrefix")
+                row.Property(resource => resource.IdOrderPrefix)
                     .CurrentValue = "00";
             }
 

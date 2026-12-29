@@ -2,56 +2,30 @@ namespace Doka.EntityFrameworkCore.Scim;
 
 internal static class ScimIdOrderPrefix
 {
-    internal const string Name = "IdOrderPrefix";
+    private const string Name = nameof(ScimResourceRecord.IdOrderPrefix);
     private const int HexLength = 256;
 
     internal static string Of(
         string key
     ) => key[..Math.Min(key.Length, HexLength)];
 
-    internal static void InitializeTrackedValue(
-        EntityEntry<ScimResourceRecord> entry
-    )
-    {
-        if (entry.Metadata.FindProperty(Name) is null)
-        {
-            return;
-        }
-
-        // WHY: Detached snapshots omit shadow values. EF reads this generated prefix back between write batches.
-        var prefix = entry.Property<string?>(Name);
-        var value = Of(entry.Entity.IdSort);
-        prefix.OriginalValue = value;
-        prefix.CurrentValue = value;
-        prefix.IsModified = false;
-    }
+    /// <summary>Tells whether the model of the context stores the prefix, which only MariaDB and MySQL do.</summary>
+    internal static bool IsMapped(
+        IReadOnlyModel model
+    ) => model
+        .FindEntityType(typeof(ScimResourceRecord))
+        ?.FindProperty(Name) is not null;
 
     internal static void Configure(
         IConventionModel model
     )
     {
         var entity = (IMutableEntityType)model.RequiredEntityType(typeof(ScimResourceRecord));
-        var prefix = entity.AddProperty(Name, typeof(string));
+        var prefix = entity.AddProperty(typeof(ScimResourceRecord).GetStorageProperty(Name));
         prefix.SetValueConverter(typeof(ScimIdOrderPrefixConverter));
         prefix.SetColumnType("varbinary(128)");
-        prefix.SetComputedColumnSql(ComputedSql(entity));
-        prefix.SetIsStored(false);
-        prefix.IsNullable = true;
-        prefix.ValueGenerated = ValueGenerated.OnAddOrUpdate;
+        prefix.IsNullable = false;
         entity.AddIndex([entity.GetProperty(nameof(ScimResourceRecord.InventoryDigest)), prefix]);
-    }
-
-    internal static void BindFinalColumn(
-        IConventionModel model
-    )
-    {
-        var entity = (IMutableEntityType)model.RequiredEntityType(typeof(ScimResourceRecord));
-        var prefix = entity.GetProperty(Name);
-        var expression = ComputedSql(entity);
-        if (prefix.GetComputedColumnSql() != expression)
-        {
-            prefix.SetComputedColumnSql(expression);
-        }
     }
 
     internal static void Validate(
@@ -62,15 +36,13 @@ internal static class ScimIdOrderPrefix
         var prefix = entity?.FindProperty(Name);
         if (entity is null
             || prefix is null
-            || !prefix.IsShadowProperty()
-            || prefix.ClrType != typeof(string)
-            || !prefix.IsNullable
-            || prefix.ValueGenerated != ValueGenerated.OnAddOrUpdate
+            || prefix.IsShadowProperty()
+            || prefix.IsNullable
+            || prefix.ValueGenerated != ValueGenerated.Never
             || prefix.GetTypeMapping()
                 .Converter is not ScimIdOrderPrefixConverter
             || !string.Equals(prefix.GetColumnType(), "varbinary(128)", StringComparison.OrdinalIgnoreCase)
-            || prefix.GetIsStored() != false
-            || prefix.GetComputedColumnSql() != ComputedSql(entity)
+            || prefix.GetComputedColumnSql() is not null
             || !entity
                 .GetIndexes()
                 .Any(index => index is
@@ -80,20 +52,7 @@ internal static class ScimIdOrderPrefix
                 }))
         {
             throw new InvalidOperationException(
-                $"The SCIM model requires the generated binary {Name} projection and its inventory index.");
+                $"The SCIM model requires the binary {Name} column and its inventory index.");
         }
-    }
-
-    private static string ComputedSql(
-        IReadOnlyEntityType entity
-    )
-    {
-        var table = StoreObjectIdentifier.Table(entity.RequiredTableName(), entity.GetSchema());
-        var column = entity
-            .GetProperty(nameof(ScimResourceRecord.IdSort))
-            .RequiredColumnName(table)
-            .Replace("`", "``", StringComparison.Ordinal);
-
-        return $"UNHEX(LEFT(`{column}`, {HexLength}))";
     }
 }

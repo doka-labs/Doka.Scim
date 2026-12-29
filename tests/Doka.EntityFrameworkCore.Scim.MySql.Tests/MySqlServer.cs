@@ -1,3 +1,4 @@
+using Doka.EntityFrameworkCore.SafeMigrations.MySql;
 using Doka.EntityFrameworkCore.Scim.MySql.Tests;
 using Doka.Scim.Accounts;
 using Doka.Scim.TestInfrastructure;
@@ -59,9 +60,8 @@ public sealed class MySqlServer : IScimConcurrentWriteServer, IAsyncLifetime
         // connections is sized for one application, not for a test assembly that runs its classes in parallel.
         const string connectionLimit = "--max-connections=2000";
 
-        // WHY: The servers of the compose file run with this character set and collation, and the tests run on
-        // the same defaults. The SCIM tables do not depend on them: the adapter declares utf8mb4 itself, and the
-        // cases that create a latin1 database prove that.
+        // WHY: The store requires a database with the utf8mb4 character set, which is not the default of a server
+        // on every supported line. The servers of the compose file run with the same settings.
         const string characterSet = "--character-set-server=utf8mb4";
         const string collation = "--collation-server=utf8mb4_unicode_ci";
         _container = IsMariaDb
@@ -106,7 +106,6 @@ public sealed class MySqlServer : IScimConcurrentWriteServer, IAsyncLifetime
             "scim",
             pooled: false,
             requiredLine: null,
-            characterSet: null,
             MySqlDatabasePool.Take(MySqlDatabasePool.Key));
 
         await database.StartAsync(cancellationToken);
@@ -120,7 +119,7 @@ public sealed class MySqlServer : IScimConcurrentWriteServer, IAsyncLifetime
         CancellationToken cancellationToken
     )
     {
-        var database = new MySqlDatabase(this, "scim", pooled: false, requiredLine: null, characterSet: null);
+        var database = new MySqlDatabase(this, "scim", pooled: false, requiredLine: null);
         await database.StartAsync(cancellationToken);
 
         return database;
@@ -129,15 +128,7 @@ public sealed class MySqlServer : IScimConcurrentWriteServer, IAsyncLifetime
     /// <summary>Returns the database of a case that runs on every target of the provider.</summary>
     internal MySqlDatabase CreateDatabase(
         string name
-    ) => new(this, name, pooled: true, requiredLine: null, characterSet: null);
-
-    /// <summary>
-    /// Returns a database whose default character set is latin1, as on a server that still runs with that
-    /// default. The database declares it itself, so the case does not depend on the settings of the server.
-    /// </summary>
-    internal MySqlDatabase CreateLatin1Database(
-        string name
-    ) => new(this, name, pooled: true, requiredLine: null, "latin1");
+    ) => new(this, name, pooled: true, requiredLine: null);
 
     /// <summary>
     /// Returns the database of a case that runs on every MariaDB line and is skipped on MySQL, because its subject
@@ -145,7 +136,7 @@ public sealed class MySqlServer : IScimConcurrentWriteServer, IAsyncLifetime
     /// </summary>
     internal MySqlDatabase CreateMariaDbDatabase(
         string name
-    ) => new(this, name, pooled: true, "mariadb", characterSet: null);
+    ) => new(this, name, pooled: true, "mariadb");
 
     /// <summary>
     /// Returns the database of a case that drives the account sample through its own entry points. The sample
@@ -154,7 +145,7 @@ public sealed class MySqlServer : IScimConcurrentWriteServer, IAsyncLifetime
     /// </summary>
     internal MySqlDatabase CreateSampleDatabase(
         string name
-    ) => new(this, name, pooled: true, "mariadb", characterSet: null);
+    ) => new(this, name, pooled: true, "mariadb");
 
     internal async Task ExecuteAsync(
         string sql,
@@ -201,7 +192,6 @@ public sealed class MySqlServer : IScimConcurrentWriteServer, IAsyncLifetime
 /// <summary>The MySQL or MariaDB database of one test case.</summary>
 internal sealed class MySqlDatabase : ScimTestDatabase
 {
-    private readonly string? _characterSet;
     private readonly MySqlDatabaseLease? _lease;
     private readonly string _name;
     private readonly string _poolKey = MySqlDatabasePool.Key;
@@ -215,15 +205,13 @@ internal sealed class MySqlDatabase : ScimTestDatabase
         MySqlServer server,
         string name,
         bool pooled,
-        string? requiredLine,
-        string? characterSet
+        string? requiredLine
     )
     {
         _server = server;
         _name = $"{name}_{Guid.NewGuid():N}";
         _pooled = pooled;
         _requiredLine = requiredLine;
-        _characterSet = characterSet;
     }
 
     /// <summary>Creates a database of the pool: an idle one of the test class when one exists.</summary>
@@ -232,9 +220,8 @@ internal sealed class MySqlDatabase : ScimTestDatabase
         string name,
         bool pooled,
         string? requiredLine,
-        string? characterSet,
         PooledSchema? reuse
-    ) : this(server, name, pooled, requiredLine, characterSet)
+    ) : this(server, name, pooled, requiredLine)
     {
         _reuse = reuse;
         _name = reuse?.Name ?? _name;
@@ -267,11 +254,7 @@ internal sealed class MySqlDatabase : ScimTestDatabase
 
         if (!_created)
         {
-            var defaults = _characterSet is null
-                ? string.Empty
-                : " CHARACTER SET " + _characterSet;
-
-            await _server.ExecuteAsync($"CREATE DATABASE `{_name}`{defaults}", cancellationToken);
+            await _server.ExecuteAsync($"CREATE DATABASE `{_name}`", cancellationToken);
             _created = true;
         }
 
@@ -317,6 +300,10 @@ internal sealed class MySqlDatabase : ScimTestDatabase
         DbContextOptionsBuilder builder,
         string tablePrefix = ""
     ) => Pooled(builder.UseScimMySql(ConnectionString, tablePrefix, _server.Version));
+
+    public override DbContextOptionsBuilder UseSafeMigrations(
+        DbContextOptionsBuilder builder
+    ) => builder.UseMySqlSafeMigrations();
 
     public override DbConnection CreateScimConnection() => new MySqlConnection(
         new MySqlConnectionStringBuilder(ConnectionString) { GuidFormat = MySqlGuidFormat.Binary16 }.ConnectionString);

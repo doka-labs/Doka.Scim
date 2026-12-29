@@ -66,6 +66,14 @@ public abstract class ScimTestDatabase : IAsyncDisposable
         string tablePrefix = ""
     );
 
+    /// <summary>Registers the SafeMigrations adapter of the engine next to the already registered provider.</summary>
+
+    // WHY: The registration methods keep the fluent shape of the provider extensions they wrap.
+    // ReSharper disable once UnusedMethodReturnValue.Global
+    public abstract DbContextOptionsBuilder UseSafeMigrations(
+        DbContextOptionsBuilder builder
+    );
+
     /// <summary>
     /// Creates a closed connection to this database with the settings the SCIM adapter expects from a host.
     /// </summary>

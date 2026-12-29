@@ -1,3 +1,4 @@
+using Doka.EntityFrameworkCore.SafeMigrations.Sqlite;
 using Doka.EntityFrameworkCore.Scim.Sqlite.Tests;
 
 [assembly: AssemblyFixture(typeof(SqliteServer))]
@@ -60,6 +61,10 @@ internal sealed class SqliteDatabase : ScimTestDatabase
         DbContextOptionsBuilder builder,
         string tablePrefix = ""
     ) => builder.UseScimSqlite(ConnectionString, tablePrefix);
+
+    public override DbContextOptionsBuilder UseSafeMigrations(
+        DbContextOptionsBuilder builder
+    ) => builder.UseSqliteSafeMigrations();
 
     public override DbConnection CreateScimConnection() => new SqliteConnection(ConnectionString);
 

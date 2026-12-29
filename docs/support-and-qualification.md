@@ -17,7 +17,7 @@ upper bound of their own.
 | `Doka.AspNetCore.Scim` | `Doka.Scim.Protocol`; the shared framework `Microsoft.AspNetCore.App` |
 | `Doka.Scim.Testing` | `Doka.AspNetCore.Scim`; the shared framework `Microsoft.AspNetCore.App` |
 | `Doka.EntityFrameworkCore.Scim` | `Doka.Scim.Protocol`; `Microsoft.EntityFrameworkCore.Relational` 10.0.16; `Doka.EntityFrameworkCore.Graph` 10.1.0; `Doka.Tabular` 1.2.0; `BouncyCastle.Cryptography` 2.7.0 |
-| `Doka.EntityFrameworkCore.Scim.MySql` | `Doka.EntityFrameworkCore.Scim`; `Doka.EntityFrameworkCore.MySql` 10.7.2; `Doka.EntityFrameworkCore.Graph.MySql` 10.1.0 |
+| `Doka.EntityFrameworkCore.Scim.MySql` | `Doka.EntityFrameworkCore.Scim`; `Doka.EntityFrameworkCore.MySql` 10.7.3; `Doka.EntityFrameworkCore.Graph.MySql` 10.1.0 |
 | `Doka.EntityFrameworkCore.Scim.PostgreSql` | `Doka.EntityFrameworkCore.Scim`; `Npgsql.EntityFrameworkCore.PostgreSQL` 10.0.4; `Doka.EntityFrameworkCore.Graph.Postgres` 10.1.0 |
 | `Doka.EntityFrameworkCore.Scim.Sqlite` | `Doka.EntityFrameworkCore.Scim`; `Microsoft.EntityFrameworkCore.Sqlite` 10.0.16; `Doka.EntityFrameworkCore.Graph.Sqlite` 10.1.0 |
 | `Doka.EntityFrameworkCore.Scim.SqlServer` | `Doka.EntityFrameworkCore.Scim`; `Microsoft.EntityFrameworkCore.SqlServer` 10.0.16; `Doka.EntityFrameworkCore.Graph.SqlServer` 10.1.0 |
@@ -97,6 +97,7 @@ names the engine it belongs to:
 | Change journal and its retention | `Journal` of the store | `ScimJournalSpecification` |
 | REST and file channels | `Rest` of `Doka.AspNetCore.Scim`; `Imports` of `Doka.Scim.Protocol` and of the store | `ScimRestEndpointTests`, `ScimFileChannelSpecification` |
 | Device credentials, voucher transfers and endpoint services | `Devices` and `EndpointServices` of the store | `ScimDeviceCredentialTests`, `ScimFdoDeliverySpecification`, `ScimEndpointAccessTests` |
+| Migrations with the optional SafeMigrations packages | the table model of the store | `ScimSafeMigrationsSpecification` on every engine |
 
 The store is `Doka.EntityFrameworkCore.Scim`. Classes that end in
 `Specification` run on every database, the others on SQLite.
@@ -110,7 +111,7 @@ implemented standards to its tests.
 | --- | --- | --- |
 | `Doka.Scim` | 93 % | 82 % |
 | `Doka.Scim.Protocol` | 95 % | 86 % |
-| `Doka.Scim.Testing` | 86 % | 66 % |
+| `Doka.Scim.Testing` | 98 % | 98 % |
 | `Doka.AspNetCore.Scim` | 96 % | 88 % |
 | `Doka.EntityFrameworkCore.Scim` | 95 % | 80 % |
 | `Doka.EntityFrameworkCore.Scim.MySql` | 91 % | 75 % |
@@ -128,7 +129,7 @@ Security-relevant and rule-heavy classes have thresholds of their own:
 | `ScimPasswordPreparation` | 98 % | 97 % |
 | `ScimBulkAdmission` | 98 % | 98 % |
 | `ScimSetCodec` | 98 % | 91 % |
-| `ScimSetGcm` | 94 % | 56 % |
+| `ScimSetGcm` | 98 % | 93 % |
 | `ScimBulkReferences` | 96 % | 84 % |
 | `ScimBulkRequest` | 96 % | 96 % |
 | `ScimDiscoveryAccess` | 98 % | 98 % |
@@ -148,7 +149,7 @@ Security-relevant and rule-heavy classes have thresholds of their own:
 | `ScimRequestPath` | 98 % | 84 % |
 | `ScimCredentialProcessor` | 91 % | 84 % |
 | `ScimDeviceCredentialStore` | 94 % | 80 % |
-| `ScimDeviceGrants` | 98 % | 54 % |
+| `ScimDeviceGrants` | 98 % | 89 % |
 | `ScimUniquePolicy` | 98 % | 85 % |
 
 ## Performance evidence

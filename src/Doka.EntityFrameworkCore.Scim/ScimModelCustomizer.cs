@@ -60,10 +60,6 @@ internal sealed class ScimModelCustomizer : IModelCustomizer
         if (context.Database.ProviderName == "Doka.EntityFrameworkCore.MySql")
         {
             ScimIdOrderPrefix.Configure((IConventionModel)modelBuilder.Model);
-
-            // WHY: The graph conventions capture the table facts of the membership tables while the model is
-            // finalized, so the character set is declared before that.
-            ScimMySqlCharacterSet.Apply((IConventionModel)modelBuilder.Model);
         }
 
         binding.Validate(modelBuilder.Model);
