@@ -62,13 +62,14 @@ The packages make no promise for trimming or native AOT.
 | Workflow lint with actionlint, zizmor and shellcheck (`workflow-lint.yml`) | `.github/workflows/ci.yml` | the required check `required / Required` |
 | Python checks with ruff and pyright (`eng/python-checks/run.sh`) | locally and in `.github/workflows/ci.yml` | the required check `required / Required` |
 | CodeQL default setup for C# and GitHub Actions | GitHub code scanning on pull requests and weekly | a merge with an error or a high or critical security alert (ruleset `main`) |
-| Dependency review (`dependency-review.yml`) | `.github/workflows/dependency-review.yml` on pull requests | the required check `dependency-review / Review` |
+| Dependency review (`dependency-review.yml`) | `.github/workflows/dependency-review.yml` on pull requests that are ready for review | the required check `dependency-review / Review` |
 | NuGet audit of direct and transitive packages (`dependency-audit.yml`) | every night on `main`, on other active lines through `release-lines.yml` | nothing in regular builds, which only warn; the audit run fails |
 | Dependabot for NuGet, the .NET SDK, GitHub Actions and container images | `.github/dependabot.yml` | nothing; each update is a pull request with the checks above |
 | Actions pinned by full commit SHA | the Actions policy of the repository | a workflow that uses an action by tag |
 
 CI skips the lint, style, Python and test jobs for a pull request that changes
-only documentation.
+only documentation. A draft skips CI and the dependency review until it is marked
+ready for review.
 
 ## Dynamic analysis evidence
 

@@ -35,7 +35,7 @@
 | Setting | Value | Reason |
 | --- | --- | --- |
 | Ruleset `main` on the default branch | no deletion, no force push, linear history; pull request with one approval, approval of the last push, dismissal of stale approvals, resolved threads, squash only; CodeQL without errors and without high or critical alerts | every change of `main` is reviewed and checked |
-| Required checks of `main` | `required / Required` and `dependency-review / Review`, against the current `main` | the gate judges the jobs of the CI that it needs. The external SCIM testers are not among them, so their failure does not block a merge. Dependency review runs on every pull request |
+| Required checks of `main` | `required / Required` and `dependency-review / Review`, against the current `main` | the gate judges the jobs of the CI that it needs. The external SCIM testers are not among them, so their failure does not block a merge. Both checks run once a pull request is ready for review, not on a draft |
 | Ruleset `release-tags` on `refs/tags/v*` | no creation, update, deletion or force push | release tags come only from a maintainer |
 | Bypass of both rulesets | organization admins, always | the maintainer creates release tags; the push records the bypass |
 

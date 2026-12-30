@@ -14,4 +14,4 @@ jobs:
   assign:
     permissions:
       pull-requests: write
-    uses: doka-labs/workflows/.github/workflows/pr-assign.yml@0ee63e07fee582c8652c3759ec7a7b157c7c6478 # v0.15.1
+    uses: doka-labs/workflows/.github/workflows/pr-assign.yml@617c5510c4bd485727dff0ba455c1a94786779c2 # v0.16.0
