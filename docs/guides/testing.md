@@ -177,10 +177,10 @@ How to update the file after a run:
    [External SCIM testers](../reference/external-testers.md) again, and commit
    the page with the file.
 
-CI runs the testers for every pull request that is not documentation-only,
-outside the required gate. The release candidate runs them as `product-reports`,
-and the release qualification binds the five reports to the release. The quality
-dashboard shows them under Quality > Reports.
+CI runs the testers for every pull request that is ready for review and not
+documentation-only, outside the required gate. The release candidate runs them
+as `product-reports`, and the release qualification binds the five reports to
+the release. The quality dashboard shows them under Quality > Reports.
 
 A pull request that changes only the Python files in
 `eng/external-testers/report`, the report titles or their order in

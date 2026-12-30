@@ -75,8 +75,9 @@ Only the latest release receives fixes.
 | Packed packages in a separate host per database adapter, a client of the Protocol package and the README examples | `eng/package-consumer` | CI, `pack.yml` |
 | External SCIM testers against the reference host | `eng/external-testers` | CI, `conformance.yml`; it reports results and is no required check. [External SCIM testers](reference/external-testers.md) explains the checks that do not pass |
 
-The CI runs for every pull request, once a week on `main` and on request. A
-pull request that changes only documentation skips the jobs above.
+The CI runs for every pull request that is ready for review, once a week on
+`main` and on request. A draft skips it until it is marked ready. A pull request
+that changes only documentation skips the jobs above.
 
 ## Required behavioral coverage
 
